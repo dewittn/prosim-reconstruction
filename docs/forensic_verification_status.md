@@ -121,7 +121,7 @@ To calculate actual **DECS→REPT accuracy** (not component accuracy), we would 
 | Two-component efficiency model | ✅ VERIFIED | 95% | week1.txt analysis |
 | Fixed operator profiles (ops 1-9) | ✅ VERIFIED | 90% | Cross-game REPT analysis + XTC constants (note: both XTC files are the SAME game — see key_discoveries.md #14) |
 | Starting operator assignments | ✅ VERIFIED | 85% | Multiple REPT files |
-| Hired operator randomization (ops 10+) | ⚠️ PARTIAL | 60% | Limited data points |
+| Hired workers (numbers 10 to 28) | ⚠️ PARTIAL | 90% | The same person in every company, hired by number for $300 (Discovery #28). Abilities known for a few only. **Engine never hires and would randomize them** |
 | XTC Float2 component meaning | 🟡 PARTIAL | 60% | Fixed-at-hire efficiency-band coefficient (Jul 2026, see #14); exact formula open |
 | Training progression formula | ⚠️ PARTIAL | 65% | Inferred from matrix |
 

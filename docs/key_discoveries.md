@@ -1492,19 +1492,76 @@ The raw material price. All three week 2 reports average $1.1418 per unit. The s
 
 ---
 
+## 28. Workers Were the Same People in Every Plant, and Hiring Meant Writing a New Number
+
+**Date Discovered**: December 2026
+
+**Category**: Core Mechanic
+
+> **Engine status**: NOT applied. The engine never hires (`operators_to_hire=0`), gives hired workers random abilities, caps hours at 50, and the decision-file reader treats training flag 0 as "train".
+
+### The Discovery
+
+There were 28 numbered workers. Every company started with 1 to 9 and could hire from 10 to 28 by writing that number on the decision sheet. A given number was the same person, with the same pace, in every company.
+
+| Rule | Value | Source |
+|---|---|---|
+| Hiring | $300, by scheduling a new number | Reports, #27 |
+| Left off the sheet for a week | Laid off, $200 | Slides, reports |
+| Left off two weeks in a row | Let go, $400 | Slides |
+| Scheduling someone already let go | No one shows up | Slides |
+| A number that doesn't exist (the slide's example is 82 instead of 28) | No one shows up | Slides |
+| The same worker on two machines | No one shows up | Slides |
+| Hours | 20 minimum, time and a half above 40 | Slides |
+| Highest hours seen | 60 (three workers in REPT13) | Reports |
+
+### Evidence
+
+1. **Same pace everywhere**: pace is gross output / (productive hours x standard rate), from the three week 2 reports. The widest gap for any worker is 0.3 points, although they were on different machines and products.
+
+| Worker | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 13 | 18 | 26 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Company 12 | 84.0% | 91.4% | 125.2% | 67.6% | | 92.7% | 105.5% | | 67.5% | 72.2% |
+| Company 13 | 84.0% | 91.4% | 125.2% | 67.5% | 65.3% | 92.7% | 105.6% | 24.9% | | 72.2% |
+| Company 14 | 84.0% | 91.5% | 125.2% | 67.6% | 65.6% | 92.7% | 105.6% | | 67.8% | 72.2% |
+
+2. **Hiring and layoffs to the dollar**: each company used two numbers above 9 and was charged $600 for hiring. Company 12 left off workers 5, 8 and 9 and paid $600. Companies 13 and 14 left off 8 and 9 and paid $400.
+3. **By number**: the first column of `DECS14.DAT` (3, 5, 2, 7, 4, 6, 1, 26, 18) is the operator column of REPT14, in the same order (first noted in #19).
+4. **28 workers**: the `Operators` tab of `ProsimTable.xls` and `ProsimTable(Week3).xls` lists operators up to 28, with 75% for the unknown ones.
+5. **The slide** "9 operators needed" in `ProSim_intro.ppt` states the layoff, no-show and hours rules.
+6. **Training flag**: in `DECS14.DAT` all nine flags are 1 and REPT14 charges 9 x $200, so 1 means train (#21). `decs_parser.py` reads 0 as train.
+
+### Implications
+
+1. Pace belongs to the worker, not the job. Nobody is better at one product than another.
+2. Students in one class could compare notes about workers. Companies 12 and 14 both hired 18 and 26.
+3. Hired workers start at very different levels: 72%, 68% and 25% in their first week.
+
+### Still Open
+
+- The abilities of the other 16 workers. The 2004 sheets hold figures for 10, 11, 13 and 19 (82%, 67%, 76%, 91%), after an unknown amount of training.
+- The highest hours the original allowed.
+
+### References
+
+- `archive/docs/ProSim_intro.ppt`; `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`, `DECS14.DAT`
+- `prosim/io/decs_parser.py`, `prosim/engine/simulation.py`, `prosim/engine/workforce.py`
+
+---
+
 ## Future Discoveries Needed
 
 ### High Priority
 
 1. ~~Decode XTC packed-record payload internals~~ **CLOSED (see #18)** — exhaustive transform hunt returned clean negatives; remaining payload bytes need the original software/docs, not more binary analysis
 2. **XTC Float2 exact formula**: Now known to be a fixed-at-hire efficiency-band coefficient (see #14); exact computation still open
-3. **Machine repair probability**: Exact formula and maintenance budget effect
+3. **Machine repair probability**: Exact formula and maintenance budget effect. Also whether every company in a class had the same breakdowns or its own
 4. **Starting company state**: What are Week 0 values?
 5. **PROSIM III Textbook** - Amazon order never arrived (as of Jul 2026); authors/archives not yet contacted (see #13 action items)
 
 ### Medium Priority
 
-5. **Hired operator generation**: How are stats assigned to operators 10+?
+5. **Hired operator generation**: Each number from 10 to 28 is a fixed person (#28). What are the abilities of the 16 nobody left first-week data for?
 6. **Training progression**: Exact weeks required per training level
 7. **Demand generation seed**: How is randomness seeded?
 8. **Contact Chao-Hsien Chu**: Author may have source code or documentation
@@ -1536,6 +1593,7 @@ The raw material price. All three week 2 reports average $1.1418 per unit. The s
 | Dec 2026 | Added #20-#23, found while preparing gameplay prototypes: nested bill of materials, $200 training while working, $20/$40 equipment rates, part-trained starting operators. Engine NOT changed; status rows in `forensic_verification_status.md` corrected. |
 | Dec 2026 | Added #27: 2004 price list found in `ProsimTable.xls`, 33 of 33 checked lines match. Engine NOT changed. |
 | Dec 2026 | Added #25 (efficiency score rule, matches all four reports) and #26 (REPT12/13/14 are companies 12, 13 and 14 in week 2; corrects #1 and #19). Engine and parsers NOT changed. |
+| Dec 2026 | Added #28: workforce rules from the instructor's slides and three reports. 28 numbered workers, the same in every company, hired by writing their number. Engine NOT changed. |
 | Dec 2026 | Added #24: operator efficiency was calculated by students, not reported (instructor slide formula, 2004 spreadsheets). |
 
 ---

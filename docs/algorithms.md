@@ -703,9 +703,9 @@ Lines 3-11: [MachineID] [TrainFlag] [PartType] [Hours]
 ```
 
 **Field definitions:**
-- `TrainFlag`: 0 = send for training, 1 = working normally
+- `TrainFlag`: 1 = train this week while working, 0 = work only (Discoveries #21, #28; the engine's reader still has this backwards)
 - `PartType`: 1 = X/X', 2 = Y/Y', 3 = Z/Z'
-- `Hours`: 0-50 scheduled hours
+- `Hours`: scheduled hours, 20 minimum; up to 60 seen in REPT13 (Discovery #28; the engine still caps at 50)
 
 ### REPT File Format
 
