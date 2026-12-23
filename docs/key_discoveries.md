@@ -76,6 +76,11 @@
 | 17 | [Spreadsheet Prediction Accuracy Quantified](#17-spreadsheet-prediction-accuracy-quantified) | Jul 2026 | Important - 2004 model fidelity exact; DECS14↔REPT14 matched pair found |
 | 18 | [Packed Payload Interiors Resist Decoding — Binary Frontier Closed](#18-packed-payload-interiors-resist-decoding--binary-frontier-closed) | Jul 2026 | Closure - Exhaustive transform hunt; clean negatives documented |
 | 19 | [First End-to-End Replay: Core Exact, Engine Gaps Identified](#19-first-end-to-end-replay-core-exact-engine-gaps-identified) | Jul 2026 | **CRITICAL** - Production identity exact 9/9; concrete engine-fix list; shared scenario state found |
+| 20 | [Bill of Materials Is Nested, Not 1:1](#20-bill-of-materials-is-nested-not-11) | Dec 2026 | **CRITICAL** - Y also uses X'; Z uses X', Y' and Z'. Engine is wrong |
+| 21 | [Training Costs $200 and Operators Keep Working](#21-training-costs-200-and-operators-keep-working) | Dec 2026 | **CRITICAL** - Engine charges $1,000 and idles the operator |
+| 22 | [Equipment Is $20/Hour, Except Assembly Machine 5 at $40](#22-equipment-is-20hour-except-assembly-machine-5-at-40) | Dec 2026 | Important - Resolves the open per-department split |
+| 23 | [Starting Operators Are Already Part-Trained](#23-starting-operators-are-already-part-trained) | Dec 2026 | Important - Engine starts everyone far too slow |
+| 24 | [Students Had to Work Out Operator Efficiency Themselves](#24-students-had-to-work-out-operator-efficiency-themselves) | Dec 2026 | Important - Affects what the new interface should show |
 
 ---
 
@@ -85,6 +90,9 @@
 
 **Category**: Data Integrity
 
+> **CORRECTION (Dec 2026)**: The week and company numbers in this entry are swapped. The three
+> files are companies 12, 13 and 14 in week 2. See Discovery #26.
+>
 > **UPDATE (Jul 2026)**: Two of this discovery's conclusions have since been revised.
 > **Discovery #17** found that DECS14.DAT is confirmed to be the actual decisions
 > submission that produced REPT14.DAT — so a matched pair DOES exist for week 14,
@@ -504,20 +512,12 @@ PROSIM uses "efficiency" for **two completely different metrics**:
 
 **Spreadsheet Week 16 data** showed:
 - Operators at 99-132% efficiency (output-based)
-- Z' Production = 0 (shutdown strategy)
-- High game efficiency despite no production
-
-**This reveals the "shutdown strategy"**:
-1. Build inventory before final shipping week
-2. Cut production to minimum
-3. Ship from inventory
-4. Actual costs drop → Game efficiency spikes
+- Company scores on the `Eff` tab range from 54.86% to 131.22%
 
 ### Implications
 
 1. **Don't confuse metrics**: Operator efficiency ≠ Game efficiency
-2. **Strategic insight**: Shutdown strategy exploits cost-based efficiency formula
-3. **End-game behavior**: Efficiency >100% is achievable and intended
+2. A company score above 100% is achievable
 
 ### References
 - `docs/algorithms.md` Section 5 "Game Performance Efficiency"
@@ -1156,7 +1156,7 @@ The project's first end-to-end replay was run: Nelson's week-13 state was **full
 2. **The report "Production" column is NET good units** (gross = production + rejects) — this flips reject arithmetic.
 3. **The flat 17.8% reject rate in the engine hot path is a net-vs-gross artifact.** True rate at $750 quality = **15.14%** of gross (mean 0.1515 across all 9 operators) — which matches Discovery #3's own curve. The unused `calculate_reject_rate()` in defaults.py is closer to correct than the hot path.
 4. **REPT12/13/14 share exact beginning inventories** — all three "different games" (Discovery #1) descend from **one instructor-distributed saved state**. They are divergent branches of a common scenario, not unrelated runs.
-5. **"Cumulative" columns are 2-week accounting-period totals** (period weeks 13–16, resets at 13), not game-lifetime totals — `cum14 = wk13 + wk14`, which is what makes week-13 state recovery exact.
+5. **"Cumulative" columns are 2-week accounting-period totals** (period weeks 13–16, resets at 13), not game-lifetime totals — `cum14 = wk13 + wk14`, which is what makes week-13 state recovery exact. *(Corrected Dec 2026: they are weeks 1 and 2. See #26.)*
 
 ### Verified vs broken (from the diff)
 
@@ -1193,6 +1193,302 @@ The project's first end-to-end replay was run: Nelson's week-13 state was **full
 
 - `analysis/replay/r5_replay.py`, `r5_week13_state.md`, `r5_diff.csv`, `r5_production_check.csv`, `r5_rept14_fields.csv`
 - Discovery #17 (the matched pair), #3 (reject curve — vindicated), #1 (revised)
+
+---
+
+## 20. Bill of Materials Is Nested, Not 1:1
+
+**Date Discovered**: December 2026
+
+**Category**: Formula Correction
+
+> **Engine status**: NOT applied. `BOM` in `prosim/config/defaults.py` is still 1:1.
+
+### The Discovery
+
+Each product uses its own part plus the parts of every simpler product. X uses X'. Y uses X' and Y'. Z uses X', Y' and Z'.
+
+### Evidence
+
+Parts used should equal gross assembly output (production + rejects) under the correct recipe. All four archived weeks:
+
+| Week | Gross X / Y / Z | Nested recipe predicts X' / Y' / Z' | Reported "Used in Production" | 1:1 recipe predicts |
+|---|---|---|---|---|
+| week1.txt | 1658 / 1092 / 1470 | 4220 / 2562 / 1470 | 4220 / 2562 / 1470 | 1658 / 1092 / 1470 |
+| REPT12 | 2407 / 2584 / 0 | 4991 / 2584 / 0 | 4991 / 2584 / 0 | 2407 / 2584 / 0 |
+| REPT13 | 1533 / 1071 / 1090 | 3694 / 2161 / 1090 | 3695 / 2161 / 1090 | 1533 / 1071 / 1090 |
+| REPT14 | 2977 / 1882 / 0 | 4859 / 1882 / 0 | 4860 / 1883 / 0 | 2977 / 1882 / 0 |
+
+The nested recipe is exact to within 1 unit (report rounding). The instructor deck `ProSim_intro.ppt` states the same recipe.
+
+### Implications
+
+1. X' demand is far higher than the engine assumes (2.5x in week 1), so parts planning in the current engine is much too easy.
+2. The "verified 100%" status on the 1:1 recipe was wrong. The Discovery #19 replay did not catch it because it checked production and costs, not parts consumption.
+3. Any strategy or demand calibration done against the current engine needs to be redone after this is fixed.
+
+### References
+
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`; `archive/docs/ProSim_intro.ppt`
+- `prosim/config/defaults.py` (`BOM`)
+
+---
+
+## 21. Training Costs $200 and Operators Keep Working
+
+**Date Discovered**: December 2026
+
+**Category**: Formula Correction
+
+> **Engine status**: NOT applied. The engine charges $1,000 per operator and sets their hours to 0.
+
+### The Discovery
+
+A training flag of 1 in the DECS file costs $200 for the week. The flagged operator still works their scheduled hours.
+
+### Evidence
+
+| Decisions file | Operators flagged | Matching report | Training cost | Per operator |
+|---|---|---|---|---|
+| `DECS14_Aroot.DAT` (same decisions as `DECS12.txt`) | 5 (ops 2, 3, 6, 7, 9) | week1.txt | $1,000 | $200 |
+| `DECS14.DAT` | 9 (all) | REPT14 | $1,800 | $200 |
+
+- All 9 flagged operators in REPT14 have scheduled hours and output. So do the 5 in week1.txt.
+- `DECS14_Aroot.DAT` matches week1.txt on operator, part, hours, budgets and orders, so it is the decision file for that week.
+- REPT12 ($1,600) and REPT13 ($1,800) are also multiples of $200. Their decision files are missing, so they are consistent but not proof.
+- The $1,000 estimate probably came from reading week 1's total as a per-operator price.
+
+### Implications
+
+1. Training is a small running cost, not a week of lost output. That changes the main strategic trade-off in the early weeks.
+2. `tests/test_replay_rept14.py` passes `training_cost=0.0`, so the replay test does not cover this.
+
+### References
+
+- `archive/data/DECS14.DAT`, `DECS14_Aroot.DAT`, `DECS12.txt`, `REPT14.DAT`, `week1.txt`
+- `prosim/config/defaults.py` (`training_cost_per_worker`), `prosim/engine/workforce.py` (`send_to_training`)
+
+---
+
+## 22. Equipment Is $20/Hour, Except Assembly Machine 5 at $40
+
+**Date Discovered**: December 2026
+
+**Category**: Formula Correction
+
+> **Engine status**: NOT applied. The engine uses a blended ~$21.05 per scheduled hour.
+
+### The Discovery
+
+Equipment usage is $20 per scheduled hour on every machine except the fifth assembly machine, which costs $40.
+
+### Evidence
+
+| Week | Predicted X / Y / Z | Reported X / Y / Z | Flat $20 predicts |
+|---|---|---|---|
+| week1.txt | 2400 / 1600 / 4000 | 2400 / 1600 / 4000 | 2400 / 1600 / 3200 |
+| REPT12 | 4000 / 4000 / 0 | 4000 / 4000 / 0 | 4000 / 4000 / 0 |
+| REPT13 | 2800 / 2000 / 3940 | 2800 / 2000 / 3940 | 2800 / 2000 / 2740 |
+| REPT14 | 4400 / 3600 / 0 | 4400 / 3600 / 0 | 4400 / 3200 / 0 |
+
+Exact in every column. REPT12 ran only four assembly machines, so it cannot tell the two rules apart; the other three weeks can.
+
+### Implications
+
+1. Replaces the blended $21.05 rate from #19, which only fits a week with REPT14's exact hours.
+2. The fifth assembly machine is deliberately expensive capacity, so using it is a real decision.
+
+### References
+
+- `archive/data/` (same four reports); Discovery #19
+- `prosim/config/defaults.py` (`EQUIPMENT_USAGE_COST_PER_SCHEDULED_HOUR`)
+
+---
+
+## 23. Starting Operators Are Already Part-Trained
+
+**Date Discovered**: December 2026
+
+**Category**: Core Mechanic
+
+> **Engine status**: NOT applied. `Company.create_new()` starts all nine operators at training level 0.
+
+### The Discovery
+
+In week 1 the nine starting operators work at 61-122% of standard pace. The engine starts them at 18-25%.
+
+### Evidence
+
+Pace is gross output / (productive hours x standard rate), from week1.txt:
+
+| Operator | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Real week 1 | 83% | 71% | 122% | 67% | 65% | 91% | 104% | 61% | 64% |
+| Engine week 1 | 23% | 24% | 25% | 24% | 23% | 18% | 21% | 18% | 19% |
+
+### Implications
+
+1. The engine's first weeks are several times less productive than the original's.
+2. The exact starting training level of each operator is still an estimate. The closest fit to the training matrix is levels 2, 1, 5, 1, 1, 5, 5, 1, 1 for operators 1-9, but tier, level and proficiency cannot be separated from one week of data.
+
+### References
+
+- `archive/data/week1.txt`; Discoveries #4, #5, #7
+- `prosim/models/company.py` (`create_new`)
+
+---
+
+## 24. Students Had to Work Out Operator Efficiency Themselves
+
+**Date Discovered**: December 2026
+
+**Category**: Gameplay / Interface
+
+### The Discovery
+
+The weekly report never states an operator's efficiency. Students were taught a formula and calculated it from the report each week.
+
+### Evidence
+
+1. **The report**: `week1.txt` lists scheduled hours, productive hours, production and rejects per operator, with no efficiency column. The REPT files returned to students hold the same fields and nothing more. The only "Percent of Efficiency" is the whole company's score.
+2. **The instructor's slide**: "Worker Proficiency" in `ProSim_intro.ppt` works an example: scheduled 40 hours on Y', worked 38 (machine breakdown), produced 1400. The embedded equation reads `1400 / (38 x 50) x 100 = 73.7%`. The slide adds "Training will improve proficiency" and "See figure 2.4 for human resource records".
+3. **The 2004 spreadsheets**: `Prosim spreadsheet.xls` (saved May 19, 2004) has an "Operator Effeciency" table for week 1. All nine values equal `(production + rejects) / (productive hours x standard rate)`.
+4. **Unknown workers**: the same sheet plans with "Oper Effec (Ex .75)", and the `Operators` tab of the final `ProsimTable.xls` holds exactly 75.00% for operators with no data.
+5. **Estimates were often wrong**: that tab compares "Actual" with "Estimated" for each operator (Op 3: 132.40% against 118%; Op 6: 98.62% against 118%).
+
+### Implications
+
+1. An interface that shows efficiency, a training ceiling or an output forecast gives students more than the original did.
+2. The training ceiling was never disclosed in any surviving material. The 2004 training table was inferred by counting trained weeks.
+
+### Open Question
+
+Figure 2.4 is in the PROSIM III textbook, which has not been obtained. It could be a blank record form or a table of starting values for the nine operators.
+
+### References
+
+- `archive/docs/ProSim_intro.ppt`; `archive/data/week1.txt`
+- `archive/spreadsheets/Prosim spreadsheet.xls`, `ProsimTable.xls` (`Operators`)
+- Discoveries #4, #7, #17, #23
+
+---
+
+## 25. How the Company Efficiency Score Is Calculated
+
+**Date Discovered**: December 2026
+
+**Category**: Scoring
+
+### The Discovery
+
+The score that ranked the class is `standard cost / actual cost`. Standard cost is a fixed amount for each good finished product made that week: **X $3.22, Y $7.56, Z $13.93**.
+
+### Evidence
+
+Finished products net of rejects, against the "Total Std. Costs" on each report:
+
+| Report | X | Y | Z | Rule | Report | Score by rule | Score on report |
+|---|---|---|---|---|---|---|---|
+| `week1.txt` | 1407 | 927 | 1247 | $28,909 | $28,913 | 64.68 | 64.7 |
+| `REPT12.DAT` | 2152 | 2310 | 0 | $24,393 | $24,395 | 54.28 | 54.29 |
+| `REPT13.DAT` | 1333 | 931 | 948 | $24,536 | $24,540 | 58.61 | 58.62 |
+| `REPT14.DAT` | 2527 | 1597 | 0 | $20,210 | $20,214 | 54.86 | 54.86 |
+
+The three amounts are also in the 2004 spreadsheet. The standard costs on the `Eff` tab divide exactly: 1923 x 3.22 = 6192.06, 2136 x 7.56 = 16148.16, 2563 x 13.93 = 35702.59. The reports run $2 to $4 higher, so the original amounts probably had more decimals (a fit gives about 3.222, 7.559 and 13.931).
+
+The cumulative score is total standard cost over total actual cost, not an average of the weekly scores: 53304 / 89631 = 59.47% on `REPT12.DAT`.
+
+The project owner confirms that the 2004 class was ranked on efficiency.
+
+### Implications
+
+1. The engine does not do this. `calculate_performance_metrics` in `prosim/engine/simulation.py` uses a placeholder of $10 per unit, and the cumulative score repeats the current week's. Rankings from the current engine are not meaningful. NOT changed yet.
+2. The surviving cumulative columns cover two weeks only (see #26), so they can't show whether the total ever resets.
+
+### References
+
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`; `archive/spreadsheets/ProsimTable.xls` (`Eff`)
+
+---
+
+## 26. REPT12, REPT13 and REPT14 Are Three Companies in Week 2
+
+**Date Discovered**: December 2026
+
+**Category**: Data Integrity (corrects #1 and #19)
+
+### The Discovery
+
+The first number in a REPT or DECS file is the **company** and the second is the **week**. The project has read them the other way round. The three reports are companies 12, 13 and 14, all in week 2, straight after the week 1 in `week1.txt`.
+
+### Evidence
+
+1. **The costs**: cumulative minus current week equals `week1.txt` on all 35 cost lines, in all three files. The total is $44,693 each time.
+2. **The instructor's slides** (`475ProSim.ppt`): files are named `DEC#.dat` and `REPT#.dat`, "with the # being your company number", and "Week one has been done for you".
+3. **The headers**: `DECS14.DAT` starts `14 2`, `DECS14_week3.DAT` starts `14 3`, and the last decision sheet in `ProsimTable.xls` starts `14, 16`.
+4. **The folder**: the original copies of all three reports sit in a folder called `week 2`.
+5. **The 2004 score list** (`Eff` tab) gives 54.86% for week 2, the score on `REPT14.DAT`.
+6. **Opening stock**: all three reports open with exactly what `week1.txt` closes with (X' 1139, Y' 492, Z' 1517, X 1472, Y 1032, Z 1317, no raw materials).
+7. **Order due dates**: the open orders on these reports are due in weeks 3, 4 and 5. In a week 12 to 14 report they would be long past.
+8. **The first number stays put as the weeks move on**: decision files exist headed `14 1`, `14 2` and `14 3`, and the last two sit in folders named `week 2` and `Week 3`.
+
+### Implications
+
+1. **#1**: the reports are three students in the same week of the same class, not different games at weeks 12 to 14. That is why cumulative costs fall from file to file.
+2. **#19, point 4**: the shared starting state is the end of `week1.txt`. **Point 5** is wrong: the columns total weeks 1 and 2, not a two-week accounting period, and the "week 13" recovered there is week 1. The arithmetic and the exact replay still hold.
+3. `week1.txt` is the shared opening week, so three separate week 1 to week 2 transitions can now be checked.
+4. The parsers, some tests and several documents still use the old labels. NOT changed yet.
+
+### References
+
+- `archive/data/`; `archive/docs/475ProSim.ppt`; `prosim/io/rept_parser.py`, `prosim/io/decs_parser.py`
+
+---
+
+## 27. The 2004 Price List Survives, and the Engine Disagrees With It
+
+**Date Discovered**: December 2026
+
+**Category**: Formula Correction
+
+> **Engine status**: NOT applied.
+
+### The Discovery
+
+The `Cost` tab of `ProsimTable.xls` is a price list for the whole game. Knowing that the REPT files are week 2 (#26) makes week 1 the previous week for all three, so almost every price can be checked.
+
+| Charge | 2004 price | Engine today | Checked on the reports |
+|---|---|---|---|
+| Hiring | $300 per worker | $2,700 | Yes. Week 1 is 9 starting workers x $300; week 2 is 2 hires = $600 |
+| Raw material order | $1,200 per order, regular or rush | $100, plus $1,200 if rush | Yes |
+| Finished part order | $400 per kind of part | $100 | Yes |
+| Finished parts, each | X' $2.55, Y' $4.43, Z' $6.45 | $4.25, $6.20, $8.06 | Yes |
+| Setup | $20 per hour: X 2 hours, Y 3, Z 4 | $40 per hour | Yes, for each product |
+| Raw material storage | $0.03 per unit | $0.01 | Yes |
+| Late products, each | X $0.65, Y $1.50, Z $2.80 | $10 | No shipping-week report survives. The instructor's slides give the same prices |
+| Idle worker | $200 per week | $200 | Yes |
+| Letting a worker go | $400 | $400 | No. Slides give the same price |
+
+The tab also confirms #21 (training $200), #22 (machines $20, "5th station" $40) and #25 (standard costs).
+
+### Evidence
+
+33 of 33 checked lines agree within $1: ordering, hiring, training and bought parts in `week1.txt`, and hiring, idle workers, ordering, raw material storage, setup and bought parts in `REPT12`, `REPT13` and `REPT14`.
+
+### Implications
+
+1. #19 called setup costs unreconstructable because the previous week's machine assignments were missing. They are in `week1.txt`.
+2. The $2,700 hiring cost marked verified was the week 1 total for nine workers, the same mistake as training in #21.
+3. Bought parts appear to be charged when they are used. Companies 12 and 14 received 400 Z' in week 2, made no Z, and were not charged for them.
+
+### Still Open
+
+The raw material price. All three week 2 reports average $1.1418 per unit. The slides list volume prices ($1.120, $1.085, $1.035, plus $0.10 for rush orders), and no combination tried so far gives that average.
+
+### References
+
+- `archive/spreadsheets/ProsimTable.xls` (`Cost`); `archive/docs/ProSim_intro.ppt`; the four archived reports
+- `prosim/engine/costs.py`, `prosim/config/defaults.py`
 
 ---
 
@@ -1237,6 +1533,10 @@ The project's first end-to-end replay was run: Nelson's week-13 state was **full
 | Jul 2026 | Added #18: Transform hunt closed with documented clean negatives; #16 oscillation claim corrected (labeler bug, fixed in map_common.py). Binary frontier closed. |
 | Jul 2026 | Added #19: First end-to-end replay (DECS14→REPT14). Production identity exact 9/9; engine cost/reject/downtime gaps identified with ranked fix list; REPT12/13/14 revealed as branches of one shared instructor state. |
 | Jul 2026 | Engine corrections from #19's ranked fix list applied (commit `429913b`); 422 tests pass. Documentation consistency pass: added update banner to #1 (end-to-end validation achieved, shared-ancestor-state revision); corrected stale 17.8%-reject-rate, flat-carrying, and $100/hr-equipment claims across `verification_guide.md`, `algorithms.md`, `calibration_report.md`, `forensic_verification_status.md`, and `history.md`. |
+| Dec 2026 | Added #20-#23, found while preparing gameplay prototypes: nested bill of materials, $200 training while working, $20/$40 equipment rates, part-trained starting operators. Engine NOT changed; status rows in `forensic_verification_status.md` corrected. |
+| Dec 2026 | Added #27: 2004 price list found in `ProsimTable.xls`, 33 of 33 checked lines match. Engine NOT changed. |
+| Dec 2026 | Added #25 (efficiency score rule, matches all four reports) and #26 (REPT12/13/14 are companies 12, 13 and 14 in week 2; corrects #1 and #19). Engine and parsers NOT changed. |
+| Dec 2026 | Added #24: operator efficiency was calculated by students, not reported (instructor slide formula, 2004 spreadsheets). |
 
 ---
 

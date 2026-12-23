@@ -1159,12 +1159,10 @@ Forensic analysis of `week1.txt` and cross-game comparison revealed deeper mecha
 **Game Efficiency Formula:**
 - Distinct from operator efficiency
 - `Game Efficiency = (Standard Costs / Actual Costs) × 100%`
-- The "shutdown strategy" exploits this: build inventory, cut production, ship from stock
-- Result: Actual costs drop while shipping continues = efficiency spikes >100%
 
 **Files Updated:**
 - `prosim/config/defaults.py` - Added `STARTING_OPERATOR_PROFILES`, updated minimum_rate to 0.015
-- `docs/algorithms.md` - Added Game Performance Efficiency section, shutdown strategy documentation
+- `docs/algorithms.md` - Added Game Performance Efficiency section
 - `docs/verification_guide.md` - Added reject rate floor, efficiency formula, endgame state verification
 
 ### 2025-12-10 - Authentic Report Format Verification

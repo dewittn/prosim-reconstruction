@@ -125,6 +125,12 @@ Unable to see the simulation's internal algorithms, the student systematically:
 
 This spreadsheet, **ProsimTable.xls**, became one of the most detailed surviving records of how PROSIM actually functioned.
 
+#### How the Class Played It
+
+In MGMT475 every student ran their own plant, and students competed against each other rather than working in teams. Whoever finished in first place won a prize. The prize was the instructor's idea and not part of the game. *(Source: the project owner's recollection, December 2026.)*
+
+The instructor's slides (`475ProSim.ppt`, dated Summer 2003) agree with this. Each student had a company number and emailed in their own `DECS` file. The instructor ran the simulation for that company and emailed back the `REPT` file. The slides mention configuring the software for a number of "teams", but the class used one company per student. Students were ranked by efficiency, the main score on the report.
+
 #### Evidence of Iterative Development
 
 The preserved files show the spreadsheet evolved over multiple weeks:

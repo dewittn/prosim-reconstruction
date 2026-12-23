@@ -326,22 +326,6 @@ Game Efficiency = (Standard Costs / Actual Costs) × 100%
 | = 100% | Meeting standard exactly |
 | < 100% | Underperforming (higher actual costs) |
 
-**Strategic Insight - The Shutdown Strategy:**
-
-An advanced strategy exploits this formula during endgame:
-1. Build up inventory well before shipping week
-2. In final weeks, reduce scheduled hours to minimum
-3. Continue shipping from inventory
-4. Minimal actual costs while maintaining output = very high efficiency
-
-This works because:
-- Standard costs assume continuous production
-- Actual costs drop when production stops
-- If inventory is sufficient, shipping continues normally
-- Result: Efficiency spikes above 100%
-
-Evidence from Week 16 spreadsheet shows operators at 99-132% efficiency during shutdown phase with Z' Production = 0.
-
 ### 6. Demand Generation Algorithm
 
 **Location**: `prosim/engine/demand.py`

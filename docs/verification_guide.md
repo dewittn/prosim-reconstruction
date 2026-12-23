@@ -291,7 +291,6 @@ This is the game's performance metric, distinct from operator efficiency.
 **Interpretation:**
 - Efficiency > 100%: Performing better than standard (lower actual costs)
 - Efficiency < 100%: Performing worse than standard (higher actual costs)
-- The "shutdown strategy" exploits this: minimize actual costs while shipping from inventory
 
 **Note:** This differs from operator efficiency which measures production output.
 

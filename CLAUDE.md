@@ -110,7 +110,6 @@ Starting operators (1-9) have FIXED profiles across all game instances:
 ```
 Game Efficiency = (Standard Costs / Actual Costs) × 100%
 ```
-The "shutdown strategy" exploits this: build inventory, cut production, ship from stock.
 
 ### 6. Report Format Verification
 REPT files (machine-readable) and week1.txt (human-readable) contain identical data. The `write_rept_human_readable()` function now generates authentic 2004 format.

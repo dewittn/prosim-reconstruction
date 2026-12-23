@@ -110,7 +110,7 @@ To calculate actual **DECS→REPT accuracy** (not component accuracy), we would 
 | Reject rate floor (~1.5%) | ✅ VERIFIED | 90% | Week 16 spreadsheet |
 | Availability / productive hours (downtime below scheduled) | ⚠️ PARTIAL | 40% | Observed exactly in REPT14 (Discovery #19); no generative model — injectable input only |
 | Setup time (2 hours on part change) | ⚠️ PARTIAL | 70% | Estimated from patterns |
-| Bill of Materials (1:1 ratio) | ✅ VERIFIED | 100% | Case study docs |
+| Bill of Materials (nested: X=X'; Y=X'+Y'; Z=X'+Y'+Z') | ✅ VERIFIED | 99% | All four archived weeks within 1 unit (Discovery #20). **Engine still uses the wrong 1:1 recipe** |
 | Raw materials consumed (gross parts × {X'=1, Y'=2, Z'=3}) | ✅ VERIFIED | 95% | REPT14 replay: 10249 ≈ reported 10247 (Discovery #19) |
 
 ### Operator System
@@ -129,7 +129,9 @@ To calculate actual **DECS→REPT accuracy** (not component accuracy), we would 
 
 | Element | Status | Confidence | Source |
 |---------|--------|------------|--------|
-| Hiring cost ($2,700) | ✅ VERIFIED | 100% | week1.txt |
+| Hiring cost ($300 per worker) | ✅ VERIFIED | 99% | Four reports and the 2004 price list (Discovery #27). **Engine still charges $2,700, the week 1 total for nine workers** |
+| Ordering ($1,200 per raw material order, $400 per part order) | ✅ VERIFIED | 99% | Four reports (Discovery #27). **Engine still uses $100 per order plus $1,200 for rush** |
+| Setup ($20/hour; X 2, Y 3, Z 4 hours) | ✅ VERIFIED | 99% | Exact per product in week 2 for three companies (Discovery #27). **Engine still uses $40/hour** |
 | Layoff cost ($200/week) | ✅ VERIFIED | 100% | week1.txt |
 | Termination cost ($400) | ✅ VERIFIED | 100% | week1.txt |
 | Fixed expense ($1,500/week) | ✅ VERIFIED | 100% | week1.txt |
@@ -137,8 +139,8 @@ To calculate actual **DECS→REPT accuracy** (not component accuracy), we would 
 | Labor rate ($10/hr) | ✅ VERIFIED | 100% | PPT materials |
 | Labor basis (scheduled hrs × $10 + overtime >40h at 1.5×) | ✅ VERIFIED | 99% | REPT14 replay: exact 4000 (2300/1700/0), Discovery #19 |
 | Raw material cost (units × ~$1.1416 weighted-avg unit price) | ✅ VERIFIED | 90% | REPT14 replay ≈ 11700 (Discovery #19); per-type RM prices unresolved |
-| Equipment usage (per SCHEDULED hour, ~$21.05 = 8000/380) | ✅ VERIFIED | 85% | REPT14 replay: exact 8000 total (Discovery #19); per-dept split unresolved |
-| Training cost ($1,000) | ❓ UNKNOWN | 50% | Estimated |
+| Equipment usage ($20 per SCHEDULED hour; assembly machine 5 is $40) | ✅ VERIFIED | 99% | Exact per product in all four archived weeks (Discovery #22). **Engine still uses the blended $21.05** |
+| Training cost ($200 per operator per week; operator keeps working) | ✅ VERIFIED | 95% | Two decision/report pairs (Discovery #21). **Engine still charges $1,000 and idles the operator** |
 | Carrying costs (value-scaled per type: parts 0.05/0.09/0.13, products 0.10/0.23/0.42) | ✅ VERIFIED | 95% | REPT14 replay exact per-type (Discovery #19); RM carrying rate still estimated |
 
 ### Logistics System
@@ -612,7 +614,7 @@ pytest tests/validation/test_against_original.py -v -k "reject"
 
 5. **Hired Operator Stats**: How are quality tiers assigned to operators 10+? Random? Distribution?
 6. **Training Progression**: Exact formula for advancing training levels (weeks required per level?)
-7. **Equipment Usage per-department split**: Blended rate ($21.05/scheduled-hr) matches the REPT14 total exactly, but the parts-vs-assembly decomposition (implied ~$16.15/$24.62) is not yet verified.
+7. ~~**Equipment Usage per-department split**~~ **RESOLVED (Discovery #22)**: $20 per scheduled hour, $40 on assembly machine 5.
 8. **Raw-material per-type prices**: Only the weighted-average unit price (~$1.1416) is derived; the individual X'/Y'/Z' RM prices remain unresolved.
 
 ### Low Priority (Minor Impact)
@@ -801,6 +803,7 @@ For multi-week simulations, errors compound. A 95% accurate model could be 90% a
 | Dec 2025 | Added Path to End-to-End Validation section | Claude Code |
 | Dec 2025 | Created accuracy_benchmark.py | Claude Code |
 | Jul 2026 | Documentation consistency pass per Discovery #19: corrected reject rate (17.8%→15.14% of gross), labor/equipment/carrying cost bases, "different games" framing for REPT12/13/14, and updated Path to End-to-End Validation (Phase 2 now ACHIEVED) | Claude Code |
+| Dec 2026 | Corrected bill of materials, equipment and training cost rows per Discoveries #20-#22 (engine not yet changed) | Claude Code |
 
 ---
 
