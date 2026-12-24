@@ -37,7 +37,7 @@ MIN_QUALITY_TIER = 0
 MAX_QUALITY_TIER = 9
 
 
-class TrainingStatus(str, Enum):
+class TrainingStatus(str, Enum):  # noqa: UP042
     """Operator training status (simplified view of training level)."""
 
     UNTRAINED = "untrained"  # training_level == 0
@@ -45,7 +45,7 @@ class TrainingStatus(str, Enum):
     TRAINED = "trained"  # training_level >= 1
 
 
-class Department(str, Enum):
+class Department(str, Enum):  # noqa: UP042
     """Department assignment for operators."""
 
     PARTS = "parts"

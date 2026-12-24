@@ -120,7 +120,9 @@ def create_mock_production_result(
         else 0,
         gross_production_by_type={k: v * 40 for k, v in assembly_by_type.items()},
         rejects_by_type={k: v * 40 * 0.1514 for k, v in assembly_by_type.items()},
-        net_production_by_type={k: v * 40 * 0.8486 for k, v in assembly_by_type.items()},
+        net_production_by_type={
+            k: v * 40 * 0.8486 for k, v in assembly_by_type.items()
+        },
         total_gross_production=sum(v * 40 for v in assembly_by_type.values())
         if assembly_by_type
         else 0,

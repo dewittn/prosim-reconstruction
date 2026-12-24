@@ -201,16 +201,12 @@ class CostCalculator:
                 # Map part type to product type (X' -> X, etc.)
                 product_type = result.part_type.replace("'", "")
                 if product_type in costs:
-                    costs[product_type] += self._labor_for_hours(
-                        result.scheduled_hours
-                    )
+                    costs[product_type] += self._labor_for_hours(result.scheduled_hours)
 
         # Assembly department contributes directly
         for result in production_result.assembly_department.machine_results:
             if result.part_type and result.part_type in costs:
-                costs[result.part_type] += self._labor_for_hours(
-                    result.scheduled_hours
-                )
+                costs[result.part_type] += self._labor_for_hours(result.scheduled_hours)
 
         return costs
 

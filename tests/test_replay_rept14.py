@@ -202,20 +202,20 @@ def _cost_report():
     inventory = Inventory(
         raw_materials=RawMaterialsInventory(beginning=0.0),
         parts=AllPartsInventory(
-            x_prime=PartsInventory(
-                part_type="X'", beginning=REPT14_ENDING_PARTS["X'"]
-            ),
-            y_prime=PartsInventory(
-                part_type="Y'", beginning=REPT14_ENDING_PARTS["Y'"]
-            ),
-            z_prime=PartsInventory(
-                part_type="Z'", beginning=REPT14_ENDING_PARTS["Z'"]
-            ),
+            x_prime=PartsInventory(part_type="X'", beginning=REPT14_ENDING_PARTS["X'"]),
+            y_prime=PartsInventory(part_type="Y'", beginning=REPT14_ENDING_PARTS["Y'"]),
+            z_prime=PartsInventory(part_type="Z'", beginning=REPT14_ENDING_PARTS["Z'"]),
         ),
         products=AllProductsInventory(
-            x=ProductsInventory(product_type="X", beginning=REPT14_ENDING_PRODUCTS["X"]),
-            y=ProductsInventory(product_type="Y", beginning=REPT14_ENDING_PRODUCTS["Y"]),
-            z=ProductsInventory(product_type="Z", beginning=REPT14_ENDING_PRODUCTS["Z"]),
+            x=ProductsInventory(
+                product_type="X", beginning=REPT14_ENDING_PRODUCTS["X"]
+            ),
+            y=ProductsInventory(
+                product_type="Y", beginning=REPT14_ENDING_PRODUCTS["Y"]
+            ),
+            z=ProductsInventory(
+                product_type="Z", beginning=REPT14_ENDING_PRODUCTS["Z"]
+            ),
         ),
     )
 
@@ -245,9 +245,7 @@ def _cost_report():
 def test_labor_cost_exact():
     """Labor = scheduled hours * $10 + overtime premium; matches REPT14 exactly."""
     report = _cost_report()
-    labor_by_product = {
-        pt: report.product_costs[pt].labor for pt in ("X", "Y", "Z")
-    }
+    labor_by_product = {pt: report.product_costs[pt].labor for pt in ("X", "Y", "Z")}
     for pt, expected in REPT14_LABOR_BY_PRODUCT.items():
         assert labor_by_product[pt] == pytest.approx(expected)
     assert sum(labor_by_product.values()) == pytest.approx(REPT14_LABOR_TOTAL)

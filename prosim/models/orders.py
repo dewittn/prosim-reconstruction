@@ -11,7 +11,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 
-class OrderType(str, Enum):
+class OrderType(str, Enum):  # noqa: UP042
     """Types of orders that can be placed."""
 
     RAW_MATERIALS_REGULAR = "raw_materials_regular"

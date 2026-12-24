@@ -129,8 +129,7 @@ def calculate_reject_rate(quality_budget: float, use_logarithmic: bool = True) -
     else:
         # Linear approximation
         rate = base_rate - (
-            (quality_budget - base_budget)
-            * REJECT_RATE_CONFIG["reduction_per_dollar"]
+            (quality_budget - base_budget) * REJECT_RATE_CONFIG["reduction_per_dollar"]
         )
 
     return max(minimum_rate, min(maximum_rate, rate))

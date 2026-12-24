@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from prosim.models.operators import Department
 
 
-class PartType(str, Enum):
+class PartType(str, Enum):  # noqa: UP042
     """Part types produced in Parts Department."""
 
     X_PRIME = "X'"
@@ -23,7 +23,7 @@ class PartType(str, Enum):
     Z_PRIME = "Z'"
 
 
-class ProductType(str, Enum):
+class ProductType(str, Enum):  # noqa: UP042
     """Product types produced in Assembly Department."""
 
     X = "X"
