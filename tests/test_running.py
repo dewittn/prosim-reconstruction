@@ -16,14 +16,14 @@ from tests.rounds import (
 )
 from tests.saved_games import every_row, use_new_database
 from web.database.session import get_db_context
-from web.games.classes import add_students, is_open_to_new_students, name_company
+from web.games.classes import add_students, name_company, why_closed_to_new_students
 from web.games.models import FillIn
 from web.games.problems import (
-    ClassHasStarted,
     GameOver,
     PlansMissing,
     ResultsAlreadySent,
     RunFailed,
+    UndoToAddStudents,
     WeekAlreadyRun,
     WeekNotOpen,
     WeekNotRun,
@@ -131,10 +131,14 @@ def test_the_first_repeat_is_the_original_week_1(db) -> None:
 
 def test_a_repeated_plan_orders_nothing(db) -> None:
     game = a_class(db, 2)
-    play_weeks(db, game, 1)
     ana = game.plants[0]
+    rush = {**plan_of(ana, 2), "raw_materials_expedited": "300"}
+    send_plan(db, ana, 2, rush)
+    run_week(db, game, 2, choose_for_missing(game))
+    send_results(db, game, 2)
     sent = counted(ana, 2)
     assert sent.raw_materials_regular and sent.part_orders.y_prime
+    assert sent.raw_materials_expedited == 300
 
     run_week(db, game, 3, choose_for_missing(game))
 
@@ -214,12 +218,12 @@ def test_students_join_only_while_week_2_has_not_run(db) -> None:
     game = a_class(db, 1)
     send_all(db, game)
     run_week(db, game, 2)
-    assert not is_open_to_new_students(game)
-    with pytest.raises(ClassHasStarted):
+    assert why_closed_to_new_students(game)
+    with pytest.raises(UndoToAddStudents, match="Undo the run to add them"):
         add_students(db, game, "Zoe")
 
     undo_run(db, game, 2)
-    assert is_open_to_new_students(game)
+    assert why_closed_to_new_students(game) is None
     add_students(db, game, "Zoe")
     assert len(game.plants) == 2
 

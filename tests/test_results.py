@@ -1,6 +1,6 @@
 import pytest
 
-from tests.rounds import a_class, choose_for_missing, play_weeks, send_all
+from tests.rounds import a_class, choose_for_missing, now_in, play_weeks, send_all
 from tests.saved_games import use_new_database
 from web.database.session import get_db_context
 from web.games.models import FillIn
@@ -33,7 +33,7 @@ def test_the_results_of_a_truck_week_come_from_the_reports(db) -> None:
     send_all(db, game, but=(3,))
     run_week(db, game, 4, choose_for_missing(game, FillIn.IDLE))
 
-    results = {each.standing.number: each for each in week_results(game)}
+    results = {each.standing.number: each for each in week_results(now_in(game))}
     for plant in game.plants:
         report = plant.next_company.reports[-1]
         orders = [
@@ -63,7 +63,7 @@ def test_the_training_of_week_1_does_not_count(db) -> None:
     game = a_class(db, 2)
     send_all(db, game, but=(2,))
     run_week(db, game, 2, choose_for_missing(game, FillIn.IDLE))
-    results = {each.standing.number: each for each in week_results(game)}
+    results = {each.standing.number: each for each in week_results(now_in(game))}
     assert (results[1].nobody_trained, results[2].nobody_trained) == (False, True)
     assert results[1].truck_fill is None
 

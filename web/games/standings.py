@@ -3,7 +3,8 @@ from statistics import median
 
 from prosim.models.company import Company
 from web.games.classes import FIRST_WEEK
-from web.games.models import Game, NamesShown, Plant
+from web.games.models import NamesShown
+from web.games.snapshot import Snapshot
 
 MOST_SHOWN_WHOLE = 8
 TOP_PLACES = 3
@@ -16,6 +17,7 @@ class Standing:
     name: str
     efficiency: float
     movement: int | None = None
+    change: float | None = None
     student: str | None = None
 
 
@@ -50,53 +52,55 @@ class StudentStandings:
     chart: Chart
 
 
+def class_standings(snapshot: Snapshot, picked: int | None = None) -> ClassStandings:
+    companies = _sent_so_far(snapshot)
+    rows = rank(snapshot, companies, with_students=True)
+    return ClassStandings(rows, _class_chart(rows, companies, picked))
+
+
+def student_standings(snapshot: Snapshot, number: int) -> StudentStandings:
+    names_shown = snapshot.game.names_shown
+    companies = _sent_so_far(snapshot)
+    rows = rank(snapshot, companies, names_shown == NamesShown.STUDENT)
+    mine = next(row for row in rows if row.number == number)
+    if names_shown == NamesShown.OWN_PLACE:
+        chart = _own_chart(mine, companies[number])
+        return StudentStandings(mine, len(rows), [mine], [mine], chart)
+    chart = _class_chart(rows, companies, number)
+    return StudentStandings(mine, len(rows), rows, _nearest(rows, mine), chart)
+
+
 def rank(
-    game: Game, companies: dict[int, Company], with_students: bool
+    snapshot: Snapshot, companies: dict[int, Company], with_students: bool
 ) -> list[Standing]:
     history = _efficiency_by_week(companies)
     now = {number: weeks[-1] for number, weeks in history.items()}
     before = {number: weeks[-2] for number, weeks in history.items() if weeks[1:]}
-    latest_week = max(company.reports[-1].week for company in companies.values())
-    can_move = latest_week > FIRST_WEEK and len(before) == len(now)
+    can_move = _weeks(companies)[-1] > FIRST_WEEK
     rows = [
         Standing(
-            place=_place(now, plant.number),
-            number=plant.number,
-            name=plant.shown_name,
-            efficiency=now[plant.number],
-            movement=_place(before, plant.number) - _place(now, plant.number)
+            place=_place(now, seat.number),
+            number=seat.number,
+            name=seat.shown_name,
+            efficiency=now[seat.number],
+            movement=_place(before, seat.number) - _place(now, seat.number)
             if can_move
             else None,
-            student=plant.student_name
-            if with_students and plant.company_name
-            else None,
+            change=now[seat.number] - before[seat.number] if before else None,
+            student=seat.student_name if with_students and seat.company_name else None,
         )
-        for plant in game.plants
+        for seat in snapshot.seats
     ]
     return sorted(rows, key=lambda row: (row.place, row.number))
 
 
-def class_standings(game: Game, picked: int | None = None) -> ClassStandings:
-    companies = _sent_so_far(game)
-    rows = rank(game, companies, with_students=True)
-    return ClassStandings(rows, _class_chart(rows, companies, picked))
+def _sent_so_far(snapshot: Snapshot) -> dict[int, Company]:
+    return {seat.number: seat.company for seat in snapshot.seats}
 
 
-def student_standings(plant: Plant) -> StudentStandings:
-    game = plant.game
-    companies = _sent_so_far(game)
-    rows = rank(game, companies, game.names_shown == NamesShown.STUDENT)
-    mine = next(row for row in rows if row.number == plant.number)
-    if game.names_shown == NamesShown.OWN_PLACE:
-        alone = Standing(mine.place, mine.number, mine.name, mine.efficiency)
-        chart = _own_chart(alone, companies[plant.number])
-        return StudentStandings(alone, len(rows), [alone], [alone], chart)
-    chart = _class_chart(rows, companies, plant.number)
-    return StudentStandings(mine, len(rows), rows, _nearest(rows, mine), chart)
-
-
-def _sent_so_far(game: Game) -> dict[int, Company]:
-    return {plant.number: plant.company for plant in game.plants}
+def _weeks(companies: dict[int, Company]) -> list[int]:
+    any_company = next(iter(companies.values()))
+    return [report.week for report in any_company.reports]
 
 
 def _place(scores: dict[int, float], number: int) -> int:
@@ -125,28 +129,26 @@ def _nearest(rows: list[Standing], mine: Standing) -> list[Standing]:
 
 
 def _own_chart(mine: Standing, company: Company) -> Chart:
-    efficiency = _efficiency_by_week({mine.number: company})[mine.number]
-    weeks = [report.week for report in company.reports]
-    return Chart(weeks, [Line(mine.number, mine.name, efficiency)])
+    own = {mine.number: company}
+    line = Line(mine.number, mine.name, _efficiency_by_week(own)[mine.number])
+    return Chart(_weeks(own), [line])
 
 
 def _class_chart(
     rows: list[Standing], companies: dict[int, Company], picked: int | None
 ) -> Chart:
     history = _efficiency_by_week(companies)
-    by_week = list(zip(*history.values(), strict=False))
-    weeks = [report.week for report in companies[rows[0].number].reports]
-    weeks = weeks[: len(by_week)]
+    by_week = list(zip(*history.values(), strict=True))
     is_whole = len(rows) <= MOST_SHOWN_WHOLE
     drawn = [
-        Line(row.number, row.name, history[row.number][: len(weeks)])
+        Line(row.number, row.name, history[row.number])
         for row in rows
         if is_whole or row is rows[0] or row.number == picked
     ]
     if is_whole:
-        return Chart(weeks, drawn)
+        return Chart(_weeks(companies), drawn)
     return Chart(
-        weeks,
+        _weeks(companies),
         drawn,
         middle=[median(week) for week in by_week],
         lowest=[min(week) for week in by_week],

@@ -27,6 +27,7 @@ from web.games.problems import (
     WeekNotOpen,
 )
 from web.games.running import settle
+from web.games.snapshot import take_snapshot
 from web.games.solo import check_week_is_open, play_week
 from web.games.standings import student_standings
 
@@ -45,10 +46,10 @@ OwnPlant = Annotated[Plant, Depends(_plant_of)]
 
 
 @router.api_route("/s/{key}", methods=["GET", "HEAD"])
-def plant_page(request: Request, plant: OwnPlant) -> Response:
+def plant_page(request: Request, plant: OwnPlant, db: Database) -> Response:
     if plant.company_name is None:
         return _naming_page(request, plant)
-    return _dashboard(request, plant)
+    return _dashboard(request, plant, db)
 
 
 @router.post("/s/{key}")
@@ -77,7 +78,7 @@ def plan_form(request: Request, plant: OwnPlant) -> Response:
 @router.post("/s/{key}/plan")
 def send_plan(request: Request, plant: OwnPlant, db: Database, form: Form) -> Response:
     if plant.game.kind == Kind.CLASS:
-        return _dashboard(request, plant, ClassPlansNotOpen())
+        return _dashboard(request, plant, db, ClassPlansNotOpen())
     typed = {field: text(form, field) for field in form}
     week = whole_number(text(form, "week"))
     company = plant.company
@@ -87,7 +88,7 @@ def send_plan(request: Request, plant: OwnPlant, db: Database, form: Form) -> Re
     except PlanProblem as problem:
         return _plan_page(request, plant, company, typed, problem)
     except (GameOver, WeekAlreadyRun, WeekNotOpen) as problem:
-        return _dashboard(request, plant, problem)
+        return _dashboard(request, plant, db, problem)
     return RedirectResponse(f"/s/{plant.key}/reports/{report.week}", status_code=303)
 
 
@@ -137,9 +138,10 @@ def _naming_page(
 
 
 def _dashboard(
-    request: Request, plant: Plant, problem: Problem | None = None
+    request: Request, plant: Plant, db: Database, problem: Problem | None = None
 ) -> Response:
-    company = plant.company
+    snapshot = take_snapshot(db, plant.game)
+    company = snapshot.seat(plant.number).company
     return get_templates(request).TemplateResponse(
         request,
         "pages/plant.html",
@@ -147,7 +149,7 @@ def _dashboard(
             "plant": plant,
             "game": plant.game,
             "company": company,
-            "standings": student_standings(plant).rows,
+            "standings": student_standings(snapshot, plant.number).rows,
             "orders": _customer_orders(company, plant.game.weeks),
             "weeks_to_truck": _weeks_to_truck(plant.game.week),
             "can_plan": _can_plan(plant),

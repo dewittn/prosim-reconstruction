@@ -5,11 +5,11 @@ from prosim.engine.simulation import Simulation
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, PartOrders
 from tests.companies import company_with_raw_materials
-from tests.rounds import a_class, choose_for_missing, play_weeks, send_all
+from tests.rounds import a_class, choose_for_missing, now_in, play_weeks, send_all
 from tests.saved_games import a_plan, every_row, use_new_database
 from web.database.session import get_db_context
-from web.games.forecasts import forecast, forecast_week
-from web.games.models import FillIn
+from web.games.forecasts import Forecast, forecast, forecast_week
+from web.games.models import FillIn, Plant
 from web.games.running import run_week
 from web.games.sending import save_work
 
@@ -19,6 +19,10 @@ def db(tmp_path, monkeypatch):
     use_new_database(tmp_path, monkeypatch)
     with get_db_context() as db:
         yield db
+
+
+def forecast_of(plant: Plant) -> Forecast | None:
+    return forecast(now_in(plant.game).seat(plant.number), plant.game.seed)
 
 
 def without_breakdowns(company: Company, plan: Decisions, seed: int) -> Company:
@@ -32,7 +36,7 @@ def test_the_forecast_is_the_week_without_breakdowns(db) -> None:
     play_weeks(db, game, 2)
     send_all(db, game)
     before = every_row()
-    forecasts = {plant.number: forecast(plant) for plant in game.plants}
+    forecasts = {plant.number: forecast_of(plant) for plant in game.plants}
     assert every_row() == before
 
     differs = False
@@ -68,6 +72,8 @@ def test_one_full_product_does_not_fill_the_truck_for_another() -> None:
         row.scheduled_hours = 0
 
     assert forecast_week(company, plan, 1).truck_fill == pytest.approx(100 / 3)
+    company.inventory.products.x.beginning = 330
+    assert forecast_week(company, plan, 1).truck_fill == pytest.approx(330 / 12)
 
 
 def test_the_heads_up_names_the_machine_and_what_it_runs_out_of() -> None:
@@ -81,16 +87,16 @@ def test_the_heads_up_names_the_machine_and_what_it_runs_out_of() -> None:
     plan.machine_decisions[1].scheduled_hours = 0
 
     recipes = get_default_config().production.bom
-    short = [
-        number
-        for number, product in enumerate(["X", "Y", "Z", "Z", "Z"], start=1)
-        if "Z'" in recipes[product]
-    ]
-    assert short and len(short) < 5
+    assert ["Z'" in recipes[product] for product in "XYZ"] == [False, False, True]
     assert forecast_week(company, plan, 1).heads_up == [
-        *(f"Parts {number} runs out of raw materials" for number in (1, 3, 4)),
-        *(f"Assembly {number} runs out of Z' parts" for number in short),
+        "Parts 1, 3 and 4 run out of raw materials",
+        "Assembly 3, 4 and 5 run out of Z' parts",
     ]
+    plan.machine_decisions[0].scheduled_hours = 0
+    plan.machine_decisions[2].scheduled_hours = 0
+    assert forecast_week(company, plan, 1).heads_up[0] == (
+        "Parts 4 runs out of raw materials"
+    )
     company.inventory.raw_materials.beginning = 1_000_000
     company.inventory.parts.z_prime.beginning = 1_000_000
     assert forecast_week(company, plan, 1).heads_up == []
@@ -99,8 +105,8 @@ def test_the_heads_up_names_the_machine_and_what_it_runs_out_of() -> None:
 def test_only_a_sent_plan_has_a_forecast(db) -> None:
     game = a_class(db, 1)
     [plant] = game.plants
-    assert forecast(plant) is None
+    assert forecast_of(plant) is None
     save_work(db, plant, 2, {"quality_budget": "1"})
-    assert forecast(plant) is None
+    assert forecast_of(plant) is None
     run_week(db, game, 2, choose_for_missing(game, FillIn.IDLE))
-    assert forecast(plant).hours == 0
+    assert forecast_of(plant).hours == 0

@@ -1,0 +1,108 @@
+from dataclasses import dataclass
+
+from web.games.models import FillIn
+from web.games.results import Note, Result, notes, week_results
+from web.games.snapshot import Snapshot
+from web.games.standings import MOST_SHOWN_WHOLE
+from web.week_view import zone_of
+from web.when import full_time
+
+WEAK_TRUCK = 80
+SORTS = ("place", "company", "efficiency", "truck", "spent")
+FILLED_IN = {
+    FillIn.REPEAT: "no plan, repeated last week",
+    FillIn.IDLE: "no plan, stood idle",
+}
+
+
+@dataclass(frozen=True)
+class ResultRow:
+    result: Result
+    student: str
+    note: str
+    filled_in: str
+
+
+@dataclass(frozen=True)
+class ResultsView:
+    rows: list[ResultRow]
+    notes: list[tuple[Note, ResultRow]]
+    sort: str
+    has_trucks: bool
+    trucks: str
+    checked: str
+    is_last: bool
+
+    @property
+    def is_full(self) -> bool:
+        return len(self.rows) > MOST_SHOWN_WHOLE
+
+    @property
+    def by_number(self) -> list[ResultRow]:
+        return sorted(self.rows, key=lambda row: row.result.standing.number)
+
+    @property
+    def halves(self) -> list[list[ResultRow]]:
+        half = (len(self.rows) + 1) // 2
+        return [self.rows[:half], self.rows[half:]]
+
+
+def view_results(snapshot: Snapshot, sort: str = "") -> ResultsView:
+    game = snapshot.game
+    results = week_results(snapshot)
+    said = notes(results)
+    by_number = {note.number: note.text for note in said}
+    rows = [
+        ResultRow(
+            result=result,
+            student=seat.student_name or "",
+            note=by_number.get(seat.number, ""),
+            filled_in=FILLED_IN[FillIn(seat.filled_in)] if seat.filled_in else "",
+        )
+        for result in results
+        if (seat := snapshot.seat(result.standing.number))
+    ]
+    fills = [row.result.truck_fill for row in rows if row.result.truck_fill is not None]
+    row_of = {row.result.standing.number: row for row in rows}
+    chosen = sort if sort in SORTS and (fills or sort != "truck") else "place"
+    return ResultsView(
+        rows=sorted(rows, key=lambda row: _sort_key(row, chosen)),
+        notes=[(note, row_of[note.number]) for note in said],
+        sort=chosen,
+        has_trucks=bool(fills),
+        trucks=_trucks(sum(fill < WEAK_TRUCK for fill in fills)) if fills else "",
+        checked=_checked(snapshot),
+        is_last=game.week == game.weeks,
+    )
+
+
+def _sort_key(row: ResultRow, sort: str) -> tuple[float | str, int, int]:
+    standing = row.result.standing
+    keys: dict[str, float | str] = {
+        "place": standing.place,
+        "company": standing.name.casefold(),
+        "efficiency": -standing.efficiency,
+        "truck": row.result.truck_fill or 0.0,
+        "spent": -row.result.spent,
+    }
+    return keys[sort], standing.place, standing.number
+
+
+def _trucks(weak: int) -> str:
+    if not weak:
+        return f"Every truck left at least {WEAK_TRUCK}% full"
+    trucks = "1 truck" if weak == 1 else f"{weak} trucks"
+    return f"{trucks} left less than {WEAK_TRUCK}% full"
+
+
+def _checked(snapshot: Snapshot) -> str:
+    game = snapshot.game
+    if game.ran_by_itself and game.run_at:
+        ran = full_time(game.run_at, zone_of(game))
+        return f"Week {game.week} ran by itself on {ran}. Check it, then send it."
+    if game.week == game.weeks:
+        return (
+            "This is the last week. Check it, then send it. Every student gets their"
+            " report and the final standings."
+        )
+    return "Only you can see this. Check it, then send every student their own report."

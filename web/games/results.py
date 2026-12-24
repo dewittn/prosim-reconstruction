@@ -4,7 +4,7 @@ from prosim.config.schema import get_default_config
 from prosim.models.company import Company
 from prosim.models.report import WeeklyReport
 from web.games.classes import FIRST_WEEK
-from web.games.models import Game
+from web.games.snapshot import Snapshot
 from web.games.standings import MOST_SHOWN_WHOLE, Standing, rank
 
 PRODUCTS = ("X", "Y", "Z")
@@ -26,13 +26,13 @@ class Note:
     text: str
 
 
-def week_results(game: Game) -> list[Result]:
+def week_results(snapshot: Snapshot) -> list[Result]:
     companies = {
-        plant.number: plant.next_company or plant.company for plant in game.plants
+        seat.number: seat.next_company or seat.company for seat in snapshot.seats
     }
     return [
         _result(standing, companies[standing.number])
-        for standing in rank(game, companies, with_students=True)
+        for standing in rank(snapshot, companies, with_students=True)
     ]
 
 
@@ -52,7 +52,7 @@ def _result(standing: Standing, company: Company) -> Result:
     report = company.reports[-1]
     return Result(
         standing=standing,
-        truck_fill=_truck_fill(report),
+        truck_fill=truck_fill(report),
         fines=_fines(report),
         spent=report.weekly_costs.total_costs,
         nobody_trained=not any(
@@ -63,7 +63,7 @@ def _result(standing: Standing, company: Company) -> Result:
     )
 
 
-def _truck_fill(report: WeeklyReport) -> float | None:
+def truck_fill(report: WeeklyReport) -> float | None:
     if get_default_config().simulation.next_shipping_week(report.week) != report.week:
         return None
     ordered = sum(report.get_demand(product).total_demand for product in PRODUCTS)

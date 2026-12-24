@@ -7,15 +7,17 @@ from typing import NamedTuple
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from prosim.engine.simulation import Simulation
 from prosim.models.company import Company
 from prosim.models.decisions import MachineDecision, PartOrders
+from tests.rounds import choose_for_missing
 from tests.saved_games import a_plan, use_new_database
 from tests.site import new_class, rows, student_links
 from tests.visits import tries
 from web.app import app
 from web.database.session import get_db_context
+from web.games.clock import now
 from web.games.models import Plan, Plant
+from web.games.running import run_week, send_results
 
 STANDINGS = re.compile(r"(?<=<h2>Standings</h2>).*?</table>", re.DOTALL)
 ONE_WAY: dict[str, object] = {"quality_budget": 7391}
@@ -56,11 +58,14 @@ def play(folder: Path, monkeypatch, bens_plans: dict[str, object]) -> Played:
             plant = db.scalars(select(Plant).where(Plant.student_name == "Ben")).one()
             for week in [2, 3]:
                 plan = a_plan(week, company_id=2, **bens_plans)
-                week_run = Simulation(random_seed=1).process_week(plant.company, plan)
-                plant.company = week_run.updated_company
                 plant.plans.append(
-                    Plan(week=week, decisions_json=plan.model_dump_json())
+                    Plan(
+                        week=week, decisions_json=plan.model_dump_json(), sent_at=now()
+                    )
                 )
+                db.commit()
+                run_week(db, plant.game, week, choose_for_missing(plant.game))
+                send_results(db, plant.game, week)
             company = plant.company
         return Played(tries(client, ana.removeprefix("/s/")), company)
 
@@ -70,9 +75,10 @@ def without_bens_score(page: str) -> str:
 
 
 def _without_bens_score(table: str) -> str:
+    body = re.sub(r"</?t(head|body)>", "", table)
     each_row = [
-        re.sub(r"<td>[1-3]</td>", "<td>place</td>", row, count=1)
-        for row in table.split("</tr>")
+        re.sub(r"<td>[1-3]</td>", "<td>place</td>", row.strip(), count=1)
+        for row in body.split("</tr>")
     ]
     return "</tr>".join(
         sorted(

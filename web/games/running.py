@@ -52,7 +52,8 @@ def undo_run(db: Session, game: Game, week: int) -> None:
             week,
             Game.run_at.is_not(None),
             run_at=None,
-            waiting=case((due_has_passed, Waiting.UNDONE), else_=None),
+            ran_by_itself=False,
+            waiting=case((due_has_passed, Waiting.FOR_THE_PRESS), else_=None),
         )
         if not undone:
             raise _why_no_results(game, week)
@@ -71,6 +72,7 @@ def send_results(db: Session, game: Game, week: int) -> None:
             Game.run_at.is_not(None),
             week=Game.week + 1,
             run_at=None,
+            ran_by_itself=False,
             waiting=None,
             opened_at=moment,
         )
@@ -108,6 +110,10 @@ def is_past_due(game: Game, moment: datetime) -> bool:
     return game.due_at is not None and game.due_at <= moment
 
 
+def needs_a_choice(game: Game, moment: datetime) -> bool:
+    return game.when_missing == WhenMissing.ASK or not is_past_due(game, moment)
+
+
 def _is_undecided(game: Game, moment: datetime) -> bool:
     return (
         game.kind == Kind.CLASS
@@ -125,6 +131,7 @@ def _do_what_the_rules_say(game: Game) -> None:
         game.waiting = Waiting.PLANS_MISSING
     else:
         game.run_at = game.due_at
+        game.ran_by_itself = True
         how = game.when_missing
         _run_every_plant(game, None if how == WhenMissing.ASK else FillIn(how))
 
@@ -138,7 +145,7 @@ def _what_missing_plants_do(
     if choice and choice.numbers.issuperset(missing):
         return choice.how
     rule = game.when_missing
-    if choice is None and rule != WhenMissing.ASK and is_past_due(game, moment):
+    if choice is None and not needs_a_choice(game, moment):
         return FillIn(rule)
     suggested = FillIn.REPEAT if rule == WhenMissing.ASK else FillIn(rule)
     raise PlansMissing(game.week, missing, suggested)

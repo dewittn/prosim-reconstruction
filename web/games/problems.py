@@ -28,6 +28,14 @@ class ClassHasStarted(Problem):
         )
 
 
+class UndoToAddStudents(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(
+            f"Week {week} has been run, so no more students can be added now. Undo"
+            " the run to add them."
+        )
+
+
 class CompanyAlreadyNamed(Problem):
     def __init__(self, name: str) -> None:
         super().__init__(f"Your company is already called {name}.")

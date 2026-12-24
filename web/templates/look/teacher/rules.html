@@ -1,0 +1,52 @@
+{% extends "look/teacher/layout.html" %}
+{% import "look/fields.html" as fields %}
+{% macro outcome(rule) %}
+<p class="saved good" role="status">{% if saved == rule %}Saved.{% endif %}</p>
+{{ fields.error(problem, rule) }}
+{% endmacro %}
+{% macro choices(rule, legend, options, chosen) %}
+<form class="field" method="post" action="{{ address }}/rules" id="{{ rule }}" data-saves>
+  <input type="hidden" name="rule" value="{{ rule }}">
+  <fieldset {% if problem and problem.field == rule %}aria-describedby="{{ rule }}-problem"{% endif %}>
+    <legend>{{ legend }}</legend>
+    <div class="options">
+      {% for value, words in options.items() %}
+      <label class="option"><input type="radio" name="{{ rule }}" value="{{ value }}" id="{{ rule }}-{{ value }}" {% if value == chosen %}checked{% endif %}>{{ words }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {{ outcome(rule) }}
+  <button class="key unscripted">Save</button>
+</form>
+{% endmacro %}
+{% block wall %}
+<section class="win" id="rules">
+  <header class="bar"><h2>Class rules</h2></header>
+  <div class="in">
+    <p>These change how the class plays. The simulation stays the same.</p>
+    <div class="rules">
+      {{ choices("names_shown", "Who sees the standings", names_shown, game.names_shown) }}
+      <form class="field" method="post" action="{{ address }}/rules" id="due" data-saves>
+        <input type="hidden" name="rule" value="due">
+        <fieldset {% if problem and problem.field == "due" %}aria-describedby="due-problem"{% endif %}>
+          <legend>When plans are due</legend>
+          <div class="options">
+            <label class="option"><input type="radio" name="due" value="none" id="due-none" {% if not has_due_time %}checked{% endif %}>No set time</label>
+            <label class="option"><input type="radio" name="due" value="weekly" id="due-weekly" {% if has_due_time %}checked{% endif %}>Every week</label>
+            <div class="row due">
+              <select name="weekday" id="due-weekday" aria-label="Day">{% for day in days %}<option value="{{ loop.index0 }}" {% if loop.index0 == weekday %}selected{% endif %}>{{ day }}</option>{% endfor %}</select>
+              <input type="time" name="time" id="due-time" value="{{ due_time }}" aria-label="Time" required>
+              <select name="time_zone" id="due-zone" aria-label="Time zone" {% if not has_due_time %}data-browser-zone{% endif %}>{% for each in zones %}<option {% if each == zone %}selected{% endif %}>{{ each }}</option>{% endfor %}</select>
+            </div>
+          </div>
+        </fieldset>
+        <p class="quiet">{% if due %}Next: {{ due }}.{% elif not has_due_time %}You run each week when you're ready.{% endif %}</p>
+        {{ outcome("due") }}
+        <button class="key unscripted">Save</button>
+      </form>
+      {{ choices("when_missing", "When a plan is missing at the due time", when_missing, game.when_missing) }}
+      {{ choices("when_run", "When the week runs", when_run, game.when_run) }}
+    </div>
+  </div>
+</section>
+{% endblock %}

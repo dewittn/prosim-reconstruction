@@ -81,6 +81,17 @@ def test_a_file_from_another_version_stops_the_site(
     assert "different version" in str(problem.value)
     assert links.main([]) == 1
     assert str(file) in capsys.readouterr().err
+    started = subprocess.run(
+        [sys.executable, "-m", "uvicorn", "web.app:app", "--port", "0"],
+        cwd=PROJECT,
+        env={**os.environ, "PROSIM_DATABASE_URL": f"sqlite:///{file}"},
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert started.returncode != 0
+    assert str(problem.value) in started.stderr
+    assert "Traceback" not in started.stderr
     assert file.read_bytes() == before
     assert file.stat().st_mtime_ns == saved_at
 
@@ -91,10 +102,10 @@ def test_the_version_goes_up_when_the_tables_change() -> None:
         for name, table in Base.metadata.tables.items()
     }
     assert (TABLES_VERSION, columns) == (
-        3,
+        4,
         {
             "games": "id kind name weeks week seed teacher_key created_at opened_at"
-            " run_at due_at waiting due_weekday due_time time_zone names_shown"
+            " run_at ran_by_itself due_at waiting due_weekday due_time time_zone names_shown"
             " when_missing when_run",
             "plants": "id game_id number student_name company_name key rival_style"
             " company_json next_company_json last_visit",

@@ -1,0 +1,51 @@
+{% extends "look/teacher/layout.html" %}
+{% block wall %}
+<section class="win" id="road">
+  <header class="bar"><h2>{% if game.is_over %}Final standings{% else %}After week {{ view.week }}{% endif %}</h2><span>The further along the road, the better the efficiency</span></header>
+  <div class="in">
+    {% if game.is_over %}<p>Every link still works. Students can look back at every week, but nothing can be changed.</p>{% endif %}
+    <div class="scroll" tabindex="0" role="region" aria-label="Standings">
+      <table class="table road{% if view.is_full %} full{% endif %}">
+        <thead><tr>
+          <th scope="col">Place</th><th scope="col">Company</th>
+          <th scope="col" class="scale"><span class="marks" aria-hidden="true">{% for mark, along in view.marks %}<i style="left: {{ along }}%">{{ mark }}%</i>{% endfor %}</span><span class="vh">Position on the road</span></th>
+          <th scope="col">Efficiency</th><th scope="col">Since last week</th>{% if view.has_trucks %}<th scope="col">Last truck</th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for row in view.rows %}
+          {% set each = row.standing %}
+          {% set is_picked = each.number == view.picked %}
+          <tr data-key="row-{{ each.number }}" {% if is_picked %}class="picked"{% endif %}>
+            <td><b class="place">{{ each.place }}</b>{{ parts.moved(each.movement) }}</td>
+            <th scope="row"><a class="link" id="pick-{{ each.number }}" data-swap href="{{ address }}/standings?company={{ each.number }}" {% if is_picked %}aria-current="true"{% endif %}>{{ each.name }}</a>{% if row.student != each.name %}<small>{{ row.student }}</small>{% endif %}</th>
+            <td class="lane"><span><canvas data-truck="{{ "picked" if is_picked else "plain" }}" width="34" height="16" style="left: {{ row.along }}%" aria-hidden="true"></canvas></span></td>
+            <td>{{ "%.1f" | format(each.efficiency) }}%</td>
+            <td>{% if each.change is not none %}{{ "%+.1f" | format(each.change) | replace("-", "−") }}{% endif %}</td>
+            {% if view.has_trucks %}<td>{{ row.last_truck | int }}% full</td>{% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="win" id="by-week">
+  <header class="bar"><h2>Efficiency by week</h2><span>Pick a company above to highlight it</span></header>
+  <div class="in">
+    <figure class="chart" id="chart" data-scripted data-chart="{{ view.chart_data | tojson | forceescape }}"></figure>
+    <details id="numbers">
+      <summary>Show these numbers in a table</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Efficiency by week">
+        <table class="table tight">
+          <thead><tr><th scope="col">Company</th>{% for week in view.chart.weeks %}<th scope="col">Week {{ week }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in view.rows %}
+            <tr data-key="numbers-{{ row.standing.number }}"><th scope="row">{{ row.standing.name }}</th>{% for value in view.history[row.standing.number] %}<td>{{ "%.1f" | format(value) }}%</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+{% endblock %}

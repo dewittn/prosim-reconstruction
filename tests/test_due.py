@@ -17,6 +17,7 @@ from tests.site import student_links, typed_plan
 from web.database.session import get_db_context
 from web.games import clock
 from web.games.due import first_due, time_zones
+from web.games.links import find_class
 from web.games.models import Waiting
 from web.games.problems import FieldProblem, PlansMissing, RunFailed, WeekBeingRun
 from web.games.rules import (
@@ -68,6 +69,7 @@ def test_the_due_moment_follows_the_teachers_clock(
 def test_utc_is_the_first_time_zone() -> None:
     assert time_zones()[0] == "UTC"
     assert {NEW_YORK, "Asia/Calcutta", "Asia/Kolkata"} <= set(time_zones())
+    assert not {"Factory", "localtime", "EST5EDT", "Etc/GMT+5"} & set(time_zones())
 
 
 @pytest.mark.parametrize(
@@ -102,6 +104,8 @@ def test_nothing_is_due_after_the_last_week(db) -> None:
     choose_due_time(db, game, THURSDAY, "17:00")
     play_weeks(db, game, 1)
     assert game.is_over and game.due_at is None
+    choose_due_time(db, game, THURSDAY, "18:00")
+    assert (game.due_time, game.due_at) == ("18:00", None)
 
 
 def test_a_rule_changed_in_the_middle_of_a_week_counts_at_once(db, monkeypatch) -> None:
@@ -199,11 +203,11 @@ def test_everyone_in_runs_at_the_due_time_and_waits_to_be_sent(db, monkeypatch) 
     set_clock(monkeypatch, "2027-01-17T08:00:00+00:00")
     settle(db, game)
 
-    assert (game.week, game.run_at) == (2, due)
+    assert (game.week, game.run_at, game.ran_by_itself) == (2, due, True)
     assert own_states(game) == own
     undo_run(db, game, 2)
     settle(db, game)
-    assert (game.waiting, game.is_run) == (Waiting.UNDONE, False)
+    assert (game.waiting, game.is_run) == (Waiting.FOR_THE_PRESS, False)
 
 
 def test_a_run_undone_before_the_due_time_still_runs_at_it(db, monkeypatch) -> None:
@@ -332,3 +336,63 @@ def test_any_page_of_the_class_settles_the_due_time(client, monkeypatch, page) -
 
         db.expire_all()
         assert game.is_run
+
+
+@pytest.mark.parametrize("change", ["new", "removed"])
+def test_a_changed_due_time_starts_the_wait_afresh(db, monkeypatch, change) -> None:
+    set_clock(monkeypatch, MONDAY)
+    game = a_class(db, 1)
+    choose_due_time(db, game, THURSDAY, "17:00")
+    set_clock(monkeypatch, "2027-01-15T10:00:00+00:00")
+    settle(db, game)
+    assert game.waiting == Waiting.FOR_THE_PRESS
+
+    if change == "new":
+        choose_due_time(db, game, THURSDAY, "18:00")
+    else:
+        remove_due_time(db, game)
+
+    assert game.waiting is None
+
+
+def test_a_rule_changed_after_the_due_time_does_not_reach_back(db, monkeypatch) -> None:
+    set_clock(monkeypatch, MONDAY)
+    waits, ran = a_class(db, 1), a_class(db, 1)
+    for game in (waits, ran):
+        choose_due_time(db, game, THURSDAY, "17:00")
+        choose_when_run(db, game, "auto")
+    send_all(db, ran)
+    due = ran.due_at
+    set_clock(monkeypatch, "2027-01-15T10:00:00+00:00")
+
+    choose_when_missing(db, waits, "repeat")
+    choose_due_time(db, ran, THURSDAY, "18:00")
+
+    assert (waits.waiting, waits.is_run) == (Waiting.PLANS_MISSING, False)
+    assert (ran.run_at, ran.ran_by_itself) == (due, True)
+
+
+def test_a_due_time_at_this_very_moment_means_next_week(db, monkeypatch) -> None:
+    set_clock(monkeypatch, "2027-01-14T17:00:00+00:00")
+    game = a_class(db, 1)
+    choose_due_time(db, game, THURSDAY, "17:00")
+    assert game.due_at.isoformat() == "2027-01-21T17:00:00+00:00"
+
+
+def test_a_visit_that_read_too_early_does_not_run_a_waiting_week(
+    db, monkeypatch
+) -> None:
+    set_clock(monkeypatch, MONDAY)
+    game = a_class(db, 1)
+    choose_due_time(db, game, THURSDAY, "17:00")
+    choose_when_run(db, game, "auto")
+    set_clock(monkeypatch, "2027-01-15T10:00:00+00:00")
+    assert (game.waiting, game.week, game.is_run) == (None, 2, False)
+    with get_db_context() as other_db:
+        first = find_class(other_db, game.teacher_key)
+        settle(other_db, first)
+        send_plan(other_db, first.plants[0], 2, typed_plan(2))
+
+    settle(db, game)
+
+    assert (game.waiting, game.is_run) == (Waiting.PLANS_MISSING, False)

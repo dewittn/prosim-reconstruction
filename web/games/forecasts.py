@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from functools import cache
 
@@ -8,9 +9,10 @@ from prosim.models.company import Company
 from prosim.models.decisions import Decisions
 from prosim.models.operators import Department
 from prosim.models.report import PartsReport
-from web.games.models import Plant
+from web.games.snapshot import Seat
 
 SMALLEST_SHORTAGE = 0.01
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -23,11 +25,14 @@ class Forecast:
     heads_up: list[str]
 
 
-def forecast(plant: Plant) -> Forecast | None:
-    plan = plant.plan_for(plant.game.week)
-    if plan is None or plan.decisions is None:
+def forecast(seat: Seat, seed: int) -> Forecast | None:
+    if seat.decisions is None:
         return None
-    return forecast_week(plant.company, plan.decisions, plant.game.seed)
+    try:
+        return forecast_week(seat.company, seat.decisions, seed)
+    except Exception:
+        log.exception("No forecast for plant %s", seat.number)
+        return None
 
 
 def forecast_week(company: Company, plan: Decisions, seed: int) -> Forecast:
@@ -68,11 +73,24 @@ def _shortages(week: SimulationWeekResult, rules: ProsimConfig) -> list[str]:
         *enumerate(production.parts_department.machine_results, start=1),
         *enumerate(production.assembly_department.machine_results, start=1),
     ]
+    waiting: dict[tuple[str, str], list[str]] = {}
+    for number, machine in machines:
+        if _hours_lost(machine) > SMALLEST_SHORTAGE:
+            lack = _department(machine), _ran_out_of(machine, week, rules)
+            waiting.setdefault(lack, []).append(str(number))
     return [
-        f"{_department(machine)} {number} runs out of {_ran_out_of(machine, week, rules)}"
-        for number, machine in machines
-        if _hours_lost(machine) > SMALLEST_SHORTAGE
+        f"{department} {_and(numbers)} {_run(numbers)} out of {material}"
+        for (department, material), numbers in waiting.items()
     ]
+
+
+def _and(numbers: list[str]) -> str:
+    *others, last = numbers
+    return f"{', '.join(others)} and {last}" if others else last
+
+
+def _run(numbers: list[str]) -> str:
+    return "runs" if len(numbers) == 1 else "run"
 
 
 def _hours_lost(machine: MachineProductionResult) -> float:

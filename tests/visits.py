@@ -42,9 +42,18 @@ def tries(client, key: str) -> list:
         {"replace": "2"},
         {"students": "Zoe"},
         {"theme": "win95", "back": "/"},
+        {"do": "run", "week": "2"},
+        {"do": "run", "week": "2", "choice": "idle", "missing": ["1", "2", "3"]},
+        {"do": "undo", "week": "2"},
+        {"do": "send", "week": "2"},
+        {"rule": "names_shown", "names_shown": "student"},
+        {"rule": "due", "due": "weekly", "weekday": "2", "time": "09:00"},
         {"plant": "2", "number": "2", "student": "Ben", "company_id": "2"},
     ]
-    queries = ["", "?plant=2&number=2&student=Ben&company_id=2&replaced=2"]
+    queries = [
+        "",
+        "?plant=2&number=2&student=Ben&company_id=2&replaced=2&card=2&company=2&sort=spent&plans=all",
+    ]
     answers = []
     for address in addresses(key):
         for method in METHODS:

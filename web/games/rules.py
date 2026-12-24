@@ -2,7 +2,7 @@ from datetime import timedelta
 from enum import StrEnum
 from typing import TypeVar
 
-from sqlalchemy import or_, true
+from sqlalchemy import case, literal, or_, true
 from sqlalchemy.orm import Session
 
 from web.games import clock
@@ -14,7 +14,7 @@ from web.games.due import (
     read_clock_time,
     time_zones,
 )
-from web.games.models import Game, NamesShown, WhenMissing, WhenRun
+from web.games.models import Game, NamesShown, UtcDateTime, WhenMissing, WhenRun
 from web.games.problems import FieldProblem
 from web.games.running import settle
 from web.games.saving import all_or_nothing, claim
@@ -67,6 +67,7 @@ def choose_due_time(
         Game.due_time.is_distinct_from(due_time),
         Game.time_zone.is_distinct_from(zone),
     )
+    due = first_due(weekday, clock_time, zone, clock.now() + JUST_AFTER)
     with all_or_nothing(db):
         claim(
             db,
@@ -75,7 +76,7 @@ def choose_due_time(
             due_weekday=weekday,
             due_time=due_time,
             time_zone=zone,
-            due_at=first_due(weekday, clock_time, zone, clock.now() + JUST_AFTER),
+            due_at=case((Game.week <= Game.weeks, literal(due, UtcDateTime()))),
             waiting=None,
         )
 

@@ -6,6 +6,7 @@ from tests.rounds import (
     a_class,
     choose_for_missing,
     counted,
+    how_far,
     play_weeks,
     send_all,
     set_clock,
@@ -20,7 +21,6 @@ from web.games.plans import (
     last_plan,
     never_sent_work,
     plants_missing,
-    progress,
 )
 from web.games.problems import (
     GameOver,
@@ -56,9 +56,9 @@ def test_send_take_back_and_send_again_leaves_the_latest_plan(db) -> None:
     plant = a_class(db, 2).plants[0]
 
     send_plan(db, plant, 2, typed_plan(2, quality_budget="100"))
-    assert progress(plant) == Progress.SENT
+    assert how_far(plant) == Progress.SENT
     take_back(db, plant, 2)
-    assert progress(plant) == Progress.STARTED
+    assert how_far(plant) == Progress.STARTED
     assert plant.plans[0].decisions is None
     assert plant.plans[0].work["quality_budget"] == "100"
     assert plants_missing(plant.game) == plant.game.plants
@@ -92,7 +92,7 @@ def test_work_is_kept_as_it_was_typed(db) -> None:
 
     db.expire_all()
     assert plant.plans[0].work == typed
-    assert progress(plant) == Progress.STARTED
+    assert how_far(plant) == Progress.STARTED
     with pytest.raises(PlanProblem):
         send_plan(db, plant, 2, typed)
     assert plant.plans[0].work == typed
@@ -100,9 +100,8 @@ def test_work_is_kept_as_it_was_typed(db) -> None:
         save_work(db, plant, 2, {"m1_hours": "4" * 101})
 
 
-def test_a_plan_with_mistakes_is_not_sent(db) -> None:
+def test_a_plan_with_mistakes_is_kept_but_not_sent(db) -> None:
     plant = a_class(db, 1).plants[0]
-    before = every_row()
     for changes, message in [
         ({"m3_hours": "61"}, "60 is the most"),
         ({"quality_budget": "1e300"}, "is the most for one budget"),
@@ -110,7 +109,11 @@ def test_a_plan_with_mistakes_is_not_sent(db) -> None:
     ]:
         with pytest.raises(PlanProblem, match=message):
             send_plan(db, plant, 2, typed_plan(2, **changes))
-    assert every_row() == before
+        db.expire_all()
+        [plan] = plant.plans
+        assert (plan.decisions, plan.sent_at) == (None, None)
+        assert changes.items() <= plan.work.items()
+        assert how_far(plant) == Progress.STARTED
 
 
 @pytest.mark.parametrize("week", [-(10**30), 0, 1, 3, 10**30])
@@ -178,24 +181,24 @@ def test_unsent_work_survives_a_filled_in_plan(db) -> None:
     assert never_sent_work(started) == kept
     assert never_sent_work(game.plants[1]) is None
     assert last_plan(started).quality_budget == 750
-    assert progress(started) == Progress.NOT_OPENED
+    assert how_far(started) == Progress.NOT_OPENED
 
 
 def test_how_far_a_student_got_starts_again_each_week(db, monkeypatch) -> None:
     start = set_clock(monkeypatch, "2027-01-11T14:00:00+00:00")
     game = a_class(db, 2)
     ana, _ = game.plants
-    assert progress(ana) == Progress.NOT_OPENED
+    assert how_far(ana) == Progress.NOT_OPENED
     monkeypatch.setattr(clock, "now", lambda: start + timedelta(hours=1))
     record_visit(db, ana)
-    assert progress(ana) == Progress.OPENED
+    assert how_far(ana) == Progress.OPENED
     monkeypatch.setattr(clock, "now", lambda: start + timedelta(hours=2))
 
     play_weeks(db, game, 1)
 
-    assert progress(ana) == Progress.NOT_OPENED
+    assert how_far(ana) == Progress.NOT_OPENED
     save_work(db, ana, 3, {})
-    assert progress(ana) == Progress.STARTED
+    assert how_far(ana) == Progress.STARTED
 
 
 def test_a_solo_plan_can_be_saved_before_it_is_played(db) -> None:

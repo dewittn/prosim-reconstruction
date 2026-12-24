@@ -32,10 +32,10 @@ def create_class(request: Request, db: Database, form: Form) -> Response:
     students = text(form, "students")
     weeks = whole_number(text(form, "weeks") or str(USUAL_CLASS_LENGTH))
     try:
-        game = start_class(db, name, students, weeks)
+        game = start_class(db, name, students, weeks, text(form, "time_zone"))
     except FieldProblem as problem:
         return _class_form(request, problem, name=name, students=students, weeks=weeks)
-    return RedirectResponse(f"/t/{game.teacher_key}", status_code=303)
+    return RedirectResponse(f"/t/{game.teacher_key}/students", status_code=303)
 
 
 @router.get("/solo/new")

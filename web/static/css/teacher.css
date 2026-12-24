@@ -18,10 +18,6 @@
   align-items: center;
   min-width: 0;
 }
-.id .face {
-  width: 42px;
-  height: 42px;
-}
 .id h1 {
   font: var(--sign);
 }
@@ -29,8 +25,20 @@
   color: var(--quiet);
   line-height: 18px;
 }
+.when {
+  margin-right: auto;
+}
 .when p {
   line-height: 20px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.tools canvas {
+  width: 24px;
+  height: 24px;
 }
 .calendar {
   display: flex;
@@ -88,8 +96,61 @@
   width: min(1240px, 100%);
   padding: 22px 16px 36px;
 }
+.wall:focus {
+  outline: none;
+}
 .link {
   color: var(--amber);
+}
+:is(a, button).link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: var(--cursor-hand, pointer);
+}
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 12px;
+}
+.rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 24px;
+  margin-top: 6px;
+}
+.rules .field {
+  align-content: start;
+}
+.due {
+  padding-left: 34px;
+}
+.saved:empty {
+  display: none;
+}
+@media (scripting: enabled) {
+  .unscripted {
+    display: none;
+  }
+}
+@media (scripting: none) {
+  [data-scripted] {
+    display: none;
+  }
 }
 .students {
   width: 100%;
@@ -157,6 +218,43 @@
 .ask form {
   margin: 0;
 }
+.ask[open]:not(:modal) {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  margin: auto;
+}
+.names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+  list-style: none;
+}
+.names li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.choices {
+  display: grid;
+  gap: 10px;
+}
+.choices legend {
+  margin-bottom: 10px;
+}
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--steel-dark);
+  box-shadow: inset 2px 2px 0 var(--edge);
+  cursor: var(--cursor-hand, pointer);
+}
+.choice b {
+  display: block;
+  color: var(--amber);
+}
 .toast {
   position: fixed;
   bottom: 24px;
@@ -209,6 +307,20 @@
     content: "Last visit";
     display: block;
     color: var(--quiet);
+  }
+}
+@media (max-width: 520px) {
+  .when {
+    display: none;
+  }
+  .id {
+    margin-right: auto;
+  }
+  .tools .key {
+    padding-inline: 8px;
+  }
+  .due {
+    padding-left: 0;
   }
 }
 @media (max-width: 1000px) {

@@ -1,76 +1,151 @@
-import { describeVisit, fullLink, linkList } from "./links.js";
+import { drawChart } from "./chart.js";
+import { copy, say } from "./copying.js";
+import { fullLink, linkList } from "./links.js";
+import {
+  afterEachChange,
+  beforeEachChange,
+  keepCurrent,
+  visit,
+} from "./live.js";
+import { copyReminder, markReminded } from "./reminders.js";
+import "./time-zone.js";
 
-const SHORT_WAIT = 2600;
-const LONG_WAIT = 8000;
-const message = document.querySelector("[data-message]");
-const everyLink = document.querySelector("[data-every-link]");
-let hiding;
+const PAUSE_WHILE_TYPING = 900;
+const COULD_NOT_REACH =
+  "The page couldn't be reached. Check your connection and try again.";
+const { tab } = document.querySelector("main").dataset;
 
-function say(text, wait) {
-  clearTimeout(hiding);
-  message.textContent = text;
-  message.classList.add("on");
-  hiding = setTimeout(() => {
-    message.classList.remove("on");
-    message.textContent = "";
-  }, wait);
-}
-
-function select(element) {
-  element.hidden = false;
-  if (element.matches("textarea")) {
-    element.focus();
-    element.select();
-  } else {
-    getSelection().selectAllChildren(element);
+function writeFullLinks(page) {
+  for (const link of page.querySelectorAll("[data-link]")) {
+    link.textContent = fullLink(location.origin, link.dataset.link);
   }
-}
-
-async function copy(text, element, done) {
-  try {
-    await navigator.clipboard.writeText(text);
-    say(done, SHORT_WAIT);
-  } catch {
-    select(element);
-    say(
-      "Your browser didn't allow copying. The text is selected, so copy it yourself.",
-      LONG_WAIT,
-    );
-  }
-}
-
-function studentLinks() {
-  return [...document.querySelectorAll("[data-student]")].map((link) => ({
-    name: link.dataset.student,
-    link: link.textContent,
-  }));
 }
 
 function copyEveryLink() {
-  everyLink.value = linkList(studentLinks());
-  copy(everyLink.value, everyLink, "Every name and link is copied.");
+  const students = [...document.querySelectorAll("[data-student]")];
+  const list = linkList(
+    students.map((link) => ({
+      name: link.dataset.student,
+      link: link.textContent,
+    })),
+  );
+  const box = document.querySelector("[data-every-link]");
+  copy(list, box, "Every name and link is copied.");
 }
 
-for (const link of document.querySelectorAll("[data-link]")) {
-  link.textContent = fullLink(location.origin, link.dataset.link);
-}
-for (const time of document.querySelectorAll("time")) {
-  time.textContent = describeVisit(new Date(time.dateTime), new Date());
-}
-for (const button of document.querySelectorAll("[data-copy]")) {
-  const link = document.getElementById(button.dataset.copy);
-  button.hidden = false;
-  button.addEventListener("click", () =>
-    copy(link.textContent, link, button.dataset.done),
-  );
-}
-for (const button of document.querySelectorAll("[data-copy-every-link]")) {
-  button.hidden = false;
-  button.addEventListener("click", copyEveryLink);
-}
-if (!("commandForElement" in HTMLButtonElement.prototype)) {
-  for (const button of document.querySelectorAll("[commandfor]")) {
-    const dialog = document.getElementById(button.getAttribute("commandfor"));
-    button.addEventListener("click", () => dialog.showModal());
+async function show(address, options) {
+  try {
+    await visit(address, options);
+  } catch {
+    say(COULD_NOT_REACH);
   }
 }
+
+async function follow(link) {
+  await show(link.href);
+  const { hash } = new URL(link.href);
+  const target = hash && document.getElementById(hash.slice(1));
+  if (target) target.scrollIntoView({ block: "nearest" });
+}
+
+const typing = new Map();
+
+function save(form) {
+  clearTimeout(typing.get(form));
+  typing.delete(form);
+  if (!form.checkValidity()) return;
+  const body = new URLSearchParams(new FormData(form));
+  show(form.action, { method: "POST", body });
+}
+
+function saveSoon(form) {
+  clearTimeout(typing.get(form));
+  typing.set(
+    form,
+    setTimeout(() => save(form), PAUSE_WHILE_TYPING),
+  );
+}
+
+function openAsModal(dialog) {
+  if (dialog.matches(":modal")) return;
+  dialog.close();
+  dialog.showModal();
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest(
+    "[data-copy], [data-copy-every-link], [data-remind], [data-swap]",
+  );
+  if (!button) return;
+  const { copy: source, done, remind } = button.dataset;
+  if (source) {
+    const link = document.getElementById(source);
+    copy(link.textContent, link, done);
+  } else if (remind) {
+    copyReminder(button);
+  } else if ("copyEveryLink" in button.dataset) {
+    copyEveryLink();
+  } else if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
+    event.preventDefault();
+    follow(button);
+  }
+});
+
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  const question = document.getElementById("missing-plans");
+  if ("runs" in form.dataset && question) {
+    event.preventDefault();
+    openAsModal(question);
+  } else if ("saves" in form.dataset) {
+    event.preventDefault();
+    save(form);
+  }
+});
+
+document.addEventListener("change", (event) => {
+  const { form, name, type } = event.target;
+  if (!form || !("saves" in form.dataset)) return;
+  if (name === "weekday" || name === "time") {
+    form.elements.due.value = "weekly";
+  }
+  if (type === "time") saveSoon(form);
+  else save(form);
+});
+
+document.addEventListener("focusout", (event) => {
+  const { form } = event.target;
+  if (typing.has(form)) save(form);
+});
+
+if (!("commandForElement" in HTMLButtonElement.prototype)) {
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[commandfor]");
+    if (button)
+      openAsModal(document.getElementById(button.getAttribute("commandfor")));
+  });
+}
+
+function drawCharts() {
+  for (const figure of document.querySelectorAll("[data-chart]")) {
+    drawChart(figure);
+  }
+}
+
+const address = new URL(location);
+if (address.searchParams.has("just")) {
+  address.searchParams.delete("just");
+  history.replaceState(null, "", address);
+}
+const asked = document.querySelector("#missing-plans[open]");
+if (asked) openAsModal(asked);
+
+writeFullLinks(document);
+markReminded(document);
+drawCharts();
+document.fonts.ready.then(drawCharts);
+addEventListener("resize", drawCharts);
+beforeEachChange(writeFullLinks);
+beforeEachChange(markReminded);
+afterEachChange(drawCharts);
+if (tab !== "rules") keepCurrent();

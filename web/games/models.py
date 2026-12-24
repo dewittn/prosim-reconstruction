@@ -61,7 +61,6 @@ class WhenRun(StrEnum):
 class Waiting(StrEnum):
     FOR_THE_PRESS = "press"
     PLANS_MISSING = "missing"
-    UNDONE = "undone"
     FAILED = "failed"
 
 
@@ -82,6 +81,7 @@ class Game(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now)
     opened_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now)
     run_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    ran_by_itself: Mapped[bool] = mapped_column(default=False)
     due_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     waiting: Mapped[str | None] = mapped_column(String(8))
     due_weekday: Mapped[int | None]

@@ -11,7 +11,9 @@ SOLO_FORM = {"company_name": "Harbor Works", "weeks": "8", "rivals": ["balanced"
 
 
 def new_class(client: TestClient, **changes: str) -> str:
-    return _start(client, "/class/new", {**CLASS_FORM, **changes})
+    students_page = _start(client, "/class/new", {**CLASS_FORM, **changes})
+    assert students_page.endswith("/students")
+    return students_page.removesuffix("/students")
 
 
 def new_solo(client: TestClient, **changes: object) -> str:
@@ -25,7 +27,7 @@ def _start(client: TestClient, address: str, form: dict) -> str:
 
 
 def student_links(client: TestClient, teacher_link: str) -> list[str]:
-    page = client.get(teacher_link).text
+    page = client.get(f"{teacher_link}/students").text
     return re.findall(r'data-link="(/s/[^"]+)"', page)
 
 

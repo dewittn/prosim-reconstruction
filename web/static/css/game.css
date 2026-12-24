@@ -9,6 +9,11 @@
   font-display: swap;
   src: url("../fonts/Jersey15.woff2") format("woff2");
 }
+@font-face {
+  font-family: "Jersey 20";
+  font-display: swap;
+  src: url("../fonts/Jersey20.woff2") format("woff2");
+}
 
 :root {
   --steel: #3b5363;
@@ -31,6 +36,7 @@
   --go-dark: #1f7a43;
   --amber: #ffc13b;
   --bad: #ff9c86;
+  --good: #8fe8a4;
   --read: 600 18px/22px "Barlow Semi Condensed", sans-serif;
   --sign: 30px/28px "Jersey 15", sans-serif;
   --outline:
@@ -58,7 +64,7 @@ body {
   -webkit-font-smoothing: antialiased;
   cursor: var(--cursor, default);
 }
-:is(h1, h2, p, ol, fieldset) {
+:is(h1, h2, p, ol, ul, figure, fieldset) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -66,7 +72,7 @@ body {
 :is(h1, h2, b, th, legend, code) {
   font: inherit;
 }
-:is(button, input, textarea) {
+:is(button, input, select, textarea) {
   font: var(--read);
 }
 canvas {
@@ -170,6 +176,7 @@ h1.logo {
     0 2px 0 var(--edge);
 }
 .bar :is(h1, h2) {
+  overflow-wrap: break-word;
   font: var(--sign);
   text-shadow: 2px 2px 0 var(--brick-dark);
 }
@@ -207,8 +214,8 @@ h1.logo {
   color: var(--bad);
 }
 .face {
-  width: 56px;
-  height: 56px;
+  width: calc(14px * var(--size, 4));
+  height: calc(14px * var(--size, 4));
   margin: 2px;
   background: #8fb0a0;
   box-shadow: var(--outline);
@@ -248,7 +255,11 @@ h1.logo {
 .key.go:hover {
   background: #6bd48c;
 }
-.key:active {
+.key:disabled {
+  color: #8a8266;
+  cursor: var(--cursor, default);
+}
+.key:is(:active, [aria-current]) {
   background: var(--well);
   color: var(--amber);
   box-shadow: var(--sunken), var(--outline);
@@ -292,7 +303,7 @@ form.in {
 .field legend {
   margin-bottom: 8px;
 }
-:is(input[type="text"], textarea) {
+:is(input[type="text"], input[type="time"], select, textarea) {
   width: 100%;
   padding: 4px 8px 6px;
   border: 0;
@@ -303,6 +314,12 @@ form.in {
 }
 input[type="text"] {
   max-width: 420px;
+}
+:is(input[type="time"], select) {
+  width: auto;
+  max-width: 100%;
+  min-height: 34px;
+  color-scheme: dark;
 }
 textarea {
   display: block;

@@ -1,0 +1,350 @@
+.punch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px minmax(0, 1fr);
+  gap: 24px;
+}
+.rack ul {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  list-style: none;
+}
+.count {
+  font: var(--sign);
+}
+.slot {
+  height: 78px;
+  padding: 8px 10px 0;
+  overflow: hidden;
+  background: var(--well);
+  box-shadow:
+    inset 0 6px 0 var(--edge),
+    inset 2px 0 0 var(--edge),
+    inset -2px -2px 0 var(--well-light);
+}
+.slot.empty {
+  display: grid;
+  align-items: center;
+  padding-left: 16px;
+  color: #8fa9b8;
+}
+.card {
+  --stripe: var(--brick);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  height: 70px;
+  padding: 6px 14px 4px 8px;
+  background:
+    linear-gradient(var(--stripe), var(--stripe)) 0 0 / 100% 4px no-repeat,
+    var(--beige-light);
+  color: var(--type);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 12px) 0,
+    calc(100% - 12px) 4px,
+    calc(100% - 8px) 4px,
+    calc(100% - 8px) 8px,
+    calc(100% - 4px) 8px,
+    calc(100% - 4px) 12px,
+    100% 12px,
+    100% 100%,
+    0 100%
+  );
+  animation: drop 0.4s steps(6);
+}
+.rack.in {
+  display: block;
+  padding: 0;
+}
+.rack.in .card {
+  --stripe: var(--go-dark);
+}
+.card :focus-visible {
+  outline-color: var(--type);
+  outline-offset: -6px;
+}
+@keyframes drop {
+  from {
+    transform: translateY(-72px);
+  }
+}
+.who {
+  line-height: 19px;
+}
+.who :is(b, span) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who span {
+  color: #5b5a48;
+}
+.who em {
+  color: #a63c2a;
+  font-style: normal;
+}
+.rack.out .who span {
+  white-space: normal;
+  line-height: 18px;
+}
+
+.post {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  justify-items: center;
+  padding: 16px 12px;
+  text-align: center;
+}
+.clock {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.clock canvas {
+  width: 120px;
+  height: 120px;
+}
+.clock :is(b, span) {
+  display: block;
+}
+.clock span {
+  color: var(--quiet);
+}
+.starter {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin: 0;
+}
+.run {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cream);
+  cursor: var(--cursor-hand, pointer);
+}
+.run canvas {
+  width: 152px;
+  height: 152px;
+}
+.run span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 8px;
+  font: var(--sign);
+  line-height: 26px;
+  text-shadow: 2px 2px 0 rgb(16 26 36 / 70%);
+}
+.run:active:not(:disabled) {
+  transform: translateY(4px);
+}
+.run:disabled {
+  cursor: var(--cursor, default);
+}
+.starter .link {
+  color: var(--quiet);
+}
+.tally {
+  padding: 2px 16px 6px;
+}
+.tally b {
+  color: var(--amber);
+  font:
+    40px/38px "Jersey 20",
+    sans-serif;
+}
+.say {
+  min-height: 66px;
+}
+.hint {
+  max-width: 22ch;
+}
+.about {
+  width: 100%;
+  text-align: left;
+}
+.about :is(b, span) {
+  display: block;
+}
+.about b {
+  color: var(--amber);
+}
+.about span {
+  color: var(--quiet);
+}
+.about p {
+  margin-top: 4px;
+}
+
+.full .rack ul {
+  grid-template-rows: repeat(var(--rows), 38px);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px 8px;
+}
+.full .slot {
+  height: 38px;
+  padding: 4px 4px 0;
+  box-shadow:
+    inset 0 4px 0 var(--edge),
+    inset 2px 0 0 var(--edge),
+    inset -2px -2px 0 var(--well-light);
+}
+.full .card {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 4px 8px 0 4px;
+  text-decoration: none;
+  cursor: var(--cursor-hand, pointer);
+}
+.full .card:focus-visible {
+  outline-color: var(--type);
+  outline-offset: -5px;
+}
+.full .card b {
+  overflow: hidden;
+  line-height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.full .card .face {
+  margin: 0;
+  box-shadow: none;
+}
+.full .card.picked {
+  background-color: var(--amber);
+}
+.full .card.told {
+  padding-right: 32px;
+  background-image:
+    linear-gradient(var(--stripe), var(--stripe)), var(--check, none);
+  background-position:
+    0 0,
+    calc(100% - 8px) 10px;
+  background-size:
+    100% 4px,
+    20px 20px;
+  background-repeat: no-repeat;
+}
+.full .bar .key {
+  min-height: 28px;
+  margin: 2px 0 0 auto;
+  padding: 1px 10px 3px;
+}
+.full .post {
+  gap: 8px;
+}
+.full .say {
+  min-height: 0;
+}
+
+@media (max-width: 1000px) {
+  .punch {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .post {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: center;
+    justify-items: start;
+    text-align: left;
+  }
+  .post .clock {
+    grid-row: 1 / 3;
+    text-align: center;
+  }
+  .starter {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+  .tally {
+    align-self: end;
+  }
+  .say {
+    grid-column: 3;
+    align-self: start;
+    min-height: 44px;
+  }
+  .card {
+    gap: 8px;
+    padding-right: 8px;
+  }
+  .punch.full {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .full .rack ul {
+    grid-template-rows: none;
+    grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
+    grid-auto-flow: row;
+  }
+  .full .slot.empty {
+    display: none;
+  }
+  .full .post > :is(.about, .hint, .key) {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+}
+@media (min-width: 521px) and (max-width: 800px) {
+  .full .rack ul {
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  }
+  .card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .card .face {
+    display: none;
+  }
+  .rack ul {
+    padding: 8px 6px 10px;
+  }
+  .slot {
+    padding: 8px 6px 0;
+  }
+}
+@media (max-width: 520px) {
+  .punch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .full .rack ul {
+    grid-template-columns: 1fr 1fr;
+  }
+  .full .card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px 4px 0 6px;
+  }
+  .full .card .face {
+    display: none;
+  }
+  .post {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .post .clock {
+    grid-row: 1;
+  }
+  .starter {
+    grid-row: 1;
+    justify-self: center;
+  }
+  .post :is(.tally, .say) {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

@@ -1,10 +1,12 @@
 {% extends "look/base.html" %}
 {% import "look/fields.html" as fields %}
 {% block title %}Start a class - PROSIM{% endblock %}
+{% block extras %}<script type="module" src="/static/js/time-zone.js"></script>{% endblock %}
 {% block window %}
 <section class="win">
   <header class="bar"><h1>Start a class</h1></header>
   <form class="in" method="post" action="/class/new">
+    <input type="hidden" name="time_zone" data-browser-zone>
     <p>Every student gets their own plant and a private link to it. Everyone starts from the same finished week 1.</p>
     {{ fields.text("name", "Class name", name, problem) }}
     {{ fields.lengths(lengths, weeks, problem) }}

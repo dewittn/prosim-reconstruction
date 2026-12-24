@@ -1,16 +1,17 @@
 from datetime import datetime
 
 import pytest
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from prosim.models.decisions import Decisions
 from tests.site import typed_plan
 from web.games import clock
 from web.games.classes import name_company, start_class
 from web.games.models import FillIn, Game, Plant
-from web.games.plans import plants_missing
+from web.games.plans import Progress, plants_missing, progress
 from web.games.running import Choice, run_week, send_results
 from web.games.sending import send_plan
+from web.games.snapshot import Snapshot, take_snapshot
 
 SAME_LUCK = 2004
 
@@ -23,6 +24,17 @@ def a_class(db: Session, students: int = 3) -> Game:
     for plant in game.plants:
         name_company(db, plant, f"Company {plant.number}")
     return game
+
+
+def now_in(game: Game) -> Snapshot:
+    db = object_session(game)
+    assert db is not None
+    return take_snapshot(db, game)
+
+
+def how_far(plant: Plant) -> Progress:
+    now = now_in(plant.game)
+    return progress(now.seat(plant.number), plant.game.opened_at)
 
 
 def plan_of(plant: Plant, week: int) -> dict[str, str]:

@@ -7,13 +7,26 @@ from web.games.models import Game
 DAYS_IN_A_WEEK = 7
 SHORTEST_WEEK = timedelta(hours=24)
 USUAL_ZONE = "UTC"
+PARTS_OF_WORLD = {
+    "Africa",
+    "America",
+    "Antarctica",
+    "Asia",
+    "Atlantic",
+    "Australia",
+    "Europe",
+    "Indian",
+    "Pacific",
+}
 CLOCK_TIME = "%H:%M"
 
 
 @cache
 def time_zones() -> tuple[str, ...]:
-    places = sorted(available_timezones() - {USUAL_ZONE, "localtime"})
-    return (USUAL_ZONE, *places)
+    places = [
+        zone for zone in available_timezones() if zone.split("/")[0] in PARTS_OF_WORLD
+    ]
+    return (USUAL_ZONE, *sorted(places))
 
 
 def first_due(weekday: int, at: time, zone: str, not_before: datetime) -> datetime:

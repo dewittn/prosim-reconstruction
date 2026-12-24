@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import ColumnElement
@@ -18,6 +19,7 @@ from web.games.problems import (
     WeekNotOpen,
 )
 from web.games.saving import claim
+from web.games.snapshot import Seat
 
 LARGEST_AMOUNT = 1_000_000_000
 MACHINES = 9
@@ -70,13 +72,12 @@ def plants_missing(game: Game) -> list[Plant]:
     return [plant for plant in game.plants if not is_in(plant)]
 
 
-def progress(plant: Plant) -> Progress:
-    if is_in(plant):
+def progress(seat: Seat, opened_at: datetime) -> Progress:
+    if seat.is_in:
         return Progress.SENT
-    plan = plant.plan_for(plant.game.week)
-    if plan and plan.work is not None:
+    if seat.has_work:
         return Progress.STARTED
-    if plant.last_visit and plant.last_visit >= plant.game.opened_at:
+    if seat.last_visit and seat.last_visit >= opened_at:
         return Progress.OPENED
     return Progress.NOT_OPENED
 
