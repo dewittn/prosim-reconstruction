@@ -1,0 +1,303 @@
+{
+  "trained_workers": [
+    2,
+    3,
+    6,
+    7,
+    9
+  ],
+  "shipping_week": 4,
+  "report": {
+    "week": 1,
+    "weekly_costs": {
+      "x_costs": {
+        "product_type": "X",
+        "labor": 1200,
+        "machine_setup": 0,
+        "machine_repair": 0,
+        "raw_materials": 3726,
+        "purchased_parts": 2550,
+        "equipment_usage": 2400,
+        "parts_carrying": 56.95,
+        "products_carrying": 147.2
+      },
+      "y_costs": {
+        "product_type": "Y",
+        "labor": 800,
+        "machine_setup": 0,
+        "machine_repair": 400,
+        "raw_materials": 2639,
+        "purchased_parts": 3101,
+        "equipment_usage": 1600,
+        "parts_carrying": 44.28,
+        "products_carrying": 237.36
+      },
+      "z_costs": {
+        "product_type": "Z",
+        "labor": 1600,
+        "machine_setup": 80,
+        "machine_repair": 0,
+        "raw_materials": 6086,
+        "purchased_parts": 3225,
+        "equipment_usage": 4000,
+        "parts_carrying": 197.21,
+        "products_carrying": 553.14
+      },
+      "overhead": {
+        "quality_planning": 750,
+        "plant_maintenance": 500,
+        "training_cost": 1000,
+        "hiring_cost": 2700,
+        "ordering_cost": 3600,
+        "fixed_expense": 1500
+      }
+    },
+    "cumulative_costs": {
+      "x_costs": {
+        "product_type": "X",
+        "labor": 1200,
+        "machine_setup": 0,
+        "machine_repair": 0,
+        "raw_materials": 3726,
+        "purchased_parts": 2550,
+        "equipment_usage": 2400,
+        "parts_carrying": 56.95,
+        "products_carrying": 147.2
+      },
+      "y_costs": {
+        "product_type": "Y",
+        "labor": 800,
+        "machine_setup": 0,
+        "machine_repair": 400,
+        "raw_materials": 2639,
+        "purchased_parts": 3101,
+        "equipment_usage": 1600,
+        "parts_carrying": 44.28,
+        "products_carrying": 237.36
+      },
+      "z_costs": {
+        "product_type": "Z",
+        "labor": 1600,
+        "machine_setup": 80,
+        "machine_repair": 0,
+        "raw_materials": 6086,
+        "purchased_parts": 3225,
+        "equipment_usage": 4000,
+        "parts_carrying": 197.21,
+        "products_carrying": 553.14
+      },
+      "overhead": {
+        "quality_planning": 750,
+        "plant_maintenance": 500,
+        "training_cost": 1000,
+        "hiring_cost": 2700,
+        "ordering_cost": 3600,
+        "fixed_expense": 1500
+      }
+    },
+    "production": {
+      "parts_department": [
+        {
+          "machine_id": 1,
+          "operator_id": 1,
+          "part_type": "X'",
+          "scheduled_hours": 40,
+          "productive_hours": 37,
+          "production": 1556,
+          "rejects": 278
+        },
+        {
+          "machine_id": 2,
+          "operator_id": 2,
+          "part_type": "Y'",
+          "scheduled_hours": 40,
+          "productive_hours": 33.3,
+          "production": 998,
+          "rejects": 178
+        },
+        {
+          "machine_id": 3,
+          "operator_id": 3,
+          "part_type": "Z'",
+          "scheduled_hours": 40,
+          "productive_hours": 37,
+          "production": 1535,
+          "rejects": 274
+        },
+        {
+          "machine_id": 4,
+          "operator_id": 4,
+          "part_type": "X'",
+          "scheduled_hours": 40,
+          "productive_hours": 37,
+          "production": 1263,
+          "rejects": 225
+        }
+      ],
+      "assembly_department": [
+        {
+          "machine_id": 5,
+          "operator_id": 5,
+          "part_type": "Z",
+          "scheduled_hours": 40,
+          "productive_hours": 40,
+          "production": 442,
+          "rejects": 79
+        },
+        {
+          "machine_id": 6,
+          "operator_id": 6,
+          "part_type": "Y",
+          "scheduled_hours": 40,
+          "productive_hours": 40,
+          "production": 927,
+          "rejects": 165
+        },
+        {
+          "machine_id": 7,
+          "operator_id": 7,
+          "part_type": "X",
+          "scheduled_hours": 40,
+          "productive_hours": 40,
+          "production": 1407,
+          "rejects": 251
+        },
+        {
+          "machine_id": 8,
+          "operator_id": 8,
+          "part_type": "Z",
+          "scheduled_hours": 40,
+          "productive_hours": 40,
+          "production": 412,
+          "rejects": 73
+        },
+        {
+          "machine_id": 9,
+          "operator_id": 9,
+          "part_type": "Z",
+          "scheduled_hours": 40,
+          "productive_hours": 36,
+          "production": 394,
+          "rejects": 70
+        }
+      ]
+    },
+    "inventory": {
+      "raw_materials": {
+        "beginning_inventory": 9999,
+        "orders_received": 1100,
+        "used_in_production": 11099,
+        "ending_inventory": 0
+      },
+      "parts_x": {
+        "part_type": "X'",
+        "beginning_inventory": 1541,
+        "orders_received": 1000,
+        "used_in_production": 4220,
+        "production_this_week": 2819,
+        "ending_inventory": 1139
+      },
+      "parts_y": {
+        "part_type": "Y'",
+        "beginning_inventory": 1356,
+        "orders_received": 700,
+        "used_in_production": 2562,
+        "production_this_week": 998,
+        "ending_inventory": 492
+      },
+      "parts_z": {
+        "part_type": "Z'",
+        "beginning_inventory": 952,
+        "orders_received": 500,
+        "used_in_production": 1470,
+        "production_this_week": 1535,
+        "ending_inventory": 1517
+      },
+      "products_x": {
+        "product_type": "X",
+        "beginning_inventory": 65,
+        "production_this_week": 1407,
+        "demand_this_week": 0,
+        "ending_inventory": 1472
+      },
+      "products_y": {
+        "product_type": "Y",
+        "beginning_inventory": 105,
+        "production_this_week": 927,
+        "demand_this_week": 0,
+        "ending_inventory": 1032
+      },
+      "products_z": {
+        "product_type": "Z",
+        "beginning_inventory": 70,
+        "production_this_week": 1247,
+        "demand_this_week": 0,
+        "ending_inventory": 1317
+      }
+    },
+    "pending_orders": [
+      {
+        "order_type": "Raw Materials (Exp)",
+        "week_due": 2,
+        "amount": 10000
+      },
+      {
+        "order_type": "Raw Materials (Reg)",
+        "week_due": 4,
+        "amount": 10000
+      },
+      {
+        "order_type": "Raw Materials (Reg)",
+        "week_due": 2,
+        "amount": 12000
+      },
+      {
+        "order_type": "Finished Part X'",
+        "week_due": 2,
+        "amount": 600
+      },
+      {
+        "order_type": "Finished Part Y'",
+        "week_due": 2,
+        "amount": 500
+      },
+      {
+        "order_type": "Finished Part Z'",
+        "week_due": 2,
+        "amount": 400
+      }
+    ],
+    "demand_x": {
+      "product_type": "X",
+      "estimated_demand": 8467,
+      "carryover": 0,
+      "total_demand": 8467
+    },
+    "demand_y": {
+      "product_type": "Y",
+      "estimated_demand": 6973,
+      "carryover": 0,
+      "total_demand": 6973
+    },
+    "demand_z": {
+      "product_type": "Z",
+      "estimated_demand": 5475,
+      "carryover": 0,
+      "total_demand": 5475
+    },
+    "weekly_performance": {
+      "total_standard_costs": 28909.37,
+      "total_actual_costs": 44693.14,
+      "percent_efficiency": 64.6841327326744,
+      "variance_per_unit": -4.40764311644792,
+      "finished_products": 3581
+    },
+    "cumulative_performance": {
+      "total_standard_costs": 28909.37,
+      "total_actual_costs": 44693.14,
+      "percent_efficiency": 64.6841327326744,
+      "variance_per_unit": -4.40764311644792,
+      "finished_products": 3581
+    }
+  }
+}

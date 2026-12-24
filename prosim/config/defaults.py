@@ -169,6 +169,8 @@ RAW_MATERIALS_WEIGHTED_AVG_UNIT_PRICE: float = 1.1416
 # LEAD TIMES (verified from presentations)
 # =============================================================================
 
+ROUNDING_DUST: float = 1e-6
+
 LEAD_TIMES: dict[str, int] = {
     "raw_materials_regular": 3,  # weeks
     "raw_materials_expedited": 1,  # weeks
@@ -401,6 +403,8 @@ CARRYING_COST_RATES: dict[str, Any] = {
     "products": PRODUCTS_CARRYING_RATES,  # per-type, verified
 }
 
+STANDARD_COSTS: dict[str, float] = {"X": 3.22, "Y": 7.56, "Z": 13.93}
+
 LATE_PRODUCT_PENALTIES: dict[str, float] = {"X": 0.65, "Y": 1.50, "Z": 2.80}
 
 EQUIPMENT_COST_PER_HOUR: float = 20.0
@@ -483,6 +487,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "setup_per_hour": SETUP_COST_PER_HOUR,
         "purchased_parts": PURCHASED_PART_PRICES,
         "late_products": LATE_PRODUCT_PENALTIES,
+        "standard": STANDARD_COSTS,
     },
     "demand": DEMAND,
     "simulation": SIMULATION,

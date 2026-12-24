@@ -64,6 +64,9 @@ Repository = "https://github.com/yourusername/prosim-reconstruction"
 where = ["."]
 include = ["prosim*", "web*"]
 
+[tool.setuptools.package-data]
+prosim = ["config/*.json", "i18n/locales/*.json"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py311"

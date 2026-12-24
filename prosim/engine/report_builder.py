@@ -1,9 +1,10 @@
 from dataclasses import asdict
 
+from prosim.engine import costs as engine_costs
 from prosim.engine.costs import CumulativeCostReport, WeeklyCostReport
 from prosim.engine.production import MachineProductionResult, ProductionResult
 from prosim.models.inventory import Inventory, PartsInventory, ProductsInventory
-from prosim.models.orders import DemandSchedule, OrderBook, OrderType
+from prosim.models.orders import DemandSchedule, OrderBook
 from prosim.models.report import (
     CostReport,
     DemandReport,
@@ -16,15 +17,8 @@ from prosim.models.report import (
     ProductionReport,
     ProductsReport,
     RawMaterialsReport,
+    WeeklyReport,
 )
-
-ORDER_LABELS = {
-    OrderType.RAW_MATERIALS_REGULAR: "Raw Materials (Reg)",
-    OrderType.RAW_MATERIALS_EXPEDITED: "Raw Materials (Exp)",
-    OrderType.PARTS_X_PRIME: "Finished Part X'",
-    OrderType.PARTS_Y_PRIME: "Finished Part Y'",
-    OrderType.PARTS_Z_PRIME: "Finished Part Z'",
-}
 
 
 def build_inventory_report(inventory: Inventory) -> InventoryReport:
@@ -98,7 +92,7 @@ def _build_machine_production(
 def build_pending_orders_report(order_book: OrderBook) -> list[PendingOrderReport]:
     return [
         PendingOrderReport(
-            order_type=ORDER_LABELS[order.order_type],
+            order_type=order.order_type.label,
             week_due=order.week_due,
             amount=order.amount,
         )
@@ -131,4 +125,21 @@ def build_cost_report(costs: WeeklyCostReport | CumulativeCostReport) -> CostRep
         y_costs=ProductCosts(**asdict(costs.product_costs["Y"])),
         z_costs=ProductCosts(**asdict(costs.product_costs["Z"])),
         overhead=OverheadCosts(**asdict(costs.overhead_costs)),
+    )
+
+
+def read_cumulative_costs(report: WeeklyReport | None) -> CumulativeCostReport | None:
+    if report is None:
+        return None
+    costs = report.cumulative_costs
+    return CumulativeCostReport(
+        through_week=report.week,
+        product_costs={
+            line.product_type: engine_costs.ProductCosts(**line.model_dump())
+            for line in (costs.x_costs, costs.y_costs, costs.z_costs)
+        },
+        overhead_costs=engine_costs.OverheadCosts(**costs.overhead.model_dump()),
+        product_subtotal=costs.product_subtotal,
+        overhead_subtotal=costs.overhead.subtotal,
+        total_costs=costs.total_costs,
     )

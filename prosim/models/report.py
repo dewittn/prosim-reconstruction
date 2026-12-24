@@ -259,6 +259,15 @@ class PerformanceMetrics(BaseModel):
     on_time_delivery: float | None = Field(
         default=None, description="On-time delivery percentage (NA if no shipments)"
     )
+    finished_products: float = Field(
+        default=0.0, ge=0, description="Good finished products made"
+    )
+    units_ordered: float = Field(
+        default=0.0, ge=0, description="Products ordered for shipping weeks so far"
+    )
+    units_on_time: float = Field(
+        default=0.0, ge=0, description="Ordered products that shipped on time"
+    )
 
     @property
     def efficiency_ratio(self) -> float:

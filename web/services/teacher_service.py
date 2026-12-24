@@ -95,10 +95,9 @@ class TeacherService:
 
             # Process the week
             result = sim_service.process_week(
-                game_id=db_game.game_id,
                 company=company,
                 decisions=decisions,
-                random_seed=db_game.random_seed,
+                random_seed=game_state.random_seed,
             )
 
             # Save decision record
@@ -158,13 +157,17 @@ class TeacherService:
         """
         competitor_id = str(uuid4())[:12]
 
-        # Create a fresh Company for the competitor
-        company = Company.create_new(
-            company_id=100
-            + db.query(AICompetitor)
+        rivals = (
+            db.query(AICompetitor)
             .filter(AICompetitor.game_session_id == db_game.id)
-            .count(),
-            name=company_name,
+            .all()
+        )
+        numbers_taken = [
+            Company.model_validate_json(rival.company_state_json).company_id
+            for rival in rivals
+        ]
+        company = Company.at_opening_week(
+            company_id=max(numbers_taken, default=99) + 1, name=company_name
         )
 
         db_competitor = AICompetitor(
@@ -173,8 +176,8 @@ class TeacherService:
             company_name=company_name,
             strategy=strategy,
             company_state_json=company.model_dump_json(),
-            current_week=1,
-            total_costs=0.0,
+            current_week=company.current_week,
+            total_costs=company.total_costs,
         )
 
         db.add(db_competitor)
@@ -269,8 +272,9 @@ class TeacherService:
             .all()
         )
 
+        seed = get_game_service().get_game_state(db_game).random_seed
         for competitor in competitors:
-            self._advance_competitor_to(db, competitor, target_week, config)
+            self._advance_competitor_to(db, competitor, target_week, config, seed)
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -285,7 +289,8 @@ class TeacherService:
         """Advance a new competitor to match the player's current week."""
         config = get_game_service().get_config(db_game)
         target_week = db_game.current_week
-        self._advance_competitor_to(db, db_competitor, target_week, config)
+        seed = get_game_service().get_game_state(db_game).random_seed
+        self._advance_competitor_to(db, db_competitor, target_week, config, seed)
 
     def _advance_competitor_to(
         self,
@@ -293,10 +298,10 @@ class TeacherService:
         db_competitor: "AICompetitor",
         target_week: int,
         config: ProsimConfig,
+        random_seed: int,
     ) -> None:
-        """Advance a competitor to a target week."""
         company = Company.model_validate_json(db_competitor.company_state_json)
-        sim = Simulation(config=config)
+        sim = Simulation(config=config, random_seed=random_seed)
 
         while company.current_week < target_week:
             if company.current_week > 16:  # Safety limit
@@ -335,8 +340,9 @@ class TeacherService:
             .all()
         )
 
+        seed = get_game_service().get_game_state(db_game).random_seed
         for competitor in competitors:
-            self._advance_competitor_to(db, competitor, target_week, config)
+            self._advance_competitor_to(db, competitor, target_week, config, seed)
 
 
 # Global service instance

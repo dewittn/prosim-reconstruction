@@ -5,11 +5,13 @@ The Company is the top-level container that holds all state
 for a single simulated manufacturing company.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from prosim.config.defaults import WORKERS
+from prosim.luck import new_seed
 from prosim.models.inventory import Inventory
 from prosim.models.machines import MachineFloor
+from prosim.models.opening import opening_state
 from prosim.models.operators import Workforce
 from prosim.models.orders import DemandSchedule, OrderBook
 from prosim.models.report import WeeklyReport
@@ -106,6 +108,10 @@ class Company(BaseModel):
         )
 
     @classmethod
+    def at_opening_week(cls, company_id: int, name: str = "") -> "Company":
+        return cls(company_id=company_id, name=name, **opening_state(company_id))
+
+    @classmethod
     def create_new(
         cls,
         company_id: int,
@@ -173,9 +179,14 @@ class GameState(BaseModel):
     current_week: int = Field(default=1, ge=1, description="Current game week")
     max_weeks: int = Field(default=16, ge=1, description="Maximum simulation weeks")
     is_active: bool = Field(default=True, description="Whether game is still active")
-    random_seed: int | None = Field(
-        default=None, description="Random seed for reproducibility"
+    random_seed: int = Field(
+        default_factory=new_seed, description="Decides all the luck in the game"
     )
+
+    @field_validator("random_seed", mode="before")
+    @classmethod
+    def _give_old_games_a_seed(cls, seed: int | None) -> int:
+        return new_seed() if seed is None else seed
 
     def get_company(self, company_id: int) -> Company | None:
         """Get company by ID."""
@@ -213,34 +224,14 @@ class GameState(BaseModel):
         cls,
         game_id: str,
         company_name: str = "",
-        config: CompanyConfig | None = None,
         max_weeks: int = 16,
         random_seed: int | None = None,
     ) -> "GameState":
-        """Create a new single-player game.
-
-        Args:
-            game_id: Unique game identifier
-            company_name: Name for the player's company
-            config: Company configuration
-            max_weeks: Maximum simulation weeks
-            random_seed: Random seed for reproducibility
-
-        Returns:
-            New GameState with one company
-        """
-        company = Company.create_new(
-            company_id=1,
-            name=company_name,
-            config=config,
-        )
-        return cls(
-            game_id=game_id,
-            companies={1: company},
-            current_week=1,
-            max_weeks=max_weeks,
-            is_active=True,
-            random_seed=random_seed,
+        return cls._start(
+            game_id,
+            [Company.at_opening_week(company_id=1, name=company_name)],
+            max_weeks,
+            random_seed,
         )
 
     @classmethod
@@ -248,34 +239,27 @@ class GameState(BaseModel):
         cls,
         game_id: str,
         num_companies: int,
-        config: CompanyConfig | None = None,
         max_weeks: int = 16,
         random_seed: int | None = None,
     ) -> "GameState":
-        """Create a new multiplayer game.
+        companies = [
+            Company.at_opening_week(company_id=number, name=f"Company {number}")
+            for number in range(1, num_companies + 1)
+        ]
+        return cls._start(game_id, companies, max_weeks, random_seed)
 
-        Args:
-            game_id: Unique game identifier
-            num_companies: Number of competing companies
-            config: Company configuration (same for all)
-            max_weeks: Maximum simulation weeks
-            random_seed: Random seed for reproducibility
-
-        Returns:
-            New GameState with multiple companies
-        """
-        companies = {}
-        for i in range(1, num_companies + 1):
-            companies[i] = Company.create_new(
-                company_id=i,
-                name=f"Company {i}",
-                config=config,
-            )
+    @classmethod
+    def _start(
+        cls,
+        game_id: str,
+        companies: list[Company],
+        max_weeks: int,
+        random_seed: int | None,
+    ) -> "GameState":
         return cls(
             game_id=game_id,
-            companies=companies,
-            current_week=1,
+            companies={company.company_id: company for company in companies},
+            current_week=companies[0].current_week,
             max_weeks=max_weeks,
-            is_active=True,
-            random_seed=random_seed,
+            random_seed=new_seed() if random_seed is None else random_seed,
         )

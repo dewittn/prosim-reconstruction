@@ -26,6 +26,16 @@ class OrderType(str, Enum):  # noqa: UP042
     def lead_time_name(self) -> str:
         return self.value if self.value in LEAD_TIMES else "purchased_parts"
 
+    @property
+    def label(self) -> str:
+        return {
+            OrderType.RAW_MATERIALS_REGULAR: "Raw Materials (Reg)",
+            OrderType.RAW_MATERIALS_EXPEDITED: "Raw Materials (Exp)",
+            OrderType.PARTS_X_PRIME: "Finished Part X'",
+            OrderType.PARTS_Y_PRIME: "Finished Part Y'",
+            OrderType.PARTS_Z_PRIME: "Finished Part Z'",
+        }[self]
+
 
 class Order(BaseModel):
     """Represents a pending order.

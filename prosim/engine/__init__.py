@@ -33,10 +33,8 @@ from prosim.engine.costs import (
     WeeklyCostReport,
 )
 from prosim.engine.demand import (
-    DemandGenerationResult,
     DemandManager,
     ForecastUpdateResult,
-    ShippingPeriodDemand,
 )
 from prosim.engine.inventory import (
     ConsumptionResult,
@@ -86,8 +84,6 @@ __all__ = [
     "OverheadCosts",
     # Demand
     "DemandManager",
-    "DemandGenerationResult",
-    "ShippingPeriodDemand",
     "ForecastUpdateResult",
     # Inventory
     "InventoryManager",

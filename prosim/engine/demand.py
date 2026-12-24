@@ -13,39 +13,11 @@ The demand system uses:
 - Shipping every N weeks (default: 4 weeks = monthly)
 """
 
-import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from prosim.config.schema import ProsimConfig, get_default_config
+from prosim.luck import luck_for, new_seed
 from prosim.models.orders import DemandForecast, DemandSchedule
-
-
-@dataclass
-class DemandGenerationResult:
-    """Result of demand generation for a shipping period."""
-
-    product_type: str
-    base_demand: float
-    variation: float
-    actual_demand: float
-    carryover_from_previous: float
-    total_demand: float
-
-
-@dataclass
-class ShippingPeriodDemand:
-    """Demand for all products in a shipping period."""
-
-    shipping_week: int
-    demands: dict[str, DemandGenerationResult] = field(default_factory=dict)
-
-    @property
-    def total_demand_by_product(self) -> dict[str, float]:
-        """Get total demand (actual + carryover) by product type."""
-        return {
-            product_type: result.total_demand
-            for product_type, result in self.demands.items()
-        }
 
 
 @dataclass
@@ -75,16 +47,11 @@ class DemandManager:
         base_demand: dict[str, float] | None = None,
     ):
         self.config = config or get_default_config()
-        self._rng = random.Random(random_seed)
+        self.random_seed = new_seed() if random_seed is None else random_seed
         self.base_demand = base_demand or self.config.demand.base_demand.copy()
 
     def set_random_seed(self, seed: int | None) -> None:
-        """Set random seed for reproducible demand generation.
-
-        Args:
-            seed: Random seed (None for system random)
-        """
-        self._rng = random.Random(seed)
+        self.random_seed = new_seed() if seed is None else seed
 
     def get_forecast_std_dev(self, weeks_until_shipping: int) -> float:
         """Get forecast standard deviation based on weeks until shipping.
@@ -128,7 +95,10 @@ class DemandManager:
         # Generate estimated demand with uncertainty
         if std_dev > 0:
             # Use normal distribution for forecast uncertainty
-            variation = self._rng.gauss(0, std_dev)
+            luck = luck_for(
+                self.random_seed, "demand", current_week, shipping_week, product_type
+            )
+            variation = luck.gauss(0, std_dev)
             estimated = max(0.0, base + variation)  # Demand can't be negative
         else:
             estimated = base
@@ -139,75 +109,6 @@ class DemandManager:
             estimated_demand=estimated,
             actual_demand=None,  # Not known until shipping week
             carryover=carryover,
-        )
-
-    def reveal_actual_demand(
-        self,
-        product_type: str,
-        shipping_week: int,
-        carryover: float = 0.0,
-    ) -> DemandGenerationResult:
-        """Reveal actual demand at shipping week.
-
-        At the shipping week, uncertainty is zero - this is the true demand.
-
-        Args:
-            product_type: Product type (X, Y, or Z)
-            shipping_week: Shipping week (should be current week)
-            carryover: Unfulfilled demand from previous period
-
-        Returns:
-            DemandGenerationResult with actual demand
-        """
-        base = self.base_demand.get(product_type, 0.0)
-
-        # At shipping week, std_dev is 0 - no uncertainty in actual demand
-        # But we still apply the random variation that was "building up"
-        # The actual demand IS the base demand for this implementation
-        # (In a more complex model, actual could still vary from base)
-        actual = base
-        variation = 0.0
-
-        total = actual + carryover
-
-        return DemandGenerationResult(
-            product_type=product_type,
-            base_demand=base,
-            variation=variation,
-            actual_demand=actual,
-            carryover_from_previous=carryover,
-            total_demand=total,
-        )
-
-    def generate_shipping_period_demand(
-        self,
-        shipping_week: int,
-        carryover: dict[str, float] | None = None,
-    ) -> ShippingPeriodDemand:
-        """Generate demand for all products in a shipping period.
-
-        Args:
-            shipping_week: Shipping week
-            carryover: Carryover by product type from previous period
-
-        Returns:
-            ShippingPeriodDemand with demand for all products
-        """
-        carryover = carryover or {"X": 0.0, "Y": 0.0, "Z": 0.0}
-        demands = {}
-
-        for product_type in ["X", "Y", "Z"]:
-            prev_carryover = carryover.get(product_type, 0.0)
-            result = self.reveal_actual_demand(
-                product_type=product_type,
-                shipping_week=shipping_week,
-                carryover=prev_carryover,
-            )
-            demands[product_type] = result
-
-        return ShippingPeriodDemand(
-            shipping_week=shipping_week,
-            demands=demands,
         )
 
     def is_shipping_week(self, week: int) -> bool:
@@ -333,57 +234,6 @@ class DemandManager:
 
         return new_schedule, result
 
-    def process_shipping_week(
-        self,
-        schedule: DemandSchedule,
-        shipping_week: int,
-        units_shipped: dict[str, float],
-    ) -> tuple[DemandSchedule, ShippingPeriodDemand, dict[str, float]]:
-        """Process a shipping week: reveal demand, calculate fulfillment, track carryover.
-
-        Args:
-            schedule: Current demand schedule
-            shipping_week: The shipping week being processed
-            units_shipped: Units actually shipped by product type
-
-        Returns:
-            Tuple of:
-            - Updated demand schedule
-            - ShippingPeriodDemand with actual demand
-            - New carryover by product type
-        """
-        # Get forecasts for this shipping week
-        forecasts = schedule.get_forecasts_for_week(shipping_week)
-
-        # Build carryover from forecasts
-        carryover = {}
-        for forecast in forecasts:
-            carryover[forecast.product_type] = forecast.carryover
-
-        # Generate actual demand
-        period_demand = self.generate_shipping_period_demand(
-            shipping_week=shipping_week,
-            carryover=carryover,
-        )
-
-        # Calculate new carryover based on what was shipped
-        new_carryover = {}
-        for product_type, demand_result in period_demand.demands.items():
-            shipped = units_shipped.get(product_type, 0.0)
-            unfulfilled = max(0.0, demand_result.total_demand - shipped)
-            new_carryover[product_type] = unfulfilled
-
-        # Update schedule with actual demand values
-        updated_schedule = schedule
-        for product_type, demand_result in period_demand.demands.items():
-            updated_schedule = updated_schedule.update_forecast(
-                product_type=product_type,
-                shipping_week=shipping_week,
-                actual_demand=demand_result.actual_demand,
-            )
-
-        return updated_schedule, period_demand, new_carryover
-
     def add_next_period_forecasts(
         self,
         schedule: DemandSchedule,
@@ -426,27 +276,6 @@ class DemandManager:
             updated_schedule = updated_schedule.add_forecast(forecast)
 
         return updated_schedule
-
-    def calculate_demand_penalty_units(
-        self,
-        demand: dict[str, float],
-        shipped: dict[str, float],
-    ) -> dict[str, float]:
-        """Calculate unfulfilled demand units for penalty calculation.
-
-        Args:
-            demand: Total demand by product type
-            shipped: Units shipped by product type
-
-        Returns:
-            Unfulfilled units by product type (for penalty calculation)
-        """
-        shortage = {}
-        for product_type in ["X", "Y", "Z"]:
-            total_demand = demand.get(product_type, 0.0)
-            units_shipped = shipped.get(product_type, 0.0)
-            shortage[product_type] = max(0.0, total_demand - units_shipped)
-        return shortage
 
     def get_demand_for_week(
         self,

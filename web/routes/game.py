@@ -374,10 +374,9 @@ async def submit_decisions(
     # Process the week
     try:
         result = simulation_service.process_week(
-            game_id=db_game.game_id,
             company=company,
             decisions=decisions,
-            random_seed=db_game.random_seed,
+            random_seed=game_state.random_seed,
         )
     except Exception as e:
         logger.error(

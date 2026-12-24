@@ -15,9 +15,9 @@ def process(decs: Path, report: Path):
     )
 
 
-def test_process_plays_an_original_week_1_file(tmp_path) -> None:
+def test_process_plays_an_original_week_2_file(tmp_path) -> None:
     report = tmp_path / "report.txt"
-    result = process(ARCHIVE_DATA / "DECS12.txt", report)
+    result = process(ARCHIVE_DATA / "DECS14.DAT", report)
 
     assert result.exit_code == 0, result.output
     assert "[Production Information]" in report.read_text()
@@ -27,7 +27,7 @@ def test_process_plays_an_original_week_1_file(tmp_path) -> None:
     ("hours", "limit"), [("10", "20 is the least"), ("61", "60 is the most")]
 )
 def test_process_refuses_hours_out_of_range(tmp_path, hours, limit) -> None:
-    plan = (ARCHIVE_DATA / "DECS12.txt").read_text()
+    plan = (ARCHIVE_DATA / "DECS14.DAT").read_text()
     decs = tmp_path / "DECS1.DAT"
     decs.write_text(plan.replace("40 ", f"{hours} ", 1))
 
@@ -81,7 +81,7 @@ def test_bad_hours_are_asked_for_again(tmp_path, monkeypatch, hours, limit) -> N
 
     assert result.exit_code == 0, result.output
     assert result.output.count(limit) == 1
-    assert "Week 1 Report" in result.output
+    assert "Week 2 Report" in result.output
 
 
 @pytest.mark.parametrize("part_type", ["0", "4", "-1", "x"])
@@ -91,7 +91,7 @@ def test_bad_part_types_are_asked_for_again(tmp_path, monkeypatch, part_type) ->
 
     assert result.exit_code == 0, result.output
     assert result.output.count("Part type") == 10
-    assert "Week 1 Report" in result.output
+    assert "Week 2 Report" in result.output
 
 
 def test_a_machine_can_be_off_or_training(tmp_path, monkeypatch) -> None:
@@ -110,17 +110,17 @@ def test_a_machine_can_be_off_or_training(tmp_path, monkeypatch) -> None:
 
     assert result.exit_code == 0, result.output
     assert result.output.count("Part type") == 8
-    assert "Week 1 Report" in result.output
+    assert "Week 2 Report" in result.output
     assert re.search(r"Training Cost +200\.0", result.output)
 
 
 @pytest.mark.parametrize(
     ("export", "expected"),
     [
-        (["4", "1", "", ""], "REPT01_week01.DAT"),
-        (["4", "2", "", ""], "REPT01_week01.txt"),
-        (["4", "3", "dat", "."], "REPT01_week01.DAT"),
-        (["4", "3", "txt", "."], "REPT01_week01.txt"),
+        (["4", "1", "", ""], ["REPT01_week02.DAT"]),
+        (["4", "2", "", ""], ["REPT01_week02.txt"]),
+        (["4", "3", "dat", "."], ["REPT01_week01.DAT", "REPT01_week02.DAT"]),
+        (["4", "3", "txt", "."], ["REPT01_week01.txt", "REPT01_week02.txt"]),
     ],
 )
 def test_exports_name_the_company_and_the_week(
@@ -130,4 +130,4 @@ def test_exports_name_the_company_and_the_week(
     result = play(tmp_path, monkeypatch, answers)
 
     assert result.exit_code == 0, result.output
-    assert [path.name for path in tmp_path.glob("REPT*")] == [expected]
+    assert sorted(path.name for path in tmp_path.glob("REPT*")) == expected

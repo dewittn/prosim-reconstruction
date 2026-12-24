@@ -54,6 +54,7 @@ class GameService:
             game_id=game_id,
             company_name=company_name,
             max_weeks=max_weeks,
+            random_seed=random_seed,
         )
 
         # Create database record
@@ -63,9 +64,10 @@ class GameService:
             company_name=company_name,
             game_state_json=game_state.model_dump_json(),
             config_json=config.model_dump_json() if config else None,
-            current_week=1,
+            current_week=game_state.current_week,
             max_weeks=max_weeks,
-            random_seed=random_seed,
+            random_seed=game_state.random_seed,
+            total_costs=game_state.companies[1].total_costs,
         )
 
         db.add(db_game)

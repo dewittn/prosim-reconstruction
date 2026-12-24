@@ -281,10 +281,10 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
     # Format: [WeekDue] [Amount] pairs (0 if empty)
     pending_orders: list[PendingOrderReport] = []
     order_types = [
-        "Raw Materials (Reg)",
-        "Raw Materials (Reg)",
-        "Raw Materials (Reg)",
         "Raw Materials (Exp)",
+        "Raw Materials (Reg)",
+        "Raw Materials (Reg)",
+        "Raw Materials (Reg)",
         "Finished Part X'",
         "Finished Part Y'",
         "Finished Part Z'",
@@ -658,38 +658,20 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
         f"{rm.used_in_production:.1f} {rm.ending_inventory:.1f}"
     )
 
-    # Lines 25-31: Pending orders (7 slots)
-    orders_by_type: dict[str, list[PendingOrderReport]] = {
-        "Raw Materials (Reg)": [],
-        "Raw Materials (Exp)": [],
-        "Finished Part X'": [],
-        "Finished Part Y'": [],
-        "Finished Part Z'": [],
+    order_slots = {
+        "Raw Materials (Exp)": 1,
+        "Raw Materials (Reg)": 3,
+        "Finished Part X'": 1,
+        "Finished Part Y'": 1,
+        "Finished Part Z'": 1,
     }
-    for order in report.pending_orders:
-        if order.order_type in orders_by_type:
-            orders_by_type[order.order_type].append(order)
-
-    # Regular RM orders (3 slots)
-    rm_orders = orders_by_type["Raw Materials (Reg)"]
-    for i in range(3):
-        if i < len(rm_orders):
-            lines.append(f"{rm_orders[i].week_due}. {rm_orders[i].amount:.1f}")
-        else:
-            lines.append("0. 0.")
-    # Expedited RM (1 slot)
-    exp_orders = orders_by_type["Raw Materials (Exp)"]
-    if exp_orders:
-        lines.append(f"{exp_orders[0].week_due}. {exp_orders[0].amount:.1f}")
-    else:
-        lines.append("0. 0.")
-    # Parts orders (3 slots)
-    for part_type in ["X'", "Y'", "Z'"]:
-        part_orders = orders_by_type[f"Finished Part {part_type}"]
-        if part_orders:
-            lines.append(f"{part_orders[0].week_due}. {part_orders[0].amount:.1f}")
-        else:
-            lines.append("0. 0.")
+    for order_type, slots in order_slots.items():
+        rows = [
+            f"{order.week_due}. {order.amount:.1f}"
+            for order in report.pending_orders
+            if order.order_type == order_type
+        ]
+        lines.extend((rows + ["0. 0."] * slots)[:slots])
 
     # Lines 32-37: Parts and products inventory
     inv = report.inventory
@@ -1092,7 +1074,7 @@ def write_rept_human_readable(
     lines.append("     Total         Total       Percent of    $ Variance   % On-Time")
     lines.append("   Std. Costs    Act. Costs    Efficiency     Per Unit     Delivery")
     wp = report.weekly_performance
-    on_time = f"{wp.on_time_delivery:.1f}" if wp.on_time_delivery else "NA"
+    on_time = f"{wp.on_time_delivery:.1f}" if wp.on_time_delivery is not None else "NA"
     lines.append(
         f"     {wp.total_standard_costs:.1f}       {wp.total_actual_costs:.1f}"
         f"        {wp.percent_efficiency:.1f}          {wp.variance_per_unit:.1f}"
@@ -1105,7 +1087,9 @@ def write_rept_human_readable(
     lines.append("     Total         Total       Percent of    $ Variance   % On-Time")
     lines.append("   Std. Costs    Act. Costs    Efficiency     Per Unit     Delivery")
     cp = report.cumulative_performance
-    cum_on_time = f"{cp.on_time_delivery:.1f}" if cp.on_time_delivery else "NA"
+    cum_on_time = (
+        f"{cp.on_time_delivery:.1f}" if cp.on_time_delivery is not None else "NA"
+    )
     lines.append(
         f"     {cp.total_standard_costs:.1f}       {cp.total_actual_costs:.1f}"
         f"        {cp.percent_efficiency:.1f}          {cp.variance_per_unit:.1f}"

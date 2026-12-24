@@ -125,7 +125,7 @@ class TestSaveGame:
         saved = load_game(2, temp_saves_dir)
         # Name should include company name and week
         assert "Test Company" in saved.metadata.save_name
-        assert "Week 1" in saved.metadata.save_name
+        assert "Week 2" in saved.metadata.save_name
 
     def test_save_game_invalid_slot(self, temp_saves_dir, sample_game_state):
         """Test save with invalid slot number."""

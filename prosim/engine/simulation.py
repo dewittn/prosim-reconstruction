@@ -13,10 +13,10 @@ week of simulation:
 8. Generate weekly report
 9. Advance to next week
 
-The simulation maintains state across weeks and tracks cumulative metrics.
+Everything that carries over from week to week lives in the company.
 """
 
-import random
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from prosim.config.defaults import calculate_reject_rate
@@ -27,7 +27,7 @@ from prosim.engine.costs import (
     CumulativeCostReport,
     WeeklyCostReport,
 )
-from prosim.engine.demand import DemandManager, ShippingPeriodDemand
+from prosim.engine.demand import DemandManager
 from prosim.engine.inventory import DemandFulfillmentResult, InventoryManager
 from prosim.engine.production import (
     MaterialsOnHand,
@@ -40,16 +40,25 @@ from prosim.engine.report_builder import (
     build_inventory_report,
     build_pending_orders_report,
     build_production_report,
+    read_cumulative_costs,
+)
+from prosim.engine.scoring import (
+    score_since_week_1,
+    score_week,
+    units_shipped_on_time,
 )
 from prosim.engine.workforce import (
     OperatorManager,
     StaffingResult,
     WorkforceCostResult,
 )
+from prosim.luck import luck_for, new_seed
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
+from prosim.models.inventory import Inventory
 from prosim.models.machines import MachineFloor, part_type_from_code, product_for
-from prosim.models.report import PerformanceMetrics, WeeklyReport
+from prosim.models.orders import DemandSchedule
+from prosim.models.report import WeeklyReport
 
 
 @dataclass
@@ -67,12 +76,18 @@ class SimulationWeekResult:
     cumulative_cost_report: CumulativeCostReport
 
     # Shipping results (only on shipping weeks)
-    shipping_demand: ShippingPeriodDemand | None = None
     fulfillment_result: DemandFulfillmentResult | None = None
 
     # Updated state
     updated_company: Company = field(default=None)  # type: ignore
     weekly_report: WeeklyReport = field(default=None)  # type: ignore
+
+
+@dataclass
+class _Shipment:
+    fulfillment: DemandFulfillmentResult
+    units_ordered: float
+    units_on_time: float
 
 
 class Simulation:
@@ -84,7 +99,7 @@ class Simulation:
 
     Usage:
         simulation = Simulation()
-        company = Company.create_new(company_id=1)
+        company = Company.at_opening_week(company_id=1)
         decisions = parse_decs("DECS01.DAT")
 
         result = simulation.process_week(company, decisions)
@@ -96,36 +111,19 @@ class Simulation:
         self,
         config: ProsimConfig | None = None,
         random_seed: int | None = None,
+        reject_rate_for: Callable[[float], float] = calculate_reject_rate,
     ):
-        """Initialize the simulation engine.
-
-        Args:
-            config: Simulation configuration (uses defaults if None)
-            random_seed: Random seed for reproducible simulations
-        """
         self.config = config or get_default_config()
-        self._random_seed = random_seed
-        self._rng = random.Random(random_seed)
+        self.random_seed = new_seed() if random_seed is None else random_seed
+        self.reject_rate_for = reject_rate_for
 
-        # Initialize component engines
         self.inventory_manager = InventoryManager(config=self.config)
         self.operator_manager = OperatorManager(config=self.config)
         self.production_engine = ProductionEngine(config=self.config)
         self.cost_calculator = CostCalculator(config=self.config)
-        self.demand_manager = DemandManager(config=self.config, random_seed=random_seed)
-
-        # Cumulative tracking
-        self._cumulative_costs: CumulativeCostReport | None = None
-
-    def set_random_seed(self, seed: int | None) -> None:
-        """Set random seed for reproducible simulations.
-
-        Args:
-            seed: Random seed (None for system random)
-        """
-        self._random_seed = seed
-        self._rng = random.Random(seed)
-        self.demand_manager.set_random_seed(seed)
+        self.demand_manager = DemandManager(
+            config=self.config, random_seed=self.random_seed
+        )
 
     def apply_decisions_to_machines(
         self,
@@ -150,11 +148,14 @@ class Simulation:
 
         return updated_floor
 
-    def draw_breakdowns(self, machine_floor: MachineFloor) -> MachineFloor:
+    def draw_breakdowns(
+        self, machine_floor: MachineFloor, company_id: int, week: int
+    ) -> MachineFloor:
         odds = self.config.equipment.repair.probability_per_machine_per_week
+        luck = luck_for(self.random_seed, "breakdowns", company_id, week)
         for machine_id in sorted(machine_floor.machines):
             machine = machine_floor.machines[machine_id]
-            drew_a_breakdown = self._rng.random() < odds
+            drew_a_breakdown = luck.random() < odds
             machine_floor = machine_floor.update_machine(
                 machine.model_copy(
                     update={"needs_repair": drew_a_breakdown and machine.is_assigned}
@@ -162,62 +163,34 @@ class Simulation:
             )
         return machine_floor
 
-    def calculate_performance_metrics(
-        self,
-        production_result: ProductionResult,
-        weekly_costs: WeeklyCostReport,
-        fulfillment_result: DemandFulfillmentResult | None,
-    ) -> PerformanceMetrics:
-        """Calculate weekly performance metrics.
+    def _ship_orders(
+        self, inventory: Inventory, demand_schedule: DemandSchedule, week: int
+    ) -> tuple[Inventory, DemandSchedule, _Shipment | None]:
+        if not self.demand_manager.is_shipping_week(week):
+            return inventory, demand_schedule, None
 
-        Args:
-            production_result: Production results for the week
-            weekly_costs: Weekly cost report
-            fulfillment_result: Demand fulfillment result (if shipping week)
-
-        Returns:
-            PerformanceMetrics for the week
-        """
-        # Standard costs calculation (simplified - based on production rates)
-        # In a more complete implementation, this would use standard cost per unit
-        total_production = production_result.total_net_production
-        standard_cost_estimate = (
-            total_production * 10.0  # Placeholder standard cost per unit
-        )
-
-        actual_costs = weekly_costs.total_costs
-
-        # Efficiency percentage
-        if actual_costs > 0:
-            efficiency = (standard_cost_estimate / actual_costs) * 100
-        else:
-            efficiency = 100.0
-
-        # Variance per unit
-        if total_production > 0:
-            variance = (actual_costs - standard_cost_estimate) / total_production
-        else:
-            variance = 0.0
-
-        # On-time delivery (only on shipping weeks)
-        on_time_delivery = None
-        if fulfillment_result:
-            total_demand = sum(
-                fulfillment_result.units_shipped.get(p, 0)
-                + fulfillment_result.units_short.get(p, 0)
-                for p in ["X", "Y", "Z"]
+        shipment = None
+        demand = self.demand_manager.get_demand_for_week(demand_schedule, week)
+        if demand:
+            inventory, fulfillment = self.inventory_manager.fulfill_demand(
+                inventory, demand
             )
-            total_shipped = sum(fulfillment_result.units_shipped.values())
-            if total_demand > 0:
-                on_time_delivery = (total_shipped / total_demand) * 100
+            shipment = _Shipment(fulfillment, units_ordered=0.0, units_on_time=0.0)
+            for forecast in demand_schedule.get_forecasts_for_week(week):
+                product = forecast.product_type
+                ordered = demand[product] - forecast.carryover
+                shipment.units_ordered += ordered
+                shipment.units_on_time += units_shipped_on_time(
+                    fulfillment.units_shipped[product], forecast.carryover
+                )
+                demand_schedule = demand_schedule.update_forecast(
+                    product, week, actual_demand=ordered
+                )
 
-        return PerformanceMetrics(
-            total_standard_costs=standard_cost_estimate,
-            total_actual_costs=actual_costs,
-            percent_efficiency=efficiency,
-            variance_per_unit=variance,
-            on_time_delivery=on_time_delivery,
+        demand_schedule = self.demand_manager.add_next_period_forecasts(
+            demand_schedule, week, shipment.fulfillment.units_short if shipment else {}
         )
+        return inventory, demand_schedule, shipment
 
     def process_week(
         self,
@@ -247,7 +220,7 @@ class Simulation:
         if not demand_schedule.forecasts:
             demand_schedule = self.demand_manager.initialize_demand_schedule(
                 start_week=current_week,
-                periods_ahead=2,
+                periods_ahead=1,
             )
 
         machine_floor = self.apply_decisions_to_machines(company.machines, decisions)
@@ -284,7 +257,9 @@ class Simulation:
             if p > 0
         )
 
-        machine_floor = self.draw_breakdowns(machine_floor)
+        machine_floor = self.draw_breakdowns(
+            machine_floor, company.company_id, current_week
+        )
         production_result = self.production_engine.calculate_from_machine_floor(
             machine_floor,
             staffing.paces,
@@ -294,7 +269,7 @@ class Simulation:
                 ),
                 parts=self.inventory_manager.get_available_parts(inventory),
             ),
-            reject_rate=calculate_reject_rate(decisions.quality_budget),
+            reject_rate=self.reject_rate_for(decisions.quality_budget),
         )
 
         machine_floor = self.production_engine.update_machine_floor_after_production(
@@ -317,35 +292,11 @@ class Simulation:
             inventory, net_products
         )
 
-        shipping_demand: ShippingPeriodDemand | None = None
-        fulfillment_result: DemandFulfillmentResult | None = None
-        demand_shortage: dict[str, float] = {"X": 0.0, "Y": 0.0, "Z": 0.0}
-        carryover: dict[str, float] = {"X": 0.0, "Y": 0.0, "Z": 0.0}
-
-        if self.demand_manager.is_shipping_week(current_week):
-            demand = self.demand_manager.get_demand_for_week(
-                demand_schedule, current_week
-            )
-            if demand:
-                inventory, fulfillment_result = self.inventory_manager.fulfill_demand(
-                    inventory, demand
-                )
-
-                demand_schedule, shipping_demand, carryover = (
-                    self.demand_manager.process_shipping_week(
-                        demand_schedule,
-                        current_week,
-                        fulfillment_result.units_shipped,
-                    )
-                )
-
-                demand_shortage = self.demand_manager.calculate_demand_penalty_units(
-                    demand, fulfillment_result.units_shipped
-                )
-
-            demand_schedule = self.demand_manager.add_next_period_forecasts(
-                demand_schedule, current_week, carryover
-            )
+        inventory, demand_schedule, shipment = self._ship_orders(
+            inventory, demand_schedule, current_week
+        )
+        shipped = shipment.fulfillment.units_shipped if shipment else {}
+        short = shipment.fulfillment.units_short if shipment else {}
 
         workforce_costs = self.operator_manager.calculate_weekly_costs(staffing)
 
@@ -357,13 +308,8 @@ class Simulation:
             workforce_costs=workforce_costs,
             quality_budget=decisions.quality_budget,
             maintenance_budget=decisions.maintenance_budget,
-            demand_fulfilled={
-                p: fulfillment_result.units_shipped.get(p, 0.0)
-                if fulfillment_result
-                else 0.0
-                for p in ["X", "Y", "Z"]
-            },
-            demand_shortage=demand_shortage,
+            demand_fulfilled=shipped,
+            demand_shortage=short,
             expedited_orders_count=expedited_orders,
             regular_orders_count=regular_orders,
             parts_orders_count=parts_orders,
@@ -372,22 +318,22 @@ class Simulation:
 
         weekly_cost_report = self.cost_calculator.calculate_weekly_costs(cost_input)
         cumulative_cost_report = self.cost_calculator.accumulate_costs(
-            self._cumulative_costs, weekly_cost_report
+            read_cumulative_costs(company.latest_report), weekly_cost_report
         )
-        self._cumulative_costs = cumulative_cost_report
 
         shipping_week = self.demand_manager.next_shipping_week(current_week)
 
-        weekly_performance = self.calculate_performance_metrics(
-            production_result, weekly_cost_report, fulfillment_result
+        weekly_performance = score_week(
+            self.config.costs.standard,
+            net_products,
+            weekly_cost_report.total_costs,
+            units_ordered=shipment.units_ordered if shipment else 0.0,
+            units_on_time=shipment.units_on_time if shipment else 0.0,
         )
-
-        cumulative_performance = PerformanceMetrics(
-            total_standard_costs=cumulative_cost_report.total_costs * 0.8,  # Estimate
-            total_actual_costs=cumulative_cost_report.total_costs,
-            percent_efficiency=weekly_performance.percent_efficiency,
-            variance_per_unit=weekly_performance.variance_per_unit,
-            on_time_delivery=weekly_performance.on_time_delivery,
+        last_report = company.latest_report
+        cumulative_performance = score_since_week_1(
+            last_report.cumulative_performance if last_report else None,
+            weekly_performance,
         )
 
         weekly_report = WeeklyReport(
@@ -427,17 +373,10 @@ class Simulation:
             workforce_cost_result=workforce_costs,
             weekly_cost_report=weekly_cost_report,
             cumulative_cost_report=cumulative_cost_report,
-            shipping_demand=shipping_demand,
-            fulfillment_result=fulfillment_result,
+            fulfillment_result=shipment.fulfillment if shipment else None,
             updated_company=updated_company,
             weekly_report=weekly_report,
         )
-
-    def reset(self) -> None:
-        """Reset simulation state for a new game."""
-        self._cumulative_costs = None
-        if self._random_seed is not None:
-            self.set_random_seed(self._random_seed)
 
 
 def _count_repairs(machine_floor: MachineFloor) -> dict[str, int]:

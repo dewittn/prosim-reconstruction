@@ -15,6 +15,7 @@ The flow is:
 
 from dataclasses import dataclass
 
+from prosim.config.defaults import ROUNDING_DUST
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.inventory import (
     AllPartsInventory,
@@ -267,7 +268,7 @@ class InventoryManager:
         )
 
         # Determine actual consumption
-        actual_consumption = min(required, available)
+        actual_consumption = _taken_from_stock(required, available)
         shortage = max(0.0, required - available)
 
         # Update raw materials inventory
@@ -371,7 +372,7 @@ class InventoryManager:
                 - part_inv.used_in_assembly
             )
             req = required.get(part_type, 0.0)
-            actual_consumption[part_type] = min(req, available)
+            actual_consumption[part_type] = _taken_from_stock(req, available)
             shortage[part_type] = max(0.0, req - available)
 
         # Update parts inventory
@@ -605,3 +606,8 @@ class InventoryManager:
             "Y": inventory.products.y.ending,
             "Z": inventory.products.z.ending,
         }
+
+
+def _taken_from_stock(required: float, available: float) -> float:
+    uses_it_up = required > available - ROUNDING_DUST
+    return available if uses_it_up else required

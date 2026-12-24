@@ -15,8 +15,7 @@ from prosim.models.decisions import Decisions
 class SimulationService:
     """Service for running PROSIM simulation.
 
-    Wraps the core Simulation class with caching and
-    web-friendly interfaces.
+    Wraps the core Simulation class with web-friendly interfaces.
     """
 
     def __init__(self, config: ProsimConfig | None = None):
@@ -26,38 +25,6 @@ class SimulationService:
             config: Optional configuration. Uses defaults if not provided.
         """
         self.config = config or get_default_config()
-        self._simulations: dict[str, Simulation] = {}
-
-    def get_simulation(
-        self,
-        game_id: str,
-        random_seed: int | None = None,
-    ) -> Simulation:
-        """Get or create a Simulation instance for a game.
-
-        Simulations are cached by game_id to maintain state
-        (primarily for the random number generator).
-
-        Args:
-            game_id: Unique game identifier.
-            random_seed: Optional seed for reproducibility.
-
-        Returns:
-            Simulation instance for the game.
-        """
-        if game_id not in self._simulations:
-            self._simulations[game_id] = Simulation(
-                config=self.config,
-                random_seed=random_seed,
-            )
-        return self._simulations[game_id]
-
-    def clear_simulation(self, game_id: str) -> None:
-        """Clear cached simulation for a game.
-
-        Call this when a game is deleted or reset.
-        """
-        self._simulations.pop(game_id, None)
 
     def validate_decisions(
         self,
@@ -77,24 +44,12 @@ class SimulationService:
 
     def process_week(
         self,
-        game_id: str,
         company: Company,
         decisions: Decisions,
-        random_seed: int | None = None,
+        random_seed: int,
     ) -> SimulationWeekResult:
-        """Process a week of simulation.
-
-        Args:
-            game_id: Unique game identifier.
-            company: Current company state.
-            decisions: Decisions for this week.
-            random_seed: Optional seed for reproducibility.
-
-        Returns:
-            SimulationWeekResult with updated state and report.
-        """
-        sim = self.get_simulation(game_id, random_seed)
-        return sim.process_week(company, decisions)
+        simulation = Simulation(config=self.config, random_seed=random_seed)
+        return simulation.process_week(company, decisions)
 
 
 # Global service instance (singleton pattern)

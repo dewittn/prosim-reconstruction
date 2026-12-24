@@ -387,7 +387,7 @@ class TestCompany:
             company_name="Player Co",
         )
         assert len(game.companies) == 1
-        assert game.current_week == 1
+        assert game.current_week == 2
         assert game.is_active
 
     def test_game_state_multiplayer(self) -> None:
@@ -402,15 +402,15 @@ class TestCompany:
     def test_game_state_advance_week(self) -> None:
         game = GameState.create_single_player(game_id="test")
         game = game.advance_week()
-        assert game.current_week == 2
+        assert game.current_week == 3
         assert game.get_company(1) is not None
-        assert game.get_company(1).current_week == 2  # type: ignore[union-attr]
+        assert game.get_company(1).current_week == 3  # type: ignore[union-attr]
 
     def test_game_state_completion(self) -> None:
         game = GameState.create_single_player(game_id="test", max_weeks=3)
         assert not game.is_complete
-        game = game.advance_week()  # week 2
-        game = game.advance_week()  # week 3
-        game = game.advance_week()  # week 4
+        game = game.advance_week()
+        assert not game.is_complete
+        game = game.advance_week()
         assert game.is_complete
         assert not game.is_active

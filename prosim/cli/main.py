@@ -226,7 +226,9 @@ def process(
         _show_validation_errors(validation_result)
         sys.exit(1)
 
-    simulation = Simulation(config=config or get_default_config())
+    simulation = Simulation(
+        config=config or get_default_config(), random_seed=game_state.random_seed
+    )
 
     try:
         result = simulation.process_week(company, decisions)

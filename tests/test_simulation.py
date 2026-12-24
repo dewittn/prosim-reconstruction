@@ -42,14 +42,7 @@ class TestSimulationInitialization:
     def test_with_random_seed(self):
         """Test creating simulation with random seed."""
         sim = Simulation(random_seed=42)
-        assert sim._random_seed == 42
-
-    def test_reset_clears_cumulative(self):
-        """Test that reset clears cumulative costs."""
-        sim = Simulation(random_seed=42)
-        sim._cumulative_costs = "something"  # Set a value
-        sim.reset()
-        assert sim._cumulative_costs is None
+        assert sim.random_seed == 42
 
 
 class TestDecisionApplication:
@@ -194,8 +187,8 @@ class TestMachineRepairs:
 
         # Run multiple times to check probability
         repair_counts = []
-        for _ in range(100):
-            machines = sim.draw_breakdowns(floor).machines.values()
+        for week in range(1, 101):
+            machines = sim.draw_breakdowns(floor, 1, week).machines.values()
             repair_counts.append(sum(machine.needs_repair for machine in machines))
 
         # With 9 machines and ~10-15% probability, expect ~1 repair per week on average
@@ -365,9 +358,7 @@ class TestShippingWeek:
         result = simulation.process_week(company, decisions)
 
         # Should have shipping demand
-        assert (
-            result.shipping_demand is not None or result.fulfillment_result is not None
-        )
+        assert result.fulfillment_result is not None
 
 
 class TestMultiWeekSimulation:

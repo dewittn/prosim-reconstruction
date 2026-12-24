@@ -352,3 +352,27 @@ class TestOriginalFiles:
         assert report.weekly_costs.product_subtotal == pytest.approx(
             calc_subtotal, abs=1.0
         )
+
+
+@pytest.mark.parametrize("company", [12, 13, 14])
+def test_orders_are_written_back_to_the_same_slots(company) -> None:
+    path = ARCHIVE_DATA / f"REPT{company}.DAT"
+    written = io.StringIO()
+    write_rept(parse_rept(path), written)
+
+    def order_slots(report: str) -> list[list[float]]:
+        return [[float(n) for n in line.split()] for line in report.splitlines()[24:31]]
+
+    assert order_slots(written.getvalue()) == order_slots(path.read_text())
+
+
+def test_the_rush_order_is_in_the_first_slot() -> None:
+    report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
+
+    assert [
+        (order.order_type, order.week_due) for order in report.pending_orders[:3]
+    ] == [
+        ("Raw Materials (Exp)", 3),
+        ("Raw Materials (Reg)", 4),
+        ("Raw Materials (Reg)", 5),
+    ]

@@ -35,6 +35,7 @@ from prosim.config.defaults import (
     SETUP_HOURS,
     SHARE_OF_NEW_PARTS_USABLE,
     SIMULATION,
+    STANDARD_COSTS,
     WEEKS_OFF_BEFORE_LEAVING,
     WORKFORCE_COSTS,
 )
@@ -260,6 +261,10 @@ class CostsConfig(BaseModel):
     late_products: dict[str, float] = Field(
         default=LATE_PRODUCT_PENALTIES,
         description="Cost of each product that ships late",
+    )
+    standard: dict[str, float] = Field(
+        default=STANDARD_COSTS,
+        description="Standard cost earned by each good finished product",
     )
 
 
