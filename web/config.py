@@ -19,7 +19,7 @@ class WebConfig:
     debug: bool = False
 
     # Database settings
-    database_url: str = "sqlite:///./data/prosim.db"
+    database_url: str = "sqlite:///./data/classes.db"
 
     # Session settings
     secret_key: str = "dev-secret-key-change-in-production"
@@ -50,7 +50,9 @@ class WebConfig:
         """Create config from environment variables."""
         return cls(
             debug=os.getenv("PROSIM_DEBUG", "").lower() in ("true", "1", "yes"),
-            database_url=os.getenv("PROSIM_DATABASE_URL", "sqlite:///./data/prosim.db"),
+            database_url=os.getenv(
+                "PROSIM_DATABASE_URL", "sqlite:///./data/classes.db"
+            ),
             secret_key=os.getenv(
                 "PROSIM_SECRET_KEY", "dev-secret-key-change-in-production"
             ),

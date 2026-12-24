@@ -117,7 +117,7 @@
     "web/database/__init__.py [docstring]": 1,
     "web/database/models.py [comment]": 18,
     "web/database/models.py [docstring]": 5,
-    "web/database/session.py [comment]": 3,
+    "web/database/session.py [comment]": 2,
     "web/database/session.py [docstring]": 6,
     "web/dependencies.py [comment]": 1,
     "web/dependencies.py [docstring]": 8,
