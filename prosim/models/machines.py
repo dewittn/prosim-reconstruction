@@ -60,7 +60,6 @@ class MachineAssignment(BaseModel):
     scheduled_hours: float = Field(
         default=0.0,
         ge=0,
-        le=50,  # Max 50 hours per week
         description="Hours scheduled for production",
     )
     send_for_training: bool = Field(

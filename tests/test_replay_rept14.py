@@ -2,7 +2,7 @@
 DECS14 -> REPT14 end-to-end replay regression test (Discovery #19).
 
 This is the productionized version of ``analysis/replay/r5_replay.py``. It feeds
-Nelson's real week-14 decisions (``archive/data/DECS14.DAT``) through the
+company 14's real week 2 decisions (``archive/data/DECS14.DAT``) through the
 reconstruction's NATIVE engine (ProductionEngine + CostCalculator) and asserts
 an EXACT match against the historical REPT14 report on every deterministic field
 that the engine is now expected to reproduce.
@@ -16,8 +16,8 @@ sources per ``analysis/replay/r5_week13_state.md``):
 - Per-operator productive/availability hours (a stochastic downtime input the
   engine deliberately does NOT model -- see the PARTIAL note on
   ProductionInput.availability_hours).
-- Week-13 ending inventories used for carrying-cost valuation (derived-exact:
-  REPT14's beginning column is week-13's ending column).
+- Week 1 ending inventories used for carrying-cost valuation (derived-exact:
+  REPT14's beginning column is week 1's ending column).
 
 Everything else (production identity, reject rate on gross, labor with overtime,
 equipment per scheduled hour, raw-material per-type costing, value-scaled
@@ -25,10 +25,8 @@ carrying rates, and the DECS operator-id -> machine-slot mapping) is computed by
 the engine's own code paths.
 
 Known exclusions (documented, not asserted):
-- Setup costs (REPT14 wk: X=80, Y=120). Reproducing these needs Nelson's
-  week-13 machine->operator assignments, which are NOT in the archive (state
-  gap, not an engine bug). All machines start with last_part_type=None here, so
-  the engine charges zero setup.
+- Setup costs (REPT14 wk: X=80, Y=120). All machines start with
+  last_part_type=None here, so the engine charges zero setup.
 - Machine repair (stochastic; REPT14 wk repair = 0 anyway).
 - Any per-product split of equipment/RM cost: only the deterministic TOTALS are
   asserted for those two (the single-week per-department decomposition is
@@ -82,11 +80,9 @@ OPERATORS = [
     (18, 0.678161, 11.6, 200, 36),
 ]
 
-# Week-13 ending inventories (= week-14 beginning), derived-exact from REPT14.
-WEEK13_ENDING_PARTS = {"X'": 1139.0, "Y'": 492.0, "Z'": 1517.0}
-WEEK13_ENDING_PRODUCTS = {"X": 1472.0, "Y": 1032.0, "Z": 1317.0}
+WEEK1_ENDING_PARTS = {"X'": 1139.0, "Y'": 492.0, "Z'": 1517.0}
+WEEK1_ENDING_PRODUCTS = {"X": 1472.0, "Y": 1032.0, "Z": 1317.0}
 
-# REPT14 week-14 ENDING inventories used for carrying valuation (derived-exact).
 REPT14_ENDING_PARTS = {"X'": 3348.0, "Y'": 223.0, "Z'": 1917.0}
 REPT14_ENDING_PRODUCTS = {"X": 3999.0, "Y": 2630.0, "Z": 1317.0}
 
@@ -106,7 +102,7 @@ def _build_engine_report():
     config = get_default_config()
     engine = ProductionEngine(config=config)
 
-    # Parse Nelson's real decisions and apply them via the engine's own mapping
+    # Parse company 14's real decisions and apply them via the engine's own mapping
     # (exercises the fixed apply_decisions_to_machines: DECS col-1 is the
     # operator id, machine slot comes from row position).
     decisions = parse_decs(DECS14)
@@ -221,7 +217,7 @@ def _cost_report():
 
     calc = CostCalculator(config=config)
     calc_input = CostCalculationInput(
-        week=14,
+        week=2,
         production_result=production_result,
         inventory=inventory,
         order_book=OrderBook(),

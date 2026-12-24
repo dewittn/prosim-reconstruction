@@ -10,6 +10,7 @@ import logging
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
+from starlette.datastructures import FormData
 
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
 from web.database.models import GameSession
@@ -258,6 +259,19 @@ async def decisions_form(
     )
 
 
+def _read_machine_decision(form: FormData, machine_id: int) -> MachineDecision:
+    def read(field: str, default: int) -> str:
+        return str(form.get(f"m{machine_id}_{field}", default))
+
+    send_for_training = read("training", 0) == "1"
+    return MachineDecision(
+        operator_id=int(read("operator", machine_id)),
+        send_for_training=send_for_training,
+        part_type=int(read("part_type", 1)),
+        scheduled_hours=0.0 if send_for_training else float(read("hours", 0)),
+    )
+
+
 @router.post("/game/{session_id}/decisions")
 async def submit_decisions(
     request: Request,
@@ -300,24 +314,9 @@ async def submit_decisions(
         part_orders_y = float(form.get("part_orders_y", 0))
         part_orders_z = float(form.get("part_orders_z", 0))
 
-        machine_decisions = []
-        for machine_id in range(1, 10):
-            send_for_training = form.get(f"m{machine_id}_training") == "1"
-            part_type = int(form.get(f"m{machine_id}_part_type", 1))
-            scheduled_hours = float(form.get(f"m{machine_id}_hours", 0))
-
-            # If sending for training, zero out hours
-            if send_for_training:
-                scheduled_hours = 0.0
-
-            machine_decisions.append(
-                MachineDecision(
-                    machine_id=machine_id,
-                    send_for_training=send_for_training,
-                    part_type=part_type,
-                    scheduled_hours=scheduled_hours,
-                )
-            )
+        machine_decisions = [
+            _read_machine_decision(form, machine_id) for machine_id in range(1, 10)
+        ]
 
         decisions = Decisions(
             week=week,

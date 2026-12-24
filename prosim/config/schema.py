@@ -11,6 +11,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from prosim.config.defaults import SIMULATION
+
 
 class ProductionRatesConfig(BaseModel):
     """Production rates configuration."""
@@ -260,10 +262,15 @@ class SimulationConfig(BaseModel):
         ge=1,
         description="Number of machines in assembly department (verified: 5)",
     )
-    max_scheduled_hours: float = Field(
-        default=50.0,
+    min_scheduled_hours: float = Field(
+        default=SIMULATION["min_scheduled_hours"],
         ge=0.0,
-        description="Maximum hours that can be scheduled per machine per week",
+        description="Fewest hours a machine that runs can be scheduled for",
+    )
+    max_scheduled_hours: float = Field(
+        default=SIMULATION["max_scheduled_hours"],
+        ge=0.0,
+        description="Most hours a machine can be scheduled for",
     )
     regular_hours: float = Field(
         default=40.0,

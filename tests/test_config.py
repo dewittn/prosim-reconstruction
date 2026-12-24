@@ -248,6 +248,13 @@ class TestDerivedCalculations:
         rate = calculate_reject_rate(5000.0)  # Very high budget
         assert rate == 0.015  # Should hit the floor at 1.5%
 
+    def test_calculate_reject_rate_below_base_budget(self) -> None:
+        assert calculate_reject_rate(375.0) == pytest.approx(0.2304, abs=0.0001)
+
+    @pytest.mark.parametrize("budget", [0.0, 1.0])
+    def test_calculate_reject_rate_maximum(self, budget: float) -> None:
+        assert calculate_reject_rate(budget) == 0.5
+
     def test_calculate_repair_probability_base(self) -> None:
         """Repair probability at base budget ($500) should be ~15%."""
         prob = calculate_repair_probability(500.0)

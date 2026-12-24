@@ -68,55 +68,55 @@ class TestDecisionApplication:
         """Create sample decisions for testing."""
         machine_decisions = [
             MachineDecision(
-                machine_id=1,
+                operator_id=1,
                 send_for_training=False,
                 part_type=1,  # X'
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=2,
+                operator_id=2,
                 send_for_training=True,  # Training
                 part_type=2,
                 scheduled_hours=0.0,
             ),
             MachineDecision(
-                machine_id=3,
+                operator_id=3,
                 send_for_training=False,
                 part_type=3,  # Z'
                 scheduled_hours=35.0,
             ),
             MachineDecision(
-                machine_id=4,
+                operator_id=4,
                 send_for_training=False,
                 part_type=1,
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=5,
+                operator_id=5,
                 send_for_training=False,
                 part_type=1,  # X
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=6,
+                operator_id=6,
                 send_for_training=False,
                 part_type=2,  # Y
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=7,
+                operator_id=7,
                 send_for_training=False,
                 part_type=3,  # Z
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=8,
+                operator_id=8,
                 send_for_training=False,
                 part_type=1,
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=9,
+                operator_id=9,
                 send_for_training=False,
                 part_type=2,
                 scheduled_hours=40.0,
@@ -222,7 +222,7 @@ class TestWeekProcessing:
         """Create decisions for a production week."""
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=((i - 1) % 3) + 1,  # Cycle X, Y, Z
                 scheduled_hours=40.0,
@@ -345,7 +345,7 @@ class TestShippingWeek:
         # Create decisions for week 4
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=((i - 1) % 3) + 1,
                 scheduled_hours=40.0,
@@ -384,7 +384,7 @@ class TestMultiWeekSimulation:
         for week in range(1, 4):
             machine_decisions = [
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=((i - 1) % 3) + 1,
                     scheduled_hours=40.0,
@@ -422,7 +422,7 @@ class TestMultiWeekSimulation:
         for week in range(1, 4):
             machine_decisions = [
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=((i - 1) % 3) + 1,
                     scheduled_hours=40.0,
@@ -454,7 +454,7 @@ class TestMultiWeekSimulation:
         for week in range(1, 4):
             machine_decisions = [
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=((i - 1) % 3) + 1,
                     scheduled_hours=40.0,
@@ -502,7 +502,7 @@ class TestReportBuilding:
     def decisions(self):
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=((i - 1) % 3) + 1,
                 scheduled_hours=40.0,
@@ -572,7 +572,7 @@ class TestIntegration:
         # Schedule all machines for production
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=1,  # All produce X/X'
                 scheduled_hours=40.0,
@@ -611,14 +611,14 @@ class TestIntegration:
         # Send operator 1 for training
         machine_decisions = [
             MachineDecision(
-                machine_id=1,
+                operator_id=1,
                 send_for_training=True,  # Training
                 part_type=1,
                 scheduled_hours=0.0,
             )
         ] + [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=1,
                 scheduled_hours=40.0,
@@ -649,7 +649,7 @@ class TestIntegration:
         # Place regular RM order (3 week lead time)
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=1,
                 scheduled_hours=0.0,

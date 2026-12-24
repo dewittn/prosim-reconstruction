@@ -280,7 +280,7 @@ class AIPlayer:
 
             decisions.append(
                 MachineDecision(
-                    machine_id=machine_id,
+                    operator_id=machine_id,
                     send_for_training=send_training,
                     part_type=part_type,
                     scheduled_hours=0.0 if send_training else hours,

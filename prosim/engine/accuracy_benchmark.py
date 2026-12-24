@@ -2,9 +2,7 @@
 PROSIM Reconstruction Accuracy Benchmark
 
 This module provides component-level accuracy measurements for the PROSIM
-reconstruction. Since we lack matched DECS→REPT pairs from the same game run,
-we cannot perform true end-to-end validation. Instead, we measure accuracy
-of individual components against known verified data.
+reconstruction.
 
 Usage:
     python -m prosim.engine.accuracy_benchmark
@@ -174,7 +172,7 @@ class AccuracyBenchmarkResults:
             f"Confidence Range: {self.confidence_range[0]:.1f}% - {self.confidence_range[1]:.1f}%",
             "",
             "IMPORTANT: This is a COMPONENT-LEVEL estimate, not end-to-end validation.",
-            "True end-to-end validation requires matched DECS→REPT pairs (see docs).",
+            "End to end, one week has been replayed: DECS14 to REPT14 (see docs).",
             "",
             "-" * 70,
             "COMPONENT BREAKDOWN",
@@ -202,14 +200,14 @@ class AccuracyBenchmarkResults:
                 "DATA REQUIREMENTS FOR TRUE END-TO-END VALIDATION",
                 "-" * 70,
                 "",
-                "To calculate actual DECS→REPT accuracy, we would need:",
-                "  1. Matched DECS + REPT pairs from the SAME game run",
-                "  2. Starting company state (Week 1 XTC or initialized state)",
-                "  3. Multiple sequential weeks to test cumulative accuracy",
+                "To measure DECS→REPT accuracy beyond that week, we would need:",
+                "  1. The week 2 decision files of companies 12 and 13",
+                "  2. The company state before week 1",
+                "  3. More than two weeks in a row from one company",
                 "  4. Known random seed (or deterministic mode) for stochastic elements",
                 "",
-                "Current data gap: REPT12/13/14 are from DIFFERENT game runs,",
-                "not sequential weeks of the same game.",
+                "REPT12/13/14 are companies 12, 13 and 14 in week 2. Each follows on",
+                "from week1.txt, so two weeks in a row is the longest run we have.",
                 "",
             ]
         )
@@ -246,7 +244,7 @@ def benchmark_production_rates() -> ComponentAccuracy:
                 expected_rate = PRODUCTION_RATES.get(part_type)
                 if expected_rate:
                     expected_production = machine.productive_hours * expected_rate
-                    actual_production = machine.production
+                    actual_production = machine.gross_production
                     if expected_production > 0:
                         error = (
                             abs(actual_production - expected_production)
@@ -262,7 +260,7 @@ def benchmark_production_rates() -> ComponentAccuracy:
                 expected_rate = PRODUCTION_RATES.get(product_type)
                 if expected_rate:
                     expected_production = machine.productive_hours * expected_rate
-                    actual_production = machine.production
+                    actual_production = machine.gross_production
                     if expected_production > 0:
                         error = (
                             abs(actual_production - expected_production)
@@ -392,9 +390,9 @@ def benchmark_operator_profiles() -> ComponentAccuracy:
     """
     # Cross-game evidence for Operator 3 (from IMPLEMENTATION_PLAN.md)
     op3_observations = [
-        ("Andy Week 12", 1.119),
-        ("Shorty Week 13", 1.089),
-        ("Nelson Week 14", 1.062),
+        ("Andy (company 12, week 2)", 1.119),
+        ("Shorty (company 13, week 2)", 1.089),
+        ("Nelson (company 14, week 2)", 1.062),
         ("week1.txt", 1.037),
     ]
 
@@ -485,9 +483,6 @@ def benchmark_inventory_flow() -> ComponentAccuracy:
     Method: Check that REPT inventory values satisfy:
     Ending = Beginning + Received + Produced - Used - Shipped
     """
-    # We can verify internal consistency of REPT files
-    # but can't verify our simulation's inventory without matched pairs
-
     conservation_checks = 0
     valid_checks = 0
 
@@ -518,7 +513,7 @@ def benchmark_inventory_flow() -> ComponentAccuracy:
         sample_size=conservation_checks,
         method="Verify conservation equations in REPT files",
         verified_against="REPT12.DAT, REPT13.DAT, REPT14.DAT",
-        notes="Limited to internal consistency checks without matched pairs",
+        notes="Internal consistency checks within each report",
     )
 
 
@@ -593,16 +588,17 @@ To calculate actual DECS→REPT accuracy (not just component accuracy), we need:
 
 1. MATCHED DECS + REPT PAIRS
    - A DECS file and its corresponding REPT output from the SAME game week
-   - Currently: DECS14 is Company 2, but REPT12/13/14 are from different runs
-   - Needed: DECS1 + REPT1, DECS2 + REPT2, etc. from one continuous game
+   - Currently: DECS14 and REPT14 are a pair (company 14, week 2)
+   - Needed: the week 2 DECS files of companies 12 and 13, and later weeks
 
 2. STARTING COMPANY STATE
-   - Week 1 company state (inventory, workforce, machines)
+   - The state before week 1 (inventory, workforce, machines)
    - OR: An XTC file from Week 0/1 that we can parse
    - This initializes the simulation before processing DECS
 
 3. SEQUENTIAL WEEKS
-   - Multiple consecutive weeks to test cumulative accuracy
+   - Currently: week1.txt, then the three week 2 reports
+   - Needed: more than two weeks in a row, to test cumulative accuracy
    - Errors compound over time; single-week tests may miss drift
 
 4. KNOWN RANDOM SEED (or deterministic mode)
@@ -634,13 +630,10 @@ Option C: Synthetic validation
 
 CURRENT DATA GAP
 ----------------
-The REPT12/13/14 files appear to be from DIFFERENT game runs:
-  - Cumulative costs DECREASE from REPT12 to REPT14 (impossible if sequential)
-  - Different company states visible
-  - Labeled as different players (Andy, Shorty, Nelson)
-
-This means we CANNOT feed DECS14 into our simulation and compare to REPT14,
-because we don't have the company state that preceded DECS14.
+REPT12, REPT13 and REPT14 are three companies (12, 13 and 14) in week 2.
+Each starts from the end of week1.txt (Discovery #26). DECS14 is company 14's
+week 2 decision file, so that week can be replayed. No company has a report
+for a later week.
 """
 
 

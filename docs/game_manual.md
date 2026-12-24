@@ -251,7 +251,7 @@ Each week you submit decisions in five categories:
 
 For each of the 9 machines, you specify:
 - **Part type** (1=X/X', 2=Y/Y', 3=Z/Z')
-- **Scheduled hours** (0-50 hours per week)
+- **Scheduled hours** (0 for off, or 20 to 60 hours per week)
 - **Training** (send operator for training instead of working)
 
 **Department assignments:**

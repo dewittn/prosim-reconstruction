@@ -56,7 +56,7 @@ for fn in ["DECS14.DAT","DECS14_week3.DAT","DECS14_Aroot.DAT"]:
     print(f"    {fn}: {ok}/{tot} op-type-hours match REPT14 production")
 
 # ---------- Production-model fidelity: reconstruct REPT12 gross from hours*std*eff ----------
-# Nelson(May25) Sheet1 gives per-op standard rate + back-calc eff for week12 (its 'last week').
+# Nelson(May25) Sheet1 gives per-op standard rate + back-calc eff for REPT12 (company 12, week 2).
 # Test: does produced ~= prodhrs * standard * eff * (1-reject)?  (model self-consistency)
 print("\n"+"="*80)
 print("Production identity check on REPT12 (gross = prodhrs*standard*eff)")

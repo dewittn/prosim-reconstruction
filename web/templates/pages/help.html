@@ -82,7 +82,7 @@ Raw Materials → Parts Department → Parts (X', Y', Z') → Assembly Departmen
     <p>For each of the 9 machines, you decide:</p>
     <ul>
         <li>Which part/product type to make (X/Y/Z)</li>
-        <li>How many hours to schedule (0-50)</li>
+        <li>How many hours to schedule (0 for off, or {{ "%g to %g"|format(limits.min_scheduled_hours, limits.max_scheduled_hours) }})</li>
         <li>Whether to send the operator for training</li>
     </ul>
 </section>

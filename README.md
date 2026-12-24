@@ -124,9 +124,9 @@ prosim --lang es new --name "Mi Empresa"
 
 **Important note about file usefulness:**
 
-PROSIM is path-dependent - each week's output depends on all previous decisions. A REPT file from Week 12 reflects 11 weeks of prior choices (training, inventory, hiring, etc.). This means:
+PROSIM is path-dependent - each week's output depends on all previous decisions. A REPT file from week 8 reflects 7 weeks of prior choices (training, inventory, hiring, etc.). This means:
 
-- **Most valuable:** Complete game sequences (DECS1→REPT1, DECS2→REPT2, ... through week 24) from a single playthrough
+- **Most valuable:** Complete game sequences (every week's DECS and REPT file, week 1 through week 24) from a single playthrough. The number in a file's name is the company, not the week
 - **Very useful:** Week 1 REPT files (show initial state before player decisions)
 - **Still helpful:** Partial sequences, even just 2-3 consecutive weeks
 - **Limited use:** Isolated late-game files without preceding weeks

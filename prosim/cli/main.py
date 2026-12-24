@@ -5,6 +5,7 @@ A complete CLI for playing the PROSIM production management simulation.
 Supports single-player mode with save/load functionality.
 """
 
+import math
 import sys
 import uuid
 
@@ -15,9 +16,13 @@ from rich.prompt import Confirm, FloatPrompt, IntPrompt, Prompt
 from rich.table import Table
 
 from prosim import __version__
-from prosim.config.schema import get_default_config
+from prosim.config.schema import ProsimConfig, SimulationConfig, get_default_config
 from prosim.engine.simulation import Simulation
-from prosim.engine.validation import validate_decisions
+from prosim.engine.validation import (
+    ValidationResult,
+    describe_hours_problem,
+    validate_decisions,
+)
 from prosim.i18n import load_locale
 from prosim.io import (
     LoadError,
@@ -174,7 +179,10 @@ def saves() -> None:
 @click.option("--slot", type=int, help="Load game from this save slot")
 @click.option("--output", "-o", type=click.Path(), help="Output REPT file path")
 @click.option(
-    "--autosave/--no-autosave", default=True, help="Auto-save after processing"
+    "--autosave/--no-autosave",
+    "autosave_enabled",
+    default=True,
+    help="Auto-save after processing",
 )
 def process(
     decs: str,
@@ -211,8 +219,13 @@ def process(
         console.print(f"[red]Error parsing DECS file: {e}[/red]")
         sys.exit(1)
 
-    # Process week
-    company = game_state.get_company(1)
+    company = game_state.companies[1]
+    decisions = decisions.model_copy(update={"company_id": company.company_id})
+    validation_result = validate_decisions(decisions, company, config=config)
+    if not validation_result.valid:
+        _show_validation_errors(validation_result)
+        sys.exit(1)
+
     simulation = Simulation(config=config or get_default_config())
 
     try:
@@ -304,7 +317,7 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
 
         if choice == "1":
             # Enter decisions
-            decisions = _get_decisions_interactive(company)
+            decisions = _get_decisions_interactive(company, config)
             if decisions is None:
                 continue
 
@@ -375,7 +388,36 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
         )
 
 
-def _get_decisions_interactive(company: Company) -> Decisions | None:
+def _show_validation_errors(validation_result: ValidationResult) -> None:
+    console.print("\n[red]Validation errors:[/red]")
+    for error in validation_result.errors:
+        console.print(f"  [red]- {error.field}: {error.message}[/red]")
+        if error.suggestion:
+            console.print(f"    [dim]{error.suggestion}[/dim]")
+
+
+def _ask_hours(limits: SimulationConfig) -> float | None:
+    hours_range = f"{limits.min_scheduled_hours:g}-{limits.max_scheduled_hours:g}"
+    while True:
+        answer = Prompt.ask(
+            f"    Hours (0 for off, {hours_range}, or 't' for training)",
+            default="40",
+        )
+        if answer.lower() == "t":
+            return None
+        try:
+            hours = float(answer)
+        except ValueError:
+            hours = math.nan
+        problem = describe_hours_problem(hours, limits)
+        if problem is None:
+            return hours
+        console.print(f"    [red]{problem}[/red]")
+
+
+def _get_decisions_interactive(
+    company: Company, config: ProsimConfig
+) -> Decisions | None:
     """Get weekly decisions from user input."""
     console.print()
     console.print(
@@ -439,39 +481,21 @@ def _get_decisions_interactive(company: Company) -> Decisions | None:
 
             console.print(f"  Machine {machine_id} ({dept}) - {op_name} {trained_str}")
 
-            hours_input = Prompt.ask(
-                "    Hours (0-50 or 't' for training)",
-                default="40",
-            )
-
-            if hours_input.lower() == "t":
-                # Send for training
-                part_type = 1
-                hours = 0.0
-                training = True
-            else:
-                try:
-                    hours = float(hours_input)
-                    hours = max(0, min(50, hours))
-                except ValueError:
-                    hours = 0.0
-                training = False
-
-                if hours > 0:
-                    part_type = IntPrompt.ask(
-                        "    Part type (1=X, 2=Y, 3=Z)",
-                        default=1,
-                    )
-                    part_type = max(1, min(3, part_type))
-                else:
-                    part_type = 1
+            hours = _ask_hours(config.simulation)
+            part_type = 1
+            if hours:
+                part_type = IntPrompt.ask(
+                    "    Part type (1=X, 2=Y, 3=Z)",
+                    choices=["1", "2", "3"],
+                    default=1,
+                )
 
             machine_decisions.append(
                 MachineDecision(
-                    machine_id=machine_id,
-                    send_for_training=training,
+                    operator_id=machine_id,
+                    send_for_training=hours is None,
                     part_type=part_type,
-                    scheduled_hours=hours,
+                    scheduled_hours=hours or 0.0,
                 )
             )
 
@@ -492,7 +516,7 @@ def _get_decisions_interactive(company: Company) -> Decisions | None:
         )
 
         # Validate decisions
-        validation_result = validate_decisions(decisions, company)
+        validation_result = validate_decisions(decisions, company, config=config)
 
         # Show any warnings
         if validation_result.warnings:
@@ -504,11 +528,7 @@ def _get_decisions_interactive(company: Company) -> Decisions | None:
 
         # Show errors and abort if invalid
         if not validation_result.valid:
-            console.print("\n[red]Validation errors:[/red]")
-            for error in validation_result.errors:
-                console.print(f"  [red]- {error.field}: {error.message}[/red]")
-                if error.suggestion:
-                    console.print(f"    [dim]{error.suggestion}[/dim]")
+            _show_validation_errors(validation_result)
             console.print("\n[red]Please correct errors and try again.[/red]")
             return None
 
@@ -1010,6 +1030,10 @@ def _display_workers(company: Company) -> None:
     Prompt.ask("[dim]Press Enter to continue[/dim]", default="")
 
 
+def _export_name(report: WeeklyReport, extension: str) -> str:
+    return f"REPT{report.company_id:02d}_week{report.week:02d}.{extension}"
+
+
 def _export_files_interactive(company: Company) -> None:
     """Interactive menu for exporting DECS/REPT files.
 
@@ -1059,7 +1083,7 @@ def _export_files_interactive(company: Company) -> None:
                 return
 
             # Get output filename
-            default_name = f"REPT{week:02d}.{'txt' if choice == '2' else 'DAT'}"
+            default_name = _export_name(report, "txt" if choice == "2" else "DAT")
             filename = Prompt.ask("Output filename", default=default_name)
 
             if choice == "1":
@@ -1093,10 +1117,10 @@ def _export_files_interactive(company: Company) -> None:
             exported = 0
             for report in company.reports:
                 if format_choice == "dat":
-                    filepath = output_path / f"REPT{report.week:02d}.DAT"
+                    filepath = output_path / _export_name(report, "DAT")
                     write_rept(report, filepath)
                 else:
-                    filepath = output_path / f"REPT{report.week:02d}.txt"
+                    filepath = output_path / _export_name(report, "txt")
                     write_rept_human_readable(report, filepath)
                 exported += 1
 

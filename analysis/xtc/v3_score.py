@@ -25,14 +25,15 @@ def cell(sh, r, c):
 print("="*90)
 print("REPT ACTUAL per-operator production (net produced)")
 rept = {}
-for wk, fn in [(12,"REPT12.DAT"),(13,"REPT13.DAT"),(14,"REPT14.DAT")]:
+for company, fn in [(12,"REPT12.DAT"),(13,"REPT13.DAT"),(14,"REPT14.DAT")]:
     r = parse_rept(D+fn)
     ops = {}
     for mp in list(r.production.parts_department)+list(r.production.assembly_department):
+        if mp.operator_id == 0: continue
         ops[mp.operator_id] = dict(type=mp.part_type.rstrip("'"), sched=mp.scheduled_hours,
                                    prodhrs=mp.productive_hours, prod=mp.production, rej=mp.rejects)
-    rept[wk] = dict(report=r, ops=ops)
-    print(f"REPT{wk}: ops={sorted(ops)}")
+    rept[company] = dict(report=r, ops=ops)
+    print(f"REPT{company}: ops={sorted(ops)}")
     for op in sorted(ops):
         o=ops[op]
         print(f"   op{op:>2} {o['type']} sched{o['sched']:.0f} prodhrs{o['prodhrs']:.1f} produced{o['prod']:.0f} rej{o['rej']:.0f} (gross{o['prod']+o['rej']:.0f})")
@@ -50,9 +51,9 @@ print("  0.9212 cell (r23c6):", cell(eff,23,6))
 
 # compare to REPT efficiencies
 print("\nREPT reported efficiencies (weekly / cumulative):")
-for wk in (12,13,14):
-    r=rept[wk]['report']
-    print(f"  REPT{wk}: weekly={r.weekly_performance.percent_efficiency}  cum={r.cumulative_performance.percent_efficiency}")
+for company in (12,13,14):
+    r=rept[company]['report']
+    print(f"  REPT{company}: weekly={r.weekly_performance.percent_efficiency}  cum={r.cumulative_performance.percent_efficiency}")
 
 # ---------- Operators tab: Actual vs Estimated efficiency (FINAL) ----------
 print("\n"+"="*90)
@@ -102,9 +103,9 @@ for bk,lbl in [(book,"FINAL"),(xlrd.open_workbook(BASE+'ProsimTable(Week3).xls')
     rows=results_pred(bk,lbl)
     roster=sorted(r[0] for r in rows)
     print(f"  {lbl}: pred roster={roster}")
-    for wk in (12,13,14):
-        if sorted(rept[wk]['ops'])==roster:
-            print(f"     == same operator set as REPT{wk}")
+    for company in (12,13,14):
+        if sorted(rept[company]['ops'])==roster:
+            print(f"     == same operator set as REPT{company}")
 
 # ---------- Week Sumary pasted actuals (final & week3) - which week? ----------
 print("\n"+"="*90)
@@ -122,6 +123,6 @@ for bk,lbl,nm in [(book,"FINAL","Week Sumary"),(xlrd.open_workbook(BASE+'ProsimT
     print(f"  {lbl} last-week actuals: roster={sorted(x[0] for x in rows)}")
     for op,typ,sched,act,prod,rej in rows:
         print(f"     op{op:>2} {typ} sched{sched} acthrs{act} produced{prod:.0f} rej{rej:.0f}")
-    for wk in (12,13,14):
-        if sorted(x[0] for x in rows)==sorted(rept[wk]['ops']):
-            print(f"     == same roster as REPT{wk}")
+    for company in (12,13,14):
+        if sorted(x[0] for x in rows)==sorted(rept[company]['ops']):
+            print(f"     == same roster as REPT{company}")

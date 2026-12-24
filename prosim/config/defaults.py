@@ -15,8 +15,7 @@ IMPORTANT CALIBRATION NOTE:
 The original spreadsheet was tuned for ~Week 20 of a 24-week simulation.
 Early weeks (1-4) reflect "blind" decision-making with no understanding of
 the game mechanics, so data from those weeks may show artifacts of poor
-decisions rather than true simulation behavior. Week 12+ data is more
-reliable for algorithm calibration as it reflects informed, optimized play.
+decisions rather than true simulation behavior.
 """
 
 from typing import Any
@@ -159,7 +158,7 @@ RAW_MATERIALS_PER_PART: dict[str, float] = {
 }
 
 # Weighted-average raw-material unit price (VERIFIED via Discovery #19).
-# REPT14 wk14 RM cost 11700 / ~10249 units ~= $1.1416/unit. This is a blended
+# REPT14 RM cost 11700 / ~10249 units ~= $1.1416/unit. This is a blended
 # average over the full purchase-price history; the per-type RM prices remain
 # UNRESOLVED, so only the weighted-average figure is used.
 RAW_MATERIALS_WEIGHTED_AVG_UNIT_PRICE: float = 1.1416
@@ -470,7 +469,8 @@ SIMULATION: dict[str, Any] = {
     "parts_machines": 4,
     "assembly_machines": 5,
     "starting_operators": 9,  # From PPT: "9 operators needed"
-    "max_scheduled_hours": 50,  # per machine per week
+    "min_scheduled_hours": 20.0,
+    "max_scheduled_hours": 60.0,
     "regular_hours": 40,
     "shipping_frequency": 4,  # every 4 weeks (monthly)
 }

@@ -5,18 +5,18 @@ These tests verify that our reconstruction produces results within acceptable
 tolerance of the original simulation based on preserved data files.
 
 The original data files include:
-- DECS12.txt: Decision input for week 12 (Company 1)
-- DECS14.DAT: Decision input for week 14 (Company 2)
-- REPT12.DAT, REPT13.DAT, REPT14.DAT: Original simulation output
+- DECS12.txt: Decision input for company 12, week 1
+- DECS14.DAT: Decision input for company 14, week 2
+- REPT12.DAT, REPT13.DAT, REPT14.DAT: Companies 12, 13 and 14 in week 2
 - week1.txt: Human-readable report (Rosetta Stone for format)
 
 Key findings from original data:
-- Reject rates varied by week: ~11.85% (wk12), ~15% (wk13), ~17.8% (wk14)
-- This suggests reject rate is influenced by quality budget or other factors
+- Reject rates of everything made: 10.6% (company 12), 13.0% (13), 15.1% (14)
+- The three companies set different quality budgets
 - Production rates verified: X'=60, Y'=50, Z'=40, X=40, Y=30, Z=20 per hour
 
 Validation Strategy:
-Since DECS files don't always match REPT files (different companies), we use:
+The checks here are:
 1. Internal consistency validation (formulas match documented behavior)
 2. Production rate verification against case study documentation
 3. Cost calculation verification against week1.txt reference
@@ -137,20 +137,20 @@ def compare_reports(
 
     # Production accuracy
     sim_parts_production = sum(
-        mp.production - mp.rejects for mp in simulated.production.parts_department
+        mp.net_production for mp in simulated.production.parts_department
     )
     orig_parts_production = sum(
-        mp.production - mp.rejects for mp in original.production.parts_department
+        mp.net_production for mp in original.production.parts_department
     )
     parts_production_accuracy = calculate_percent_accuracy(
         sim_parts_production, orig_parts_production
     )
 
     sim_assembly_production = sum(
-        mp.production - mp.rejects for mp in simulated.production.assembly_department
+        mp.net_production for mp in simulated.production.assembly_department
     )
     orig_assembly_production = sum(
-        mp.production - mp.rejects for mp in original.production.assembly_department
+        mp.net_production for mp in original.production.assembly_department
     )
     assembly_production_accuracy = calculate_percent_accuracy(
         sim_assembly_production, orig_assembly_production
@@ -321,8 +321,8 @@ class TestOriginalFileParsing:
         decs_path = ARCHIVE_DATA / "DECS12.txt"
         decs = parse_decs(decs_path)
 
-        assert decs.week == 12
-        assert decs.company_id == 1
+        assert decs.company_id == 12
+        assert decs.week == 1
         assert decs.quality_budget == 750.0
         assert decs.maintenance_budget == 500.0
         assert decs.raw_materials_regular == 10000.0
@@ -337,8 +337,8 @@ class TestOriginalFileParsing:
         decs_path = ARCHIVE_DATA / "DECS14.DAT"
         decs = parse_decs(decs_path)
 
-        assert decs.week == 14
-        assert decs.company_id == 2
+        assert decs.company_id == 14
+        assert decs.week == 2
         assert decs.quality_budget == 750.0
         assert decs.maintenance_budget == 600.0
 
@@ -347,8 +347,8 @@ class TestOriginalFileParsing:
         rept_path = ARCHIVE_DATA / "REPT12.DAT"
         report = parse_rept(rept_path)
 
-        assert report.week == 12
-        assert report.company_id == 2
+        assert report.company_id == 12
+        assert report.week == 2
         assert report.weekly_costs.total_costs == pytest.approx(44937.0, rel=0.01)
         assert report.cumulative_costs.total_costs == pytest.approx(89629.0, rel=0.01)
 
@@ -357,7 +357,8 @@ class TestOriginalFileParsing:
         rept_path = ARCHIVE_DATA / "REPT13.DAT"
         report = parse_rept(rept_path)
 
-        assert report.week == 13
+        assert report.company_id == 13
+        assert report.week == 2
         assert report.weekly_costs.total_costs == pytest.approx(41864.0, rel=0.01)
         assert report.cumulative_costs.total_costs == pytest.approx(86556.0, rel=0.01)
 
@@ -366,7 +367,8 @@ class TestOriginalFileParsing:
         rept_path = ARCHIVE_DATA / "REPT14.DAT"
         report = parse_rept(rept_path)
 
-        assert report.week == 14
+        assert report.company_id == 14
+        assert report.week == 2
         assert report.weekly_costs.total_costs == pytest.approx(36843.0, rel=0.01)
         assert report.cumulative_costs.total_costs == pytest.approx(81535.0, rel=0.01)
 
@@ -402,7 +404,7 @@ class TestProductionRateVerification:
 
         for mp in rept14.production.parts_department:
             if mp.productive_hours > 0:
-                gross_per_hour = mp.production / mp.productive_hours
+                gross_per_hour = mp.gross_production / mp.productive_hours
                 rates_observed.append((mp.machine_id, mp.part_type, gross_per_hour))
 
                 # Determine expected rate based on part type
@@ -433,7 +435,7 @@ class TestProductionRateVerification:
 
         for mp in rept14.production.assembly_department:
             if mp.productive_hours > 0:
-                gross_per_hour = mp.production / mp.productive_hours
+                gross_per_hour = mp.gross_production / mp.productive_hours
                 rates_observed.append((mp.machine_id, mp.part_type, gross_per_hour))
 
                 # Determine expected rate
@@ -513,53 +515,17 @@ class TestProductionRateVerification:
 class TestRejectRateVerification:
     """Verify reject rate calculations based on original data."""
 
-    def test_week14_reject_rate_approximately_178(self) -> None:
-        """Week 14 shows consistent ~17.8% reject rate (documented in case study)."""
-        report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
+    @pytest.mark.parametrize(
+        ("company", "reject_rate"), [(12, 0.106), (13, 0.130), (14, 0.151)]
+    )
+    def test_reject_rate_of_everything_made(self, company, reject_rate) -> None:
+        machines = parse_rept(
+            ARCHIVE_DATA / f"REPT{company}.DAT"
+        ).production.all_machines
 
-        all_production = (
-            report.production.parts_department + report.production.assembly_department
-        )
-
-        total_production = sum(mp.production for mp in all_production)
-        total_rejects = sum(mp.rejects for mp in all_production)
-
-        overall_reject_rate = total_rejects / total_production
-        assert overall_reject_rate == pytest.approx(0.178, rel=0.02)
-
-    def test_week12_reject_rate_lower(self) -> None:
-        """Week 12 shows lower reject rate (~11.85%).
-
-        This suggests reject rate may be influenced by quality budget or
-        other factors that changed between weeks.
-        """
-        report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
-
-        all_production = (
-            report.production.parts_department + report.production.assembly_department
-        )
-
-        total_production = sum(mp.production for mp in all_production)
-        total_rejects = sum(mp.rejects for mp in all_production)
-
-        overall_reject_rate = total_rejects / total_production
-        # Week 12 has lower reject rate
-        assert overall_reject_rate < 0.15
-        assert overall_reject_rate > 0.10
-
-    def test_week13_reject_rate_intermediate(self) -> None:
-        """Week 13 shows intermediate reject rate (~15%)."""
-        report = parse_rept(ARCHIVE_DATA / "REPT13.DAT")
-
-        all_production = (
-            report.production.parts_department + report.production.assembly_department
-        )
-
-        total_production = sum(mp.production for mp in all_production)
-        total_rejects = sum(mp.rejects for mp in all_production)
-
-        overall_reject_rate = total_rejects / total_production
-        assert overall_reject_rate == pytest.approx(0.15, rel=0.02)
+        made = sum(mp.gross_production for mp in machines)
+        rejected = sum(mp.rejects for mp in machines)
+        assert rejected / made == pytest.approx(reject_rate, abs=0.001)
 
 
 # ==============================================================================
@@ -855,8 +821,7 @@ class TestSimulationIntegration:
 
         # Verify parts were produced (Parts Department)
         parts_prod = sum(
-            mp.production - mp.rejects
-            for mp in result.weekly_report.production.parts_department
+            mp.net_production for mp in result.weekly_report.production.parts_department
         )
         assert parts_prod > 0
 
@@ -889,12 +854,12 @@ class TestAccuracyMetrics:
 
         # Production accuracy (total net production)
         orig_production = sum(
-            mp.production - mp.rejects
+            mp.net_production
             for mp in original.production.parts_department
             + original.production.assembly_department
         )
         sim_production = sum(
-            mp.production - mp.rejects
+            mp.net_production
             for mp in simulated.production.parts_department
             + simulated.production.assembly_department
         )
@@ -1051,7 +1016,6 @@ class TestConfigurationValidation:
         assert config.production.assembly_rates["Z"] == 20.0
 
     def test_reject_rate_configurable(self) -> None:
-        """Verify reject rate is configurable (observed to vary by week)."""
         config = get_default_config()
 
         # Default reject fraction of gross at $750 (verified vs REPT14, Discovery #19)
@@ -1076,35 +1040,23 @@ class TestConfigurationValidation:
 
 
 # ==============================================================================
-# CROSS-WEEK VALIDATION
+# CONSISTENCY WITHIN EACH REPORT
 # ==============================================================================
 
 
-class TestCrossWeekValidation:
-    """Verify consistency across multiple weeks of original data.
-
-    Note: The REPT12, REPT13, REPT14 files may be from different simulation runs
-    or different companies, so we cannot directly compare cumulative costs
-    across weeks. We focus on internal consistency within each report.
-    """
-
+class TestEachReportIsConsistent:
     def test_weekly_costs_positive(self) -> None:
         """Verify weekly costs are always positive for active simulations."""
         reports = [
-            parse_rept(ARCHIVE_DATA / f"REPT{week}.DAT") for week in [12, 13, 14]
+            parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         for report in reports:
             assert report.weekly_costs.total_costs > 0
 
     def test_cumulative_greater_than_weekly(self) -> None:
-        """Verify cumulative costs are at least as large as weekly costs.
-
-        By the time we reach week 12+, cumulative should be larger than any
-        single week's costs (since multiple weeks have accumulated).
-        """
         reports = [
-            parse_rept(ARCHIVE_DATA / f"REPT{week}.DAT") for week in [12, 13, 14]
+            parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         for report in reports:
@@ -1120,7 +1072,7 @@ class TestCrossWeekValidation:
         Ending = Beginning + In - Out
         """
         reports = [
-            parse_rept(ARCHIVE_DATA / f"REPT{week}.DAT") for week in [12, 13, 14]
+            parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         for report in reports:

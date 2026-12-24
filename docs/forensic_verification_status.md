@@ -22,24 +22,21 @@
 
 ## Algorithm Confidence Score
 
-### Measured Score: 91.3% (Range: 88.6% - 94.1%)
+### Measured Score: 92.6% (Range: 89.8% - 95.3%)
 
 This score is calculated by the benchmark script at `prosim/engine/accuracy_benchmark.py`.
 
 **IMPORTANT CAVEATS**:
-- This score is a **COMPONENT-LEVEL** estimate predating Discovery #19 and has not been
-  recomputed against it
+- This score is a **COMPONENT-LEVEL** estimate, last run in Dec 2026
 - **Update (Jul 2026, Discovery #19):** true end-to-end DECS→REPT accuracy for a single
-  week HAS now been measured — Nelson's week-13 state was back-derived from REPT14
+  week HAS now been measured — the week-1 ending state of Nelson's company 14 was back-derived from REPT14
   itself, DECS14 was replayed, and the core production identity matched all 9
   operators exactly (0.00% error). Run through the engine's own (now-corrected)
-  pathways the match is much tighter than this component score implied. Multi-week
-  sequential validation (error compounding across weeks) is still unmeasured — no
-  consecutive-week matched data exists.
-- The score below represents confidence in individual formulas as of Dec 2025, not
-  the complete simulation; several formulas it scores (reject rate, labor, equipment,
-  carrying costs) were subsequently corrected — see the Quick Reference Table below
-  for current status
+  pathways the match is much tighter than this component score implied. Longer
+  runs (error compounding across weeks) are still unmeasured: `week1.txt` leads into all
+  three week 2 reports (Discovery #26), but no run is longer than two weeks in a row.
+- The score below represents confidence in individual formulas, not the complete
+  simulation — see the Quick Reference Table below for the status of each
 
 ### Component Breakdown (from benchmark)
 
@@ -51,7 +48,7 @@ This score is calculated by the benchmark script at `prosim/engine/accuracy_benc
 | Operator profiles | 98.5% | 10% | 9.8% | Op 3 always expert across games |
 | XTC proficiency | 97.3% | 10% | 9.7% | 9/10 within 5% error |
 | Reject rate formula | 89.7% | 10% | 9.0% | Logarithmic fit to empirical data |
-| Production rates | 71.8% | 20% | 14.4% | Includes proficiency effects |
+| Production rates | 77.8% | 20% | 15.6% | Includes proficiency effects |
 | Stochastic elements | 70.0% | 5% | 3.5% | ESTIMATED - no seed data |
 
 ### Run the Benchmark
@@ -62,7 +59,7 @@ This score is calculated by the benchmark script at `prosim/engine/accuracy_benc
 
 ### Why Production Rates Score Lower
 
-The 71.8% production rate accuracy reflects that REPT files include **proficiency effects** in output:
+The 77.8% production rate accuracy reflects that REPT files include **proficiency effects** in output:
 - Our formula: `Output = Productive_Hours × Rate`
 - Actual PROSIM: `Output = Productive_Hours × Rate × Proficiency`
 
@@ -70,16 +67,16 @@ The REPT data conflates rate and proficiency. This doesn't mean our rates are wr
 
 ### Data Requirements for True End-to-End Validation
 
-To calculate actual **DECS→REPT accuracy** (not component accuracy), we would need:
+To measure **DECS→REPT accuracy** (not component accuracy) beyond the one replayed week, we would need:
 
 | Requirement | Current Status | Why Needed |
 |-------------|----------------|------------|
-| Matched DECS+REPT pairs | ❌ Missing | Same game, same week input/output |
-| Starting company state | ❌ Missing | Initialize simulation before processing |
-| Sequential weeks | ❌ Missing | Test cumulative error drift |
+| Matched DECS+REPT pairs | ⚠️ DECS14 + REPT14; the week 2 decision files of companies 12 and 13 are missing | Same game, same week input/output |
+| Starting company state | ⚠️ Recovered for the end of week 1 (Discovery #19); missing for the start of week 1 | Initialize simulation before processing |
+| Sequential weeks | ⚠️ `week1.txt` leads into the three week 2 reports; nothing longer than two weeks in a row | Test cumulative error drift |
 | Known random seed | ❌ Missing | Verify stochastic elements exactly |
 
-**Current Data Gap**: REPT12/13/14 are from DIFFERENT game runs (cumulative costs decrease between files, which is impossible if sequential). We cannot feed DECS14 into our simulation and compare to REPT14 because we don't have the company state that preceded DECS14.
+**Current Data Gap**: REPT12/13/14 are companies 12, 13 and 14, all in week 2 (Discovery #26), so they are not a sequence of weeks. Each one follows on from `week1.txt`. DECS14 and REPT14 are a matched pair, and the state before DECS14 has since been recovered (Discovery #19).
 
 ### How to Improve This Score
 
@@ -355,12 +352,12 @@ STARTING_OPERATOR_PROFILES = {
 }
 ```
 
-**Cross-Game Evidence** (Operator 3 proficiency across the Andy/Shorty/Nelson branches — corrected Jul 2026 per Discovery #19: these are divergent branches of one shared instructor-distributed starting state, not fully independent games; see Discovery #1's update note):
+**Cross-Game Evidence** (Operator 3 proficiency across companies 12, 13 and 14, all in week 2 after the same first week; Discovery #26):
 | Game Run | Week | Proficiency | Notes |
 |----------|------|-------------|-------|
-| Andy | 12 | 111.9% | Expert |
-| Shorty | 13 | 108.9% | Expert |
-| Nelson | 14 | 106.2% | Expert |
+| Andy (company 12) | 2 | 111.9% | Expert |
+| Shorty (company 13) | 2 | 108.9% | Expert |
+| Nelson (company 14) | 2 | 106.2% | Expert |
 | week1.txt | 1 | 103.7% | Expert |
 
 **Standard Deviation**: 3.1% (consistent across games)
@@ -630,20 +627,20 @@ uv run pytest tests/validation/test_against_original.py -v -k "reject"
 > **MAJOR UPDATE (Jul 2026, Discovery #19)**: The "fundamental problem" described
 > below has been solved for a single week. DECS14.DAT and REPT14.DAT ARE a matched
 > pair — Discovery #17 confirmed DECS14 is the actual submission that produced
-> REPT14, and Discovery #19 showed the week-13 starting state is exactly
-> back-derivable from REPT14 itself (its "cumulative" columns are 2-week
-> accounting-period totals, `cum14 = wk13 + wk14`, which makes the prior state
+> REPT14, and Discovery #19 showed the starting state (the end of week 1) is exactly
+> back-derivable from REPT14 itself (its "cumulative" columns total
+> weeks 1 and 2, `cumulative = week 1 + week 2`, which makes the prior state
 > solvable). Replaying DECS14 against that recovered state reproduces the core
 > production identity for all 9 operators exactly (0.00% error); run through the
 > engine's own (now-corrected) pathways, error is 8.90%. **Phase 2 below is
-> therefore ACHIEVED for week 14.** What remains open is Phase 3 (sequential
-> multi-week validation) and Phase 4 (original software) — no consecutive-week
-> matched data or original executable has surfaced. See `analysis/replay/r5_*`
+> therefore ACHIEVED for company 14, week 2.** What remains open is Phase 3 (sequential
+> multi-week validation) and Phase 4 (original software) — no run
+> longer than two weeks in a row, and no original executable, has surfaced. See `analysis/replay/r5_*`
 > and `tests/test_replay_rept14.py` for the artifacts and regression test.
 
 ### Current Situation (as of Dec 2025 — see update above for the Jul 2026 resolution)
 
-We have an **91.3% component-level confidence score**. As of Dec 2025 we could not
+We have a **92.6% component-level confidence score**. As of Dec 2025 we could not
 measure true end-to-end accuracy because we lacked the data to run a complete
 DECS→REPT validation cycle; the Jul 2026 replay (Discovery #19) has since closed
 that gap for a single week.
@@ -652,15 +649,15 @@ that gap for a single week.
 
 ```
 Data available Dec 2025:
-  DECS14.DAT (Company 2, Week 14) ─┐
+  DECS14.DAT (Company 14, Week 2) ─┐
                                    ├─ Believed unmatched (REPT12/13/14 looked like
-  REPT14.DAT (Company 2, Week 14) ─┘  fully independent game runs)
+  REPT14.DAT (Company 14, Week 2) ─┘  fully independent game runs)
 
 RESOLVED Jul 2026 (Discovery #19): DECS14 -> REPT14 IS a matched, comparable pair.
-The week-13 state was back-derived from REPT14's own 2-week cumulative columns,
-closing the loop below for week 14:
+The week-1 ending state was back-derived from REPT14's own cumulative columns,
+closing the loop below for week 2:
 
-  Company State (Week 13, back-derived) ──► DECS14.DAT ──► [OUR SIMULATION] ──► REPT14_simulated
+  Company State (Week 1, back-derived)  ──► DECS14.DAT ──► [OUR SIMULATION] ──► REPT14_simulated
                                                                                        │
                                                                                        ▼
                                                                         [COMPARE TO ORIGINAL] -- MATCH (core identity exact)
@@ -671,27 +668,26 @@ closing the loop below for week 14:
 
 ### Specific Data Requirements
 
-#### 1. Matched DECS + REPT Pairs (CRITICAL) — ACHIEVED for Week 14 (Discovery #17/#19, Jul 2026)
+#### 1. Matched DECS + REPT Pairs (CRITICAL) — ACHIEVED for company 14, week 2 (Discovery #17/#19, Jul 2026)
 
 **What we need**: Input file AND output file from the **same game**, **same week**
 
 **Current status**:
-- DECS14.DAT exists (Company 2, Week 14) and **is confirmed to be the actual
+- DECS14.DAT exists (Company 14, Week 2) and **is confirmed to be the actual
   submission that produced REPT14.DAT** (Discovery #17: 9/9 match on operator,
   product, and scheduled hours)
-- REPT12/13/14.DAT are from different players/branches, but (Discovery #19) share
-  exact beginning inventories — divergent branches of one instructor-distributed
-  saved state, not unrelated runs
-- The week-13 state needed to replay DECS14 was back-derived directly from REPT14
-  itself (its cumulative columns are 2-week totals), so we no longer need a
-  separately-recorded week-13 file to close this loop for week 14
+- REPT12/13/14.DAT are companies 12, 13 and 14 in week 2 (Discovery #26) and share
+  exact beginning inventories, the end of `week1.txt`
+- The week-1 ending state needed to replay DECS14 was back-derived directly from REPT14
+  itself (its cumulative columns total weeks 1 and 2), so we no longer need a
+  separately-recorded week-1 file to close this loop for week 2
 
 **Still missing** (for multi-week / other-week validation):
-- DECS12.DAT / DECS13.DAT (would give matched pairs for the Andy/Shorty branches)
-- Sequential weeks from one branch, to test error compounding
+- The week-2 decision files of companies 12 and 13 (would give matched pairs for the Andy/Shorty branches)
+- More than two weeks in a row from one company, to test error compounding
 
 **How to obtain**:
-- Search archive for additional files (DECS12/13.DAT?)
+- Search archive for additional files (week-2 DECS12.DAT and DECS13.DAT)
 - Contact original instructor for teacher-side data
 - Run original PROSIM if found
 
@@ -712,15 +708,15 @@ closing the loop below for week 14:
 **How to obtain**:
 - Find a Week 0/1 XTC file
 - Extract starting values from documentation
-- Derive from first week's deltas (if we had Week 1 DECS+REPT)
+- Derive from the first week's deltas (`DECS14_Aroot.DAT` holds the decisions behind `week1.txt`)
 
 #### 3. Sequential Week Data (IMPORTANT)
 
-**What we need**: Multiple consecutive weeks from ONE game run
+**What we need**: More than two weeks in a row from ONE company
 
 **Why important**: Errors can compound over time. A formula that's 95% accurate per week could be significantly off by Week 15.
 
-**Current status**: No sequential data available
+**Current status**: Two weeks in a row. `week1.txt` leads into REPT12, REPT13 and REPT14, all week 2 (Discovery #26)
 
 #### 4. Random Seed or Deterministic Mode (IMPORTANT)
 
@@ -736,7 +732,7 @@ closing the loop below for week 14:
 ### Validation Roadmap
 
 ```
-PHASE 1: Component Validation [91.3% as scored Dec 2025; several formulas since corrected]
+PHASE 1: Component Validation [92.6% as scored Dec 2026]
 ├── Production rates ✅
 ├── Cost constants ✅ (labor/equipment/carrying bases corrected Jul 2026, Discovery #19)
 ├── Training matrix ✅
@@ -745,12 +741,13 @@ PHASE 1: Component Validation [91.3% as scored Dec 2025; several formulas since 
 
 PHASE 2: Single-Week End-to-End [ACHIEVED Jul 2026 — Discovery #19]
 ├── Had: DECS14 + REPT14 confirmed as a matched pair (Discovery #17)
-├── Had: Week-13 starting state back-derived from REPT14's own cumulative columns
+├── Had: Starting state (end of week 1) back-derived from REPT14's own cumulative columns
 └── Tested: Single-week accuracy — core production identity exact (0/9 error);
     engine's own pathways now 8.90% (down from 43.72% pre-fix)
 
 PHASE 3: Full Multi-Week End-to-End [STILL BLOCKED - Missing Data]
-├── Need: Sequential weeks (e.g. 1-15) from one branch/game
+├── Have: Weeks 1 and 2 (week1.txt, then REPT12/13/14)
+├── Need: More than two weeks in a row (e.g. 1-15) from one company
 ├── Need: Random seed OR deterministic mode
 └── Would test: Cumulative accuracy, error drift across weeks
 
@@ -765,14 +762,14 @@ PHASE 4: Exact Reproduction [REQUIRES Original Software]
 | Phase | Status | Blocked By | Unblocked By |
 |-------|--------|------------|--------------|
 | Phase 2 | ✅ ACHIEVED (Jul 2026) | — | Discovery #17 (matched pair) + #19 (state back-derivation) |
-| Phase 3 | Blocked | No sequential multi-week data | Finding complete game archive OR running original |
+| Phase 3 | Blocked | No run longer than two weeks | Finding complete game archive OR running original |
 | Phase 4 | Blocked | No original software | Locating PROSIM executable + instructor disk |
 
 ### Archive Search Suggestions
 
 If searching for additional 2004 files, prioritize:
 
-1. **DECS01.DAT through DECS11.DAT** - Would match against week1.txt data
+1. **Week-2 DECS12.DAT and DECS13.DAT** - Would pair with REPT12.DAT and REPT13.DAT (the number in a file's name is the company)
 2. **Any XTC file < 10KB** - Likely early-week save with starting state
 3. **Instructor files** - May have complete game runs for grading
 4. **Other students' archives** - May have different game runs with better data

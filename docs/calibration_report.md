@@ -40,33 +40,15 @@ Net Production = Gross Production - Rejects
 
 ### 2. Reject Rate Calibration
 
-> **Corrected Jul 2026 per Discovery #19**: the "observed reject rate" figures below
-> were computed as `rejects / net_output` (the REPT "Production" column is NET good
-> units), not `rejects / gross_output`. The week-14 figure (17.8%) is exactly the
-> net-basis form of the verified $750 anchor (15.14% of gross); the week-12/13 rows
-> likely reflect different quality budgets and/or the same net-vs-gross conflation,
-> not a distinct week-to-week drift model. The `adjusted_rate` calibration model
-> below predates this correction and should not be used — see
-> `prosim/config/defaults.py:calculate_reject_rate()` for the current, REPT14-anchored
-> logarithmic formula (base_rate 0.1514 at $750, applied to GROSS output).
+Rejects are a share of everything made (gross). The REPT "Production" column holds good units only, so gross is that column plus rejects (Discovery #19).
 
-Reject rates vary by week, strongly suggesting they are influenced by quality budget or other factors:
+| Company (all week 2) | Reject Rate (share of gross) | Quality Budget |
+|----------------------|------------------------------|----------------|
+| 12 | 10.6% | $1,000 |
+| 13 | 13.0% | $850 |
+| 14 | 15.14% | $750 |
 
-| Week | Observed Reject Rate (net-basis) | Quality Budget |
-|------|---------------------|----------------|
-| 12 | ~11.85% | ~$750 |
-| 13 | ~15.0% | Unknown |
-| 14 | ~17.8% | Variable |
-
-**Calibration Model (superseded — see note above):**
-```python
-adjusted_rate = base_rate + (optimal_budget - quality_budget) * sensitivity
-```
-
-Where:
-- `base_rate` = 0.1185 (at $750 quality budget)
-- `optimal_budget` = $750
-- `sensitivity` = 0.0001
+`prosim/config/defaults.py:calculate_reject_rate()` holds the logarithmic curve, set at 15.14% for $750. The earlier linear model in the calibration module has been removed.
 
 ### 3. Operator Efficiency Calibration
 
@@ -76,7 +58,7 @@ Where:
 
 **Observed Ranges:**
 - Week 1: 83.25% - 100% (parts: 83-93%, assembly: 90-100%)
-- Week 14: 58% - 100%
+- Company 14, week 2: 58% - 100%
 
 **Finding:** Observed minimum efficiency (58%) falls below the documented 60% minimum. This suggests either:
 1. New hires have lower initial efficiency
@@ -136,7 +118,7 @@ The calibration is supported by 343 tests with 89% code coverage:
 
 2. **Untrained Efficiency Lower Bound:** Observed efficiency (58%) can fall below documented 60% minimum.
 
-3. **REPT File Independence:** Original REPT12, REPT13, REPT14 are from different simulation runs/players, but are NOT unrelated — corrected Jul 2026 per Discovery #19: all three share exact beginning inventories and descend from one instructor-distributed saved state (divergent branches of a common scenario, not independent runs). Cumulative costs still don't increase across the files because they are different branches, not sequential weeks of one game.
+3. **REPT File Independence:** REPT12, REPT13 and REPT14 are companies 12, 13 and 14 in the same week, week 2 (Discovery #26). All three share exact beginning inventories, the end of `week1.txt`. Cumulative costs don't increase across the files because they are three companies, not sequential weeks of one game.
 
 ## Configuration
 

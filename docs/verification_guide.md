@@ -9,12 +9,12 @@ This document explains how to independently verify the game mechanics against th
 **Format:** Plain text, space-delimited
 
 ```
-Line 1: [Week] [Company#] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
+Line 1: [Company#] [Week] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
 Line 2: [PartOrderX'] [PartOrderY'] [PartOrderZ']
 Lines 3-11: [OperatorID] [TrainFlag] [ProductType] [Hours]
 ```
 
-**Example (DECS14.DAT):**
+**Example (DECS14.DAT, company 14, week 2):**
 ```
 14            2             750           600           10000         0
 0             0             0
@@ -27,7 +27,7 @@ Lines 3-11: [OperatorID] [TrainFlag] [ProductType] [Hours]
 **Format:** Plain text, space-delimited
 
 ```
-Line 1:     [Week] [Company] [?] [PartsMachines] [AssemblyMachines]
+Line 1:     [Company] [Week] [?] [PartsMachines] [AssemblyMachines]
 Lines 2-14: Cost data arrays
 Lines 15-23: Operator data: [OpID] [Dept] [SchedHrs] [ProdHrs] [Output] [Rejects]
 Line 24+:   Inventory, orders, demand, performance metrics

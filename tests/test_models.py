@@ -3,6 +3,7 @@ Unit tests for PROSIM data models.
 """
 
 import pytest
+from pydantic import ValidationError
 
 from prosim.models import (
     # Company
@@ -35,6 +36,7 @@ from prosim.models import (
     WeeklyReport,
     Workforce,
 )
+from prosim.models.report import MachineProduction
 
 
 class TestInventory:
@@ -271,24 +273,46 @@ class TestOrders:
 class TestDecisions:
     """Tests for decisions models."""
 
-    def test_machine_decision_train_flag(self) -> None:
-        # 0 in DECS file means "send for training"
+    @pytest.mark.parametrize(
+        ("flag", "is_training"), [(1, True), (0, False), (True, True), (False, False)]
+    )
+    def test_machine_decision_train_flag(self, flag, is_training) -> None:
         md = MachineDecision(
-            machine_id=1,
-            send_for_training=0,  # type: ignore[arg-type] - testing validator
-            part_type=1,
-            scheduled_hours=40.0,
+            operator_id=1, send_for_training=flag, part_type=1, scheduled_hours=40.0
         )
-        assert md.send_for_training is True
+        assert md.send_for_training is is_training
 
-        # 1 in DECS file means "already trained/working"
-        md = MachineDecision(
-            machine_id=1,
-            send_for_training=1,  # type: ignore[arg-type] - testing validator
-            part_type=1,
-            scheduled_hours=40.0,
+    def test_machine_is_the_row_not_the_operator(self) -> None:
+        operators = [3, 5, 2, 7, 4, 6, 1, 26, 0]
+        decisions = Decisions(
+            week=2,
+            company_id=14,
+            quality_budget=0.0,
+            maintenance_budget=0.0,
+            machine_decisions=[
+                MachineDecision(
+                    operator_id=operator_id,
+                    send_for_training=True,
+                    part_type=1,
+                    scheduled_hours=40.0,
+                )
+                for operator_id in operators
+            ],
         )
-        assert md.send_for_training is False
+        assert decisions.get_machine_decision(1).operator_id == 3
+        assert decisions.get_machine_decision(9).operator_id == 0
+        assert decisions.get_machine_decision(0) is None
+        assert decisions.get_machine_decision(10) is None
+        parts = decisions.parts_department_decisions
+        assembly = decisions.assembly_department_decisions
+        assert [md.operator_id for md in parts] == [3, 5, 2, 7]
+        assert [md.operator_id for md in assembly] == [4, 6, 1, 26, 0]
+        assert decisions.operators_training == [3, 5, 2, 7, 4, 6, 1, 26]
+        assert decisions.total_scheduled_hours == 360.0
+
+    def test_machine_decision_rejects_negative_operator(self) -> None:
+        with pytest.raises(ValidationError):
+            MachineDecision(operator_id=-1, part_type=1, scheduled_hours=40.0)
 
     def test_part_orders_from_list(self) -> None:
         orders = PartOrders.from_list([600.0, 500.0, 400.0])
@@ -310,6 +334,18 @@ class TestDecisions:
 
 class TestReport:
     """Tests for report models."""
+
+    def test_machine_production_counts_good_units(self) -> None:
+        mp = MachineProduction(
+            machine_id=1, operator_id=3, part_type="X'", production=90.0, rejects=10.0
+        )
+        assert mp.net_production == 90.0
+        assert mp.gross_production == 100.0
+        assert mp.reject_rate == 0.1
+
+    def test_idle_machine_production(self) -> None:
+        mp = MachineProduction(machine_id=9, operator_id=0, part_type="Z")
+        assert mp.reject_rate == 0.0
 
     def test_product_costs_subtotal(self) -> None:
         costs = ProductCosts(

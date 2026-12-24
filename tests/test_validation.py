@@ -2,6 +2,7 @@
 
 import pytest
 
+from prosim.config.schema import ProsimConfig
 from prosim.engine.validation import (
     ValidationError,
     ValidationResult,
@@ -10,6 +11,12 @@ from prosim.engine.validation import (
 )
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
+
+
+def with_hours(decisions: Decisions, row: int, hours: float) -> Decisions:
+    machines = list(decisions.machine_decisions)
+    machines[row - 1] = machines[row - 1].model_copy(update={"scheduled_hours": hours})
+    return decisions.model_copy(update={"machine_decisions": machines})
 
 
 @pytest.fixture
@@ -31,7 +38,10 @@ def valid_decisions():
         part_orders=PartOrders(x_prime=0.0, y_prime=0.0, z_prime=0.0),
         machine_decisions=[
             MachineDecision(
-                machine_id=i, send_for_training=False, part_type=1, scheduled_hours=40.0
+                operator_id=i,
+                send_for_training=False,
+                part_type=1,
+                scheduled_hours=40.0,
             )
             for i in range(1, 10)
         ],
@@ -170,7 +180,6 @@ class TestValidateDecisions:
         assert any("part_orders" in w.field for w in result.warnings)
 
     def test_maximum_hours(self, sample_company):
-        """Test validation accepts maximum scheduled hours (50)."""
         decisions = Decisions(
             week=1,
             company_id=1,
@@ -178,38 +187,88 @@ class TestValidateDecisions:
             maintenance_budget=0.0,
             machine_decisions=[
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=1,
-                    scheduled_hours=50.0,  # Maximum valid hours
+                    scheduled_hours=60.0,
                 )
                 for i in range(1, 10)
             ],
         )
         result = validate_decisions(decisions, sample_company)
-        # Maximum hours are valid
         assert len([e for e in result.errors if "hours" in e.field]) == 0
 
-    def test_training_many_operators_warning(self, sample_company):
-        """Test warning when training too many operators at once."""
-        decisions = Decisions(
-            week=1,
-            company_id=1,
-            quality_budget=0.0,
-            maintenance_budget=0.0,
-            machine_decisions=[
-                MachineDecision(
-                    machine_id=i,
-                    send_for_training=(i <= 4),  # Train 4 operators
-                    part_type=1,
-                    scheduled_hours=0.0 if i <= 4 else 40.0,
-                )
-                for i in range(1, 10)
-            ],
+    def test_training_every_operator_is_no_warning(
+        self, sample_company, valid_decisions
+    ):
+        training = valid_decisions.model_copy(
+            update={
+                "machine_decisions": [
+                    md.model_copy(update={"send_for_training": True})
+                    for md in valid_decisions.machine_decisions
+                ]
+            }
         )
-        result = validate_decisions(decisions, sample_company)
+        result = validate_decisions(training, sample_company)
         assert result.valid is True
-        assert any("training" in w.message.lower() for w in result.warnings)
+        assert result.warnings == []
+
+    @pytest.mark.parametrize("hours", [0.0, 20.0, 40.0, 60.0])
+    def test_hours_off_or_in_range_are_accepted(
+        self, sample_company, valid_decisions, hours
+    ):
+        plan = with_hours(valid_decisions, 9, hours)
+        assert validate_decisions(plan, sample_company).valid is True
+
+    @pytest.mark.parametrize(
+        ("hours", "limit"),
+        [
+            (10.0, "20 is the least"),
+            (19.5, "20 is the least"),
+            (60.5, "60 is the most"),
+            (61.0, "60 is the most"),
+        ],
+    )
+    def test_hours_out_of_range_name_the_limit(
+        self, sample_company, valid_decisions, hours, limit
+    ):
+        plan = with_hours(valid_decisions, 6, hours)
+        result = validate_decisions(plan, sample_company)
+        assert result.valid is False
+        assert [error.field for error in result.errors] == ["machine_6.scheduled_hours"]
+        assert limit in result.errors[0].message
+
+    def test_hours_limits_come_from_config(self, sample_company, valid_decisions):
+        config = ProsimConfig.from_dict({"simulation": {"max_scheduled_hours": 30.0}})
+        result = validate_decisions(valid_decisions, sample_company, config=config)
+        assert result.valid is False
+        assert "30 is the most" in result.errors[0].message
+
+    @pytest.mark.parametrize("operator_id", [0, 10, 28, 82])
+    def test_any_operator_number_is_accepted(
+        self, sample_company, valid_decisions, operator_id
+    ):
+        machines = list(valid_decisions.machine_decisions)
+        machines[0] = machines[0].model_copy(update={"operator_id": operator_id})
+        plan = valid_decisions.model_copy(update={"machine_decisions": machines})
+        assert validate_decisions(plan, sample_company).valid is True
+
+    def test_departments_go_by_row_not_operator(self, sample_company, valid_decisions):
+        operators = [9, 8, 7, 6, 5, 4, 3, 2, 1]
+        plan = valid_decisions.model_copy(
+            update={
+                "machine_decisions": [
+                    MachineDecision(
+                        operator_id=operator_id,
+                        part_type=1,
+                        scheduled_hours=40.0 if row <= 4 else 0.0,
+                    )
+                    for row, operator_id in enumerate(operators, start=1)
+                ]
+            }
+        )
+        result = validate_decisions(plan, sample_company)
+        assert any("no assembly" in w.message for w in result.warnings)
 
     def test_parts_only_production_warning(self, sample_company):
         """Test warning when only producing parts with no assembly."""
@@ -220,7 +279,7 @@ class TestValidateDecisions:
             maintenance_budget=0.0,
             machine_decisions=[
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=1,
                     scheduled_hours=40.0 if i <= 4 else 0.0,  # Only parts production
@@ -319,7 +378,7 @@ class TestIntegration:
             raw_materials_expedited=500.0,  # Warning: using expedited
             machine_decisions=[
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=1,
                     scheduled_hours=40.0,

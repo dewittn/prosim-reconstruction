@@ -73,7 +73,7 @@ class SimulationService:
         Returns:
             ValidationResult with any errors/warnings.
         """
-        return validate_decisions(decisions, company)
+        return validate_decisions(decisions, company, config=self.config)
 
     def process_week(
         self,

@@ -9,9 +9,10 @@ Key Findings from Original Data:
 --------------------------------
 
 1. REJECT RATE VARIATION:
-   - Week 12: ~11.85% reject rate
-   - Week 13: ~15% reject rate
-   - Week 14: ~17.8% reject rate (documented in case study)
+   Three companies' week 2, rejects as a share of everything made:
+   - Company 12: 10.6%
+   - Company 13: 13.0%
+   - Company 14: 15.1%
 
    The variation strongly suggests reject rate is influenced by quality budget.
    Higher quality budgets likely result in lower reject rates.
@@ -44,7 +45,9 @@ Key Findings from Original Data:
 
 from dataclasses import dataclass
 
+from prosim.config.defaults import calculate_reject_rate
 from prosim.config.schema import ProsimConfig, get_default_config
+from prosim.models.report import MachineProduction, WeeklyReport
 
 
 @dataclass
@@ -90,20 +93,11 @@ def analyze_reject_rate_from_report(
     report,  # WeeklyReport
     quality_budget: float | None = None,
 ) -> RejectRateAnalysis:
-    """Analyze reject rate from a single report.
-
-    Args:
-        report: WeeklyReport from original data
-        quality_budget: Quality budget if known (from DECS file)
-
-    Returns:
-        RejectRateAnalysis with calculated values
-    """
     all_production = (
         report.production.parts_department + report.production.assembly_department
     )
 
-    total_production = sum(mp.production for mp in all_production)
+    total_production = sum(mp.gross_production for mp in all_production)
     total_rejects = sum(mp.rejects for mp in all_production)
 
     reject_rate = total_rejects / total_production if total_production > 0 else 0.0
@@ -119,107 +113,49 @@ def analyze_reject_rate_from_report(
     )
 
 
-def calculate_quality_adjusted_reject_rate(
-    base_reject_rate: float,
-    quality_budget: float,
-    optimal_quality_budget: float = 750.0,
-    sensitivity: float = 0.0001,
-) -> float:
-    """Calculate reject rate adjusted for quality budget.
-
-    This implements a linear model where higher quality budgets
-    reduce the reject rate. Based on observed data:
-    - Week 12 (~$750 budget): ~11.85% reject rate
-    - Week 14 (varying budget): ~17.8% reject rate
-
-    Args:
-        base_reject_rate: Base reject rate (at optimal budget)
-        quality_budget: Current quality planning budget
-        optimal_quality_budget: Quality budget at which base rate applies
-        sensitivity: How much reject rate changes per dollar difference
-
-    Returns:
-        Adjusted reject rate
-    """
-    budget_diff = optimal_quality_budget - quality_budget
-    adjustment = budget_diff * sensitivity
-    adjusted_rate = base_reject_rate + adjustment
-
-    # Clamp to reasonable bounds
-    return max(0.05, min(0.30, adjusted_rate))
-
-
 def analyze_production_rates_from_report(
-    report,  # WeeklyReport
+    report,
     config: ProsimConfig | None = None,
 ) -> list[ProductionRateAnalysis]:
-    """Analyze production rates from a single report.
+    production = (config or get_default_config()).production
+    expected_rates = {**production.parts_rates, **production.assembly_rates}
 
-    Args:
-        report: WeeklyReport from original data
-        config: Configuration with expected rates
+    machines_by_type: dict[str, list[MachineProduction]] = {}
+    for mp in _running_machines(report):
+        machines_by_type.setdefault(mp.part_type, []).append(mp)
 
-    Returns:
-        List of ProductionRateAnalysis, one per part/product type
-    """
-    config = config or get_default_config()
+    return [
+        _analyze_part_type(part_type, machines, float(expected_rates[part_type]))
+        for part_type, machines in machines_by_type.items()
+    ]
 
-    # Aggregate by part type
-    by_type: dict[str, dict] = {}
 
-    for mp in report.production.parts_department:
-        part_type = mp.part_type
-        if part_type not in by_type:
-            by_type[part_type] = {
-                "productive_hours": 0.0,
-                "production": 0.0,  # This is gross
-                "rejects": 0.0,
-                "expected_rate": config.production.parts_rates.get(part_type, 0),
-            }
-        by_type[part_type]["productive_hours"] += mp.productive_hours
-        by_type[part_type]["production"] += mp.production
-        by_type[part_type]["rejects"] += mp.rejects
+def _running_machines(report: WeeklyReport) -> list[MachineProduction]:
+    machines = (
+        report.production.parts_department + report.production.assembly_department
+    )
+    return [mp for mp in machines if mp.scheduled_hours > 0]
 
-    for mp in report.production.assembly_department:
-        part_type = mp.part_type
-        if part_type not in by_type:
-            by_type[part_type] = {
-                "productive_hours": 0.0,
-                "production": 0.0,
-                "rejects": 0.0,
-                "expected_rate": config.production.assembly_rates.get(part_type, 0),
-            }
-        by_type[part_type]["productive_hours"] += mp.productive_hours
-        by_type[part_type]["production"] += mp.production
-        by_type[part_type]["rejects"] += mp.rejects
 
-    results = []
-    for part_type, data in by_type.items():
-        productive_hours = data["productive_hours"]
-        gross = data["production"]
-        rejects = data["rejects"]
-        net = gross - rejects
+def _analyze_part_type(
+    part_type: str, machines: list[MachineProduction], expected_rate: float
+) -> ProductionRateAnalysis:
+    productive_hours = sum(mp.productive_hours for mp in machines)
+    gross = sum(mp.gross_production for mp in machines)
+    rejects = sum(mp.rejects for mp in machines)
+    observed_rate = gross / productive_hours if productive_hours > 0 else 0.0
 
-        observed_rate = gross / productive_hours if productive_hours > 0 else 0.0
-        expected_rate = float(data["expected_rate"])
-        rate_ratio = observed_rate / expected_rate if expected_rate > 0 else 0.0
-        reject_rate = rejects / gross if gross > 0 else 0.0
-
-        results.append(
-            ProductionRateAnalysis(
-                part_type=part_type,
-                total_productive_hours=productive_hours,
-                total_gross_production=gross,
-                total_rejects=rejects,
-                total_net_production=net,
-                observed_rate=observed_rate,
-                expected_rate=expected_rate,
-                rate_ratio=rate_ratio,
-                reject_rate=reject_rate,
-            )
-        )
-
-    return results
+    return ProductionRateAnalysis(
+        part_type=part_type,
+        total_productive_hours=productive_hours,
+        total_gross_production=gross,
+        total_rejects=rejects,
+        total_net_production=gross - rejects,
+        observed_rate=observed_rate,
+        expected_rate=expected_rate,
+        rate_ratio=observed_rate / expected_rate if expected_rate > 0 else 0.0,
+        reject_rate=rejects / gross if gross > 0 else 0.0,
+    )
 
 
 def derive_equipment_rate_from_costs(
@@ -317,13 +253,7 @@ def create_calibrated_config(
     updates = {}
 
     if use_dynamic_reject_rate:
-        # Use the base reject rate of ~11.85% at $750 quality budget
-        # Adjust based on actual quality budget
-        base_rate = 0.1185
-        adjusted_rate = calculate_quality_adjusted_reject_rate(
-            base_rate, quality_budget, optimal_quality_budget=750.0
-        )
-        updates["production"] = {"reject_rate": adjusted_rate}
+        updates["production"] = {"reject_rate": calculate_reject_rate(quality_budget)}
 
     if updates:
         return config.merge(updates)
@@ -332,16 +262,7 @@ def create_calibrated_config(
 
 # Known calibration values from original data analysis
 CALIBRATION_DATA = {
-    "reject_rates_by_week": {
-        12: 0.1185,  # ~11.85%
-        13: 0.15,  # ~15%
-        14: 0.178,  # ~17.8%
-    },
-    "quality_budget_reject_correlation": {
-        # Higher quality budget -> lower reject rate
-        "base_rate_at_750": 0.1185,
-        "sensitivity": 0.0001,  # Rate change per dollar
-    },
+    "reject_rates_by_company": {12: 0.106, 13: 0.130, 14: 0.151},
     "verified_costs": {
         "labor_hourly": 10.0,
         "equipment_hourly": 20.0,  # Derived from week1.txt
@@ -369,13 +290,10 @@ CALIBRATION_DATA = {
         "week1_assembly_department": [1.0, 1.0, 1.0, 1.0, 0.90],
         "min_observed_week1": 0.8325,
         "max_observed_week1": 1.00,
-        # Week 14 shows lower efficiency (0.58), suggesting new hires or other factors
-        "min_observed_week14": 0.58,
+        "min_observed_company14": 0.58,
         "notes": (
-            "Observed efficiencies vary by week. Week 1 shows 83-100% range, "
-            "while Week 14 shows efficiency as low as 58%. This suggests that "
-            "new/very untrained operators can fall below the documented 60% "
-            "minimum. The efficiency model should accommodate this variance."
+            "Share of scheduled hours worked: 83-100% in week 1, and as low as "
+            "58% for company 14 in week 2."
         ),
     },
 }
@@ -458,27 +376,6 @@ def calculate_efficiency_statistics(
         "trained_count": trained_count,
         "untrained_count": untrained_count,
     }
-
-
-def get_calibrated_reject_rate(quality_budget: float) -> float:
-    """Get calibrated reject rate based on quality budget.
-
-    Uses the observed correlation between quality budget and reject rate
-    from original data analysis.
-
-    Args:
-        quality_budget: Quality planning budget
-
-    Returns:
-        Calibrated reject rate
-    """
-    data = CALIBRATION_DATA["quality_budget_reject_correlation"]
-    return calculate_quality_adjusted_reject_rate(
-        base_reject_rate=data["base_rate_at_750"],
-        quality_budget=quality_budget,
-        optimal_quality_budget=750.0,
-        sensitivity=data["sensitivity"],
-    )
 
 
 # ==============================================================================
@@ -599,11 +496,7 @@ def estimate_machine_repair_probability_from_reports(
         repairs_this_week = repair_cost / 400.0 if repair_cost > 0 else 0.0
         total_repairs += repairs_this_week
 
-        # Count machines active
-        machines_active = len(report.production.parts_department) + len(
-            report.production.assembly_department
-        )
-        total_machine_weeks += machines_active
+        total_machine_weeks += len(_running_machines(report))
 
     if total_machine_weeks == 0:
         return 0.10  # Default estimate

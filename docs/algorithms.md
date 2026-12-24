@@ -194,9 +194,9 @@ Each operator has a **maximum efficiency ceiling** determined by their Quality T
 **Cross-game analysis of Operator 3:**
 | Game Run | Proficiency | Notes |
 |----------|-------------|-------|
-| Andy (Week 12) | 111.9% | Expert |
-| Shorty (Week 13) | 108.9% | Expert |
-| Nelson (Week 14) | 106.2% | Expert |
+| Andy (company 12, week 2) | 111.9% | Expert |
+| Shorty (company 13, week 2) | 108.9% | Expert |
+| Nelson (company 14, week 2) | 106.2% | Expert |
 | week1.txt | 103.7% | Expert |
 
 Operator 3 is consistently an expert across **all** game runs (std dev 3.1%), suggesting starting operators (1-9) have **fixed profiles**:
@@ -477,8 +477,8 @@ decisions = Decisions(
     raw_materials_expedited=0.0,
     part_orders=PartOrders(x_prime=500.0, y_prime=400.0, z_prime=300.0),
     machine_decisions=[
-        MachineDecision(machine_id=1, part_type=1, scheduled_hours=40.0),
-        MachineDecision(machine_id=2, part_type=2, scheduled_hours=40.0),
+        MachineDecision(operator_id=1, part_type=1, scheduled_hours=40.0),
+        MachineDecision(operator_id=2, part_type=2, scheduled_hours=40.0),
         # ... more machines
     ],
 )
@@ -609,7 +609,8 @@ demand:
 simulation:
   parts_machines: 4
   assembly_machines: 5
-  max_scheduled_hours: 50.0
+  min_scheduled_hours: 20.0
+  max_scheduled_hours: 60.0
   regular_hours: 40.0
   shipping_frequency: 4
   random_seed: null
@@ -682,15 +683,15 @@ hard_config = ProsimConfig.from_dict({
 Decision files contain weekly player decisions:
 
 ```
-Line 1: [Week] [Company#] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
+Line 1: [Company#] [Week] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
 Line 2: [PartOrderX'] [PartOrderY'] [PartOrderZ']
-Lines 3-11: [MachineID] [TrainFlag] [PartType] [Hours]
+Lines 3-11: [OperatorID] [TrainFlag] [PartType] [Hours]
 ```
 
-**Example (DECS14.DAT):**
+**Example (DECS14.DAT, company 14, week 2):**
 ```
-14            2             750           500           10000         10000
- 600           500           400
+14            2             750           600           10000         0
+ 0             0             0
  3             1             1             40
  5             1             2             40
  2             1             1             40
@@ -703,16 +704,17 @@ Lines 3-11: [MachineID] [TrainFlag] [PartType] [Hours]
 ```
 
 **Field definitions:**
-- `TrainFlag`: 1 = train this week while working, 0 = work only (Discoveries #21, #28; the engine's reader still has this backwards)
+- `OperatorID`: any whole number, 0 = nobody. The machine is the row's position: rows 1-4 are the parts machines, rows 5-9 the assembly machines
+- `TrainFlag`: 1 = train this week while working, 0 = work only (Discoveries #21, #28)
 - `PartType`: 1 = X/X', 2 = Y/Y', 3 = Z/Z'
-- `Hours`: scheduled hours, 20 minimum; up to 60 seen in REPT13 (Discovery #28; the engine still caps at 50)
+- `Hours`: scheduled hours, 0 or 20 to 60 (Discovery #28)
 
 ### REPT File Format
 
 Report files contain simulation results:
 
 ```
-Line 1:     [Week] [Company] [Unknown] [Unknown] [Unknown]
+Line 1:     [Company] [Week] [Unknown] [Unknown] [Unknown]
 Lines 2-11: Cost data by product (X, Y, Z, Total) × 2 (weekly, cumulative)
 Line 12:    [WeeklyTotal] [CumulativeTotal]
 Lines 13-14: Overhead costs breakdown (weekly, cumulative)

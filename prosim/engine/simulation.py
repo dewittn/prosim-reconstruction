@@ -35,7 +35,12 @@ from prosim.engine.costs import (
 )
 from prosim.engine.demand import DemandManager, ShippingPeriodDemand
 from prosim.engine.inventory import DemandFulfillmentResult, InventoryManager
-from prosim.engine.production import ProductionEngine, ProductionInput, ProductionResult
+from prosim.engine.production import (
+    MachineProductionResult,
+    ProductionEngine,
+    ProductionInput,
+    ProductionResult,
+)
 from prosim.engine.workforce import (
     OperatorEfficiencyResult,
     OperatorManager,
@@ -150,56 +155,21 @@ class Simulation:
         machine_floor: MachineFloor,
         decisions: Decisions,
     ) -> MachineFloor:
-        """Apply DECS decisions to machine floor.
-
-        Args:
-            machine_floor: Current machine floor state
-            decisions: Decisions from DECS file
-
-        Returns:
-            Updated MachineFloor with assignments applied
-        """
         updated_floor = machine_floor
+        machine_ids = sorted(machine_floor.machines)
 
-        # DECS column 1 is the OPERATOR id, not the machine id (Discovery #19).
-        # Operators map to machine SLOTS by row position: rows 1-4 -> Parts
-        # machines, rows 5-9 -> Assembly machines. Assigning by position is what
-        # correctly places hired operators (e.g. 18, 26) whose ids do not match
-        # any machine slot; the old "operator id == machine id" lookup silently
-        # dropped them.
-        machine_slots = sorted(machine_floor.machines.keys())
-
-        for slot_index, md in enumerate(decisions.machine_decisions):
-            if slot_index >= len(machine_slots):
-                break
-            machine_id = machine_slots[slot_index]
-            machine = updated_floor.get_machine(machine_id)
-            if machine is None:
-                continue
-
-            # Determine part type based on the machine's department
-            part_type = part_type_from_code(md.part_type, machine.department)
-
-            # md.machine_id holds the DECS column-1 value, i.e. the operator id.
-            operator_id = md.machine_id
-
-            if md.send_for_training:
-                # Clear scheduled hours if the operator is sent for training
-                updated_machine = machine.assign(
-                    operator_id=operator_id,
-                    part_type=part_type,
-                    scheduled_hours=0.0,
-                    send_for_training=True,
-                )
-            else:
-                updated_machine = machine.assign(
-                    operator_id=operator_id,
-                    part_type=part_type,
+        for machine_id, md in zip(
+            machine_ids, decisions.machine_decisions, strict=False
+        ):
+            machine = machine_floor.machines[machine_id]
+            updated_floor = updated_floor.update_machine(
+                machine.assign(
+                    operator_id=md.operator_id,
+                    part_type=part_type_from_code(md.part_type, machine.department),
                     scheduled_hours=md.scheduled_hours,
-                    send_for_training=False,
+                    send_for_training=md.send_for_training,
                 )
-
-            updated_floor = updated_floor.update_machine(updated_machine)
+            )
 
         return updated_floor
 
@@ -361,45 +331,29 @@ class Simulation:
         self,
         production_result: ProductionResult,
     ) -> ProductionReport:
-        """Build production report from production results.
-
-        Args:
-            production_result: Production results for the week
-
-        Returns:
-            ProductionReport for the weekly report
-        """
-        parts_machines = []
-        for mr in production_result.parts_department.machine_results:
-            parts_machines.append(
-                MachineProduction(
-                    machine_id=mr.machine_id,
-                    operator_id=mr.operator_id or mr.machine_id,
-                    part_type=mr.part_type or "X'",
-                    scheduled_hours=mr.scheduled_hours,
-                    productive_hours=mr.productive_hours,
-                    production=mr.gross_production,
-                    rejects=mr.rejects,
-                )
-            )
-
-        assembly_machines = []
-        for mr in production_result.assembly_department.machine_results:
-            assembly_machines.append(
-                MachineProduction(
-                    machine_id=mr.machine_id,
-                    operator_id=mr.operator_id or mr.machine_id,
-                    part_type=mr.part_type or "X",
-                    scheduled_hours=mr.scheduled_hours,
-                    productive_hours=mr.productive_hours,
-                    production=mr.gross_production,
-                    rejects=mr.rejects,
-                )
-            )
-
         return ProductionReport(
-            parts_department=parts_machines,
-            assembly_department=assembly_machines,
+            parts_department=[
+                self._build_machine_production(mr, "X'")
+                for mr in production_result.parts_department.machine_results
+            ],
+            assembly_department=[
+                self._build_machine_production(mr, "X")
+                for mr in production_result.assembly_department.machine_results
+            ],
+        )
+
+    @staticmethod
+    def _build_machine_production(
+        result: MachineProductionResult, idle_part_type: str
+    ) -> MachineProduction:
+        return MachineProduction(
+            machine_id=result.machine_id,
+            operator_id=result.operator_id or 0,
+            part_type=result.part_type or idle_part_type,
+            scheduled_hours=result.scheduled_hours,
+            productive_hours=result.productive_hours,
+            production=result.net_production,
+            rejects=result.rejects,
         )
 
     def build_pending_orders_report(

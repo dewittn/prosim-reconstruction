@@ -156,22 +156,21 @@
                     <th>Status</th>
                     <th>Train?</th>
                     <th>Part Type</th>
-                    <th>Hours (0-50)</th>
+                    <th>Hours (0 or {{ "%g-%g"|format(limits.min_scheduled_hours, limits.max_scheduled_hours) }})</th>
                 </tr>
             </thead>
             <tbody>
                 {% for machine_id in range(1, 5) %}
-                {% set op = company.workforce.get_operator(machine_id) %}
                 {% set prev_md = prev.get_machine_decision(machine_id) if prev else None %}
+                {% set assigned_id = prev_md.operator_id if prev_md else machine_id %}
+                {% set op = company.workforce.get_operator(assigned_id) %}
                 <tr>
                     <td>Machine {{ machine_id }}</td>
                     <td>
                         <select name="m{{ machine_id }}_operator">
                             {% for op_id, operator in company.workforce.operators.items()|sort %}
                             <option value="{{ op_id }}"
-                                {% if prev_md and prev_md.machine_id == machine_id %}
-                                    {% if op_id == machine_id %}selected{% endif %}
-                                {% elif op_id == machine_id %}selected{% endif %}
+                                {% if op_id == assigned_id %}selected{% endif %}
                             >{{ operator.display_name }} ({{ "{:.0f}%".format(operator.efficiency * 100) }})</option>
                             {% endfor %}
                         </select>
@@ -192,8 +191,8 @@
                     </td>
                     <td>
                         <input type="number" name="m{{ machine_id }}_hours"
-                               min="0" max="50" step="0.5"
-                               value="{{ prev_md.scheduled_hours|default(40, true) if prev_md else 40 }}">
+                               min="0" max="{{ "%g"|format(limits.max_scheduled_hours) }}" step="0.5"
+                               value="{{ prev_md.scheduled_hours if prev_md else 40 }}">
                     </td>
                 </tr>
                 {% endfor %}
@@ -212,22 +211,21 @@
                     <th>Status</th>
                     <th>Train?</th>
                     <th>Product Type</th>
-                    <th>Hours (0-50)</th>
+                    <th>Hours (0 or {{ "%g-%g"|format(limits.min_scheduled_hours, limits.max_scheduled_hours) }})</th>
                 </tr>
             </thead>
             <tbody>
                 {% for machine_id in range(5, 10) %}
-                {% set op = company.workforce.get_operator(machine_id) %}
                 {% set prev_md = prev.get_machine_decision(machine_id) if prev else None %}
+                {% set assigned_id = prev_md.operator_id if prev_md else machine_id %}
+                {% set op = company.workforce.get_operator(assigned_id) %}
                 <tr>
                     <td>Machine {{ machine_id }}</td>
                     <td>
                         <select name="m{{ machine_id }}_operator">
                             {% for op_id, operator in company.workforce.operators.items()|sort %}
                             <option value="{{ op_id }}"
-                                {% if prev_md and prev_md.machine_id == machine_id %}
-                                    {% if op_id == machine_id %}selected{% endif %}
-                                {% elif op_id == machine_id %}selected{% endif %}
+                                {% if op_id == assigned_id %}selected{% endif %}
                             >{{ operator.display_name }} ({{ "{:.0f}%".format(operator.efficiency * 100) }})</option>
                             {% endfor %}
                         </select>
@@ -248,8 +246,8 @@
                     </td>
                     <td>
                         <input type="number" name="m{{ machine_id }}_hours"
-                               min="0" max="50" step="0.5"
-                               value="{{ prev_md.scheduled_hours|default(40, true) if prev_md else 40 }}">
+                               min="0" max="{{ "%g"|format(limits.max_scheduled_hours) }}" step="0.5"
+                               value="{{ prev_md.scheduled_hours if prev_md else 40 }}">
                     </td>
                 </tr>
                 {% endfor %}

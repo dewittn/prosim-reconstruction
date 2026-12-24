@@ -63,7 +63,7 @@ for f2 in f2set:
 # 4. Does f2 relate to a productive/scheduled or good/standard ratio ~ 'percent efficiency'?
 #    REPT percent-of-efficiency weekly values for context:
 print("\n=== REPT 'Percent of Efficiency' (weekly, cumulative) for context ===")
-print("  wk12: 54.29 / 59.47   wk13: 58.62 / 61.75   wk14: 54.86 / 60.25   (week1.txt: 64.7)")
+print("  week 2, company 12: 54.29 / 59.47   company 13: 58.62 / 61.75   company 14: 54.86 / 60.25   (week1.txt: 64.7)")
 print("  f2 range:", f"{min(f2set):.3f} - {max(f2set):.3f}", "(excluding 1.014 outlier: %.3f-%.3f)"%(min(f2set), sorted(f2set)[-2]))
 
 # 5. Same-game test: identity set intersection between files

@@ -1,9 +1,9 @@
 """
 r5_replay.py — DECS14 -> REPT14 end-to-end replay experiment.
 
-Reconstructs the week-13 ENDING state of Nelson's 2004 game (company 2) from
+Reconstructs the week-1 ENDING state of Nelson's 2004 game (company 14) from
 REPT14's own beginning-of-week fields, feeds DECS14's actual decisions into the
-project's simulation engine, and diffs the simulated week-14 report field by
+project's simulation engine, and diffs the simulated week-2 report field by
 field against the real REPT14.
 
 Writes CSV artifacts next to this file. Does NOT modify anything under prosim/.
@@ -56,7 +56,7 @@ def parse_decs(path: Path) -> dict:
              "type_code": int(v[2]), "sched": v[3]}
         )
     return {
-        "week": int(h[0]), "company": int(h[1]),
+        "company": int(h[0]), "week": int(h[1]),
         "quality": h[2], "maint": h[3], "rm_reg": h[4], "rm_exp": h[5],
         "part_orders": {"X'": parts[0], "Y'": parts[1], "Z'": parts[2]},
         "machines": machines,
@@ -87,7 +87,7 @@ def parse_rept(path: Path) -> dict:
     dem_x = read_nums(L[37]); dem_y = read_nums(L[38]); dem_z = read_nums(L[39])
     perf_wk = read_nums(L[40]); perf_cum = read_nums(L[41])
     return {
-        "week": int(hdr[0]), "company": int(hdr[1]),
+        "company": int(hdr[0]), "week": int(hdr[1]),
         "cost_names": cost_names, "cost_rows": cost_rows,
         "total_wk": total[0], "total_cum": total[1],
         "oh_wk": oh_wk, "oh_cum": oh_cum,
@@ -174,9 +174,9 @@ def main() -> None:
         w = csv.DictWriter(f, fieldnames=list(prod_rows[0].keys()))
         w.writeheader(); w.writerows(prod_rows)
 
-    # ---- 3. Derive week-13 ending state ----------------------------------
-    week13 = derive_week13(rept)
-    (OUT / "r5_week13_derived.txt").write_text(week13)
+    # ---- 3. Derive week-1 ending state -----------------------------------
+    week1 = derive_week1(rept)
+    (OUT / "r5_week13_derived.txt").write_text(week1)
 
     # ---- 4. Run the actual engine forward with a corrected harness -------
     engine_report = run_engine(decs, rept, eff)
@@ -226,9 +226,9 @@ def write_field_table(rept: dict) -> None:
         w.writeheader(); w.writerows(rows)
 
 
-def derive_week13(rept: dict) -> str:
+def derive_week1(rept: dict) -> str:
     L = []
-    L.append("WEEK-13 ENDING STATE (= week-14 beginning), derived from REPT14 itself")
+    L.append("WEEK-1 ENDING STATE (= week-2 beginning), derived from REPT14 itself")
     L.append("=" * 70)
     L.append("")
     L.append("INVENTORIES (derived-exact: report beginning col = prior week ending)")
@@ -238,14 +238,14 @@ def derive_week13(rept: dict) -> str:
     for t in ["X", "Y", "Z"]:
         L.append(f"  Products {t} beginning    : {rept['products'][t][0]:.0f}")
     L.append("")
-    L.append("CUMULATIVE COSTS THROUGH WEEK 13 (derived-exact: cum - weekly)")
+    L.append("CUMULATIVE COSTS THROUGH WEEK 1 (derived-exact: cum - weekly)")
     for name, vals in zip(rept["cost_names"], rept["cost_rows"]):
         wk_t, cum_t = vals[3], vals[7]
-        L.append(f"  {name:16s}: cum13_total = {cum_t - wk_t:10.1f}"
-                 f"   (cum14 {cum_t:.1f} - wk14 {wk_t:.1f})")
-    L.append(f"  {'TOTAL':16s}: cum13_total = {rept['total_cum']-rept['total_wk']:10.1f}")
+        L.append(f"  {name:16s}: week1_total = {cum_t - wk_t:10.1f}"
+                 f"   (cumulative {cum_t:.1f} - week 2 {wk_t:.1f})")
+    L.append(f"  {'TOTAL':16s}: week1_total = {rept['total_cum']-rept['total_wk']:10.1f}")
     L.append("")
-    L.append("WEEK-14 RECEIPTS (observed inputs set by week-<=13 ordering decisions)")
+    L.append("WEEK-2 RECEIPTS (observed inputs set by earlier ordering decisions)")
     L.append(f"  Raw materials received  : {rept['rm']['received']:.0f}")
     for t in ["X'", "Y'", "Z'"]:
         L.append(f"  Parts {t} received       : {rept['parts'][t][1]:.0f}")
@@ -317,7 +317,7 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
              "net": mr2.net_production, "rejects": mr2.rejects,
              "productive": mr2.productive_hours})
 
-        # native: engine's own default operator (max-trained by week 14)
+        # native: engine's own default operator (fully trained)
         from prosim.config.defaults import STARTING_OPERATOR_PROFILES
         prof_n = STARTING_OPERATOR_PROFILES.get(op, {}).get("proficiency", 1.0)
         tier_n = STARTING_OPERATOR_PROFILES.get(op, {}).get("quality_tier", 5)

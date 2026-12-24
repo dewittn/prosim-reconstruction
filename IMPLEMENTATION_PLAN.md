@@ -25,7 +25,7 @@ The following files from the original coursework inform this reconstruction:
 | File | Purpose | Location |
 |------|---------|----------|
 | `ProsimTable.xls` | Reverse-engineered simulation model (~97% accuracy) | `archive/` |
-| `REPT*.DAT` files | Original simulation output (4 files across weeks 12-14) | `archive/data/` |
+| `REPT*.DAT` files | Original simulation output (companies 12, 13 and 14, all week 2) | `archive/data/` |
 | `DECS*.DAT` files | Original decision input files | `archive/data/` |
 | `week1.txt` | Human-readable report (Rosetta Stone for file format) | `archive/data/` |
 | `prosim.xtc`, `prosim1.xtc` | Game state save files with hidden operator stats (decoded Dec 2025) | `archive/` |
@@ -83,15 +83,16 @@ Empirical data from 2004:
 ### Decision Variables (DECS File)
 
 ```
-Line 1: [Week] [Company#] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
+Line 1: [Company#] [Week] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
 Line 2: [PartOrderX'] [PartOrderY'] [PartOrderZ']
-Lines 3-11: [MachineID] [TrainFlag] [PartType] [ScheduledHours]
+Lines 3-11: [OperatorID] [TrainFlag] [PartType] [ScheduledHours]
 ```
 
 **Machine Assignments**:
 - Machines 1-4: Parts Department
 - Machines 5-9 (or 1-5 in Assembly): Assembly Department
-- TrainFlag: 0 = send for training, 1 = already trained/working
+- The machine is the row's position; OperatorID 0 = nobody
+- TrainFlag: 1 = train this week, 0 = no training
 
 ### Cost Structure (verified from week1.txt)
 
@@ -172,9 +173,9 @@ Analysis of multiple game runs (Andy, Shorty, Nelson) revealed that each operato
 **Evidence - Operator 3 across ALL game runs:**
 | Run | Week | Proficiency | Notes |
 |-----|------|-------------|-------|
-| Andy | 12 | 111.9% | Expert |
-| Shorty | 13 | 108.9% | Expert |
-| Week 14 | 14 | 106.2% | Expert |
+| Andy (company 12) | 2 | 111.9% | Expert |
+| Shorty (company 13) | 2 | 108.9% | Expert |
+| Nelson (company 14) | 2 | 106.2% | Expert |
 | week1.txt | 1 | 103.7% | Expert |
 
 Operator 3 is **always** an expert (>100%) across different players' games! Standard deviation only 3.1%.
@@ -894,7 +895,7 @@ Implemented comprehensive validation test suite in `tests/validation/test_agains
 Test categories implemented (43 tests total):
 - **Original File Parsing**: Verify DECS12, DECS14, REPT12-14 parse correctly
 - **Production Rate Verification**: Verify parts (60/50/40) and assembly (40/30/20) rates
-- **Reject Rate Verification**: Document varying rates (~11.85% wk12, ~15% wk13, ~17.8% wk14)
+- **Reject Rate Verification**: Document varying rates (10.6% of gross for company 12, 13.0% for company 13, 15.14% for company 14)
 - **Cost Structure Verification**: Verify cost categories sum correctly, document week1.txt reference values
 - **Productive Hours Verification**: Verify trained (95-100%) vs untrained (60-90%) efficiency
 - **Inventory Flow Verification**: Verify conservation equations for all inventory types
@@ -907,8 +908,8 @@ Test categories implemented (43 tests total):
 - **Simulation vs Original**: Verify production and cost formulas match case study
 
 Key findings:
-- REPT12, REPT13, REPT14 appear to be from different simulation runs (cumulative costs don't increase)
-- Reject rate varies by week (influenced by quality budget or other factors)
+- REPT12, REPT13, REPT14 are companies 12, 13 and 14 in the same week, week 2 (so cumulative costs don't increase from file to file)
+- Reject rate varies by company (influenced by quality budget or other factors)
 - Production rates and cost constants verified against case study documentation
 
 All 302 tests pass with 89% coverage.
@@ -920,7 +921,7 @@ Implemented comprehensive calibration module (`prosim/engine/calibration.py`):
 
 **Phase 3.2 - Production Parameters:**
 - Verified production rates: Parts (60/50/40), Assembly (40/30/20)
-- Documented reject rate variation: 11.85% (wk12) to 17.8% (wk14)
+- Documented reject rate variation: 10.6% of gross (company 12) to 15.14% (company 14)
 - Implemented quality budget → reject rate calibration model
 
 **Phase 3.3 - Operator Efficiency:**
@@ -1201,8 +1202,8 @@ The authentic PROSIM report format provides:
 ### 2026-07 - First End-to-End Replay & Engine Corrections (Discovery #19)
 _Status: Complete_
 
-Ran the project's first end-to-end replay experiment: back-derived Nelson's week-13
-company state directly from REPT14.DAT's own 2-week cumulative columns, replayed his
+Ran the project's first end-to-end replay experiment: back-derived the week-1
+ending state of Nelson's company 14 from REPT14.DAT's own cumulative columns (weeks 1 and 2), replayed his
 actual DECS14.DAT decisions through the reconstruction, and diffed the output
 field-by-field against the real historical report (`analysis/replay/r5_*`,
 `tests/test_replay_rept14.py`).

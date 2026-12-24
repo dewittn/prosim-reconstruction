@@ -3,41 +3,31 @@ Decision models for PROSIM simulation.
 
 Represents the weekly decisions submitted via DECS files.
 Format from original:
-  Line 1: [Week] [Company#] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
+  Line 1: [Company#] [Week] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
   Line 2: [PartOrderX'] [PartOrderY'] [PartOrderZ']
-  Lines 3-11: [MachineID] [TrainFlag] [PartType] [ScheduledHours]
+  Lines 3-11: [OperatorID] [TrainFlag] [PartType] [ScheduledHours]
 """
 
 from pydantic import BaseModel, Field, field_validator
 
+from prosim.config.defaults import SIMULATION
+
 
 class MachineDecision(BaseModel):
-    """Decision for a single machine assignment.
-
-    Maps to one line in DECS file (lines 3-11).
-    """
-
-    machine_id: int = Field(ge=1, description="Machine/operator identifier")
+    operator_id: int = Field(ge=0, description="Operator on this machine (0 = nobody)")
     send_for_training: bool = Field(
         default=False,
-        description="Whether to send operator for training (0=train, 1=work)",
+        description="Whether the operator is trained this week (1 = train)",
     )
     part_type: int = Field(
         ge=1, le=3, description="Part/product type (1=X/X', 2=Y/Y', 3=Z/Z')"
     )
-    scheduled_hours: float = Field(ge=0, le=50, description="Hours to schedule (0-50)")
+    scheduled_hours: float = Field(ge=0, description="Hours to schedule (0 = off)")
 
     @field_validator("send_for_training", mode="before")
     @classmethod
     def parse_train_flag(cls, v: int | bool) -> bool:
-        """Parse train flag from DECS format.
-
-        In DECS files: 0 = send for training, 1 = already trained/working
-        We invert this for clarity: True = send for training
-        """
-        if isinstance(v, bool):
-            return v
-        return v == 0  # 0 means "send for training"
+        return v == 1
 
     @property
     def part_type_str(self) -> str:
@@ -51,8 +41,7 @@ class MachineDecision(BaseModel):
 
     @property
     def is_scheduled(self) -> bool:
-        """Check if machine is scheduled for production."""
-        return self.scheduled_hours > 0 and not self.send_for_training
+        return self.scheduled_hours > 0
 
 
 class PartOrders(BaseModel):
@@ -119,21 +108,17 @@ class Decisions(BaseModel):
         return v
 
     def get_machine_decision(self, machine_id: int) -> MachineDecision | None:
-        """Get decision for a specific machine."""
-        for md in self.machine_decisions:
-            if md.machine_id == machine_id:
-                return md
-        return None
+        if not 1 <= machine_id <= len(self.machine_decisions):
+            return None
+        return self.machine_decisions[machine_id - 1]
 
     @property
     def parts_department_decisions(self) -> list[MachineDecision]:
-        """Get decisions for Parts Department machines (1-4)."""
-        return [md for md in self.machine_decisions if md.machine_id <= 4]
+        return self.machine_decisions[: SIMULATION["parts_machines"]]
 
     @property
     def assembly_department_decisions(self) -> list[MachineDecision]:
-        """Get decisions for Assembly Department machines (5-9)."""
-        return [md for md in self.machine_decisions if md.machine_id > 4]
+        return self.machine_decisions[SIMULATION["parts_machines"] :]
 
     @property
     def total_raw_materials_ordered(self) -> float:
@@ -151,17 +136,15 @@ class Decisions(BaseModel):
 
     @property
     def operators_training(self) -> list[int]:
-        """List of machine IDs where operators are sent for training."""
-        return [md.machine_id for md in self.machine_decisions if md.send_for_training]
+        return [
+            md.operator_id
+            for md in self.machine_decisions
+            if md.send_for_training and md.operator_id > 0
+        ]
 
     @property
     def total_scheduled_hours(self) -> float:
-        """Total hours scheduled across all machines."""
-        return sum(
-            md.scheduled_hours
-            for md in self.machine_decisions
-            if not md.send_for_training
-        )
+        return sum(md.scheduled_hours for md in self.machine_decisions)
 
     @classmethod
     def create_default(cls, week: int, company_id: int = 1) -> "Decisions":
@@ -171,7 +154,7 @@ class Decisions(BaseModel):
         """
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=((i - 1) % 3) + 1,  # Cycle through 1, 2, 3
                 scheduled_hours=0.0,
