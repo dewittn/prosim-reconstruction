@@ -235,11 +235,26 @@ This is not the same as a worker's pace, which compares one worker's output with
 
 **Location**: `prosim/engine/demand.py`
 
-The first truck takes the numbers on the original's week 1 report (X 8,467, Y 6,973, Z 5,475). For each later truck, the engine draws one estimate for each product in the week the truck before it leaves: the same numbers plus a random amount with a standard deviation of 300. The amount depends on the game's seed, the week and the product, so every company in a game sees the same demand.
+Every truck has a real order for each product, and every weekly report estimates it:
 
-The estimate doesn't change after that. The truck takes exactly that number, plus anything carried over from the last truck.
+```
+real order = base demand + normal draw (standard deviation 300)
+estimate   = real order + normal draw (standard deviation by weeks to the truck)
+```
 
-In the original the estimate moved every week and closed in on the real order (Discovery #30). `forecast_std_dev_weeks_out` holds the original's spread for each week, 300, 200 and 100, but the engine uses only the figure for the week of the draw.
+| Weeks from the report to the truck | Standard deviation of the estimate |
+|---|---|
+| 3 or more | 300 |
+| 2 | 200 |
+| 1 | 100 |
+
+- **Base demand**: X 8,467, Y 6,973, Z 5,475, the estimates on the original's week 1 report. That report is kept as printed, so the first truck's real order is a draw around it.
+- **Luck**: the real order depends on the game's seed, the truck's week and the product. The estimate also depends on the week of the report. Every company in a game sees the same numbers.
+- **Units**: orders and estimates are whole units and never negative.
+- **Shipping**: the truck takes the real order plus anything carried over from the last truck. That week's report shows the real order. Carried-over units are never redrawn.
+- **Secrecy**: the real order is worked out from the seed when the truck leaves. Until then it isn't in the company's saved state or its reports, and computer rivals plan from the estimate.
+
+The 300, 200 and 100 come from an instructor's slide (Discovery #30). The spread of the real order (`order_std_dev`), the normal curve and a separate error each week are assumptions, because no surviving report covers a shipping week.
 
 ### 7. Machine Repair Algorithm
 

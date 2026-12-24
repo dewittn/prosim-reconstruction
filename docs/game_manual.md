@@ -283,7 +283,7 @@ Shows for each inventory type:
 ### Demand Report
 
 Shows:
-- Estimated demand for current shipping period
+- Estimated demand for current shipping period. In a shipping week, this is the real order
 - Carryover from previous periods (unfulfilled demand)
 - Total demand to meet
 
@@ -396,7 +396,11 @@ The stock at the end of the original week 1:
 | Y | 6,973 units |
 | Z | 5,475 units |
 
-A forecast is made when its shipping period begins, with a random difference of about 300 units.
+The real order for each truck varies around these averages, with a standard deviation of 300 units. That figure is an assumption, because no original report from a shipping week survives.
+
+Each weekly report gives a new estimate of the real order. The standard deviation of its error is 300 units at 3 or 4 weeks before the truck, 200 at 2 weeks and 100 at 1 week. Every company in a game sees the same estimates and gets the same orders.
+
+The truck takes the real order plus anything late from before. The real order is shown on the report for the shipping week.
 
 ---
 

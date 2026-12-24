@@ -95,9 +95,9 @@ Checked against the 2004 price list and the four surviving reports (Discovery #2
 - Model: Random event based on probability
 
 **Demand:**
-- The first truck takes the numbers on the week 1 report. Each later estimate is drawn once, in the week the truck before it leaves: the same numbers plus a random amount (σ = 300)
-- The truck takes exactly that number, plus anything carried over
-- The original redrew the estimate every week, with σ of 300, 200 and 100 as the truck approached. That is not applied (Discovery #30)
+- Each truck's real order is the base demand plus a random amount (σ = 300, an assumption)
+- Each week's report estimates the real order, with σ of 300, 200 and 100 as the truck approaches (Discovery #30)
+- The truck takes the real order, plus anything carried over
 
 ## Test Coverage
 

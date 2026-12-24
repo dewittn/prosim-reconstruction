@@ -157,6 +157,7 @@ To measure **DECS→REPT accuracy** (not component accuracy) beyond the one repl
 | Maintenance budget effect | ❓ UNKNOWN | 20% | No data |
 | Demand base values (8467/6973/5475) | ✅ VERIFIED | 100% | ProSim_intro.ppt, week1.txt |
 | Demand variance by week | ⚠️ PARTIAL | 70% | PPT materials |
+| Spread of the real order (300) | ❓ UNKNOWN | - | Assumption: no surviving report covers a shipping week (Discovery #30) |
 
 ### Game Mechanics
 
@@ -436,6 +437,7 @@ FORECAST_STD_DEV = {
 ```
 
 **Uncertain Aspects**:
+- Spread of the real order around the base demand (`order_std_dev`, assumed 300)
 - Exact random distribution (assumed Gaussian)
 - Whether demand correlates across products
 - Seasonal/trend components (if any)

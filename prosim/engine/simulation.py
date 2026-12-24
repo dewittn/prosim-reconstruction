@@ -178,7 +178,7 @@ class Simulation:
             shipment = _Shipment(fulfillment, units_ordered=0.0, units_on_time=0.0)
             for forecast in demand_schedule.get_forecasts_for_week(week):
                 product = forecast.product_type
-                ordered = demand[product] - forecast.carryover
+                ordered = self.demand_manager.real_order(product, week)
                 shipment.units_ordered += ordered
                 shipment.units_on_time += units_shipped_on_time(
                     fulfillment.units_shipped[product], forecast.carryover
@@ -294,6 +294,9 @@ class Simulation:
 
         inventory, demand_schedule, shipment = self._ship_orders(
             inventory, demand_schedule, current_week
+        )
+        demand_schedule = self.demand_manager.redraw_estimates(
+            demand_schedule, current_week
         )
         shipped = shipment.fulfillment.units_shipped if shipment else {}
         short = shipment.fulfillment.units_short if shipment else {}

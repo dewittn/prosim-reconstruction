@@ -172,14 +172,14 @@ class DemandForecast(BaseModel):
     )
 
     @property
+    def latest_demand(self) -> float:
+        if self.actual_demand is None:
+            return self.estimated_demand
+        return self.actual_demand
+
+    @property
     def total_demand(self) -> float:
-        """Total demand including carryover."""
-        demand = (
-            self.actual_demand
-            if self.actual_demand is not None
-            else self.estimated_demand
-        )
-        return demand + self.carryover
+        return self.latest_demand + self.carryover
 
 
 class DemandSchedule(BaseModel):

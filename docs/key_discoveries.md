@@ -86,7 +86,7 @@
 | 27 | [The 2004 Price List Survives, and the Engine Disagrees With It](#27-the-2004-price-list-survives-and-the-engine-disagrees-with-it) | Dec 2026 | **CRITICAL** - 33 of 33 checked lines match. Applied |
 | 28 | [Workers Were the Same People in Every Plant, and Hiring Meant Writing a New Number](#28-workers-were-the-same-people-in-every-plant-and-hiring-meant-writing-a-new-number) | Dec 2026 | **CRITICAL** - 28 numbered workers. Applied |
 | 29 | [Running Short of Material Cut Everyone's Hours by the Same Share](#29-running-short-of-material-cut-everyones-hours-by-the-same-share) | Dec 2026 | **CRITICAL** - Explains every machine's hours in all four reports. Applied |
-| 30 | [The Demand Estimate Moved Every Week](#30-the-demand-estimate-moved-every-week) | Dec 2026 | Important - The engine draws each estimate once. Not applied |
+| 30 | [The Demand Estimate Moved Every Week](#30-the-demand-estimate-moved-every-week) | Dec 2026 | Important - Applied. The spread of the real order is an assumption |
 
 ---
 
@@ -1616,7 +1616,7 @@ Company 13 also shows the order: with Z and Y already cut for Y', there was enou
 
 **Category**: Core Mechanic
 
-> **Engine status**: NOT applied. The engine draws each estimate once, when the truck before it leaves, and ships against that number.
+> **Engine status**: applied (December 2026). Every report redraws the estimate around the real order, and the truck takes the real order. Three things are assumptions: real orders have a standard deviation of 300 around the base demand, the draws follow a normal curve, and each week's error is drawn on its own. No surviving report covers a shipping week.
 
 ### The Discovery
 
@@ -1635,7 +1635,7 @@ An instructor's slide on the sales forecast gives the spread: "300, 200 the 100 
 ### Implications
 
 1. A plan made in the first week of a month aims at a number that will change.
-2. `forecast_std_dev_weeks_out` in the config already holds 300, 200 and 100, but only the first draw uses it.
+2. `forecast_std_dev_weeks_out` in the config holds the 300, 200 and 100. `order_std_dev` holds the assumed spread of the real order.
 
 ### Still Open
 
@@ -1697,6 +1697,7 @@ An instructor's slide on the sales forecast gives the spread: "300, 200 the 100 
 | Dec 2026 | Added #28: workforce rules from the instructor's slides and three reports. 28 numbered workers, the same in every company, hired by writing their number. Engine NOT changed. |
 | Dec 2026 | Added #24: operator efficiency was calculated by students, not reported (instructor slide formula, 2004 spreadsheets). |
 | Dec 2026 | #20 to #23 and #25 to #29 applied to the engine, parsers and documents (feature 001). |
+| Dec 2026 | #30 applied to the engine. The spread of the real order (300) is an assumption. |
 
 ---
 
