@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -98,7 +99,8 @@ def test_a_machine_can_be_off_or_training(tmp_path, monkeypatch) -> None:
         "1",
         *BUDGETS_AND_ORDERS,
         "0",
-        "t",
+        "40t",
+        "1",
         *MACHINE_AT_DEFAULTS * 7,
         "y",
         "",
@@ -107,8 +109,9 @@ def test_a_machine_can_be_off_or_training(tmp_path, monkeypatch) -> None:
     result = play(tmp_path, monkeypatch, answers)
 
     assert result.exit_code == 0, result.output
-    assert result.output.count("Part type") == 7
+    assert result.output.count("Part type") == 8
     assert "Week 1 Report" in result.output
+    assert re.search(r"Training Cost +200\.0", result.output)
 
 
 @pytest.mark.parametrize(

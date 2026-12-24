@@ -205,9 +205,9 @@ def create_mock_workforce_costs(
         layoff_cost=layoff,
         termination_cost=termination,
         total_cost=training + hiring + layoff + termination,
-        operators_hired=int(hiring / 2700) if hiring else 0,
+        operators_hired=int(hiring / 300) if hiring else 0,
         operators_terminated=int(termination / 400) if termination else 0,
-        operators_trained=int(training / 1000) if training else 0,
+        operators_trained=int(training / 200) if training else 0,
         operators_laid_off=int(layoff / 200) if layoff else 0,
     )
 
@@ -361,8 +361,8 @@ class TestSetupCosts:
 
         costs = calculator.calculate_setup_costs(production)
 
-        # 2 hours * $40/hour = $80
-        assert costs["X"] == 80.0
+        # 2 hours * $20/hour = $40
+        assert costs["X"] == 40.0
 
 
 class TestRepairCosts:
@@ -416,10 +416,7 @@ class TestEquipmentCosts:
 
         costs = calculator.calculate_equipment_costs(production)
 
-        # Equipment is charged per scheduled hour (Discovery #19): default rate
-        # is 8000/380 ~= $21.05/hr. Parts 40h + Assembly 30h = 70 scheduled hrs.
-        rate = 8000.0 / 380.0
-        assert costs["X"] == pytest.approx(70.0 * rate)
+        assert costs["X"] == 1400.0
 
     def test_equipment_costs_custom_rates(self):
         """Test equipment costs with a custom per-scheduled-hour rate."""
@@ -478,8 +475,7 @@ class TestCarryingCosts:
 
         cost = calculator.calculate_raw_materials_carrying(inventory)
 
-        # Default rate is $0.01 per unit
-        assert cost == 50.0  # 5000 * 0.01
+        assert cost == 150.0  # 5000 * 0.03
 
     def test_carrying_costs_custom_rates(self):
         """Test carrying costs with custom rates."""
@@ -514,21 +510,19 @@ class TestDemandPenalty:
     def test_demand_penalty_basic(self):
         """Test basic demand penalty calculation."""
         calculator = CostCalculator()
-        shortage = {"X": 100.0, "Y": 50.0, "Z": 0.0}
+        shortage = {"X": 100.0, "Y": 50.0, "Z": 10.0}
 
         costs = calculator.calculate_demand_penalty(shortage)
 
-        # Default $10 per unit
-        assert costs["X"] == 1000.0
-        assert costs["Y"] == 500.0
-        assert costs["Z"] == 0.0
+        assert costs == {"X": 65.0, "Y": 75.0, "Z": 28.0}
 
     def test_demand_penalty_custom_rate(self):
         """Test demand penalty with custom rate."""
-        calculator = CostCalculator()
+        prices = CostsConfig(late_products={"X": 20.0, "Y": 0.0, "Z": 0.0})
+        calculator = CostCalculator(ProsimConfig(costs=prices))
         shortage = {"X": 100.0}
 
-        costs = calculator.calculate_demand_penalty(shortage, penalty_per_unit=20.0)
+        costs = calculator.calculate_demand_penalty(shortage)
 
         assert costs["X"] == 2000.0
 
@@ -546,8 +540,7 @@ class TestOrderingCosts:
             parts_count=3,
         )
 
-        # (1 + 1 + 3) * $100 base + 1 * $1200 expedited = $1700
-        assert cost == 1700.0
+        assert cost == 3600.0
 
     def test_ordering_costs_no_expedited(self):
         """Test ordering costs without expedited orders."""
@@ -559,8 +552,7 @@ class TestOrderingCosts:
             parts_count=3,
         )
 
-        # (0 + 2 + 3) * $100 = $500
-        assert cost == 500.0
+        assert cost == 3600.0
 
 
 class TestOverheadCalculation:
@@ -599,8 +591,8 @@ class TestOverheadCalculation:
         assert overhead.training_cost == 2000.0
         assert overhead.hiring_cost == 2700.0
         assert overhead.layoff_firing_cost == 600.0  # 200 + 400
-        assert overhead.raw_materials_carrying == 10.0  # 1000 * 0.01
-        assert overhead.ordering_cost == 1700.0  # See test above
+        assert overhead.raw_materials_carrying == 30.0  # 1000 * 0.03
+        assert overhead.ordering_cost == 3600.0  # See test above
         assert overhead.fixed_expense == 1500.0
 
 

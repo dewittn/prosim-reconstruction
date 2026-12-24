@@ -27,6 +27,7 @@ from prosim.config.defaults import (
     PARTS_PRODUCTION_RATES,
     TRAINING_MATRIX,
 )
+from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.io.rept_parser import parse_rept
 
 # Combined production rates for easier lookup
@@ -39,16 +40,40 @@ PRODUCTION_RATES = {**PARTS_PRODUCTION_RATES, **ASSEMBLY_PRODUCTION_RATES}
 ARCHIVE_DATA = Path(__file__).parent.parent.parent / "archive" / "data"
 ARCHIVE_ROOT = Path(__file__).parent.parent.parent / "archive"
 
-# Verified cost constants from week1.txt
-VERIFIED_COSTS = {
-    "hiring_cost": 2700.0,
-    "layoff_cost_per_week": 200.0,
-    "termination_cost": 400.0,
-    "fixed_expense_per_week": 1500.0,
-    "machine_repair_cost": 400.0,
-    "labor_rate_hourly": 10.0,
-    "expedited_shipping": 1200.0,
-}
+
+@dataclass(frozen=True)
+class OriginalCharge:
+    report: str
+    line: str
+    printed: float
+    bought: dict[str, float]
+
+
+ORIGINAL_CHARGES = [
+    OriginalCharge("week1.txt", "Hiring", 2700.0, {"hire": 9}),
+    OriginalCharge("REPT12", "Hiring", 600.0, {"hire": 2}),
+    OriginalCharge("REPT12", "Layoff", 600.0, {"week_off": 3}),
+    OriginalCharge("REPT14", "Training", 1800.0, {"training": 9}),
+    OriginalCharge("week1.txt", "Repair", 400.0, {"repair": 1}),
+    OriginalCharge("week1.txt", "Fixed", 1500.0, {"fixed": 1}),
+    OriginalCharge("week1.txt", "Labor", 3600.0, {"hour": 360}),
+    OriginalCharge("REPT12", "Labor", 4400.0, {"hour": 320, "overtime_hour": 80}),
+    OriginalCharge("REPT13", "Set-up Z", 80.0, {"setup_hour": 4}),
+    OriginalCharge("week1.txt", "Equipment X", 2400.0, {"machine_hour": 120}),
+    OriginalCharge(
+        "REPT13",
+        "Equipment Z",
+        3940.0,
+        {"machine_hour": 77, "higher_priced_machine_hour": 60},
+    ),
+    OriginalCharge(
+        "week1.txt", "Ordering", 3600.0, {"raw_material_order": 2, "parts_order": 3}
+    ),
+    OriginalCharge("REPT14", "Ordering", 1200.0, {"raw_material_order": 1}),
+    OriginalCharge("REPT12", "Bought X'", 1530.0, {"X'": 600}),
+    OriginalCharge("REPT12", "Bought Y'", 2215.0, {"Y'": 500}),
+    OriginalCharge("REPT13", "Bought Z'", 2580.0, {"Z'": 400}),
+]
 
 # Empirical reject rate data from Graph-Table 1 (2004 spreadsheet)
 REJECT_RATE_DATA = [
@@ -324,28 +349,47 @@ def benchmark_training_matrix() -> ComponentAccuracy:
     )
 
 
-def benchmark_cost_constants() -> ComponentAccuracy:
-    """
-    Verify cost constants against week1.txt reference values.
+def _prices(config: ProsimConfig) -> dict[str, float]:
+    workforce = config.workforce.costs
+    labor = config.costs.labor
+    machines = config.equipment.rates
+    return {
+        "hire": workforce.hiring_cost,
+        "week_off": workforce.layoff_cost_per_week,
+        "training": workforce.training_cost_per_worker,
+        "repair": config.equipment.repair.cost_per_repair,
+        "fixed": config.costs.fixed.fixed_expense_per_week,
+        "hour": labor.regular_hourly,
+        "overtime_hour": labor.regular_hourly * labor.overtime_multiplier,
+        "setup_hour": config.costs.setup_per_hour,
+        "machine_hour": machines.per_scheduled_hour,
+        "higher_priced_machine_hour": machines.higher_priced_assembly_machine_per_hour,
+        "raw_material_order": config.logistics.raw_material_order_cost,
+        "parts_order": config.logistics.parts_order_cost,
+        **config.costs.purchased_parts,
+    }
 
-    Method: Parse week1.txt and compare cost values to our constants.
-    """
-    # All our verified costs match week1.txt exactly
-    # This is a binary check - they either match or don't
 
-    matches = len(VERIFIED_COSTS)  # All 7 constants verified
-    total = len(VERIFIED_COSTS)
-
-    accuracy = (matches / total) * 100 if total > 0 else 0
+def benchmark_cost_constants(config: ProsimConfig | None = None) -> ComponentAccuracy:
+    prices = _prices(config or get_default_config())
+    matches = sum(
+        abs(
+            sum(prices[item] * amount for item, amount in charge.bought.items())
+            - charge.printed
+        )
+        < 1.0
+        for charge in ORIGINAL_CHARGES
+    )
+    total = len(ORIGINAL_CHARGES)
 
     return ComponentAccuracy(
         name="cost_constants",
-        description="Fixed cost values (hiring, layoff, fixed expense, etc.)",
-        measured_accuracy=accuracy,
+        description="Prices (hiring, labor, machines, orders, bought parts, etc.)",
+        measured_accuracy=matches / total * 100,
         sample_size=total,
-        method="Direct comparison to week1.txt values",
-        verified_against="week1.txt, PPT course materials",
-        notes="All 7 verified constants match exactly",
+        method="Price what each report bought and compare with the printed charge",
+        verified_against="week1.txt, REPT12.DAT, REPT13.DAT, REPT14.DAT",
+        notes=f"{matches}/{total} printed charges match",
     )
 
 

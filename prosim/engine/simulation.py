@@ -4,10 +4,10 @@ Main simulation engine for PROSIM.
 This module orchestrates all the component engines to process a complete
 week of simulation:
 1. Apply decisions from DECS file
-2. Process workforce operations (training, hiring)
+2. Staff the machines (hiring, training, layoffs)
 3. Receive due orders
 4. Place new orders
-5. Calculate production (Parts and Assembly departments)
+5. Draw breakdowns and calculate production (Parts and Assembly departments)
 6. Update inventory (consumption, production, shipping)
 7. Calculate costs
 8. Generate weekly report
@@ -27,47 +27,29 @@ from prosim.engine.costs import (
     CumulativeCostReport,
     WeeklyCostReport,
 )
-from prosim.engine.costs import (
-    OverheadCosts as EngineOverheadCosts,
-)
-from prosim.engine.costs import (
-    ProductCosts as EngineProductCosts,
-)
 from prosim.engine.demand import DemandManager, ShippingPeriodDemand
 from prosim.engine.inventory import DemandFulfillmentResult, InventoryManager
 from prosim.engine.production import (
-    MachineProductionResult,
+    MaterialsOnHand,
     ProductionEngine,
-    ProductionInput,
     ProductionResult,
 )
+from prosim.engine.report_builder import (
+    build_cost_report,
+    build_demand_report,
+    build_inventory_report,
+    build_pending_orders_report,
+    build_production_report,
+)
 from prosim.engine.workforce import (
-    OperatorEfficiencyResult,
     OperatorManager,
-    TrainingResult,
+    StaffingResult,
     WorkforceCostResult,
-    WorkforceSchedulingResult,
 )
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
-from prosim.models.inventory import Inventory
-from prosim.models.machines import MachineFloor, part_type_from_code
-from prosim.models.orders import DemandSchedule, OrderBook
-from prosim.models.report import (
-    CostReport,
-    DemandReport,
-    InventoryReport,
-    MachineProduction,
-    OverheadCosts,
-    PartsReport,
-    PendingOrderReport,
-    PerformanceMetrics,
-    ProductCosts,
-    ProductionReport,
-    ProductsReport,
-    RawMaterialsReport,
-    WeeklyReport,
-)
+from prosim.models.machines import MachineFloor, part_type_from_code, product_for
+from prosim.models.report import PerformanceMetrics, WeeklyReport
 
 
 @dataclass
@@ -78,8 +60,7 @@ class SimulationWeekResult:
     company_id: int
 
     # Component results
-    training_result: TrainingResult
-    scheduling_result: WorkforceSchedulingResult
+    staffing_result: StaffingResult
     production_result: ProductionResult
     workforce_cost_result: WorkforceCostResult
     weekly_cost_report: WeeklyCostReport
@@ -128,9 +109,7 @@ class Simulation:
 
         # Initialize component engines
         self.inventory_manager = InventoryManager(config=self.config)
-        self.operator_manager = OperatorManager(
-            config=self.config, random_seed=random_seed
-        )
+        self.operator_manager = OperatorManager(config=self.config)
         self.production_engine = ProductionEngine(config=self.config)
         self.cost_calculator = CostCalculator(config=self.config)
         self.demand_manager = DemandManager(config=self.config, random_seed=random_seed)
@@ -146,8 +125,6 @@ class Simulation:
         """
         self._random_seed = seed
         self._rng = random.Random(seed)
-        if seed is not None:
-            self.operator_manager.set_random_seed(seed)
         self.demand_manager.set_random_seed(seed)
 
     def apply_decisions_to_machines(
@@ -173,368 +150,17 @@ class Simulation:
 
         return updated_floor
 
-    def determine_machine_repairs(
-        self,
-        machine_floor: MachineFloor,
-    ) -> dict[str, int]:
-        """Randomly determine which machines need repair.
-
-        Args:
-            machine_floor: Current machine floor
-
-        Returns:
-            Repair counts by product type
-        """
-        repairs: dict[str, int] = {"X": 0, "Y": 0, "Z": 0}
-        repair_probability = (
-            self.config.equipment.repair.probability_per_machine_per_week
-        )
-
-        for machine in machine_floor.assigned_machines:
-            if self._rng.random() < repair_probability:
-                # Determine product type for cost attribution
-                if machine.assignment and machine.assignment.part_type:
-                    # Strip prime from part type for product association
-                    product_type = machine.assignment.part_type.replace("'", "")
-                    if product_type in repairs:
-                        repairs[product_type] += 1
-
-        return repairs
-
-    def build_production_inputs(
-        self,
-        machine_floor: MachineFloor,
-        efficiency_results: dict[int, OperatorEfficiencyResult],
-        quality_budget: float | None = None,
-    ) -> list[ProductionInput]:
-        """Build production inputs from machine floor and efficiency results.
-
-        Args:
-            machine_floor: Machine floor with assignments
-            efficiency_results: Map of operator_id to efficiency result
-            quality_budget: This week's quality-planning budget. When provided,
-                the reject fraction is taken from the verified logarithmic curve
-                (calculate_reject_rate) and applied to GROSS output, per
-                Discovery #19. When None, the engine's default reject rate
-                (config, correct at the $750 base budget) is used.
-
-        Returns:
-            List of ProductionInput for production calculations
-        """
-        reject_rate = (
-            calculate_reject_rate(quality_budget)
-            if quality_budget is not None
-            else None
-        )
-        inputs = []
-        for machine in machine_floor.machines.values():
-            efficiency_result = None
-            if machine.assignment and machine.assignment.operator_id:
-                efficiency_result = efficiency_results.get(
-                    machine.assignment.operator_id
-                )
-            inputs.append(
-                ProductionInput(
-                    machine=machine,
-                    efficiency_result=efficiency_result,
-                    reject_rate=reject_rate,
+    def draw_breakdowns(self, machine_floor: MachineFloor) -> MachineFloor:
+        odds = self.config.equipment.repair.probability_per_machine_per_week
+        for machine_id in sorted(machine_floor.machines):
+            machine = machine_floor.machines[machine_id]
+            drew_a_breakdown = self._rng.random() < odds
+            machine_floor = machine_floor.update_machine(
+                machine.model_copy(
+                    update={"needs_repair": drew_a_breakdown and machine.is_assigned}
                 )
             )
-        return inputs
-
-    def build_inventory_report(
-        self,
-        inventory: Inventory,
-        production_result: ProductionResult,
-    ) -> InventoryReport:
-        """Build inventory report from current state.
-
-        Args:
-            inventory: Current inventory state
-            production_result: Production results for the week
-
-        Returns:
-            InventoryReport for the weekly report
-        """
-        rm = inventory.raw_materials
-        raw_materials = RawMaterialsReport(
-            beginning_inventory=rm.beginning,
-            orders_received=rm.orders_received,
-            used_in_production=rm.used_in_production,
-            ending_inventory=rm.ending,
-        )
-
-        # Get production by part type
-        parts_production = production_result.parts_department.net_production_by_type
-        products_production = (
-            production_result.assembly_department.net_production_by_type
-        )
-
-        parts_x = PartsReport(
-            part_type="X'",
-            beginning_inventory=inventory.parts.x_prime.beginning,
-            orders_received=inventory.parts.x_prime.orders_received,
-            used_in_production=inventory.parts.x_prime.used_in_assembly,
-            production_this_week=parts_production.get("X'", 0.0),
-            ending_inventory=inventory.parts.x_prime.ending,
-        )
-        parts_y = PartsReport(
-            part_type="Y'",
-            beginning_inventory=inventory.parts.y_prime.beginning,
-            orders_received=inventory.parts.y_prime.orders_received,
-            used_in_production=inventory.parts.y_prime.used_in_assembly,
-            production_this_week=parts_production.get("Y'", 0.0),
-            ending_inventory=inventory.parts.y_prime.ending,
-        )
-        parts_z = PartsReport(
-            part_type="Z'",
-            beginning_inventory=inventory.parts.z_prime.beginning,
-            orders_received=inventory.parts.z_prime.orders_received,
-            used_in_production=inventory.parts.z_prime.used_in_assembly,
-            production_this_week=parts_production.get("Z'", 0.0),
-            ending_inventory=inventory.parts.z_prime.ending,
-        )
-
-        products_x = ProductsReport(
-            product_type="X",
-            beginning_inventory=inventory.products.x.beginning,
-            production_this_week=products_production.get("X", 0.0),
-            demand_this_week=inventory.products.x.demand_fulfilled,
-            ending_inventory=inventory.products.x.ending,
-        )
-        products_y = ProductsReport(
-            product_type="Y",
-            beginning_inventory=inventory.products.y.beginning,
-            production_this_week=products_production.get("Y", 0.0),
-            demand_this_week=inventory.products.y.demand_fulfilled,
-            ending_inventory=inventory.products.y.ending,
-        )
-        products_z = ProductsReport(
-            product_type="Z",
-            beginning_inventory=inventory.products.z.beginning,
-            production_this_week=products_production.get("Z", 0.0),
-            demand_this_week=inventory.products.z.demand_fulfilled,
-            ending_inventory=inventory.products.z.ending,
-        )
-
-        return InventoryReport(
-            raw_materials=raw_materials,
-            parts_x=parts_x,
-            parts_y=parts_y,
-            parts_z=parts_z,
-            products_x=products_x,
-            products_y=products_y,
-            products_z=products_z,
-        )
-
-    def build_production_report(
-        self,
-        production_result: ProductionResult,
-    ) -> ProductionReport:
-        return ProductionReport(
-            parts_department=[
-                self._build_machine_production(mr, "X'")
-                for mr in production_result.parts_department.machine_results
-            ],
-            assembly_department=[
-                self._build_machine_production(mr, "X")
-                for mr in production_result.assembly_department.machine_results
-            ],
-        )
-
-    @staticmethod
-    def _build_machine_production(
-        result: MachineProductionResult, idle_part_type: str
-    ) -> MachineProduction:
-        return MachineProduction(
-            machine_id=result.machine_id,
-            operator_id=result.operator_id or 0,
-            part_type=result.part_type or idle_part_type,
-            scheduled_hours=result.scheduled_hours,
-            productive_hours=result.productive_hours,
-            production=result.net_production,
-            rejects=result.rejects,
-        )
-
-    def build_pending_orders_report(
-        self,
-        order_book: OrderBook,
-        current_week: int,
-    ) -> list[PendingOrderReport]:
-        """Build pending orders report from order book.
-
-        Args:
-            order_book: Current order book
-            current_week: Current simulation week
-
-        Returns:
-            List of PendingOrderReport for the weekly report
-        """
-        pending = []
-        order_type_map = {
-            "raw_materials_regular": "Raw Materials (Reg)",
-            "raw_materials_expedited": "Raw Materials (Exp)",
-            "parts_X'": "Finished Part X'",
-            "parts_Y'": "Finished Part Y'",
-            "parts_Z'": "Finished Part Z'",
-        }
-
-        for order in order_book.orders:
-            order_type_str = order_type_map.get(
-                order.order_type.value, str(order.order_type)
-            )
-            pending.append(
-                PendingOrderReport(
-                    order_type=order_type_str,
-                    week_due=order.week_due,
-                    amount=order.amount,
-                )
-            )
-
-        return pending
-
-    def build_demand_reports(
-        self,
-        demand_schedule: DemandSchedule,
-        current_week: int,
-    ) -> tuple[DemandReport, DemandReport, DemandReport]:
-        """Build demand reports from schedule.
-
-        Args:
-            demand_schedule: Current demand schedule
-            current_week: Current simulation week
-
-        Returns:
-            Tuple of (demand_x, demand_y, demand_z) reports
-        """
-        next_shipping = self.demand_manager.next_shipping_week(current_week)
-        forecasts = demand_schedule.get_forecasts_for_week(next_shipping)
-
-        # Build forecast map
-        forecast_map = {f.product_type: f for f in forecasts}
-
-        def make_demand_report(product_type: str) -> DemandReport:
-            forecast = forecast_map.get(product_type)
-            if forecast:
-                actual_or_estimate = (
-                    forecast.actual_demand
-                    if forecast.actual_demand is not None
-                    else forecast.estimated_demand
-                )
-                return DemandReport(
-                    product_type=product_type,
-                    estimated_demand=actual_or_estimate,
-                    carryover=forecast.carryover,
-                    total_demand=actual_or_estimate + forecast.carryover,
-                )
-            return DemandReport(
-                product_type=product_type,
-                estimated_demand=0.0,
-                carryover=0.0,
-                total_demand=0.0,
-            )
-
-        return (
-            make_demand_report("X"),
-            make_demand_report("Y"),
-            make_demand_report("Z"),
-        )
-
-    def build_cost_report(
-        self,
-        weekly_costs: WeeklyCostReport,
-    ) -> CostReport:
-        """Build cost report model from engine cost report.
-
-        Args:
-            weekly_costs: Weekly cost report from engine
-
-        Returns:
-            CostReport model for weekly report
-        """
-
-        def to_model_costs(pc: EngineProductCosts) -> ProductCosts:
-            return ProductCosts(
-                product_type=pc.product_type,
-                labor=pc.labor,
-                machine_setup=pc.machine_setup,
-                machine_repair=pc.machine_repair,
-                raw_materials=pc.raw_materials,
-                purchased_parts=pc.purchased_parts,
-                equipment_usage=pc.equipment_usage,
-                parts_carrying=pc.parts_carrying,
-                products_carrying=pc.products_carrying,
-                demand_penalty=pc.demand_penalty,
-            )
-
-        def to_model_overhead(
-            oh: EngineOverheadCosts,
-        ) -> OverheadCosts:
-            return OverheadCosts(
-                quality_planning=oh.quality_planning,
-                plant_maintenance=oh.plant_maintenance,
-                training_cost=oh.training_cost,
-                hiring_cost=oh.hiring_cost,
-                layoff_firing_cost=oh.layoff_firing_cost,
-                raw_materials_carrying=oh.raw_materials_carrying,
-                ordering_cost=oh.ordering_cost,
-                fixed_expense=oh.fixed_expense,
-            )
-
-        return CostReport(
-            x_costs=to_model_costs(weekly_costs.product_costs["X"]),
-            y_costs=to_model_costs(weekly_costs.product_costs["Y"]),
-            z_costs=to_model_costs(weekly_costs.product_costs["Z"]),
-            overhead=to_model_overhead(weekly_costs.overhead_costs),
-        )
-
-    def build_cumulative_cost_report(
-        self,
-        cumulative_costs: CumulativeCostReport,
-    ) -> CostReport:
-        """Build cost report model from cumulative cost report.
-
-        Args:
-            cumulative_costs: Cumulative cost report from engine
-
-        Returns:
-            CostReport model for weekly report
-        """
-
-        def to_model_costs(pc: EngineProductCosts) -> ProductCosts:
-            return ProductCosts(
-                product_type=pc.product_type,
-                labor=pc.labor,
-                machine_setup=pc.machine_setup,
-                machine_repair=pc.machine_repair,
-                raw_materials=pc.raw_materials,
-                purchased_parts=pc.purchased_parts,
-                equipment_usage=pc.equipment_usage,
-                parts_carrying=pc.parts_carrying,
-                products_carrying=pc.products_carrying,
-                demand_penalty=pc.demand_penalty,
-            )
-
-        def to_model_overhead(
-            oh: EngineOverheadCosts,
-        ) -> OverheadCosts:
-            return OverheadCosts(
-                quality_planning=oh.quality_planning,
-                plant_maintenance=oh.plant_maintenance,
-                training_cost=oh.training_cost,
-                hiring_cost=oh.hiring_cost,
-                layoff_firing_cost=oh.layoff_firing_cost,
-                raw_materials_carrying=oh.raw_materials_carrying,
-                ordering_cost=oh.ordering_cost,
-                fixed_expense=oh.fixed_expense,
-            )
-
-        return CostReport(
-            x_costs=to_model_costs(cumulative_costs.product_costs["X"]),
-            y_costs=to_model_costs(cumulative_costs.product_costs["Y"]),
-            z_costs=to_model_costs(cumulative_costs.product_costs["Z"]),
-            overhead=to_model_overhead(cumulative_costs.overhead_costs),
-        )
+        return machine_floor
 
     def calculate_performance_metrics(
         self,
@@ -611,14 +237,12 @@ class Simulation:
         """
         current_week = company.current_week
 
-        # Validate decisions match company week
         if decisions.week != current_week:
             raise ValueError(
                 f"Decisions week {decisions.week} doesn't match "
                 f"company week {current_week}"
             )
 
-        # Initialize demand schedule if needed
         demand_schedule = company.demand
         if not demand_schedule.forecasts:
             demand_schedule = self.demand_manager.initialize_demand_schedule(
@@ -626,32 +250,18 @@ class Simulation:
                 periods_ahead=2,
             )
 
-        # 1. Apply decisions to machine floor
         machine_floor = self.apply_decisions_to_machines(company.machines, decisions)
 
-        # 2. Process workforce start of week
-        operators_to_train = decisions.operators_training
-        workforce, training_result, hired_operators = (
-            self.operator_manager.process_week_start(
-                company.workforce,
-                operators_to_train=operators_to_train,
-                operators_to_hire=0,  # Hiring based on decisions not implemented yet
-            )
+        workforce, machine_floor, staffing = self.operator_manager.staff_machines(
+            company.workforce, machine_floor
         )
 
-        # 3. Schedule operators based on machine assignments
-        workforce, scheduling_result = self.operator_manager.schedule_operators(
-            workforce, list(machine_floor.machines.values())
-        )
-
-        # 4. Receive due orders
         inventory = company.inventory
         order_book = company.orders
         inventory, order_book, receipt_result = self.inventory_manager.receive_orders(
             inventory, order_book, current_week
         )
 
-        # 5. Place new orders from decisions
         order_book = self.inventory_manager.place_orders(
             order_book,
             current_week,
@@ -662,7 +272,6 @@ class Simulation:
             parts_z_prime=decisions.part_orders.z_prime,
         )
 
-        # Count orders for cost calculation
         regular_orders = 1 if decisions.raw_materials_regular > 0 else 0
         expedited_orders = 1 if decisions.raw_materials_expedited > 0 else 0
         parts_orders = sum(
@@ -675,62 +284,53 @@ class Simulation:
             if p > 0
         )
 
-        # 6. Build efficiency results map
-        efficiency_map: dict[int, OperatorEfficiencyResult] = {
-            er.operator_id: er for er in scheduling_result.scheduled_operators
-        }
-
-        # 7. Calculate production (reject rate from this week's quality budget)
-        production_inputs = self.build_production_inputs(
-            machine_floor, efficiency_map, quality_budget=decisions.quality_budget
+        machine_floor = self.draw_breakdowns(machine_floor)
+        production_result = self.production_engine.calculate_from_machine_floor(
+            machine_floor,
+            staffing.paces,
+            materials=MaterialsOnHand(
+                raw_materials=self.inventory_manager.get_available_raw_materials(
+                    inventory
+                ),
+                parts=self.inventory_manager.get_available_parts(inventory),
+            ),
+            reject_rate=calculate_reject_rate(decisions.quality_budget),
         )
-        production_result = self.production_engine.calculate_production(
-            production_inputs
-        )
 
-        # 8. Update machine floor with production results
         machine_floor = self.production_engine.update_machine_floor_after_production(
             machine_floor, production_result
         )
 
-        # 9. Consume raw materials for parts production
         gross_parts = production_result.parts_department.gross_production_by_type
         inventory, _ = self.inventory_manager.consume_raw_materials(
             inventory, gross_parts
         )
 
-        # 10. Add parts production to inventory
         net_parts = production_result.parts_department.net_production_by_type
         inventory = self.inventory_manager.add_parts_production(inventory, net_parts)
 
-        # 11. Consume parts for assembly
         gross_products = production_result.assembly_department.gross_production_by_type
         inventory, _ = self.inventory_manager.consume_parts(inventory, gross_products)
 
-        # 12. Add products to inventory
         net_products = production_result.assembly_department.net_production_by_type
         inventory = self.inventory_manager.add_products_production(
             inventory, net_products
         )
 
-        # 13. Handle shipping week demand
         shipping_demand: ShippingPeriodDemand | None = None
         fulfillment_result: DemandFulfillmentResult | None = None
         demand_shortage: dict[str, float] = {"X": 0.0, "Y": 0.0, "Z": 0.0}
         carryover: dict[str, float] = {"X": 0.0, "Y": 0.0, "Z": 0.0}
 
         if self.demand_manager.is_shipping_week(current_week):
-            # Get demand for this shipping week
             demand = self.demand_manager.get_demand_for_week(
                 demand_schedule, current_week
             )
             if demand:
-                # Fulfill demand from inventory
                 inventory, fulfillment_result = self.inventory_manager.fulfill_demand(
                     inventory, demand
                 )
 
-                # Process shipping in demand manager
                 demand_schedule, shipping_demand, carryover = (
                     self.demand_manager.process_shipping_week(
                         demand_schedule,
@@ -739,31 +339,16 @@ class Simulation:
                     )
                 )
 
-                # Calculate shortage for penalty
                 demand_shortage = self.demand_manager.calculate_demand_penalty_units(
                     demand, fulfillment_result.units_shipped
                 )
 
-            # Add forecasts for next period
             demand_schedule = self.demand_manager.add_next_period_forecasts(
                 demand_schedule, current_week, carryover
             )
 
-        # 14. Determine machine repairs
-        machine_repairs = self.determine_machine_repairs(machine_floor)
+        workforce_costs = self.operator_manager.calculate_weekly_costs(staffing)
 
-        # 15. Process workforce end of week (terminations)
-        workforce, terminated_ids = self.operator_manager.process_week_end(workforce)
-
-        # 16. Calculate workforce costs
-        workforce_costs = self.operator_manager.calculate_weekly_costs(
-            workforce,
-            operators_hired=len(hired_operators),
-            operators_trained=len(training_result.operators_sent_to_training),
-            operators_terminated=terminated_ids,
-        )
-
-        # 17. Calculate all costs
         cost_input = CostCalculationInput(
             week=current_week,
             production_result=production_result,
@@ -782,7 +367,7 @@ class Simulation:
             expedited_orders_count=expedited_orders,
             regular_orders_count=regular_orders,
             parts_orders_count=parts_orders,
-            machine_repairs=machine_repairs,
+            machine_repairs=_count_repairs(machine_floor),
         )
 
         weekly_cost_report = self.cost_calculator.calculate_weekly_costs(cost_input)
@@ -791,16 +376,12 @@ class Simulation:
         )
         self._cumulative_costs = cumulative_cost_report
 
-        # 18. Build weekly report
-        demand_x, demand_y, demand_z = self.build_demand_reports(
-            demand_schedule, current_week
-        )
+        shipping_week = self.demand_manager.next_shipping_week(current_week)
 
         weekly_performance = self.calculate_performance_metrics(
             production_result, weekly_cost_report, fulfillment_result
         )
 
-        # Calculate cumulative performance (simplified)
         cumulative_performance = PerformanceMetrics(
             total_standard_costs=cumulative_cost_report.total_costs * 0.8,  # Estimate
             total_actual_costs=cumulative_cost_report.total_costs,
@@ -812,19 +393,18 @@ class Simulation:
         weekly_report = WeeklyReport(
             week=current_week,
             company_id=company.company_id,
-            weekly_costs=self.build_cost_report(weekly_cost_report),
-            cumulative_costs=self.build_cumulative_cost_report(cumulative_cost_report),
-            production=self.build_production_report(production_result),
-            inventory=self.build_inventory_report(inventory, production_result),
-            pending_orders=self.build_pending_orders_report(order_book, current_week),
-            demand_x=demand_x,
-            demand_y=demand_y,
-            demand_z=demand_z,
+            weekly_costs=build_cost_report(weekly_cost_report),
+            cumulative_costs=build_cost_report(cumulative_cost_report),
+            production=build_production_report(production_result),
+            inventory=build_inventory_report(inventory),
+            pending_orders=build_pending_orders_report(order_book),
+            demand_x=build_demand_report(demand_schedule, shipping_week, "X"),
+            demand_y=build_demand_report(demand_schedule, shipping_week, "Y"),
+            demand_z=build_demand_report(demand_schedule, shipping_week, "Z"),
             weekly_performance=weekly_performance,
             cumulative_performance=cumulative_performance,
         )
 
-        # 19. Update company state
         updated_company = company.model_copy(
             update={
                 "inventory": inventory,
@@ -836,15 +416,13 @@ class Simulation:
             }
         )
 
-        # Add report and advance week
         updated_company = updated_company.add_report(weekly_report)
         updated_company = updated_company.advance_week()
 
         return SimulationWeekResult(
             week=current_week,
             company_id=company.company_id,
-            training_result=training_result,
-            scheduling_result=scheduling_result,
+            staffing_result=staffing,
             production_result=production_result,
             workforce_cost_result=workforce_costs,
             weekly_cost_report=weekly_cost_report,
@@ -860,6 +438,14 @@ class Simulation:
         self._cumulative_costs = None
         if self._random_seed is not None:
             self.set_random_seed(self._random_seed)
+
+
+def _count_repairs(machine_floor: MachineFloor) -> dict[str, int]:
+    repairs = {"X": 0, "Y": 0, "Z": 0}
+    for machine in machine_floor.machines.values():
+        if machine.needs_repair and machine.assignment and machine.assignment.part_type:
+            repairs[product_for(machine.assignment.part_type)] += 1
+    return repairs
 
 
 def run_simulation(

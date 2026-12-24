@@ -146,7 +146,6 @@
     "week_mismatch": "Decision week doesn't match company's current week",
     "negative_budget": "Budget cannot be negative",
     "high_budget": "Budget seems unusually high",
-    "negative_order": "Order cannot be negative",
-    "expedited_warning": "Using expedited orders is expensive (+$1,200)"
+    "negative_order": "Order cannot be negative"
   }
 }

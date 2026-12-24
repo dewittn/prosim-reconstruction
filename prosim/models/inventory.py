@@ -61,6 +61,15 @@ class PartsInventory(BaseModel):
     used_in_assembly: float = Field(
         default=0.0, ge=0, description="Consumed in product assembly"
     )
+    bought_not_charged: float = Field(
+        default=0.0, ge=0, description="Parts bought in earlier weeks, not yet charged"
+    )
+
+    @property
+    def bought_parts_charged(self) -> float:
+        return min(
+            self.bought_not_charged + self.orders_received, self.used_in_assembly
+        )
 
     @property
     def ending(self) -> float:
@@ -81,6 +90,9 @@ class PartsInventory(BaseModel):
             orders_received=0.0,
             production=0.0,
             used_in_assembly=0.0,
+            bought_not_charged=self.bought_not_charged
+            + self.orders_received
+            - self.bought_parts_charged,
         )
 
 

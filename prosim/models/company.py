@@ -7,6 +7,7 @@ for a single simulated manufacturing company.
 
 from pydantic import BaseModel, Field
 
+from prosim.config.defaults import WORKERS
 from prosim.models.inventory import Inventory
 from prosim.models.machines import MachineFloor
 from prosim.models.operators import Workforce
@@ -27,10 +28,7 @@ class CompanyConfig(BaseModel):
         default=5, ge=1, description="Number of Assembly Department machines"
     )
     num_operators: int = Field(
-        default=9, ge=1, description="Number of initial operators"
-    )
-    num_trained_operators: int = Field(
-        default=0, ge=0, description="Number of operators that start trained"
+        default=9, ge=1, le=len(WORKERS), description="Number of initial operators"
     )
     initial_raw_materials: float = Field(
         default=0.0, ge=0, description="Starting raw materials inventory"
@@ -53,7 +51,7 @@ class Company(BaseModel):
     # Component models
     inventory: Inventory = Field(default_factory=Inventory)
     machines: MachineFloor = Field(default_factory=MachineFloor.create_default)
-    workforce: Workforce = Field(default_factory=lambda: Workforce.create_initial(9, 0))
+    workforce: Workforce = Field(default_factory=Workforce.create_initial)
     orders: OrderBook = Field(default_factory=OrderBook)
     demand: DemandSchedule = Field(default_factory=DemandSchedule)
 
@@ -132,10 +130,7 @@ class Company(BaseModel):
             num_parts_machines=config.num_parts_machines,
             num_assembly_machines=config.num_assembly_machines,
         )
-        workforce = Workforce.create_initial(
-            num_operators=config.num_operators,
-            num_trained=config.num_trained_operators,
-        )
+        workforce = Workforce.create_initial(config.num_operators)
         demand = DemandSchedule(shipping_frequency=config.shipping_frequency)
 
         # Set up initial inventory

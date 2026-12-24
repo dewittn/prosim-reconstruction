@@ -20,25 +20,8 @@ from prosim.engine.production import (
     ProductionInput,
     ProductionResult,
 )
-from prosim.engine.workforce import OperatorEfficiencyResult
 from prosim.models.machines import Machine, MachineAssignment, MachineFloor
-from prosim.models.operators import Department, TrainingStatus
-
-
-def create_efficiency_result(
-    operator_id: int,
-    scheduled_hours: float,
-    efficiency: float = 1.0,
-) -> OperatorEfficiencyResult:
-    """Helper to create efficiency results."""
-    return OperatorEfficiencyResult(
-        operator_id=operator_id,
-        scheduled_hours=scheduled_hours,
-        productive_hours=scheduled_hours * efficiency,
-        efficiency=efficiency,
-        training_status=TrainingStatus.TRAINED,
-        is_in_training=False,
-    )
+from prosim.models.operators import Department
 
 
 def create_parts_machine(
@@ -121,7 +104,7 @@ class TestSetupTimeCalculations:
 
         setup_time = engine.calculate_setup_time(machine, "Y'")
 
-        assert setup_time == 2.0  # Default parts department setup time
+        assert setup_time == 3.0
 
     def test_setup_time_different_part_type_assembly_dept(self):
         """Test setup time when changing product types in assembly department."""
@@ -134,7 +117,7 @@ class TestSetupTimeCalculations:
 
         setup_time = engine.calculate_setup_time(machine, "Y")
 
-        assert setup_time == 2.0  # Default assembly department setup time
+        assert setup_time == 3.0
 
     def test_setup_time_none_part_type(self):
         """Test no setup time when new part type is None."""
@@ -152,9 +135,7 @@ class TestSetupTimeCalculations:
     def test_custom_setup_times(self):
         """Test setup time with custom configuration."""
         config = ProsimConfig(
-            production=ProductionRatesConfig(
-                setup_time={"parts_department": 3.0, "assembly_department": 4.0}
-            )
+            production=ProductionRatesConfig(setup_hours={"X": 1.0, "Y": 5.0, "Z": 6.0})
         )
         engine = ProductionEngine(config)
 
@@ -165,8 +146,8 @@ class TestSetupTimeCalculations:
             machine_id=5, department=Department.ASSEMBLY, last_part_type="X"
         )
 
-        assert engine.calculate_setup_time(parts_machine, "Y'") == 3.0
-        assert engine.calculate_setup_time(assembly_machine, "Y") == 4.0
+        assert engine.calculate_setup_time(parts_machine, "Y'") == 5.0
+        assert engine.calculate_setup_time(assembly_machine, "Z") == 6.0
 
 
 class TestProductionRates:
@@ -217,10 +198,7 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "X'", 40.0)
-        efficiency = create_efficiency_result(1, 40.0, 1.0)
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
+        production_input = ProductionInput(machine=machine, pace=1.0)
 
         result = engine.calculate_machine_production(production_input)
 
@@ -240,15 +218,11 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "Y'", 50.0)
-        efficiency = create_efficiency_result(1, 50.0, 0.80)
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
+        production_input = ProductionInput(machine=machine, pace=0.80)
 
         result = engine.calculate_machine_production(production_input)
 
-        # 50 hours * 0.80 efficiency * 50 parts/hour = 2000 gross
-        assert result.productive_hours == 40.0
+        assert result.productive_hours == 50.0
         assert result.gross_production == 2000.0
 
     def test_production_with_setup_time(self):
@@ -256,27 +230,20 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "Y'", 40.0, last_part_type="X'")
-        efficiency = create_efficiency_result(1, 40.0, 1.0)
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
+        production_input = ProductionInput(machine=machine, pace=1.0)
 
         result = engine.calculate_machine_production(production_input)
 
-        # (40 - 2 setup) * 1.0 efficiency * 50 parts/hour = 1900 gross
-        assert result.setup_hours == 2.0
-        assert result.productive_hours == 38.0
-        assert result.gross_production == 1900.0
+        assert result.setup_hours == 3.0
+        assert result.productive_hours == 37.0
+        assert result.gross_production == 1850.0
 
     def test_assembly_production(self):
         """Test assembly production calculation."""
         engine = ProductionEngine()
 
         machine = create_assembly_machine(5, 1, "X", 40.0)
-        efficiency = create_efficiency_result(1, 40.0, 1.0)
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
+        production_input = ProductionInput(machine=machine, pace=1.0)
 
         result = engine.calculate_machine_production(production_input)
 
@@ -289,7 +256,7 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = Machine(machine_id=1, department=Department.PARTS)
-        production_input = ProductionInput(machine=machine, efficiency_result=None)
+        production_input = ProductionInput(machine=machine)
 
         result = engine.calculate_machine_production(production_input)
 
@@ -304,10 +271,7 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine(config)
 
         machine = create_parts_machine(1, 1, "X'", 40.0)
-        efficiency = create_efficiency_result(1, 40.0, 1.0)
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
+        production_input = ProductionInput(machine=machine, pace=1.0)
 
         result = engine.calculate_machine_production(production_input)
 
@@ -420,19 +384,19 @@ class TestFullProduction:
         production_inputs = [
             ProductionInput(
                 machine=create_parts_machine(1, 1, "X'", 40.0),
-                efficiency_result=create_efficiency_result(1, 40.0, 1.0),
+                pace=1.0,
             ),
             ProductionInput(
                 machine=create_parts_machine(2, 2, "Y'", 40.0),
-                efficiency_result=create_efficiency_result(2, 40.0, 0.9),
+                pace=0.9,
             ),
             ProductionInput(
                 machine=create_assembly_machine(5, 3, "X", 40.0),
-                efficiency_result=create_efficiency_result(3, 40.0, 1.0),
+                pace=1.0,
             ),
             ProductionInput(
                 machine=create_assembly_machine(6, 4, "Y", 40.0),
-                efficiency_result=create_efficiency_result(4, 40.0, 0.95),
+                pace=0.95,
             ),
         ]
 
@@ -470,13 +434,7 @@ class TestFullProduction:
         machine3 = machine3.assign(2, "X", 40.0)
         machine_floor = machine_floor.update_machine(machine3)
 
-        # Create efficiency results
-        efficiency_results = {
-            1: create_efficiency_result(1, 40.0, 1.0),
-            2: create_efficiency_result(2, 40.0, 1.0),
-        }
-
-        result = engine.calculate_from_machine_floor(machine_floor, efficiency_results)
+        result = engine.calculate_from_machine_floor(machine_floor, {1: 1.0, 2: 1.0})
 
         # Should have production from assigned machines
         assert result.parts_department.total_gross_production > 0
@@ -560,8 +518,7 @@ class TestMaterialConsumption:
 
         parts_needed = engine.get_parts_needed(assembly_result)
 
-        # With default 1:1 BOM
-        assert parts_needed == {"X'": 100.0, "Y'": 150.0, "Z'": 200.0}
+        assert parts_needed == {"X'": 450.0, "Y'": 350.0, "Z'": 200.0}
 
 
 class TestMachineFloorUpdates:
@@ -649,10 +606,7 @@ class TestIntegration:
 
         # Simulate production similar to REPT14.DAT data
         machine = create_parts_machine(1, 1, "X'", 42.5)
-        efficiency = create_efficiency_result(1, 42.5, 1.0)
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
+        production_input = ProductionInput(machine=machine, pace=1.0)
 
         result = engine.calculate_machine_production(production_input)
 
@@ -665,21 +619,18 @@ class TestIntegration:
         engine = ProductionEngine()
 
         # From case study:
-        # Actual Production = Productive Hours × Standard Parts/Hour
+        # Actual Production = Productive Hours × Standard Parts/Hour × Pace
         # Rejects = Actual Production × Reject Rate
         # Net Production = Actual Production - Rejects
 
         machine = create_parts_machine(1, 1, "X'", 40.0)
-        efficiency = create_efficiency_result(1, 40.0, 0.90)  # 90% efficiency
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
+        production_input = ProductionInput(machine=machine, pace=0.90)
 
         result = engine.calculate_machine_production(production_input)
 
         # Manual calculation
-        expected_productive = 40.0 * 0.90  # 36 hours
-        expected_gross = expected_productive * 60  # 2160 parts
+        expected_productive = 40.0
+        expected_gross = expected_productive * 60 * 0.90  # 2160 parts
         expected_rejects = expected_gross * 0.1514  # 327.02 rejects
         expected_net = expected_gross - expected_rejects  # 1832.98 net
 

@@ -147,8 +147,7 @@ class TestValidateDecisions:
         result = validate_decisions(negative_rm, sample_company)
         assert result.valid is False
 
-    def test_expedited_only_warning(self, sample_company, valid_decisions):
-        """Test warning when using expedited orders only."""
+    def test_rush_order_alone_brings_no_warning(self, sample_company, valid_decisions):
         expedited_only = valid_decisions.model_copy(
             update={
                 "raw_materials_regular": 0.0,
@@ -157,7 +156,7 @@ class TestValidateDecisions:
         )
         result = validate_decisions(expedited_only, sample_company)
         assert result.valid is True
-        assert any("expedited" in w.field for w in result.warnings)
+        assert result.warnings == []
 
     def test_zero_parts_order(self, sample_company, valid_decisions):
         """Test validation accepts zero parts orders."""
@@ -374,8 +373,7 @@ class TestIntegration:
             week=1,
             company_id=1,
             quality_budget=15000.0,  # Warning: high budget
-            maintenance_budget=0.0,
-            raw_materials_expedited=500.0,  # Warning: using expedited
+            maintenance_budget=15000.0,
             machine_decisions=[
                 MachineDecision(
                     operator_id=i,
@@ -391,7 +389,7 @@ class TestIntegration:
 
         # Should be valid but with warnings
         assert result.valid is True
-        assert len(result.warnings) >= 2  # At least high budget and expedited warnings
+        assert len(result.warnings) >= 2
 
         # Get messages
         valid, messages = validate_decisions_with_messages(decisions, sample_company)

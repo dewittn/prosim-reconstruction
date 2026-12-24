@@ -18,6 +18,7 @@ the game mechanics, so data from those weeks may show artifacts of poor
 decisions rather than true simulation behavior.
 """
 
+from dataclasses import dataclass
 from typing import Any
 
 # =============================================================================
@@ -134,9 +135,7 @@ def calculate_reject_rate(quality_budget: float, use_logarithmic: bool = True) -
     return max(minimum_rate, min(maximum_rate, rate))
 
 
-# Reject fraction of GROSS output at the default $750 quality budget (verified
-# exact vs REPT14, Discovery #19). Replaces the old net-vs-gross 0.178 artifact.
-REJECT_RATE: float = 0.1514
+REJECT_RATE: float = REJECT_RATE_CONFIG["base_rate"]
 
 # =============================================================================
 # BILL OF MATERIALS (verified)
@@ -144,9 +143,12 @@ REJECT_RATE: float = 0.1514
 
 BOM: dict[str, dict[str, int]] = {
     "X": {"X'": 1},
-    "Y": {"Y'": 1},
-    "Z": {"Z'": 1},
+    "Y": {"X'": 1, "Y'": 1},
+    "Z": {"X'": 1, "Y'": 1, "Z'": 1},
 }
+
+SHARE_OF_NEW_PARTS_USABLE: float = 0.80
+PART_SHORTAGE_ORDER: list[str] = ["Z'", "Y'", "X'"]
 
 # Raw materials consumed per GROSS part, by type (VERIFIED via Discovery #19).
 # RM units used = gross parts * per-type factor. In REPT14, gross X' (7625) * 1
@@ -173,7 +175,12 @@ LEAD_TIMES: dict[str, int] = {
     "purchased_parts": 1,  # weeks
 }
 
-EXPEDITED_SHIPPING_COST: float = 1200.0  # Premium for expedited orders
+ORDERING_COSTS: dict[str, float] = {
+    "raw_material_order": 1200.0,
+    "parts_order": 400.0,
+}
+
+PURCHASED_PART_PRICES: dict[str, float] = {"X'": 2.55, "Y'": 4.43, "Z'": 6.45}
 
 # =============================================================================
 # OPERATOR TRAINING SYSTEM (VERIFIED Dec 2025)
@@ -191,16 +198,7 @@ EXPEDITED_SHIPPING_COST: float = 1200.0  # Premium for expedited orders
 # OPERATOR CEILING (Dec 2025):
 # Each operator has a maximum efficiency ceiling determined by Quality Tier.
 # Training improves efficiency but CANNOT exceed the tier's maximum (rightmost
-# column in the matrix). Analysis of multiple game runs showed:
-#
-#   - Operator 3: Always expert (103-112% proficiency) across ALL games
-#   - Operator 4: Always low tier (~60% ceiling)
-#   - Operator 5: Always low tier (~55% ceiling)
-#
-# This suggests starting operators (1-9) have FIXED profiles consistent across
-# all game instances. Hired operators (10+) appear to have randomized tiers.
-#
-# Strategic implication: No amount of training makes a low-tier operator expert.
+# column in the matrix).
 
 # Training level names for reference
 TRAINING_LEVELS: list[str] = [
@@ -216,6 +214,7 @@ TRAINING_LEVELS: list[str] = [
     "I",
     "J",
 ]
+MAX_TRAINING_LEVEL: int = len(TRAINING_LEVELS) - 1
 
 # Exact training matrix from reverse-engineered spreadsheet (2004)
 # Verified against XTC game state files (Dec 2025)
@@ -234,6 +233,7 @@ TRAINING_MATRIX: dict[int, list[int]] = {
     8: [22, 67, 86, 97, 104, 109, 113, 116, 118, 120, 120],
     9: [22, 67, 87, 98, 105, 110, 113, 116, 118, 120, 120],
 }
+MAX_QUALITY_TIER: int = max(TRAINING_MATRIX)
 
 
 def get_operator_efficiency(quality_tier: int, training_level: int) -> float:
@@ -253,83 +253,63 @@ def get_operator_efficiency(quality_tier: int, training_level: int) -> float:
 
     Verified against XTC game state files (Dec 2025) with 0.2% avg error.
     """
-    tier = max(0, min(9, quality_tier))
-    level = max(0, min(10, training_level))
+    tier = max(0, min(MAX_QUALITY_TIER, quality_tier))
+    level = max(0, min(MAX_TRAINING_LEVEL, training_level))
     return TRAINING_MATRIX[tier][level] / 100.0
 
 
-# Legacy constants for backwards compatibility
-OPERATOR_TIME_EFFICIENCY: dict[str, float] = {
-    "untrained_min": 0.20,  # From matrix: Tier 0, Level 0
-    "untrained_max": 0.22,  # From matrix: Tier 9, Level 0
-    "trained_min": 1.09,  # From matrix: Tier 0, Level J
-    "trained_max": 1.20,  # From matrix: Tier 9, Level J
-    "weeks_to_full_training": 10,  # Levels 0-10 (Untrained through J)
+@dataclass(frozen=True)
+class WorkerProfile:
+    quality_tier: int
+    starting_level: int
+    proficiency: float
+    is_estimate: bool = True
+
+
+WORKERS: dict[int, WorkerProfile] = {
+    1: WorkerProfile(6, 2, 0.972),
+    2: WorkerProfile(5, 1, 1.070),
+    3: WorkerProfile(9, 5, 1.111),
+    4: WorkerProfile(5, 1, 1.016),
+    5: WorkerProfile(5, 1, 0.987),
+    6: WorkerProfile(9, 5, 0.827),
+    7: WorkerProfile(9, 5, 0.942),
+    8: WorkerProfile(2, 1, 0.947),
+    9: WorkerProfile(2, 1, 1.007),
+    10: WorkerProfile(5, 1, 0.965),
+    11: WorkerProfile(5, 1, 1.015),
+    12: WorkerProfile(6, 0, 1.150),
+    13: WorkerProfile(3, 0, 1.186),
+    14: WorkerProfile(2, 1, 0.950),
+    15: WorkerProfile(8, 1, 0.800),
+    16: WorkerProfile(1, 1, 1.100),
+    17: WorkerProfile(7, 0, 1.180),
+    18: WorkerProfile(5, 1, 1.025),
+    19: WorkerProfile(7, 1, 1.058),
+    20: WorkerProfile(3, 1, 0.900),
+    21: WorkerProfile(9, 0, 1.200),
+    22: WorkerProfile(0, 1, 1.050),
+    23: WorkerProfile(5, 1, 0.880),
+    24: WorkerProfile(8, 1, 1.020),
+    25: WorkerProfile(4, 0, 1.220),
+    26: WorkerProfile(5, 1, 1.094),
+    27: WorkerProfile(6, 1, 0.780),
+    28: WorkerProfile(9, 1, 1.050),
 }
 
-OPERATOR_PROFICIENCY: dict[str, float] = {
-    # Quality tier determines efficiency ceiling - not a separate multiplier
-    "tier_min": 0,
-    "tier_max": 9,
-}
+FIRST_HIREABLE_WORKER: int = 10
 
-OPERATOR_EFFICIENCY: dict[str, float] = {
-    "trained_min": 1.09,
-    "trained_max": 1.20,
-    "untrained_min": 0.20,
-    "untrained_max": 0.22,
-}
-
-# Starting operator profiles (discovered Dec 2025, refined with proficiency Dec 2025)
-# These appear to be FIXED across all game instances based on cross-game analysis.
-#
-# TWO-COMPONENT EFFICIENCY MODEL:
-#   Actual_Efficiency = Training_Matrix[tier][level] × Proficiency
-#
-# - quality_tier: Determines training matrix row (0-9)
-# - proficiency: Fixed multiplier at hire (derived from ProsimTable.xls Week 16 data)
-#
-# Proficiency was calculated as: Actual_Efficiency / Training_Matrix[tier][level]
-# For example, Op 3 at tier 9, level I (118%) achieved 132.4% → proficiency = 1.122
-#
-# Hired operators (10+) have randomized tiers and proficiency.
-STARTING_OPERATOR_PROFILES: dict[int, dict[str, any]] = {
-    1: {"quality_tier": 6, "proficiency": 1.039},  # Normal performer
-    2: {"quality_tier": 5, "proficiency": 1.097},  # Normal performer
-    3: {"quality_tier": 9, "proficiency": 1.122},  # EXPERT - highest proficiency!
-    4: {"quality_tier": 5, "proficiency": 1.093},  # Normal performer
-    5: {"quality_tier": 5, "proficiency": 1.028},  # Normal performer
-    6: {"quality_tier": 9, "proficiency": 0.836},  # Low proficiency despite high tier
-    7: {"quality_tier": 9, "proficiency": 0.934},  # Below average proficiency
-    8: {
-        "quality_tier": 2,
-        "proficiency": 0.850,
-    },  # Low tier, low proficiency (estimated)
-    9: {
-        "quality_tier": 2,
-        "proficiency": 0.900,
-    },  # Low tier, low proficiency (estimated)
-}
-
-# =============================================================================
-# SETUP TIME (estimated)
-# =============================================================================
-
-SETUP_TIME_HOURS: dict[str, float] = {
-    "parts_department": 2.0,  # Hours to change part type
-    "assembly_department": 2.0,
-}
-
-# =============================================================================
-# WORKFORCE COSTS (verified from week1.txt and ProSim_intro.ppt)
-# =============================================================================
+SETUP_HOURS: dict[str, float] = {"X": 2.0, "Y": 3.0, "Z": 4.0}
+SETUP_COST_PER_HOUR: float = 20.0
 
 WORKFORCE_COSTS: dict[str, float] = {
-    "hiring_cost": 2700.0,  # per new hire (verified)
-    "layoff_cost_per_week": 200.0,  # per week not scheduled (verified)
-    "termination_cost": 400.0,  # after 2 consecutive weeks unscheduled (verified)
-    "training_cost_per_worker": 1000.0,  # estimated per training session
+    "hiring_cost": 300.0,
+    "layoff_cost_per_week": 200.0,
+    "termination_cost": 400.0,
+    "training_cost_per_worker": 200.0,
 }
+
+WEEKS_OFF_BEFORE_LEAVING: int = 2
 
 # =============================================================================
 # LABOR RATES (derived-2025)
@@ -343,7 +323,6 @@ WORKFORCE_COSTS: dict[str, float] = {
 LABOR_RATES: dict[str, float] = {
     "regular_hourly": 10.0,  # $ per hour (verified from PPT)
     "overtime_multiplier": 1.5,  # Time and a half above 40 hours (verified: matches REPT14)
-    "minimum_hours": 20.0,  # Minimum hours per operator per week (from PPT)
 }
 
 # =============================================================================
@@ -364,7 +343,6 @@ FIXED_COSTS: dict[str, float] = {
 #   Maint Budget $500, No repair
 #   Maint Budget $550, No repair
 MACHINE_REPAIR_CONFIG: dict[str, Any] = {
-    "cost_per_repair": 400.0,  # Constant cost per repair event (verified)
     "base_probability": 0.15,  # Base probability per machine per week (~10-15%)
     "base_maintenance_budget": 500.0,
     "probability_reduction_per_dollar": 0.0001,  # Higher budget = lower probability
@@ -390,10 +368,10 @@ def calculate_repair_probability(maintenance_budget: float) -> float:
     return max(0.0, min(1.0, prob))
 
 
-# Legacy constant for backwards compatibility
-MACHINE_REPAIR: dict[str, Any] = {
+MACHINE_REPAIR: dict[str, float] = {
     "probability_per_machine_per_week": 0.10,
     "cost_per_repair": 400.0,
+    "share_of_hours_lost": 0.10,
 }
 
 # =============================================================================
@@ -418,34 +396,23 @@ PRODUCTS_CARRYING_RATES: dict[str, float] = {
 }
 
 CARRYING_COST_RATES: dict[str, Any] = {
-    "raw_materials": 0.01,  # per unit per week (RM carrying UNVERIFIED; see Discovery #19)
+    "raw_materials": 0.03,
     "parts": PARTS_CARRYING_RATES,  # per-type, verified
     "products": PRODUCTS_CARRYING_RATES,  # per-type, verified
 }
 
-# =============================================================================
-# EQUIPMENT USAGE RATES (derived via Discovery #19)
-# =============================================================================
+LATE_PRODUCT_PENALTIES: dict[str, float] = {"X": 0.65, "Y": 1.50, "Z": 2.80}
 
-# Equipment usage is charged per SCHEDULED hour (not productive hour). Derived
-# from REPT14: equipment cost 8000 / total scheduled hours 380 ~= $21.05/hr.
-# The per-department split (parts vs assembly) does not reduce cleanly to round
-# rates, so a single blended per-scheduled-hour rate is used (PARTIAL: derived
-# from one week; the parts/assembly decomposition remains unresolved).
-EQUIPMENT_USAGE_COST_PER_SCHEDULED_HOUR: float = 8000.0 / 380.0  # ~= $21.05/hr
-
-# Legacy per-hour rates (SUPERSEDED: were applied to productive hours, ~3-4x too
-# high, e.g. REPT14 would have overcharged equipment). Kept for reference only.
-EQUIPMENT_RATES: dict[str, float] = {
-    "parts_department": 100.0,  # $ per hour (legacy, unused)
-    "assembly_department": 80.0,  # $ per hour (legacy, unused)
-}
+EQUIPMENT_COST_PER_HOUR: float = 20.0
+HIGHER_PRICED_ASSEMBLY_MACHINE: int = 5
+HIGHER_PRICED_ASSEMBLY_MACHINE_COST_PER_HOUR: float = 40.0
 
 # =============================================================================
 # DEMAND PARAMETERS (from presentations)
 # =============================================================================
 
 DEMAND: dict[str, Any] = {
+    "base_demand": {"X": 8467.0, "Y": 6973.0, "Z": 5475.0},
     "forecast_std_dev_weeks_out": {
         4: 300,  # 4+ weeks out
         3: 300,
@@ -487,29 +454,35 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "reject_rate_config": REJECT_RATE_CONFIG,
         "bom": BOM,
         "raw_materials_per_part": RAW_MATERIALS_PER_PART,
-        "setup_time": SETUP_TIME_HOURS,
+        "setup_hours": SETUP_HOURS,
     },
     "logistics": {
         "lead_times": LEAD_TIMES,
-        "expedited_shipping_cost": EXPEDITED_SHIPPING_COST,
+        "ordering": ORDERING_COSTS,
     },
     "workforce": {
         "training_matrix": TRAINING_MATRIX,  # VERIFIED: 11 levels × 10 tiers
         "training_levels": TRAINING_LEVELS,
-        "time_efficiency": OPERATOR_TIME_EFFICIENCY,  # Legacy
-        "proficiency": OPERATOR_PROFICIENCY,  # Legacy
-        "efficiency": OPERATOR_EFFICIENCY,  # Legacy
+        "workers": WORKERS,
         "costs": WORKFORCE_COSTS,
+        "weeks_off_before_leaving": WEEKS_OFF_BEFORE_LEAVING,
     },
     "equipment": {
         "repair": MACHINE_REPAIR,
         "repair_config": MACHINE_REPAIR_CONFIG,
-        "rates": EQUIPMENT_RATES,
+        "cost_per_hour": EQUIPMENT_COST_PER_HOUR,
+        "higher_priced_assembly_machine": HIGHER_PRICED_ASSEMBLY_MACHINE,
+        "higher_priced_assembly_machine_cost_per_hour": (
+            HIGHER_PRICED_ASSEMBLY_MACHINE_COST_PER_HOUR
+        ),
     },
     "costs": {
         "fixed": FIXED_COSTS,
         "carrying": CARRYING_COST_RATES,
         "labor": LABOR_RATES,
+        "setup_per_hour": SETUP_COST_PER_HOUR,
+        "purchased_parts": PURCHASED_PART_PRICES,
+        "late_products": LATE_PRODUCT_PENALTIES,
     },
     "demand": DEMAND,
     "simulation": SIMULATION,

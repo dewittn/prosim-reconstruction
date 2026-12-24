@@ -90,7 +90,7 @@ class Decisions(BaseModel):
     raw_materials_expedited: float = Field(
         default=0.0,
         ge=0,
-        description="Expedited raw materials order (1 week lead, +$1200)",
+        description="Expedited raw materials order (1 week lead)",
     )
     part_orders: PartOrders = Field(
         default_factory=PartOrders, description="Purchased parts orders"

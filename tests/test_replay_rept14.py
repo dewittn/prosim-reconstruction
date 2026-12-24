@@ -13,9 +13,6 @@ sources per ``analysis/replay/r5_week13_state.md``):
 
 - Per-operator effective efficiency multiplier (derived-exact; recorded in
   ProsimTable(Nelson).xls and independently re-derivable from REPT14).
-- Per-operator productive/availability hours (a stochastic downtime input the
-  engine deliberately does NOT model -- see the PARTIAL note on
-  ProductionInput.availability_hours).
 - Week 1 ending inventories used for carrying-cost valuation (derived-exact:
   REPT14's beginning column is week 1's ending column).
 
@@ -43,7 +40,7 @@ from prosim.config.defaults import calculate_reject_rate
 from prosim.config.schema import get_default_config
 from prosim.engine.costs import CostCalculationInput, CostCalculator
 from prosim.engine.production import ProductionEngine, ProductionInput
-from prosim.engine.workforce import OperatorEfficiencyResult, WorkforceCostResult
+from prosim.engine.workforce import WorkforceCostResult
 from prosim.io.decs_parser import parse_decs
 from prosim.models.inventory import (
     AllPartsInventory,
@@ -54,7 +51,6 @@ from prosim.models.inventory import (
     RawMaterialsInventory,
 )
 from prosim.models.machines import MachineFloor
-from prosim.models.operators import TrainingStatus
 from prosim.models.orders import OrderBook
 
 REPO = Path(__file__).resolve().parent.parent
@@ -124,20 +120,11 @@ def _build_engine_report():
         if assignment is None or assignment.operator_id is None:
             continue
         op = assignment.operator_id
-        efficiency = eff_by_op[op]
-        eff_result = OperatorEfficiencyResult(
-            operator_id=op,
-            scheduled_hours=assignment.scheduled_hours,
-            productive_hours=prod_by_op[op] * efficiency,
-            efficiency=efficiency,
-            training_status=TrainingStatus.TRAINED,
-            is_in_training=False,
-        )
         inputs.append(
             ProductionInput(
                 machine=machine,
-                efficiency_result=eff_result,
-                availability_hours=prod_by_op[op],
+                pace=eff_by_op[op],
+                hours_worked=prod_by_op[op],
                 reject_rate=reject_rate,
             )
         )

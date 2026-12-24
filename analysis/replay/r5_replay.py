@@ -263,9 +263,8 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
     from prosim.config.defaults import get_operator_efficiency
     from prosim.config.schema import get_default_config
     from prosim.engine.production import ProductionEngine, ProductionInput
-    from prosim.engine.workforce import OperatorEfficiencyResult
     from prosim.models.machines import Machine
-    from prosim.models.operators import Department, Operator, TrainingStatus
+    from prosim.models.operators import Department, Operator
 
     cfg = get_default_config()
     engine = ProductionEngine(config=cfg)
@@ -289,13 +288,8 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
         # oracle operator with exact efficiency
         oracle_op = Operator(operator_id=op, quality_tier=tier,
                              training_level=level, proficiency=prof)
-        er_sched = OperatorEfficiencyResult(
-            operator_id=op, scheduled_hours=r["sched"],
-            productive_hours=r["sched"] * oracle_op.efficiency,
-            efficiency=oracle_op.efficiency,
-            training_status=TrainingStatus.TRAINED, is_in_training=False)
         mr = engine.calculate_machine_production(
-            ProductionInput(machine=machine, efficiency_result=er_sched))
+            ProductionInput(machine=machine, pace=oracle_op.efficiency))
         results["oracle_sched"].append(
             {"operator": op, "type": label, "gross": mr.gross_production,
              "net": mr.net_production, "rejects": mr.rejects,
@@ -305,31 +299,19 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
         machine2 = Machine(machine_id=slot + 1, department=dept)
         machine2 = machine2.assign(operator_id=op, part_type=label,
                                    scheduled_hours=r["productive"])
-        er_p = OperatorEfficiencyResult(
-            operator_id=op, scheduled_hours=r["productive"],
-            productive_hours=r["productive"] * oracle_op.efficiency,
-            efficiency=oracle_op.efficiency,
-            training_status=TrainingStatus.TRAINED, is_in_training=False)
         mr2 = engine.calculate_machine_production(
-            ProductionInput(machine=machine2, efficiency_result=er_p))
+            ProductionInput(machine=machine2, pace=oracle_op.efficiency))
         results["oracle_prodhrs"].append(
             {"operator": op, "type": label, "gross": mr2.gross_production,
              "net": mr2.net_production, "rejects": mr2.rejects,
              "productive": mr2.productive_hours})
 
         # native: engine's own default operator (fully trained)
-        from prosim.config.defaults import STARTING_OPERATOR_PROFILES
-        prof_n = STARTING_OPERATOR_PROFILES.get(op, {}).get("proficiency", 1.0)
-        tier_n = STARTING_OPERATOR_PROFILES.get(op, {}).get("quality_tier", 5)
-        nat_op = Operator(operator_id=op, quality_tier=tier_n,
-                          training_level=10, proficiency=prof_n)
-        er_n = OperatorEfficiencyResult(
-            operator_id=op, scheduled_hours=r["sched"],
-            productive_hours=r["sched"] * nat_op.efficiency,
-            efficiency=nat_op.efficiency,
-            training_status=TrainingStatus.TRAINED, is_in_training=False)
+        from prosim.config.defaults import WORKERS
+        nat_op = Operator(operator_id=op, quality_tier=WORKERS[op].quality_tier,
+                          training_level=10, proficiency=WORKERS[op].proficiency)
         mrn = engine.calculate_machine_production(
-            ProductionInput(machine=machine, efficiency_result=er_n))
+            ProductionInput(machine=machine, pace=nat_op.efficiency))
         results["native"].append(
             {"operator": op, "type": label, "gross": mrn.gross_production,
              "net": mrn.net_production, "rejects": mrn.rejects,

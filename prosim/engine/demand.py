@@ -68,25 +68,15 @@ class DemandManager:
     5. Random variation is applied using configurable standard deviations
     """
 
-    # Default base demand per product per shipping period (verified from ProSim_intro.ppt and week1.txt)
-    DEFAULT_BASE_DEMAND = {"X": 8467.0, "Y": 6973.0, "Z": 5475.0}
-
     def __init__(
         self,
         config: ProsimConfig | None = None,
         random_seed: int | None = None,
         base_demand: dict[str, float] | None = None,
     ):
-        """Initialize demand manager.
-
-        Args:
-            config: Simulation configuration (uses defaults if None)
-            random_seed: Random seed for reproducible demand generation
-            base_demand: Base demand per product type (uses defaults if None)
-        """
         self.config = config or get_default_config()
         self._rng = random.Random(random_seed)
-        self.base_demand = base_demand or self.DEFAULT_BASE_DEMAND.copy()
+        self.base_demand = base_demand or self.config.demand.base_demand.copy()
 
     def set_random_seed(self, seed: int | None) -> None:
         """Set random seed for reproducible demand generation.

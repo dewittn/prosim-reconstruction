@@ -276,9 +276,7 @@
                 <td>{{ "{:.1f}%".format(operator.efficiency * 100) }}</td>
                 <td>{{ operator.quality_tier }}</td>
                 <td>
-                    {% if operator.is_in_training_class %}
-                    <span class="status active">In Training</span>
-                    {% elif operator.is_fully_trained %}
+                    {% if operator.is_fully_trained %}
                     <span class="status complete">Fully Trained</span>
                     {% elif operator.training_level >= 1 %}
                     <span class="status">Trained</span>

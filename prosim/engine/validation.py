@@ -180,16 +180,6 @@ def _validate_orders(decisions: Decisions, company: Company) -> ValidationResult
             )
         )
 
-    # Warning for expedited without regular
-    if decisions.raw_materials_expedited > 0 and decisions.raw_materials_regular == 0:
-        result.add_warning(
-            ValidationError(
-                field="raw_materials_expedited",
-                message="Using expedited orders is expensive (+$1,200)",
-                suggestion="Consider regular orders (3-week lead) for non-urgent needs",
-            )
-        )
-
     # Parts orders validation
     parts = decisions.part_orders
     for part_type, value in [

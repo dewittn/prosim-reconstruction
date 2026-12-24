@@ -2,10 +2,12 @@ import re
 from types import SimpleNamespace
 
 import pytest
+from starlette.datastructures import FormData
 
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision
 from web.app import app
+from web.routes.game import _read_machine_decision
 
 
 def render_decisions_page(previous: Decisions | None) -> str:
@@ -46,3 +48,18 @@ def test_a_machine_that_is_off_stays_off(machine_off) -> None:
 
 def test_a_first_plan_starts_at_40_hours() -> None:
     assert hours_shown(render_decisions_page(None)) == [40.0] * 9
+
+
+def test_a_trainee_keeps_the_hours_from_the_form() -> None:
+    form = FormData(
+        {
+            "m3_operator": "7",
+            "m3_training": "1",
+            "m3_part_type": "2",
+            "m3_hours": "45",
+        }
+    )
+
+    assert _read_machine_decision(form, 3) == MachineDecision(
+        operator_id=7, send_for_training=True, part_type=2, scheduled_hours=45.0
+    )

@@ -306,14 +306,13 @@ class TestPartsConsumption:
     """Tests for parts consumption during assembly."""
 
     def test_calculate_parts_consumption_standard_bom(self):
-        """Test parts consumption with default 1:1 BOM."""
+        """Test parts consumption with the default recipe."""
         manager = InventoryManager()
 
         gross_assembly = {"X": 100.0, "Y": 200.0, "Z": 150.0}
         consumed = manager.calculate_parts_consumption(gross_assembly)
 
-        # With default 1:1 BOM (X needs X', Y needs Y', Z needs Z')
-        assert consumed == {"X'": 100.0, "Y'": 200.0, "Z'": 150.0}
+        assert consumed == {"X'": 450.0, "Y'": 350.0, "Z'": 150.0}
 
     def test_consume_parts_sufficient(self):
         """Test consuming parts when sufficient available."""
@@ -322,7 +321,7 @@ class TestPartsConsumption:
         # Start with parts in inventory
         inventory = Inventory(
             parts=AllPartsInventory(
-                x_prime=PartsInventory(part_type="X'", beginning=200.0),
+                x_prime=PartsInventory(part_type="X'", beginning=400.0),
                 y_prime=PartsInventory(part_type="Y'", beginning=300.0),
                 z_prime=PartsInventory(part_type="Z'", beginning=250.0),
             )
@@ -332,10 +331,10 @@ class TestPartsConsumption:
 
         new_inv, result = manager.consume_parts(inventory, gross_assembly)
 
-        assert result.parts_consumed == {"X'": 100.0, "Y'": 150.0, "Z'": 100.0}
+        assert result.parts_consumed == {"X'": 350.0, "Y'": 250.0, "Z'": 100.0}
         assert result.parts_shortage == {"X'": 0.0, "Y'": 0.0, "Z'": 0.0}
-        assert new_inv.parts.x_prime.used_in_assembly == 100.0
-        assert new_inv.parts.y_prime.used_in_assembly == 150.0
+        assert new_inv.parts.x_prime.used_in_assembly == 350.0
+        assert new_inv.parts.y_prime.used_in_assembly == 250.0
         assert new_inv.parts.z_prime.used_in_assembly == 100.0
 
     def test_consume_parts_insufficient(self):
@@ -356,8 +355,8 @@ class TestPartsConsumption:
         new_inv, result = manager.consume_parts(inventory, gross_assembly)
 
         # X' is short, others are sufficient
-        assert result.parts_consumed == {"X'": 50.0, "Y'": 150.0, "Z'": 100.0}
-        assert result.parts_shortage == {"X'": 50.0, "Y'": 0.0, "Z'": 0.0}
+        assert result.parts_consumed == {"X'": 50.0, "Y'": 250.0, "Z'": 100.0}
+        assert result.parts_shortage == {"X'": 300.0, "Y'": 0.0, "Z'": 0.0}
 
 
 class TestProductsInventory:

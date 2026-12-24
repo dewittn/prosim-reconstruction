@@ -195,9 +195,8 @@ class TestMachineRepairs:
         # Run multiple times to check probability
         repair_counts = []
         for _ in range(100):
-            repairs = sim.determine_machine_repairs(floor)
-            total_repairs = sum(repairs.values())
-            repair_counts.append(total_repairs)
+            machines = sim.draw_breakdowns(floor).machines.values()
+            repair_counts.append(sum(machine.needs_repair for machine in machines))
 
         # With 9 machines and ~10-15% probability, expect ~1 repair per week on average
         avg_repairs = sum(repair_counts) / len(repair_counts)
@@ -614,7 +613,7 @@ class TestIntegration:
                 operator_id=1,
                 send_for_training=True,  # Training
                 part_type=1,
-                scheduled_hours=0.0,
+                scheduled_hours=40.0,
             )
         ] + [
             MachineDecision(
@@ -640,7 +639,7 @@ class TestIntegration:
         result = sim.process_week(company, decisions)
 
         # Check training result
-        assert 1 in result.training_result.operators_sent_to_training
+        assert 1 in result.staffing_result.trained
 
     def test_order_flow(self):
         """Test order placement and receiving."""

@@ -122,14 +122,6 @@ class TestOperators:
         # Tier 5, Level 0 = 22% efficiency from training matrix
         assert op.efficiency == 0.22
 
-    def test_operator_efficiency_in_training(self) -> None:
-        """Test that operator in training class has 0% efficiency."""
-        op = Operator(
-            operator_id=1, quality_tier=5, training_level=0, is_in_training_class=True
-        )
-        assert op.efficiency == 0.0
-        assert op.training_status == TrainingStatus.TRAINING
-
     def test_two_component_efficiency_model(self) -> None:
         """Test the two-component efficiency model: efficiency = time_eff × proficiency."""
         # Operator 3 profile from ProsimTable.xls Week 16 data
@@ -158,33 +150,24 @@ class TestOperators:
             1.20 * 0.934, rel=0.001
         )  # ~112.1%
 
-    def test_operator_termination_threshold(self) -> None:
-        op = Operator(operator_id=1, consecutive_weeks_unscheduled=1)
-        assert not op.should_be_terminated
-        op = Operator(operator_id=1, consecutive_weeks_unscheduled=2)
-        assert op.should_be_terminated
-
     def test_workforce_hire_operator(self) -> None:
-        workforce = Workforce.create_initial(9, 0)
+        workforce = Workforce.create_initial()
         assert len(workforce.operators) == 9
 
-        workforce, new_op = workforce.hire_operator(trained=True)
+        workforce = workforce.hire_operator(26)
         assert len(workforce.operators) == 10
-        assert new_op.operator_id == 10
-        assert new_op.is_trained
-        assert new_op.is_new_hire
+        assert workforce.operators[26].efficiency == pytest.approx(0.722, abs=0.001)
 
     def test_workforce_terminate_operator(self) -> None:
-        workforce = Workforce.create_initial(9, 0)
-        workforce = workforce.terminate_operator(1)
+        workforce = Workforce.create_initial().terminate_operator(1)
         assert len(workforce.operators) == 8
         assert 1 not in workforce.operators
+        assert workforce.let_go == [1]
 
-    def test_workforce_count_by_status(self) -> None:
-        workforce = Workforce.create_initial(9, 3)
-        counts = workforce.count_by_status()
-        assert counts[TrainingStatus.TRAINED] == 3
-        assert counts[TrainingStatus.UNTRAINED] == 6
+    def test_training_status_follows_the_level(self) -> None:
+        workforce = Workforce.create_initial().hire_operator(12)
+        assert workforce.operators[12].training_status == TrainingStatus.UNTRAINED
+        assert workforce.operators[1].training_status == TrainingStatus.TRAINED
 
 
 class TestMachines:
@@ -218,12 +201,12 @@ class TestMachines:
         assert machine.assignment.part_type == "X'"
         assert machine.assignment.scheduled_hours == 40.0
 
-    def test_machine_setup_time(self) -> None:
+    def test_a_machine_nobody_ran_keeps_its_last_part_type(self) -> None:
         machine = Machine(
             machine_id=1, department=Department.PARTS, last_part_type="X'"
-        )
-        assert machine.calculate_setup_time("X'") == 0.0
-        assert machine.calculate_setup_time("Y'") == 2.0
+        ).assign(operator_id=0, part_type="Y'", scheduled_hours=0.0)
+
+        assert machine.advance_week().last_part_type == "X'"
 
 
 class TestOrders:
@@ -387,13 +370,11 @@ class TestCompany:
             num_parts_machines=3,
             num_assembly_machines=4,
             num_operators=7,
-            num_trained_operators=2,
         )
         company = Company.create_new(company_id=1, config=config)
         assert len(company.machines.parts_machines) == 3
         assert len(company.machines.assembly_machines) == 4
         assert len(company.workforce.operators) == 7
-        assert len(company.workforce.trained_operators) == 2
 
     def test_company_advance_week(self) -> None:
         company = Company.create_new(company_id=1)

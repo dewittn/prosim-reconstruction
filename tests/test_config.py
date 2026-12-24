@@ -30,7 +30,7 @@ class TestProsimConfig:
 
         # Check logistics defaults
         assert config.logistics.lead_times["raw_materials_regular"] == 3
-        assert config.logistics.expedited_shipping_cost == 1200.0
+        assert config.logistics.raw_material_order_cost == 1200.0
 
         # Check simulation defaults
         assert config.simulation.parts_machines == 4
@@ -57,25 +57,25 @@ class TestProsimConfig:
         assert config.production.reject_rate == 0.15
         # Defaults preserved
         assert config.production.parts_rates["X'"] == 60
-        assert config.logistics.expedited_shipping_cost == 1200.0
+        assert config.logistics.raw_material_order_cost == 1200.0
 
     def test_from_dict_nested(self) -> None:
         """Create config from nested dictionary."""
         data = {
             "workforce": {
-                "efficiency": {
-                    "trained_min": 0.90,
-                    "trained_max": 0.98,
+                "costs": {
+                    "hiring_cost": 500.0,
+                    "termination_cost": 600.0,
                 }
             }
         }
 
         config = ProsimConfig.from_dict(data)
 
-        assert config.workforce.efficiency.trained_min == 0.90
-        assert config.workforce.efficiency.trained_max == 0.98
+        assert config.workforce.costs.hiring_cost == 500.0
+        assert config.workforce.costs.termination_cost == 600.0
         # Defaults preserved for unspecified fields
-        assert config.workforce.efficiency.untrained_min == 0.60
+        assert config.workforce.costs.layoff_cost_per_week == 200.0
 
     def test_to_dict(self) -> None:
         """Convert config to dictionary."""
@@ -187,8 +187,8 @@ class TestLegacyConfig:
         """Verify key DEFAULT_CONFIG values."""
         assert DEFAULT_CONFIG["production"]["reject_rate"] == 0.1514
         assert DEFAULT_CONFIG["production"]["parts_rates"]["X'"] == 60
-        assert DEFAULT_CONFIG["logistics"]["expedited_shipping_cost"] == 1200.0
-        assert DEFAULT_CONFIG["workforce"]["costs"]["hiring_cost"] == 2700.0
+        assert DEFAULT_CONFIG["logistics"]["ordering"]["raw_material_order"] == 1200.0
+        assert DEFAULT_CONFIG["workforce"]["costs"]["hiring_cost"] == 300.0
 
     def test_legacy_matches_pydantic(self) -> None:
         """Legacy config should match Pydantic config defaults."""
@@ -206,8 +206,8 @@ class TestLegacyConfig:
 
         # Logistics
         assert (
-            DEFAULT_CONFIG["logistics"]["expedited_shipping_cost"]
-            == pydantic_config.logistics.expedited_shipping_cost
+            DEFAULT_CONFIG["logistics"]["ordering"]["raw_material_order"]
+            == pydantic_config.logistics.raw_material_order_cost
         )
 
         # Workforce

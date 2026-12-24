@@ -27,25 +27,21 @@ Key Findings from Original Data:
    - Setup time deductions
    - Raw material constraints (can't produce more than materials allow)
 
-3. OPERATOR EFFICIENCY:
-   - Trained operators: 95-100% efficiency (observed: some at 100%)
-   - Untrained operators: 60-90% efficiency (observed: 32.1-43.1 productive
-     hours out of scheduled, suggesting varying efficiency)
-
-4. COST PARAMETERS (Verified from week1.txt):
-   - Labor: $10/hour scheduled
-   - Equipment: ~$20/hour scheduled (derived)
-   - Machine repair: $400/repair (verified)
-   - Hiring: $2,700/new hire (verified)
-   - Layoff: $200/week unscheduled (verified)
-   - Termination: $400 after 2 weeks (verified)
-   - Fixed expense: $1,500/week (verified)
-   - Training: $1,000/session (estimated)
+3. COST PARAMETERS: see prosim.config.defaults.
 """
 
 from dataclasses import dataclass
 
-from prosim.config.defaults import calculate_reject_rate
+from prosim.config.defaults import (
+    ASSEMBLY_PRODUCTION_RATES,
+    EQUIPMENT_COST_PER_HOUR,
+    FIXED_COSTS,
+    LABOR_RATES,
+    MACHINE_REPAIR,
+    PARTS_PRODUCTION_RATES,
+    WORKFORCE_COSTS,
+    calculate_reject_rate,
+)
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.report import MachineProduction, WeeklyReport
 
@@ -264,28 +260,20 @@ def create_calibrated_config(
 CALIBRATION_DATA = {
     "reject_rates_by_company": {12: 0.106, 13: 0.130, 14: 0.151},
     "verified_costs": {
-        "labor_hourly": 10.0,
-        "equipment_hourly": 20.0,  # Derived from week1.txt
-        "repair_per_incident": 400.0,
-        "hiring_per_worker": 2700.0,
-        "layoff_per_week": 200.0,
-        "termination": 400.0,
-        "fixed_expense": 1500.0,
-        "training_per_worker": 1000.0,
+        "labor_hourly": LABOR_RATES["regular_hourly"],
+        "equipment_hourly": EQUIPMENT_COST_PER_HOUR,
+        "repair_per_incident": MACHINE_REPAIR["cost_per_repair"],
+        "hiring_per_worker": WORKFORCE_COSTS["hiring_cost"],
+        "layoff_per_week": WORKFORCE_COSTS["layoff_cost_per_week"],
+        "termination": WORKFORCE_COSTS["termination_cost"],
+        "fixed_expense": FIXED_COSTS["fixed_expense_per_week"],
+        "training_per_worker": WORKFORCE_COSTS["training_cost_per_worker"],
     },
     "production_rates": {
-        "parts": {"X'": 60, "Y'": 50, "Z'": 40},
-        "assembly": {"X": 40, "Y": 30, "Z": 20},
-    },
-    "efficiency_ranges": {
-        # Default efficiency ranges from case study
-        "trained": {"min": 0.95, "max": 1.00},
-        "untrained": {"min": 0.60, "max": 0.90},
+        "parts": PARTS_PRODUCTION_RATES,
+        "assembly": ASSEMBLY_PRODUCTION_RATES,
     },
     "observed_efficiencies": {
-        # Observed from week1.txt production data
-        # Parts dept: 92.5%, 83.25%, 92.5%, 92.5% (showing untrained variation)
-        # Assembly dept: 100%, 100%, 100%, 100%, 90% (mostly trained)
         "week1_parts_department": [0.925, 0.8325, 0.925, 0.925],
         "week1_assembly_department": [1.0, 1.0, 1.0, 1.0, 0.90],
         "min_observed_week1": 0.8325,
@@ -538,34 +526,14 @@ def verify_production_formula(
     production_rate: float,
     reject_rate: float,
 ) -> dict[str, float]:
-    """Verify production formula calculations.
-
-    Implements the documented formula:
-        Productive Hours = (Scheduled Hours - Setup Time) * Operator Efficiency
-        Gross Production = Productive Hours * Production Rate
-        Rejects = Gross Production * Reject Rate
-        Net Production = Gross Production - Rejects
-
-    Args:
-        scheduled_hours: Scheduled hours for machine
-        setup_hours: Setup time (if changing part type)
-        efficiency: Operator efficiency (0.0-1.0)
-        production_rate: Units per productive hour
-        reject_rate: Fraction rejected (0.0-1.0)
-
-    Returns:
-        Dict with calculated values for verification
-    """
-    available_hours = max(0.0, scheduled_hours - setup_hours)
-    productive_hours = available_hours * efficiency
-    gross_production = productive_hours * production_rate
+    productive_hours = max(0.0, scheduled_hours - setup_hours)
+    gross_production = productive_hours * efficiency * production_rate
     rejects = gross_production * reject_rate
     net_production = gross_production - rejects
 
     return {
         "scheduled_hours": scheduled_hours,
         "setup_hours": setup_hours,
-        "available_hours": available_hours,
         "efficiency": efficiency,
         "productive_hours": productive_hours,
         "production_rate": production_rate,

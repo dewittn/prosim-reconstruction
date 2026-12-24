@@ -263,12 +263,11 @@ def _read_machine_decision(form: FormData, machine_id: int) -> MachineDecision:
     def read(field: str, default: int) -> str:
         return str(form.get(f"m{machine_id}_{field}", default))
 
-    send_for_training = read("training", 0) == "1"
     return MachineDecision(
         operator_id=int(read("operator", machine_id)),
-        send_for_training=send_for_training,
+        send_for_training=read("training", 0) == "1",
         part_type=int(read("part_type", 1)),
-        scheduled_hours=0.0 if send_for_training else float(read("hours", 0)),
+        scheduled_hours=float(read("hours", 0)),
     )
 
 

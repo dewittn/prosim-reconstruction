@@ -174,58 +174,22 @@ class InventoryManager:
         parts_y_prime: float = 0.0,
         parts_z_prime: float = 0.0,
     ) -> OrderBook:
-        """Place new orders for raw materials and parts.
-
-        Args:
-            order_book: Current order book
-            current_week: Current simulation week
-            raw_materials_regular: Regular raw materials to order (3 week lead)
-            raw_materials_expedited: Expedited raw materials (1 week lead)
-            parts_x_prime: X' parts to purchase (1 week lead)
-            parts_y_prime: Y' parts to purchase (1 week lead)
-            parts_z_prime: Z' parts to purchase (1 week lead)
-
-        Returns:
-            Updated order book with new orders
-        """
-        current_book = order_book
-
-        if raw_materials_regular > 0:
-            current_book, _ = current_book.place_order(
-                OrderType.RAW_MATERIALS_REGULAR,
-                raw_materials_regular,
-                current_week,
-            )
-
-        if raw_materials_expedited > 0:
-            current_book, _ = current_book.place_order(
-                OrderType.RAW_MATERIALS_EXPEDITED,
-                raw_materials_expedited,
-                current_week,
-            )
-
-        if parts_x_prime > 0:
-            current_book, _ = current_book.place_order(
-                OrderType.PARTS_X_PRIME,
-                parts_x_prime,
-                current_week,
-            )
-
-        if parts_y_prime > 0:
-            current_book, _ = current_book.place_order(
-                OrderType.PARTS_Y_PRIME,
-                parts_y_prime,
-                current_week,
-            )
-
-        if parts_z_prime > 0:
-            current_book, _ = current_book.place_order(
-                OrderType.PARTS_Z_PRIME,
-                parts_z_prime,
-                current_week,
-            )
-
-        return current_book
+        amounts = {
+            OrderType.RAW_MATERIALS_REGULAR: raw_materials_regular,
+            OrderType.RAW_MATERIALS_EXPEDITED: raw_materials_expedited,
+            OrderType.PARTS_X_PRIME: parts_x_prime,
+            OrderType.PARTS_Y_PRIME: parts_y_prime,
+            OrderType.PARTS_Z_PRIME: parts_z_prime,
+        }
+        for order_type, amount in amounts.items():
+            if amount > 0:
+                order_book, _ = order_book.place_order(
+                    order_type,
+                    amount,
+                    current_week,
+                    self.config.logistics.lead_times,
+                )
+        return order_book
 
     def calculate_raw_material_consumption(
         self,

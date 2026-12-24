@@ -11,22 +11,48 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from prosim.config.defaults import SIMULATION
+from prosim.config.defaults import (
+    ASSEMBLY_PRODUCTION_RATES,
+    BOM,
+    CARRYING_COST_RATES,
+    DEMAND,
+    EQUIPMENT_COST_PER_HOUR,
+    FIXED_COSTS,
+    HIGHER_PRICED_ASSEMBLY_MACHINE,
+    HIGHER_PRICED_ASSEMBLY_MACHINE_COST_PER_HOUR,
+    LABOR_RATES,
+    LATE_PRODUCT_PENALTIES,
+    LEAD_TIMES,
+    MACHINE_REPAIR,
+    ORDERING_COSTS,
+    PART_SHORTAGE_ORDER,
+    PARTS_PRODUCTION_RATES,
+    PURCHASED_PART_PRICES,
+    RAW_MATERIALS_PER_PART,
+    RAW_MATERIALS_WEIGHTED_AVG_UNIT_PRICE,
+    REJECT_RATE,
+    SETUP_COST_PER_HOUR,
+    SETUP_HOURS,
+    SHARE_OF_NEW_PARTS_USABLE,
+    SIMULATION,
+    WEEKS_OFF_BEFORE_LEAVING,
+    WORKFORCE_COSTS,
+)
 
 
 class ProductionRatesConfig(BaseModel):
     """Production rates configuration."""
 
     parts_rates: dict[str, int] = Field(
-        default={"X'": 60, "Y'": 50, "Z'": 40},
+        default=PARTS_PRODUCTION_RATES,
         description="Parts per productive hour by part type (verified)",
     )
     assembly_rates: dict[str, int] = Field(
-        default={"X": 40, "Y": 30, "Z": 20},
+        default=ASSEMBLY_PRODUCTION_RATES,
         description="Products per productive hour by product type (verified)",
     )
     reject_rate: float = Field(
-        default=0.1514,
+        default=REJECT_RATE,
         ge=0.0,
         le=1.0,
         description=(
@@ -36,24 +62,34 @@ class ProductionRatesConfig(BaseModel):
         ),
     )
     bom: dict[str, dict[str, int]] = Field(
-        default={"X": {"X'": 1}, "Y": {"Y'": 1}, "Z": {"Z'": 1}},
-        description="Bill of materials - parts required per product (verified: 1:1)",
+        default=BOM,
+        description="Parts used by each product (Discovery #20)",
     )
     raw_materials_per_part: dict[str, float] = Field(
-        default={"X'": 1.0, "Y'": 2.0, "Z'": 3.0},
+        default=RAW_MATERIALS_PER_PART,
         description="Raw material units consumed per gross part by type (verified, Discovery #19)",
     )
     raw_materials_weighted_avg_unit_price: float = Field(
-        default=1.1416,
+        default=RAW_MATERIALS_WEIGHTED_AVG_UNIT_PRICE,
         ge=0.0,
         description=(
             "Blended weighted-average RM unit price (verified vs REPT14, "
             "Discovery #19); per-type RM prices remain unresolved"
         ),
     )
-    setup_time: dict[str, float] = Field(
-        default={"parts_department": 2.0, "assembly_department": 2.0},
-        description="Setup time in hours when changing part type (estimated)",
+    setup_hours: dict[str, float] = Field(
+        default=SETUP_HOURS,
+        description="Hours to change a machine over to each product or its part",
+    )
+    share_of_new_parts_usable: float = Field(
+        default=SHARE_OF_NEW_PARTS_USABLE,
+        ge=0.0,
+        le=1.0,
+        description="Share of a week's good parts assembly can use that same week",
+    )
+    part_shortage_order: list[str] = Field(
+        default=PART_SHORTAGE_ORDER,
+        description="Order in which short parts cut assembly hours",
     )
 
 
@@ -61,46 +97,18 @@ class LogisticsConfig(BaseModel):
     """Lead times and shipping configuration."""
 
     lead_times: dict[str, int] = Field(
-        default={
-            "raw_materials_regular": 3,
-            "raw_materials_expedited": 1,
-            "purchased_parts": 1,
-        },
+        default=LEAD_TIMES,
         description="Lead times in weeks by order type (verified)",
     )
-    expedited_shipping_cost: float = Field(
-        default=1200.0,
+    raw_material_order_cost: float = Field(
+        default=ORDERING_COSTS["raw_material_order"],
         ge=0.0,
-        description="Additional cost for expedited raw materials (verified: $1,200)",
+        description="Cost of each raw material order, regular or rush",
     )
-
-
-class OperatorEfficiencyConfig(BaseModel):
-    """Operator efficiency parameters."""
-
-    trained_min: float = Field(
-        default=0.95,
+    parts_order_cost: float = Field(
+        default=ORDERING_COSTS["parts_order"],
         ge=0.0,
-        le=1.0,
-        description="Minimum efficiency for trained operators",
-    )
-    trained_max: float = Field(
-        default=1.00,
-        ge=0.0,
-        le=1.0,
-        description="Maximum efficiency for trained operators",
-    )
-    untrained_min: float = Field(
-        default=0.60,
-        ge=0.0,
-        le=1.0,
-        description="Minimum efficiency for untrained operators",
-    )
-    untrained_max: float = Field(
-        default=0.90,
-        ge=0.0,
-        le=1.0,
-        description="Maximum efficiency for untrained operators",
+        description="Cost of ordering each kind of part",
     )
 
 
@@ -108,72 +116,75 @@ class WorkforceCostsConfig(BaseModel):
     """Workforce-related costs."""
 
     hiring_cost: float = Field(
-        default=2700.0,
+        default=WORKFORCE_COSTS["hiring_cost"],
         ge=0.0,
-        description="Cost per new hire (verified: $2,700)",
+        description="Cost per new hire",
     )
     layoff_cost_per_week: float = Field(
-        default=200.0,
+        default=WORKFORCE_COSTS["layoff_cost_per_week"],
         ge=0.0,
         description="Cost per week an operator is unscheduled (verified: $200)",
     )
     termination_cost: float = Field(
-        default=400.0,
+        default=WORKFORCE_COSTS["termination_cost"],
         ge=0.0,
         description="Cost when operator is terminated after 2 weeks (verified: $400)",
     )
     training_cost_per_worker: float = Field(
-        default=1000.0,
+        default=WORKFORCE_COSTS["training_cost_per_worker"],
         ge=0.0,
-        description="Cost per training session (estimated)",
+        description="Cost of a week of training",
     )
 
 
 class WorkforceConfig(BaseModel):
     """Workforce configuration."""
 
-    efficiency: OperatorEfficiencyConfig = Field(
-        default_factory=OperatorEfficiencyConfig
-    )
     costs: WorkforceCostsConfig = Field(default_factory=WorkforceCostsConfig)
+    weeks_off_before_leaving: int = Field(
+        default=WEEKS_OFF_BEFORE_LEAVING,
+        ge=1,
+        description="Weeks in a row a worker can be left off before they leave",
+    )
 
 
 class MachineRepairConfig(BaseModel):
     """Machine repair parameters (stochastic element)."""
 
     probability_per_machine_per_week: float = Field(
-        default=0.10,
+        default=MACHINE_REPAIR["probability_per_machine_per_week"],
         ge=0.0,
         le=1.0,
         description="Probability of machine breakdown per week (estimated: 10%)",
     )
     cost_per_repair: float = Field(
-        default=400.0,
+        default=MACHINE_REPAIR["cost_per_repair"],
         ge=0.0,
         description="Cost per machine repair (verified: $400)",
+    )
+    share_of_hours_lost: float = Field(
+        default=MACHINE_REPAIR["share_of_hours_lost"],
+        ge=0.0,
+        le=1.0,
+        description="Share of scheduled hours a breakdown loses (inferred from one case)",
     )
 
 
 class EquipmentRatesConfig(BaseModel):
-    """Equipment usage rates."""
-
     per_scheduled_hour: float = Field(
-        default=8000.0 / 380.0,  # ~= $21.05/hr
+        default=EQUIPMENT_COST_PER_HOUR,
         ge=0.0,
-        description=(
-            "Equipment usage cost per SCHEDULED hour (derived vs REPT14: "
-            "8000 / 380 total scheduled hours ~= $21.05, Discovery #19)"
-        ),
+        description="Cost of a machine for each scheduled hour",
     )
-    parts_department: float = Field(
-        default=100.0,
-        ge=0.0,
-        description="Legacy per-hour parts rate (SUPERSEDED by per_scheduled_hour)",
+    higher_priced_assembly_machine: int = Field(
+        default=HIGHER_PRICED_ASSEMBLY_MACHINE,
+        ge=1,
+        description="Which assembly machine costs more, counting from 1",
     )
-    assembly_department: float = Field(
-        default=80.0,
+    higher_priced_assembly_machine_per_hour: float = Field(
+        default=HIGHER_PRICED_ASSEMBLY_MACHINE_COST_PER_HOUR,
         ge=0.0,
-        description="Legacy per-hour assembly rate (SUPERSEDED by per_scheduled_hour)",
+        description="Cost of that assembly machine for each scheduled hour",
     )
 
 
@@ -188,7 +199,7 @@ class FixedCostsConfig(BaseModel):
     """Fixed costs configuration."""
 
     fixed_expense_per_week: float = Field(
-        default=1500.0,
+        default=FIXED_COSTS["fixed_expense_per_week"],
         ge=0.0,
         description="Fixed weekly expense (verified: $1,500)",
     )
@@ -198,21 +209,20 @@ class CarryingCostRatesConfig(BaseModel):
     """Inventory carrying cost rates.
 
     Parts and products carrying rates are VALUE-SCALED per type (verified vs
-    REPT14, Discovery #19), not flat. RM carrying remains a single estimated
-    rate (unverified).
+    REPT14, Discovery #19), not flat.
     """
 
     raw_materials: float = Field(
-        default=0.01,
+        default=CARRYING_COST_RATES["raw_materials"],
         ge=0.0,
-        description="Carrying cost per RM unit per week (estimated, unverified)",
+        description="Carrying cost per raw material unit per week",
     )
     parts: dict[str, float] = Field(
-        default={"X'": 0.05, "Y'": 0.09, "Z'": 0.13},
+        default=CARRYING_COST_RATES["parts"],
         description="Carrying cost per part per week by type (verified, Discovery #19)",
     )
     products: dict[str, float] = Field(
-        default={"X": 0.10, "Y": 0.23, "Z": 0.42},
+        default=CARRYING_COST_RATES["products"],
         description="Carrying cost per product per week by type (verified, Discovery #19)",
     )
 
@@ -221,12 +231,12 @@ class LaborRatesConfig(BaseModel):
     """Labor cost rates."""
 
     regular_hourly: float = Field(
-        default=10.0,
+        default=LABOR_RATES["regular_hourly"],
         ge=0.0,
         description="Regular hourly labor rate (verified from PPT: $10/hour)",
     )
     overtime_multiplier: float = Field(
-        default=1.5,
+        default=LABOR_RATES["overtime_multiplier"],
         ge=1.0,
         description="Overtime pay multiplier (estimated)",
     )
@@ -238,13 +248,30 @@ class CostsConfig(BaseModel):
     fixed: FixedCostsConfig = Field(default_factory=FixedCostsConfig)
     carrying: CarryingCostRatesConfig = Field(default_factory=CarryingCostRatesConfig)
     labor: LaborRatesConfig = Field(default_factory=LaborRatesConfig)
+    setup_per_hour: float = Field(
+        default=SETUP_COST_PER_HOUR,
+        ge=0.0,
+        description="Cost of each hour spent changing a machine over",
+    )
+    purchased_parts: dict[str, float] = Field(
+        default=PURCHASED_PART_PRICES,
+        description="Price of a bought part, charged when it is used (inferred)",
+    )
+    late_products: dict[str, float] = Field(
+        default=LATE_PRODUCT_PENALTIES,
+        description="Cost of each product that ships late",
+    )
 
 
 class DemandConfig(BaseModel):
     """Demand forecasting configuration."""
 
+    base_demand: dict[str, float] = Field(
+        default=DEMAND["base_demand"],
+        description="Demand for each product in a shipping period",
+    )
     forecast_std_dev_weeks_out: dict[int, int] = Field(
-        default={4: 300, 3: 300, 2: 200, 1: 100, 0: 0},
+        default=DEMAND["forecast_std_dev_weeks_out"],
         description="Standard deviation of demand forecast by weeks until shipping",
     )
 
@@ -253,12 +280,12 @@ class SimulationConfig(BaseModel):
     """Core simulation parameters."""
 
     parts_machines: int = Field(
-        default=4,
+        default=SIMULATION["parts_machines"],
         ge=1,
         description="Number of machines in parts department (verified: 4)",
     )
     assembly_machines: int = Field(
-        default=5,
+        default=SIMULATION["assembly_machines"],
         ge=1,
         description="Number of machines in assembly department (verified: 5)",
     )
@@ -273,12 +300,12 @@ class SimulationConfig(BaseModel):
         description="Most hours a machine can be scheduled for",
     )
     regular_hours: float = Field(
-        default=40.0,
+        default=SIMULATION["regular_hours"],
         ge=0.0,
         description="Regular working hours per week",
     )
     shipping_frequency: int = Field(
-        default=4,
+        default=SIMULATION["shipping_frequency"],
         ge=1,
         description="Weeks between shipping events (monthly = 4)",
     )

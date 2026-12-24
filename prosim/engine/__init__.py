@@ -47,6 +47,7 @@ from prosim.engine.inventory import (
 from prosim.engine.production import (
     DepartmentProductionResult,
     MachineProductionResult,
+    MaterialsOnHand,
     ProductionEngine,
     ProductionInput,
     ProductionResult,
@@ -58,11 +59,9 @@ from prosim.engine.validation import (
     validate_decisions_with_messages,
 )
 from prosim.engine.workforce import (
-    OperatorEfficiencyResult,
     OperatorManager,
-    TrainingResult,
+    StaffingResult,
     WorkforceCostResult,
-    WorkforceSchedulingResult,
 )
 
 __all__ = [
@@ -101,12 +100,11 @@ __all__ = [
     "ProductionResult",
     "DepartmentProductionResult",
     "MachineProductionResult",
+    "MaterialsOnHand",
     # Workforce
     "OperatorManager",
-    "OperatorEfficiencyResult",
-    "WorkforceSchedulingResult",
+    "StaffingResult",
     "WorkforceCostResult",
-    "TrainingResult",
     # Simulation
     "Simulation",
     "SimulationWeekResult",

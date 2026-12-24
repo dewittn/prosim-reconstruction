@@ -31,7 +31,6 @@ import pytest
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.engine.production import ProductionEngine, ProductionInput
 from prosim.engine.simulation import Simulation
-from prosim.engine.workforce import OperatorEfficiencyResult
 from prosim.io.decs_parser import parse_decs
 from prosim.io.rept_parser import parse_rept
 from prosim.models.company import Company, CompanyConfig
@@ -457,8 +456,8 @@ class TestProductionRateVerification:
         """Verify production calculation matches documented formula.
 
         From case study:
-        Productive Hours = (Scheduled Hours - Setup Time) * Operator Efficiency
-        Gross Production = Productive Hours * Production Rate
+        Productive Hours = Scheduled Hours - Setup Time
+        Gross Production = Productive Hours * Production Rate * Pace
         Rejects = Gross Production * Reject Rate (17.8%)
         Net Production = Gross Production - Rejects
         """
@@ -476,23 +475,11 @@ class TestProductionRateVerification:
             ),
         )
 
-        # Create efficiency result for a trained operator (100% efficiency)
-        efficiency = OperatorEfficiencyResult(
-            operator_id=1,
-            scheduled_hours=40.0,
-            productive_hours=40.0,  # Full efficiency
-            efficiency=1.0,
-            training_status=TrainingStatus.TRAINED,
-            is_in_training=False,
-        )
-
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
+        production_input = ProductionInput(machine=machine, pace=1.0)
         result = engine.calculate_machine_production(production_input)
 
         # Verify formula: no setup (first production), full efficiency
-        expected_productive_hours = 40.0 * 1.0  # scheduled * efficiency
+        expected_productive_hours = 40.0
         assert result.productive_hours == pytest.approx(
             expected_productive_hours, rel=0.01
         )
@@ -953,7 +940,7 @@ class TestLeadTimeVerification:
 
         From case study:
         - Regular Raw Materials: 3 weeks
-        - Expedited Raw Materials: 1 week (+$1,200)
+        - Expedited Raw Materials: 1 week
         - Purchased Parts: 1 week
         """
         config = get_default_config()
@@ -972,10 +959,13 @@ class TestLeadTimeVerification:
 class TestCostConstantsVerification:
     """Verify cost constants from case study."""
 
-    def test_hiring_cost_2700(self) -> None:
-        """Hiring cost should be $2,700 per new hire (from case study)."""
+    def test_week1_hiring_line_is_nine_workers(self) -> None:
         config = get_default_config()
-        assert config.workforce.costs.hiring_cost == 2700.0
+        assert config.workforce.costs.hiring_cost * 9 == 2700.0
+
+    def test_week1_training_line_is_five_workers(self) -> None:
+        config = get_default_config()
+        assert config.workforce.costs.training_cost_per_worker * 5 == 1000.0
 
     def test_layoff_cost_200(self) -> None:
         """Layoff cost should be $200/week not scheduled."""
@@ -1025,18 +1015,6 @@ class TestConfigurationValidation:
         custom_config = config.model_copy(deep=True)
         custom_config.production.reject_rate = 0.12
         assert custom_config.production.reject_rate == 0.12
-
-    def test_operator_efficiency_ranges(self) -> None:
-        """Verify operator efficiency ranges are configurable."""
-        config = get_default_config()
-
-        # Trained operators: 95-100%
-        assert config.workforce.efficiency.trained_min == 0.95
-        assert config.workforce.efficiency.trained_max == 1.0
-
-        # Untrained operators: 60-90%
-        assert config.workforce.efficiency.untrained_min == 0.60
-        assert config.workforce.efficiency.untrained_max == 0.90
 
 
 # ==============================================================================
@@ -1129,17 +1107,8 @@ class TestSimulationVsOriginal:
             ),
         )
 
-        efficiency = OperatorEfficiencyResult(
-            operator_id=1,
-            scheduled_hours=40.0,
-            productive_hours=40.0,  # Full efficiency
-            efficiency=1.0,
-            training_status=TrainingStatus.TRAINED,
-            is_in_training=False,
-        )
-
         result = engine.calculate_machine_production(
-            ProductionInput(machine=machine, efficiency_result=efficiency)
+            ProductionInput(machine=machine, pace=1.0)
         )
 
         assert result.productive_hours == pytest.approx(40.0, rel=0.01)
@@ -1164,9 +1133,8 @@ class TestSimulationVsOriginal:
         fixed_expense = config.costs.fixed.fixed_expense_per_week
         assert fixed_expense == 1500.0
 
-        # Hiring cost: $2,700 per hire (from week1.txt)
         hiring_cost = config.workforce.costs.hiring_cost
-        assert hiring_cost == 2700.0
+        assert hiring_cost == 300.0
 
     def test_week1_labor_cost_verification(self) -> None:
         """Verify labor cost calculation matches week1.txt.
@@ -1188,12 +1156,11 @@ class TestSimulationVsOriginal:
         From week1.txt:
         - Equipment X: $2,400 (3 machines * 40 hrs * $20/hr)
         - Equipment Y: $1,600 (2 machines * 40 hrs * $20/hr)
-        - Equipment Z: $4,000 (5 machines * 40 hrs * $20/hr)
+        - Equipment Z: $4,000 (2 machines * 40 hrs * $20/hr, and the fifth
+          assembly machine for 40 hrs at $40/hr, and Z' for 40 hrs at $20/hr)
         - Total Equipment: $8,000
         """
-        # With 9 machines at 40 hours each and $20/hr
-        total_hours = 9 * 40
-        expected_equipment = total_hours * 20.0
-        assert (
-            expected_equipment == 7200.0
-        )  # Note: week1.txt shows $8000, which is 10 machine-weeks
+        rates = get_default_config().equipment.rates
+        eight_machines = 8 * 40 * rates.per_scheduled_hour
+        fifth_assembly_machine = 40 * rates.higher_priced_assembly_machine_per_hour
+        assert eight_machines + fifth_assembly_machine == 8000.0

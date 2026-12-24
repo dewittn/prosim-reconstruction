@@ -396,22 +396,21 @@ def _show_validation_errors(validation_result: ValidationResult) -> None:
             console.print(f"    [dim]{error.suggestion}[/dim]")
 
 
-def _ask_hours(limits: SimulationConfig) -> float | None:
+def _ask_hours(limits: SimulationConfig) -> tuple[float, bool]:
     hours_range = f"{limits.min_scheduled_hours:g}-{limits.max_scheduled_hours:g}"
     while True:
         answer = Prompt.ask(
-            f"    Hours (0 for off, {hours_range}, or 't' for training)",
+            f"    Hours (0 for off, {hours_range}; add t to train, as in 40t)",
             default="40",
-        )
-        if answer.lower() == "t":
-            return None
+        ).lower()
+        trains = answer.endswith("t")
         try:
-            hours = float(answer)
+            hours = float(answer.removesuffix("t"))
         except ValueError:
             hours = math.nan
         problem = describe_hours_problem(hours, limits)
         if problem is None:
-            return hours
+            return hours, trains
         console.print(f"    [red]{problem}[/red]")
 
 
@@ -445,7 +444,7 @@ def _get_decisions_interactive(
             default=0.0,
         )
         rm_expedited = FloatPrompt.ask(
-            "  Expedited order (1-week lead, +$1200)",
+            "  Expedited order (1-week lead)",
             default=0.0,
         )
 
@@ -460,7 +459,7 @@ def _get_decisions_interactive(
         console.print("[dim]Parts Dept (1-4): produce X'=1, Y'=2, Z'=3[/dim]")
         console.print("[dim]Assembly Dept (5-9): produce X=1, Y=2, Z=3[/dim]")
         console.print(
-            "[dim]Enter 0 hours to not schedule. Enter 't' to train operator.[/dim]"
+            "[dim]Enter 0 hours to not schedule. A worker in training still works.[/dim]"
         )
         console.print()
 
@@ -481,7 +480,7 @@ def _get_decisions_interactive(
 
             console.print(f"  Machine {machine_id} ({dept}) - {op_name} {trained_str}")
 
-            hours = _ask_hours(config.simulation)
+            hours, trains = _ask_hours(config.simulation)
             part_type = 1
             if hours:
                 part_type = IntPrompt.ask(
@@ -493,9 +492,9 @@ def _get_decisions_interactive(
             machine_decisions.append(
                 MachineDecision(
                     operator_id=machine_id,
-                    send_for_training=hours is None,
+                    send_for_training=trains,
                     part_type=part_type,
-                    scheduled_hours=hours or 0.0,
+                    scheduled_hours=hours,
                 )
             )
 
@@ -853,13 +852,11 @@ Raw Materials -> Parts Dept (X', Y', Z') -> Assembly Dept (X, Y, Z)
 
 [bold cyan]Lead Times:[/bold cyan]
 - Raw Materials (Regular): 3 weeks
-- Raw Materials (Expedited): 1 week (+$1,200)
+- Raw Materials (Expedited): 1 week
 - Purchased Parts: 1 week
 
 [bold cyan]Operators:[/bold cyan]
-- Untrained operators: ~60-90% efficiency
-- Trained operators: ~95-100% efficiency
-- Training takes 1 week (operator unavailable)
+- An operator in training still works that week
 
 [bold cyan]Shipping:[/bold cyan]
 Products ship every 4 weeks. Unfulfilled demand carries over with penalty.""",
@@ -927,8 +924,6 @@ def _rename_workers_menu(company: Company) -> Company | None:
             if operator.is_trained
             else "[yellow]Untrained[/yellow]"
         )
-        if operator.training_status.value == "training":
-            status = "[cyan]In Training[/cyan]"
         dept = (
             operator.department.value.title()
             if operator.department.value != "unassigned"
@@ -1009,8 +1004,6 @@ def _display_workers(company: Company) -> None:
             if operator.is_trained
             else "[yellow]Untrained[/yellow]"
         )
-        if operator.training_status.value == "training":
-            status = "[cyan]In Training[/cyan]"
         dept = (
             operator.department.value.title()
             if operator.department.value != "unassigned"

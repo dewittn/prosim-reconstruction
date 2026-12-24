@@ -22,7 +22,7 @@
 
 ## Algorithm Confidence Score
 
-### Measured Score: 92.6% (Range: 89.8% - 95.3%)
+### Measured Score: 92.6% (Range: 90.1% - 95.1%)
 
 This score is calculated by the benchmark script at `prosim/engine/accuracy_benchmark.py`.
 
@@ -42,7 +42,7 @@ This score is calculated by the benchmark script at `prosim/engine/accuracy_benc
 
 | Component | Accuracy | Weight | Contribution | Notes |
 |-----------|----------|--------|--------------|-------|
-| Cost constants | 100.0% | 20% | 20.0% | All 7 verified constants match |
+| Cost constants | 100.0% | 20% | 20.0% | 16 of 16 printed charges in the original reports match |
 | Inventory flow | 100.0% | 10% | 10.0% | Conservation equations verified |
 | Training matrix | 99.7% | 15% | 15.0% | 0.2% avg error vs XTC |
 | Operator profiles | 98.5% | 10% | 9.8% | Op 3 always expert across games |
@@ -130,7 +130,7 @@ To measure **DECS→REPT accuracy** (not component accuracy) beyond the one repl
 | Ordering ($1,200 per raw material order, $400 per part order) | ✅ VERIFIED | 99% | Four reports (Discovery #27). **Engine still uses $100 per order plus $1,200 for rush** |
 | Setup ($20/hour; X 2, Y 3, Z 4 hours) | ✅ VERIFIED | 99% | Exact per product in week 2 for three companies (Discovery #27). **Engine still uses $40/hour** |
 | Layoff cost ($200/week) | ✅ VERIFIED | 100% | week1.txt |
-| Termination cost ($400) | ✅ VERIFIED | 100% | week1.txt |
+| Termination cost ($400) | ✅ VERIFIED | 95% | `ProSim_intro.ppt` (Discovery #28). No surviving report charges it |
 | Fixed expense ($1,500/week) | ✅ VERIFIED | 100% | week1.txt |
 | Machine repair cost ($400) | ✅ VERIFIED | 100% | week1.txt |
 | Labor rate ($10/hr) | ✅ VERIFIED | 100% | PPT materials |

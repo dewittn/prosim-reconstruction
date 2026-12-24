@@ -16,9 +16,6 @@ from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
 
-# Default base demand per product per shipping period
-_BASE_DEMAND = {"X": 8467.0, "Y": 6973.0, "Z": 5475.0}
-
 # Production rates for reference
 _PARTS_RATES = {"X'": 60, "Y'": 50, "Z'": 40}
 _ASSEMBLY_RATES = {"X": 40, "Y": 30, "Z": 20}
@@ -62,7 +59,7 @@ class AIPlayer:
         - Maintenance budget $600-700
         - Balanced production across products
         - Order raw materials regularly, avoid expedited
-        - Train 1 operator per week if untrained remain
+        - Train 1 operator per week
         - Standard 40-hour work weeks
         """
         quality_budget = 875.0
@@ -97,7 +94,7 @@ class AIPlayer:
         - Maintenance budget $800
         - Max hours (50/week)
         - Heavy raw material ordering
-        - Train all untrained operators immediately
+        - Train every operator
         - Purchase parts when inventory is low
         """
         quality_budget = 1200.0
@@ -114,7 +111,6 @@ class AIPlayer:
         # Purchase parts if product inventory is low before shipping
         part_orders = self._calculate_part_orders(hours, shipping_buffer=1.2)
 
-        # Train all untrained operators
         machine_decisions = self._balanced_machine_assignments(
             hours,
             max_training=9,  # Train everyone possible
@@ -250,7 +246,7 @@ class AIPlayer:
         Parts machines (1-4): Distribute across X', Y', Z'
         Assembly machines (5-9): Distribute across X, Y, Z
 
-        Sends up to max_training untrained operators to training.
+        Trains up to max_training operators while they work.
         """
         decisions = []
         training_sent = 0
@@ -263,8 +259,7 @@ class AIPlayer:
             send_training = False
             if (
                 operator
-                and not operator.is_trained
-                and not operator.is_in_training_class
+                and not operator.is_fully_trained
                 and training_sent < max_training
             ):
                 send_training = True
@@ -283,7 +278,7 @@ class AIPlayer:
                     operator_id=machine_id,
                     send_for_training=send_training,
                     part_type=part_type,
-                    scheduled_hours=0.0 if send_training else hours,
+                    scheduled_hours=hours,
                 )
             )
 

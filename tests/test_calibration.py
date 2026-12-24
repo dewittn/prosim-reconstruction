@@ -171,7 +171,6 @@ class TestProductionFormulaVerification:
 
         assert result["scheduled_hours"] == 40.0
         assert result["setup_hours"] == 0.0
-        assert result["available_hours"] == 40.0
         assert result["productive_hours"] == 40.0
         assert result["gross_production"] == 2400.0  # 40 * 60
         assert result["rejects"] == pytest.approx(427.2, rel=0.01)  # 2400 * 0.178
@@ -187,7 +186,6 @@ class TestProductionFormulaVerification:
             reject_rate=0.178,
         )
 
-        assert result["available_hours"] == 38.0
         assert result["productive_hours"] == 38.0
         assert result["gross_production"] == 2280.0  # 38 * 60
 
@@ -201,8 +199,8 @@ class TestProductionFormulaVerification:
             reject_rate=0.178,
         )
 
-        assert result["productive_hours"] == 32.0  # 40 * 0.8
-        assert result["gross_production"] == 1920.0  # 32 * 60
+        assert result["productive_hours"] == 40.0
+        assert result["gross_production"] == 1920.0  # 40 * 0.8 * 60
 
     def test_verify_production_formula_assembly(self) -> None:
         """Test formula for assembly department."""
@@ -282,7 +280,7 @@ class TestCalibrationDataValidation:
 
         assert costs["labor_hourly"] == 10.0
         assert costs["repair_per_incident"] == 400.0
-        assert costs["hiring_per_worker"] == 2700.0
+        assert costs["hiring_per_worker"] == 300.0
         assert costs["layoff_per_week"] == 200.0
         assert costs["termination"] == 400.0
         assert costs["fixed_expense"] == 1500.0
@@ -300,18 +298,6 @@ class TestCalibrationDataValidation:
         assert rates["assembly"]["X"] == 40
         assert rates["assembly"]["Y"] == 30
         assert rates["assembly"]["Z"] == 20
-
-    def test_calibration_data_efficiency_ranges(self) -> None:
-        """Verify efficiency ranges match documentation."""
-        efficiency = CALIBRATION_DATA["efficiency_ranges"]
-
-        # Trained operators: 95-100%
-        assert efficiency["trained"]["min"] == 0.95
-        assert efficiency["trained"]["max"] == 1.00
-
-        # Untrained operators: 60-90%
-        assert efficiency["untrained"]["min"] == 0.60
-        assert efficiency["untrained"]["max"] == 0.90
 
 
 # ==============================================================================
@@ -499,7 +485,7 @@ class TestCostParameterCalibration:
         # These are from the case study and week1.txt
         assert costs["labor_hourly"] == 10.0
         assert costs["repair_per_incident"] == 400.0
-        assert costs["hiring_per_worker"] == 2700.0
+        assert costs["hiring_per_worker"] == 300.0
         assert costs["layoff_per_week"] == 200.0
         assert costs["termination"] == 400.0
         assert costs["fixed_expense"] == 1500.0
