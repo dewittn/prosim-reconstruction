@@ -7,7 +7,7 @@ for a single simulated manufacturing company.
 
 from pydantic import BaseModel, Field, field_validator
 
-from prosim.config.defaults import WORKERS
+from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.luck import new_seed
 from prosim.models.inventory import Inventory
 from prosim.models.machines import MachineFloor
@@ -15,29 +15,6 @@ from prosim.models.opening import opening_state
 from prosim.models.operators import Workforce
 from prosim.models.orders import DemandSchedule, OrderBook
 from prosim.models.report import WeeklyReport
-
-
-class CompanyConfig(BaseModel):
-    """Configuration for a company.
-
-    These parameters can be customized for different game scenarios.
-    """
-
-    num_parts_machines: int = Field(
-        default=4, ge=1, description="Number of Parts Department machines"
-    )
-    num_assembly_machines: int = Field(
-        default=5, ge=1, description="Number of Assembly Department machines"
-    )
-    num_operators: int = Field(
-        default=9, ge=1, le=len(WORKERS), description="Number of initial operators"
-    )
-    initial_raw_materials: float = Field(
-        default=0.0, ge=0, description="Starting raw materials inventory"
-    )
-    shipping_frequency: int = Field(
-        default=4, ge=1, description="Weeks between shipping periods"
-    )
 
 
 class Company(BaseModel):
@@ -121,62 +98,11 @@ class Company(BaseModel):
         return workers
 
     @classmethod
-    def at_opening_week(cls, company_id: int, name: str = "") -> "Company":
-        return cls(company_id=company_id, name=name, **opening_state(company_id))
-
-    @classmethod
-    def create_new(
-        cls,
-        company_id: int,
-        name: str = "",
-        config: CompanyConfig | None = None,
+    def at_opening_week(
+        cls, company_id: int, name: str = "", config: ProsimConfig | None = None
     ) -> "Company":
-        """Create a new company with initial state.
-
-        Args:
-            company_id: Unique identifier for this company
-            name: Optional company name
-            config: Configuration parameters (uses defaults if None)
-
-        Returns:
-            New Company instance ready for simulation
-        """
-        if config is None:
-            config = CompanyConfig()
-
-        # Create component models
-        machines = MachineFloor.create_default(
-            num_parts_machines=config.num_parts_machines,
-            num_assembly_machines=config.num_assembly_machines,
-        )
-        workforce = Workforce.create_initial(config.num_operators)
-        demand = DemandSchedule(shipping_frequency=config.shipping_frequency)
-
-        # Set up initial inventory
-        inventory = Inventory()
-        if config.initial_raw_materials > 0:
-            inventory = inventory.model_copy(
-                update={
-                    "raw_materials": inventory.raw_materials.model_copy(
-                        update={"beginning": config.initial_raw_materials}
-                    )
-                }
-            )
-
-        return cls(
-            company_id=company_id,
-            name=name,
-            current_week=1,
-            inventory=inventory,
-            machines=machines,
-            workforce=workforce,
-            orders=OrderBook(),
-            demand=demand,
-            reports=[],
-            total_costs=0.0,
-            total_revenue=0.0,
-            total_units_shipped={"X": 0.0, "Y": 0.0, "Z": 0.0},
-        )
+        rules = (config or get_default_config()).simulation
+        return cls(company_id=company_id, name=name, **opening_state(company_id, rules))
 
 
 class GameState(BaseModel):
@@ -247,10 +173,11 @@ class GameState(BaseModel):
         company_name: str = "",
         max_weeks: int = 16,
         random_seed: int | None = None,
+        config: ProsimConfig | None = None,
     ) -> "GameState":
         return cls._start(
             game_id,
-            [Company.at_opening_week(company_id=1, name=company_name)],
+            [Company.at_opening_week(1, company_name, config)],
             max_weeks,
             random_seed,
         )
@@ -262,9 +189,10 @@ class GameState(BaseModel):
         num_companies: int,
         max_weeks: int = 16,
         random_seed: int | None = None,
+        config: ProsimConfig | None = None,
     ) -> "GameState":
         companies = [
-            Company.at_opening_week(company_id=number, name=f"Company {number}")
+            Company.at_opening_week(number, f"Company {number}", config)
             for number in range(1, num_companies + 1)
         ]
         return cls._start(game_id, companies, max_weeks, random_seed)

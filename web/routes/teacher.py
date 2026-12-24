@@ -44,14 +44,14 @@ async def teacher_panel(
         )
 
     teacher_service = get_teacher_service()
-    competitors = teacher_service.get_competitors(db, db_game)
+    standings = teacher_service.get_standings(db, db_game)
 
     return templates.TemplateResponse(
         request,
         "pages/teacher.html",
         {
             "game": db_game,
-            "competitors": competitors,
+            "standings": standings,
             "strategies": list(DIFFICULTY_STRATEGIES.keys()),
         },
     )
@@ -92,8 +92,7 @@ async def auto_advance(
         strategy=strategy,
     )
 
-    # Re-fetch competitors for the updated comparison
-    competitors = teacher_service.get_competitors(db, db_game)
+    standings = teacher_service.get_standings(db, db_game)
 
     # Refresh db_game after save
     db.refresh(db_game)
@@ -103,7 +102,7 @@ async def auto_advance(
         "components/teacher_status.html",
         {
             "game": db_game,
-            "competitors": competitors,
+            "standings": standings,
             "advance_result": {
                 "weeks_processed": result.weeks_processed,
                 "final_week": result.final_week,
@@ -141,15 +140,14 @@ async def add_competitor(
         company_name=company_name,
     )
 
-    # Return updated competitor list
-    competitors = teacher_service.get_competitors(db, db_game)
+    standings = teacher_service.get_standings(db, db_game)
 
     return templates.TemplateResponse(
         request,
         "components/competitor_list.html",
         {
             "game": db_game,
-            "competitors": competitors,
+            "standings": standings,
         },
     )
 
@@ -168,14 +166,14 @@ async def list_competitors(
         return HTMLResponse("<p>Game not found</p>", status_code=404)
 
     teacher_service = get_teacher_service()
-    competitors = teacher_service.get_competitors(db, db_game)
+    standings = teacher_service.get_standings(db, db_game)
 
     return templates.TemplateResponse(
         request,
         "components/competitor_list.html",
         {
             "game": db_game,
-            "competitors": competitors,
+            "standings": standings,
         },
     )
 
@@ -196,16 +194,15 @@ async def remove_competitor(
     teacher_service = get_teacher_service()
     teacher_service.delete_competitor(db, db_game, competitor_id)
 
-    # Return updated competitor list
     templates = get_templates(request)
-    competitors = teacher_service.get_competitors(db, db_game)
+    standings = teacher_service.get_standings(db, db_game)
 
     return templates.TemplateResponse(
         request,
         "components/competitor_list.html",
         {
             "game": db_game,
-            "competitors": competitors,
+            "standings": standings,
         },
     )
 
@@ -227,13 +224,13 @@ async def process_competitors(
     teacher_service.advance_competitors(db, db_game)
     db.commit()
 
-    competitors = teacher_service.get_competitors(db, db_game)
+    standings = teacher_service.get_standings(db, db_game)
 
     return templates.TemplateResponse(
         request,
         "components/competitor_list.html",
         {
             "game": db_game,
-            "competitors": competitors,
+            "standings": standings,
         },
     )

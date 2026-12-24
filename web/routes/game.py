@@ -131,6 +131,9 @@ async def game_view(
             "game": db_game,
             "game_state": game_state,
             "company": company,
+            "weeks_until_shipping": get_simulation_service().weeks_until_shipping(
+                db_game.current_week
+            ),
             "config": config,
             "decisions": decisions,
         },
@@ -229,6 +232,9 @@ def _decisions_page(
             "game": db_game,
             "company": company,
             "week": company.current_week,
+            "weeks_until_shipping": get_simulation_service().weeks_until_shipping(
+                company.current_week
+            ),
             "values": values,
             "worker_choices": _worker_choices(company.workforce),
             "errors": errors,
@@ -297,8 +303,10 @@ async def decisions_form(
     if history and history[-1].decisions_json:
         try:
             last_plan = Decisions.model_validate_json(history[-1].decisions_json)
-        except ValidationError:
-            logger.warning("Could not read last week's plan for %s", session_id)
+        except ValidationError as problem:
+            logger.warning(
+                "Could not read last week's plan for %s: %s", session_id, problem
+            )
 
     return _decisions_page(
         request, db_game, company, _starting_values(company, last_plan)

@@ -181,6 +181,34 @@ def test_a_rival_plans_for_the_products_it_owes() -> None:
     assert sum(assembly_hours(plan("aggressive", owing))) > 100
 
 
+@pytest.mark.parametrize("frequency", [3, 6])
+def test_rivals_plan_for_the_truck_the_engine_sends(frequency) -> None:
+    config = get_default_config().merge(
+        {"simulation": {"shipping_frequency": frequency}}
+    )
+    company = Company.at_opening_week(company_id=1, config=config)
+    simulation = Simulation(config, random_seed=1)
+    trucks = []
+
+    while company.current_week <= 2 * frequency:
+        week = company.current_week
+        supplied = with_parts(
+            company, x_prime=500_000, y_prime=500_000, z_prime=500_000
+        )
+        stocked = with_products(supplied, 50_000)
+        owing = with_late_products(stocked, 100_000)
+        assert assembly_hours(plan("aggressive", stocked, config)) == [20.0] * 5
+        assert sum(assembly_hours(plan("aggressive", owing, config))) > 100
+
+        result = simulation.process_week(company, plan("aggressive", company, config))
+        company = result.updated_company
+        if result.fulfillment_result:
+            trucks.append(week)
+            assert sum(result.fulfillment_result.units_shipped.values()) > 0
+
+    assert trucks == [frequency, 2 * frequency]
+
+
 def test_a_rival_adds_the_hours_a_changeover_takes() -> None:
     company = with_products(well_stocked_company(), 2_000)
     longer = get_default_config().merge(

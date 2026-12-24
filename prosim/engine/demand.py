@@ -75,19 +75,7 @@ class DemandManager:
         return week % frequency == 0
 
     def next_shipping_week(self, current_week: int) -> int:
-        """Calculate the next shipping week.
-
-        Args:
-            current_week: Current simulation week
-
-        Returns:
-            Next shipping week number
-        """
-        frequency = self.config.simulation.shipping_frequency
-        remainder = current_week % frequency
-        if remainder == 0:
-            return current_week
-        return current_week + (frequency - remainder)
+        return self.config.simulation.next_shipping_week(current_week)
 
     def initialize_demand_schedule(
         self,
@@ -103,9 +91,7 @@ class DemandManager:
         Returns:
             Initialized DemandSchedule
         """
-        schedule = DemandSchedule(
-            shipping_frequency=self.config.simulation.shipping_frequency,
-        )
+        schedule = DemandSchedule()
 
         # Find the first shipping week at or after start_week
         first_shipping = self.next_shipping_week(start_week)

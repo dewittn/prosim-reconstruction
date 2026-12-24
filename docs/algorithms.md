@@ -164,15 +164,14 @@ Binary analysis of `prosim.xtc` (Week 9) and `prosim1.xtc` (Week 13) was used to
 
 **Key findings:**
 
-1. **Float1 correlates with proficiency** (scale factor 1.088):
-   ```
-   XTC float1 × 1.088 ≈ Our derived proficiency
+1. **Float1 is close to proficiency for some workers** (scale factor 1.088, set from worker 3 before the proficiencies were corrected). The last column is the value in `prosim/config/defaults.py:WORKERS`:
 
-   Op 3 (EXPERT): 1.0312 × 1.088 = 1.1219 → Model: 1.122 ✓ EXACT
-   Op 2:          1.0192 × 1.088 = 1.1089 → Model: 1.097 ✓
-   Op 1:          0.9667 × 1.088 = 1.0518 → Model: 1.039 ✓
-   Op 6:          0.6397 × 1.088 = 0.6960 → Model: 0.836 (close)
-   ```
+   | Worker | Float1 | Float1 × 1.088 | `WORKERS` |
+   |---|---|---|---|
+   | 3 | 1.0312 | 1.122 | 1.111 |
+   | 2 | 1.0192 | 1.109 | 1.070 |
+   | 1 | 0.9667 | 1.052 | 0.972 |
+   | 6 | 0.6397 | 0.696 | 0.827 |
 
 2. **Float values are IDENTICAL across Week 9 and Week 13**:
    - Confirms proficiency is fixed at hire (never changes)

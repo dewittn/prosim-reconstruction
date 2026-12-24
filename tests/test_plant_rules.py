@@ -103,7 +103,7 @@ PLENTY = stock(1e6, 1e6, 1e6, 1e6)
 
 
 def plant(inventory: Inventory = PLENTY, last_part: str | None = None) -> Company:
-    company = Company.create_new(company_id=1)
+    company = Company(company_id=1)
     floor = company.machines
     for machine in floor.machines.values():
         last = f"{last_part}'" if last_part and machine.is_parts_machine else last_part

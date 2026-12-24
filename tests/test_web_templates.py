@@ -23,6 +23,7 @@ def render_decisions_page(previous: Decisions | None) -> str:
         game=SimpleNamespace(company_name="Test", max_weeks=16, session_id="test"),
         company=company,
         week=2,
+        weeks_until_shipping=2,
         values=_starting_values(company, previous),
         worker_choices=_worker_choices(company.workforce),
         errors=[],

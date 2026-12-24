@@ -42,6 +42,9 @@ class SimulationService:
         """
         return validate_decisions(decisions, company, config=self.config)
 
+    def weeks_until_shipping(self, week: int) -> int:
+        return self.config.simulation.next_shipping_week(week) - week
+
     def process_week(
         self,
         company: Company,

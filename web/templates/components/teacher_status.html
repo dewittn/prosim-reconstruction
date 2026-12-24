@@ -11,29 +11,25 @@
     {% if game.is_complete %} | <strong>Game Complete</strong>{% endif %}
 </p>
 
-{% if competitors %}
-<h3>Competitor Update</h3>
+{% if standings|length > 1 %}
+<h3>Ranking</h3>
 <table>
     <thead>
         <tr>
             <th>Company</th>
             <th>Strategy</th>
             <th>Week</th>
+            <th>Efficiency Since Week 1</th>
             <th>Total Costs</th>
         </tr>
     </thead>
     <tbody>
+        {% for c in standings %}
         <tr>
-            <td><strong>{{ game.company_name or "You" }}</strong></td>
-            <td>Player</td>
-            <td>{{ game.current_week }}</td>
-            <td>${{ "{:,.2f}".format(game.total_costs) }}</td>
-        </tr>
-        {% for c in competitors %}
-        <tr>
-            <td>{{ c.company_name }}</td>
+            <td>{% if c.competitor_id %}{{ c.company_name }}{% else %}<strong>{{ c.company_name }}</strong>{% endif %}</td>
             <td>{{ c.strategy | capitalize }}</td>
             <td>{{ c.current_week }}</td>
+            <td>{{ "%.1f%%"|format(c.efficiency) }}</td>
             <td>${{ "{:,.2f}".format(c.total_costs) }}</td>
         </tr>
         {% endfor %}

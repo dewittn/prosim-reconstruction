@@ -22,7 +22,7 @@ def with_hours(decisions: Decisions, row: int, hours: float) -> Decisions:
 @pytest.fixture
 def sample_company():
     """Create a sample company for testing."""
-    return Company.create_new(company_id=1, name="Test Company")
+    return Company(company_id=1, name="Test Company")
 
 
 @pytest.fixture

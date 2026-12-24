@@ -716,11 +716,9 @@ class TestCumulativeCostReport:
 class TestIntegration:
     """Integration tests for cost calculations."""
 
-    def test_week1_costs_match_original_structure(self):
-        """Test that cost structure matches original week1.txt format."""
+    def test_week_1_prices_give_the_printed_costs(self):
         calculator = CostCalculator()
 
-        # Verify we can produce all cost categories from week1.txt
         production = create_mock_production_result(
             parts_by_type={"X'": 40.0, "Y'": 40.0, "Z'": 40.0},
             assembly_by_type={"X": 40.0, "Y": 40.0, "Z": 40.0},
@@ -729,7 +727,6 @@ class TestIntegration:
             rm_ending=0.0,
             parts_ending={"X'": 1139.0, "Y'": 492.0, "Z'": 1517.0},
             products_ending={"X": 1472.0, "Y": 1032.0, "Z": 1317.0},
-            parts_received={"X'": 600.0, "Y'": 500.0, "Z'": 400.0},
         )
         workforce = create_mock_workforce_costs(
             training=1000.0,
@@ -747,34 +744,41 @@ class TestIntegration:
             demand_shortage={"X": 0.0, "Y": 0.0, "Z": 0.0},
             machine_repairs={"X": 0, "Y": 1, "Z": 0},
             expedited_orders_count=1,
-            regular_orders_count=2,
+            regular_orders_count=1,
             parts_orders_count=3,
         )
 
         report = calculator.calculate_weekly_costs(calc_input)
 
-        # Verify all expected cost categories exist
-        for product_type in ["X", "Y", "Z"]:
-            pc = report.product_costs[product_type]
-            assert hasattr(pc, "labor")
-            assert hasattr(pc, "machine_setup")
-            assert hasattr(pc, "machine_repair")
-            assert hasattr(pc, "raw_materials")
-            assert hasattr(pc, "purchased_parts")
-            assert hasattr(pc, "equipment_usage")
-            assert hasattr(pc, "parts_carrying")
-            assert hasattr(pc, "products_carrying")
-            assert hasattr(pc, "demand_penalty")
+        printed = {
+            "X": {
+                "machine_repair": 0.0,
+                "parts_carrying": 57,
+                "products_carrying": 147,
+            },
+            "Y": {
+                "machine_repair": 400,
+                "parts_carrying": 44,
+                "products_carrying": 237,
+            },
+            "Z": {
+                "machine_repair": 0.0,
+                "parts_carrying": 197,
+                "products_carrying": 553,
+            },
+        }
+        for product, costs in printed.items():
+            for line, amount in costs.items():
+                assert getattr(report.product_costs[product], line) == pytest.approx(
+                    amount, abs=1.0
+                ), (product, line)
 
-        oh = report.overhead_costs
-        assert hasattr(oh, "quality_planning")
-        assert hasattr(oh, "plant_maintenance")
-        assert hasattr(oh, "training_cost")
-        assert hasattr(oh, "hiring_cost")
-        assert hasattr(oh, "layoff_firing_cost")
-        assert hasattr(oh, "raw_materials_carrying")
-        assert hasattr(oh, "ordering_cost")
-        assert hasattr(oh, "fixed_expense")
-
-        # Verify repair cost assigned to Y (as in week1.txt)
-        assert report.product_costs["Y"].machine_repair == 400.0
+        overhead = report.overhead_costs
+        assert overhead.quality_planning == 750.0
+        assert overhead.plant_maintenance == 500.0
+        assert overhead.training_cost == 1000.0
+        assert overhead.hiring_cost == 2700.0
+        assert overhead.layoff_firing_cost == 0.0
+        assert overhead.raw_materials_carrying == 0.0
+        assert overhead.ordering_cost == 3600.0
+        assert overhead.fixed_expense == 1500.0

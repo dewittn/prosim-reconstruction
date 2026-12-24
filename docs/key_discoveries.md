@@ -76,11 +76,17 @@
 | 17 | [Spreadsheet Prediction Accuracy Quantified](#17-spreadsheet-prediction-accuracy-quantified) | Jul 2026 | Important - 2004 model fidelity exact; DECS14↔REPT14 matched pair found |
 | 18 | [Packed Payload Interiors Resist Decoding — Binary Frontier Closed](#18-packed-payload-interiors-resist-decoding--binary-frontier-closed) | Jul 2026 | Closure - Exhaustive transform hunt; clean negatives documented |
 | 19 | [First End-to-End Replay: Core Exact, Engine Gaps Identified](#19-first-end-to-end-replay-core-exact-engine-gaps-identified) | Jul 2026 | **CRITICAL** - Production identity exact 9/9; concrete engine-fix list; shared scenario state found |
-| 20 | [Bill of Materials Is Nested, Not 1:1](#20-bill-of-materials-is-nested-not-11) | Dec 2026 | **CRITICAL** - Y also uses X'; Z uses X', Y' and Z'. Engine is wrong |
-| 21 | [Training Costs $200 and Operators Keep Working](#21-training-costs-200-and-operators-keep-working) | Dec 2026 | **CRITICAL** - Engine charges $1,000 and idles the operator |
+| 20 | [Bill of Materials Is Nested, Not 1:1](#20-bill-of-materials-is-nested-not-11) | Dec 2026 | **CRITICAL** - Y also uses X'; Z uses X', Y' and Z'. Applied |
+| 21 | [Training Costs $200 and Operators Keep Working](#21-training-costs-200-and-operators-keep-working) | Dec 2026 | **CRITICAL** - $200 a worker each week, and the worker still works. Applied |
 | 22 | [Equipment Is $20/Hour, Except Assembly Machine 5 at $40](#22-equipment-is-20hour-except-assembly-machine-5-at-40) | Dec 2026 | Important - Resolves the open per-department split |
-| 23 | [Starting Operators Are Already Part-Trained](#23-starting-operators-are-already-part-trained) | Dec 2026 | Important - Engine starts everyone far too slow |
+| 23 | [Starting Operators Are Already Part-Trained](#23-starting-operators-are-already-part-trained) | Dec 2026 | Important - Workers 1 to 9 start with some training. Applied |
 | 24 | [Students Had to Work Out Operator Efficiency Themselves](#24-students-had-to-work-out-operator-efficiency-themselves) | Dec 2026 | Important - Affects what the new interface should show |
+| 25 | [How the Company Efficiency Score Is Calculated](#25-how-the-company-efficiency-score-is-calculated) | Dec 2026 | **CRITICAL** - Standard cost of the good products over what the company spent. Applied |
+| 26 | [REPT12, REPT13 and REPT14 Are Three Companies in Week 2](#26-rept12-rept13-and-rept14-are-three-companies-in-week-2) | Dec 2026 | **CRITICAL** - Corrects #1 and #19. Applied |
+| 27 | [The 2004 Price List Survives, and the Engine Disagrees With It](#27-the-2004-price-list-survives-and-the-engine-disagrees-with-it) | Dec 2026 | **CRITICAL** - 33 of 33 checked lines match. Applied |
+| 28 | [Workers Were the Same People in Every Plant, and Hiring Meant Writing a New Number](#28-workers-were-the-same-people-in-every-plant-and-hiring-meant-writing-a-new-number) | Dec 2026 | **CRITICAL** - 28 numbered workers. Applied |
+| 29 | [Running Short of Material Cut Everyone's Hours by the Same Share](#29-running-short-of-material-cut-everyones-hours-by-the-same-share) | Dec 2026 | **CRITICAL** - Explains every machine's hours in all four reports. Applied |
+| 30 | [The Demand Estimate Moved Every Week](#30-the-demand-estimate-moved-every-week) | Dec 2026 | Important - The engine draws each estimate once. Not applied |
 
 ---
 
@@ -1334,7 +1340,7 @@ Pace is gross output / (productive hours x standard rate), from week1.txt:
 ### References
 
 - `archive/data/week1.txt`; Discoveries #4, #5, #7
-- `prosim/models/company.py` (`create_new`)
+- `prosim/models/company.py` (`at_opening_week`)
 
 ---
 

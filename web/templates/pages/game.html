@@ -62,7 +62,6 @@
 
         <div>
             <h3>Shipping Schedule</h3>
-            {% set weeks_until_shipping = (0 - game.current_week) % limits.shipping_frequency %}
             {% if weeks_until_shipping == 0 %}
             <p><strong>This is a shipping week!</strong></p>
             {% else %}

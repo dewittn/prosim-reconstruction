@@ -21,6 +21,11 @@ from pathlib import Path
 from typing import TextIO
 
 from prosim.config.defaults import SIMULATION
+from prosim.models.machines import (
+    CODES_BY_PRODUCT,
+    PRODUCT_TYPE_CODES,
+    product_for,
+)
 from prosim.models.report import (
     CostReport,
     DemandReport,
@@ -37,7 +42,6 @@ from prosim.models.report import (
     WeeklyReport,
 )
 
-PART_CODES = {1: "X", 2: "Y", 3: "Z"}
 EMPTY_MACHINE_ROW = "0 1 0 0. 0. 0."
 
 
@@ -70,14 +74,14 @@ def _parse_machine_row(
             f"Expected 6 values for a machine, got {len(values)}", line_number
         )
     operator_id, part_code = int(values[0]), int(values[1])
-    if part_code not in PART_CODES:
+    if part_code not in PRODUCT_TYPE_CODES:
         raise REPTParseError(f"Unknown part code {part_code}", line_number)
 
     makes_parts = machine_id <= SIMULATION["parts_machines"]
     return MachineProduction(
         machine_id=machine_id,
         operator_id=operator_id,
-        part_type=PART_CODES[part_code] + ("'" if makes_parts else ""),
+        part_type=PRODUCT_TYPE_CODES[part_code].value + ("'" if makes_parts else ""),
         scheduled_hours=values[2],
         productive_hours=values[3],
         production=values[4],
@@ -86,9 +90,8 @@ def _parse_machine_row(
 
 
 def _machine_rows(machines: list[MachineProduction], count: int) -> list[str]:
-    part_numbers = {letter: number for number, letter in PART_CODES.items()}
     rows = [
-        f"{mp.operator_id} {part_numbers[mp.part_type[0]]} "
+        f"{mp.operator_id} {CODES_BY_PRODUCT[product_for(mp.part_type)]} "
         f"{int(mp.scheduled_hours)} {mp.productive_hours:.1f} "
         f"{mp.production:.1f} {mp.rejects:.1f}"
         for mp in machines

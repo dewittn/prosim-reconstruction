@@ -26,6 +26,17 @@ from prosim.models.operators import Department
 REJECT_RATE = 0.1514
 
 
+def run_machine(
+    engine: ProductionEngine, production_input: ProductionInput
+) -> MachineProductionResult:
+    result = engine.calculate_production([production_input])
+    [machine] = (
+        result.parts_department.machine_results
+        + result.assembly_department.machine_results
+    )
+    return machine
+
+
 def create_parts_machine(
     machine_id: int,
     operator_id: int,
@@ -204,7 +215,7 @@ class TestMachineProductionCalculations:
             machine=machine, reject_rate=REJECT_RATE, pace=1.0
         )
 
-        result = engine.calculate_machine_production(production_input)
+        result = run_machine(engine, production_input)
 
         # 40 hours * 1.0 efficiency * 60 parts/hour = 2400 gross
         assert result.machine_id == 1
@@ -226,7 +237,7 @@ class TestMachineProductionCalculations:
             machine=machine, reject_rate=REJECT_RATE, pace=0.80
         )
 
-        result = engine.calculate_machine_production(production_input)
+        result = run_machine(engine, production_input)
 
         assert result.productive_hours == 50.0
         assert result.gross_production == 2000.0
@@ -240,7 +251,7 @@ class TestMachineProductionCalculations:
             machine=machine, reject_rate=REJECT_RATE, pace=1.0
         )
 
-        result = engine.calculate_machine_production(production_input)
+        result = run_machine(engine, production_input)
 
         assert result.setup_hours == 3.0
         assert result.productive_hours == 37.0
@@ -255,7 +266,7 @@ class TestMachineProductionCalculations:
             machine=machine, reject_rate=REJECT_RATE, pace=1.0
         )
 
-        result = engine.calculate_machine_production(production_input)
+        result = run_machine(engine, production_input)
 
         # 40 hours * 1.0 efficiency * 40 products/hour = 1600 gross
         assert result.department == Department.ASSEMBLY
@@ -268,7 +279,7 @@ class TestMachineProductionCalculations:
         machine = Machine(machine_id=1, department=Department.PARTS)
         production_input = ProductionInput(machine=machine, reject_rate=REJECT_RATE)
 
-        result = engine.calculate_machine_production(production_input)
+        result = run_machine(engine, production_input)
 
         assert result.scheduled_hours == 0.0
         assert result.productive_hours == 0.0
@@ -279,7 +290,7 @@ class TestMachineProductionCalculations:
         machine = create_parts_machine(1, 1, "X'", 40.0)
         production_input = ProductionInput(machine=machine, reject_rate=0.10, pace=1.0)
 
-        result = ProductionEngine().calculate_machine_production(production_input)
+        result = run_machine(ProductionEngine(), production_input)
 
         assert result.gross_production == 2400.0
         assert result.rejects == 240.0
@@ -625,7 +636,7 @@ class TestIntegration:
             machine=machine, reject_rate=REJECT_RATE, pace=0.90
         )
 
-        result = engine.calculate_machine_production(production_input)
+        result = run_machine(engine, production_input)
 
         # Manual calculation
         expected_productive = 40.0

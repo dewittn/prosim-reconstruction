@@ -18,6 +18,7 @@ from rich.table import Table
 from prosim import __version__
 from prosim.config.defaults import FIRST_HIREABLE_WORKER, WORKERS
 from prosim.config.schema import ProsimConfig, SimulationConfig, get_default_config
+from prosim.engine.scoring import efficiency_since_week_1, rank_companies
 from prosim.engine.simulation import Simulation
 from prosim.engine.validation import (
     ValidationResult,
@@ -91,6 +92,7 @@ def new(name: str, weeks: int, seed: int | None, slot: int | None) -> None:
         company_name=name,
         max_weeks=weeks,
         random_seed=seed,
+        config=get_default_config(),
     )
 
     console.print(f"[green]Created new game:[/green] {name}")
@@ -189,40 +191,9 @@ def process(
 
     This is useful for batch processing or integration with external tools.
     """
-    # Load game state
-    if slot:
-        try:
-            saved = load_game(slot)
-            game_state = saved.game_state
-            config = saved.config
-        except LoadError as e:
-            console.print(f"[red]Error loading game: {e}[/red]")
-            sys.exit(1)
-    else:
-        # Create new game state
-        game_state = GameState.create_single_player(
-            game_id=str(uuid.uuid4())[:8],
-            company_name="Batch Company",
-        )
-        config = None
-
-    # Parse decisions
-    try:
-        decisions = parse_decs(decs)
-    except Exception as e:
-        console.print(f"[red]Error parsing DECS file: {e}[/red]")
-        sys.exit(1)
-
-    if game_state.is_complete:
-        console.print(f"[red]This game ended in week {game_state.max_weeks}.[/red]")
-        sys.exit(1)
-
+    game_state, config = _game_to_process(slot)
     company = game_state.companies[1]
-    decisions = decisions.model_copy(update={"company_id": company.company_id})
-    validation_result = validate_decisions(decisions, company, config=config)
-    if not validation_result.valid:
-        _show_validation_errors(validation_result)
-        sys.exit(1)
+    decisions = _read_plan(decs, company, config)
 
     simulation = Simulation(
         config=config or get_default_config(), random_seed=game_state.random_seed
@@ -248,6 +219,37 @@ def process(
         console.print(f"[green]Report written to {output}[/green]")
     else:
         _display_report(result.weekly_report)
+
+
+def _game_to_process(slot: int | None) -> tuple[GameState, ProsimConfig | None]:
+    if not slot:
+        batch_id = str(uuid.uuid4())[:8]
+        return GameState.create_single_player(batch_id, "Batch Company"), None
+    try:
+        saved = load_game(slot)
+    except LoadError as e:
+        console.print(f"[red]Error loading game: {e}[/red]")
+        sys.exit(1)
+    if saved.game_state.is_complete:
+        last_week = saved.game_state.max_weeks
+        console.print(f"[red]This game ended in week {last_week}.[/red]")
+        sys.exit(1)
+    return saved.game_state, saved.config
+
+
+def _read_plan(path: str, company: Company, config: ProsimConfig | None) -> Decisions:
+    try:
+        decisions = parse_decs(path)
+    except Exception as e:
+        console.print(f"[red]Error parsing DECS file: {e}[/red]")
+        sys.exit(1)
+
+    decisions = decisions.model_copy(update={"company_id": company.company_id})
+    validation_result = validate_decisions(decisions, company, config=config)
+    if not validation_result.valid:
+        _show_validation_errors(validation_result)
+        sys.exit(1)
+    return decisions
 
 
 @cli.command()
@@ -293,6 +295,7 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
 
         # Show current state
         _display_game_state(company)
+        _show_ranking(game_state)
 
         # Get player choice
         console.print("\n[bold]What would you like to do?[/bold]")
@@ -377,6 +380,7 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
                 border_style="green",
             )
         )
+        _show_ranking(game_state)
 
 
 def _show_validation_errors(validation_result: ValidationResult) -> None:
@@ -611,6 +615,18 @@ def _display_game_state(company: Company) -> None:
     table.add_row("Products Y", f"{inv.products.y.ending:,.0f}")
     table.add_row("Products Z", f"{inv.products.z.ending:,.0f}")
 
+    console.print(table)
+
+
+def _show_ranking(game_state: GameState) -> None:
+    table = Table(title="Companies", box=None)
+    table.add_column("Company")
+    table.add_column("Efficiency since week 1", justify="right")
+    for company in rank_companies(game_state.companies.values()):
+        table.add_row(
+            company.name or f"Company {company.company_id}",
+            f"{efficiency_since_week_1(company):.1f}%",
+        )
     console.print(table)
 
 

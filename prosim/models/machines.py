@@ -43,6 +43,7 @@ PRODUCT_TYPE_CODES = {
     2: ProductType.Y,
     3: ProductType.Z,
 }
+CODES_BY_PRODUCT = {product.value: code for code, product in PRODUCT_TYPE_CODES.items()}
 
 
 class MachineAssignment(BaseModel):

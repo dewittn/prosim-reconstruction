@@ -8,14 +8,11 @@ from pydantic import ValidationError
 from prosim.models import (
     # Company
     Company,
-    CompanyConfig,
     # Report
     CostReport,
     # Decisions
     Decisions,
     # Orders
-    DemandSchedule,
-    # Operators
     Department,
     GameState,
     # Inventory
@@ -243,15 +240,6 @@ class TestOrders:
         assert received[0].amount == 500.0
         assert len(book.orders) == 1
 
-    def test_demand_schedule_shipping_week(self) -> None:
-        schedule = DemandSchedule(shipping_frequency=4)
-        assert schedule.is_shipping_week(4)
-        assert schedule.is_shipping_week(8)
-        assert not schedule.is_shipping_week(3)
-        assert schedule.next_shipping_week(1) == 4
-        assert schedule.next_shipping_week(4) == 4
-        assert schedule.next_shipping_week(5) == 8
-
 
 class TestDecisions:
     """Tests for decisions models."""
@@ -357,27 +345,8 @@ class TestReport:
 class TestCompany:
     """Tests for company models."""
 
-    def test_company_creation(self) -> None:
-        company = Company.create_new(company_id=1, name="Test Corp")
-        assert company.company_id == 1
-        assert company.name == "Test Corp"
-        assert company.current_week == 1
-        assert len(company.machines.machines) == 9
-        assert len(company.workforce.operators) == 9
-
-    def test_company_custom_config(self) -> None:
-        config = CompanyConfig(
-            num_parts_machines=3,
-            num_assembly_machines=4,
-            num_operators=7,
-        )
-        company = Company.create_new(company_id=1, config=config)
-        assert len(company.machines.parts_machines) == 3
-        assert len(company.machines.assembly_machines) == 4
-        assert len(company.workforce.operators) == 7
-
     def test_company_advance_week(self) -> None:
-        company = Company.create_new(company_id=1)
+        company = Company(company_id=1)
         company = company.advance_week()
         assert company.current_week == 2
 

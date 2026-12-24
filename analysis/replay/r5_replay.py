@@ -288,8 +288,8 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
         # oracle operator with exact efficiency
         oracle_op = Operator(operator_id=op, quality_tier=tier,
                              training_level=level, proficiency=prof)
-        mr = engine.calculate_machine_production(
-            ProductionInput(machine=machine, reject_rate=REJECT_RATE_TRUE,
+        mr = run_machine(
+            engine, ProductionInput(machine=machine, reject_rate=REJECT_RATE_TRUE,
                             pace=oracle_op.efficiency))
         results["oracle_sched"].append(
             {"operator": op, "type": label, "gross": mr.gross_production,
@@ -300,8 +300,8 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
         machine2 = Machine(machine_id=slot + 1, department=dept)
         machine2 = machine2.assign(operator_id=op, part_type=label,
                                    scheduled_hours=r["productive"])
-        mr2 = engine.calculate_machine_production(
-            ProductionInput(machine=machine2, reject_rate=REJECT_RATE_TRUE,
+        mr2 = run_machine(
+            engine, ProductionInput(machine=machine2, reject_rate=REJECT_RATE_TRUE,
                             pace=oracle_op.efficiency))
         results["oracle_prodhrs"].append(
             {"operator": op, "type": label, "gross": mr2.gross_production,
@@ -312,14 +312,20 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
         from prosim.config.defaults import WORKERS
         nat_op = Operator(operator_id=op, quality_tier=WORKERS[op].quality_tier,
                           training_level=10, proficiency=WORKERS[op].proficiency)
-        mrn = engine.calculate_machine_production(
-            ProductionInput(machine=machine, reject_rate=REJECT_RATE_TRUE,
+        mrn = run_machine(
+            engine, ProductionInput(machine=machine, reject_rate=REJECT_RATE_TRUE,
                             pace=nat_op.efficiency))
         results["native"].append(
             {"operator": op, "type": label, "gross": mrn.gross_production,
              "net": mrn.net_production, "rejects": mrn.rejects,
              "efficiency": nat_op.efficiency})
     return results
+
+
+def run_machine(engine, production_input):
+    result = engine.calculate_production([production_input])
+    return (result.parts_department.machine_results
+            + result.assembly_department.machine_results)[0]
 
 
 def build_diff(rept: dict, prod_rows: list, engine: dict) -> list:

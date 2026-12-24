@@ -3,6 +3,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from prosim.config.schema import SimulationConfig
 from prosim.models.inventory import (
     AllPartsInventory,
     AllProductsInventory,
@@ -37,16 +38,17 @@ def _opening_week() -> dict[str, Any]:
     return week
 
 
-def opening_state(company_id: int) -> dict[str, Any]:
+def opening_state(company_id: int, rules: SimulationConfig) -> dict[str, Any]:
     week = _opening_week()
     report = WeeklyReport.model_validate({**week["report"], "company_id": company_id})
+    first_week = report.week + 1
     return {
-        "current_week": report.week + 1,
+        "current_week": first_week,
         "inventory": _closing_stock(report.inventory),
         "machines": _machines_after(report.production),
         "workforce": _workforce_after_training(week["trained_workers"]),
         "orders": _orders_still_to_come(report),
-        "demand": _demand_due(report, week["shipping_week"]),
+        "demand": _demand_due(report, rules.next_shipping_week(first_week)),
         "reports": [report],
         "total_costs": report.cumulative_costs.total_costs,
     }

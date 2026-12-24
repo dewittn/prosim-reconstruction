@@ -4,9 +4,8 @@ from dataclasses import dataclass
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
-from prosim.models.machines import PRODUCT_TYPE_CODES, Machine, product_for
+from prosim.models.machines import CODES_BY_PRODUCT, Machine, product_for
 
-ITEM_CODES = {item.value: code for code, item in PRODUCT_TYPE_CODES.items()}
 NOBODY = 0
 
 
@@ -60,23 +59,9 @@ class AIPlayer:
         rules = self.config.production
         products_now, products_next = self._products_wanted(week)
         assembly_crew, parts_crew = self._crews()
-
         stock = self._parts_on_hand(week)
-        products_wanted = {
-            product: units + products_next[product]
-            for product, units in products_now.items()
-        }
-        parts_runs = self._staff(
-            self.company.machines.parts_machines,
-            parts_crew,
-            {
-                part: units / self.good_share
-                for part, units in parts_needed(
-                    products_wanted, stock, rules.bom
-                ).items()
-            },
-            rules.parts_rates,
-        )
+
+        parts_runs = self._staff_parts(parts_crew, stock, products_now, products_next)
         use_each_week = _material_for(parts_runs, rules.raw_materials_per_part)
         self._shorten_to_fit(
             parts_runs, rules.raw_materials_per_part, self._material_due_by(week)
@@ -94,16 +79,6 @@ class AIPlayer:
             rules.assembly_rates,
         )
         parts_left = self._fit_assembly_to_parts(assembly_runs, stock, new_parts)
-        to_buy = parts_needed(
-            products_next,
-            {
-                part: left + new_parts.get(part, 0.0)
-                for part, left in parts_left.items()
-            },
-            rules.bom,
-        )
-        if self._weeks_in_use(week, "purchased_parts") == 0:
-            to_buy = dict.fromkeys(to_buy, 0.0)
         rush, regular = self._material_orders(week, use_this_week, use_each_week)
 
         return Decisions(
@@ -113,10 +88,46 @@ class AIPlayer:
             maintenance_budget=self.style.maintenance_budget,
             raw_materials_regular=regular,
             raw_materials_expedited=rush,
-            part_orders=PartOrders.from_list(
-                [float(round(to_buy[part])) for part in rules.parts_rates]
-            ),
+            part_orders=self._part_orders(week, products_next, parts_left, new_parts),
             machine_decisions=self._machine_rows(week, [*parts_runs, *assembly_runs]),
+        )
+
+    def _staff_parts(
+        self,
+        crew: list[int],
+        stock: Mapping[str, float],
+        products_now: Mapping[str, float],
+        products_next: Mapping[str, float],
+    ) -> list[_Run]:
+        rules = self.config.production
+        products = {
+            product: units + products_next[product]
+            for product, units in products_now.items()
+        }
+        parts = parts_needed(products, stock, rules.bom)
+        return self._staff(
+            self.company.machines.parts_machines,
+            crew,
+            {part: units / self.good_share for part, units in parts.items()},
+            rules.parts_rates,
+        )
+
+    def _part_orders(
+        self,
+        week: int,
+        products_next: Mapping[str, float],
+        parts_left: Mapping[str, float],
+        new_parts: Mapping[str, float],
+    ) -> PartOrders:
+        if self._weeks_in_use(week, "purchased_parts") == 0:
+            return PartOrders()
+        rules = self.config.production
+        on_hand = {
+            part: left + new_parts.get(part, 0.0) for part, left in parts_left.items()
+        }
+        to_buy = parts_needed(products_next, on_hand, rules.bom)
+        return PartOrders.from_list(
+            [float(round(to_buy[part])) for part in rules.parts_rates]
         )
 
     def _machine_rows(self, week: int, runs: list[_Run]) -> list[MachineDecision]:
@@ -125,7 +136,7 @@ class AIPlayer:
             MachineDecision(
                 operator_id=run.worker,
                 send_for_training=run.worker in trainees,
-                part_type=ITEM_CODES[product_for(run.item)],
+                part_type=CODES_BY_PRODUCT[product_for(run.item)],
                 scheduled_hours=run.hours,
             )
             for run in sorted(runs, key=lambda run: run.machine.machine_id)
@@ -158,7 +169,7 @@ class AIPlayer:
     def _products_wanted(self, week: int) -> tuple[dict[str, float], dict[str, float]]:
         weeks_between_trucks = self.config.simulation.shipping_frequency
         demand = self.company.demand
-        truck = demand.next_shipping_week(week)
+        truck = self.config.simulation.next_shipping_week(week)
         weeks_left = truck - week + 1
         this_week, next_week = {}, {}
         for product, usual_order in self.config.demand.base_demand.items():

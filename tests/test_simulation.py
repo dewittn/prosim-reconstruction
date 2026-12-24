@@ -15,9 +15,10 @@ import pytest
 
 from prosim.config.schema import get_default_config
 from prosim.engine.simulation import Simulation, SimulationWeekResult, run_simulation
-from prosim.models.company import Company, CompanyConfig
+from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
 from prosim.models.machines import MachineFloor
+from tests.companies import company_with_raw_materials
 
 
 class TestSimulationInitialization:
@@ -206,8 +207,7 @@ class TestWeekProcessing:
     @pytest.fixture
     def company(self):
         """Create a company with initial raw materials."""
-        config = CompanyConfig(initial_raw_materials=5000.0)
-        return Company.create_new(company_id=1, name="Test Company", config=config)
+        return company_with_raw_materials(5000.0)
 
     @pytest.fixture
     def decisions(self):
@@ -327,8 +327,7 @@ class TestShippingWeek:
     def test_shipping_week_generates_demand(self, simulation):
         """Test that shipping weeks generate demand."""
         # Set up company at week 4 (shipping week)
-        config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=config)
+        company = company_with_raw_materials(10000.0)
 
         # Advance to week 4
         for week in range(1, 4):
@@ -366,8 +365,7 @@ class TestMultiWeekSimulation:
 
     def test_run_simulation_multiple_weeks(self):
         """Test running simulation for multiple weeks."""
-        config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=config)
+        company = company_with_raw_materials(10000.0)
 
         # Create decisions for 3 weeks
         decisions_list = []
@@ -405,8 +403,7 @@ class TestMultiWeekSimulation:
 
     def test_run_simulation_accumulates_reports(self):
         """Test that reports accumulate across weeks."""
-        config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=config)
+        company = company_with_raw_materials(10000.0)
 
         decisions_list = []
         for week in range(1, 4):
@@ -438,7 +435,6 @@ class TestMultiWeekSimulation:
 
     def test_run_simulation_reproducibility(self):
         """Test that simulations with same seed produce same results."""
-        config = CompanyConfig(initial_raw_materials=10000.0)
 
         decisions_list = []
         for week in range(1, 4):
@@ -463,10 +459,10 @@ class TestMultiWeekSimulation:
             )
             decisions_list.append(decisions)
 
-        company1 = Company.create_new(company_id=1, config=config)
+        company1 = company_with_raw_materials(10000.0)
         results1 = run_simulation(company1, decisions_list, random_seed=42)
 
-        company2 = Company.create_new(company_id=1, config=config)
+        company2 = company_with_raw_materials(10000.0)
         results2 = run_simulation(company2, decisions_list, random_seed=42)
 
         # Should produce same total costs
@@ -485,8 +481,7 @@ class TestReportBuilding:
 
     @pytest.fixture
     def company(self):
-        config = CompanyConfig(initial_raw_materials=5000.0)
-        return Company.create_new(company_id=1, config=config)
+        return company_with_raw_materials(5000.0)
 
     @pytest.fixture
     def decisions(self):
@@ -556,8 +551,7 @@ class TestIntegration:
 
     def test_full_production_flow(self):
         """Test complete production flow from raw materials to products."""
-        config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=config)
+        company = company_with_raw_materials(10000.0)
 
         # Schedule all machines for production
         machine_decisions = [
@@ -596,7 +590,7 @@ class TestIntegration:
 
     def test_training_flow(self):
         """Test operator training flow."""
-        company = Company.create_new(company_id=1)
+        company = Company(company_id=1)
 
         # Send operator 1 for training
         machine_decisions = [
@@ -634,7 +628,7 @@ class TestIntegration:
 
     def test_order_flow(self):
         """Test order placement and receiving."""
-        company = Company.create_new(company_id=1)
+        company = Company(company_id=1)
 
         # Place regular RM order (3 week lead time)
         machine_decisions = [

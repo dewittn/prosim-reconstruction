@@ -15,6 +15,7 @@ from prosim.models.company import Company, GameState
 from prosim.models.decisions import Decisions
 from prosim.models.report import WeeklyReport
 from web.database.models import GameSession, WeeklyDecision
+from web.services.simulation_service import get_simulation_service
 
 
 class GameService:
@@ -49,13 +50,14 @@ class GameService:
         game_id = str(uuid4())[:8].upper()
 
         # Create the game state using prosim models
-        config = config or get_default_config()
+        config = config or get_simulation_service().config
 
         game_state = GameState.create_single_player(
             game_id=game_id,
             company_name=company_name,
             max_weeks=max_weeks,
             random_seed=random_seed,
+            config=config,
         )
 
         # Create database record

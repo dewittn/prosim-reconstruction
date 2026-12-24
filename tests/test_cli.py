@@ -258,3 +258,30 @@ def test_process_refuses_a_game_that_is_over(saved_game) -> None:
 
     assert result.exit_code == 1
     assert "ended in week 2" in result.output
+
+
+def test_companies_are_listed_by_efficiency_since_week_1(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    game = GameState.create_multiplayer("test", num_companies=3)
+    for number, efficiency in [(1, 55.0), (2, 61.0), (3, 58.0)]:
+        company = game.companies[number]
+        report = company.latest_report
+        score = report.cumulative_performance.model_copy(
+            update={"percent_efficiency": efficiency}
+        )
+        game = game.update_company(
+            company.add_report(
+                report.model_copy(update={"cumulative_performance": score})
+            )
+        )
+    save_game(game, 1)
+
+    result = CliRunner().invoke(cli, ["load", "1"], input="q\nn\n")
+
+    assert result.exit_code == 0, result.output
+    assert re.findall(r"Company (\d) +([\d.]+%)", result.output) == [
+        ("2", "61.0%"),
+        ("3", "58.0%"),
+        ("1", "55.0%"),
+    ]

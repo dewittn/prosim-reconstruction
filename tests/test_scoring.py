@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from prosim.config.defaults import STANDARD_COSTS
+from prosim.config.schema import get_default_config
 from prosim.engine.scoring import rank_companies, score_since_week_1, score_week
 from prosim.engine.simulation import Simulation
 from prosim.io.rept_parser import (
@@ -70,7 +71,7 @@ def with_score(company_id: int, efficiency: float) -> Company:
         weekly_performance=PerformanceMetrics(percent_efficiency=100 - efficiency),
         cumulative_performance=PerformanceMetrics(percent_efficiency=efficiency),
     )
-    return Company.create_new(company_id).add_report(report)
+    return Company(company_id=company_id).add_report(report)
 
 
 def test_ranked_by_efficiency_since_week_1() -> None:
@@ -178,6 +179,22 @@ def test_on_time_counts_each_unit_ordered_once() -> None:
     assert week_8.cumulative_performance.on_time_delivery == pytest.approx(
         (9000 + on_time) / (first_order + second_order) * 100
     )
+
+
+def test_late_products_are_charged_for_each_unit_short() -> None:
+    company = Company.at_opening_week(company_id=1)
+    ordered = {f.product_type: f.estimated_demand for f in company.demand.forecasts}
+    prices = get_default_config().costs.late_products
+    reports = []
+    for _ in range(3):
+        company, report = ship(company, 0.0)
+        reports.append(report.weekly_costs)
+
+    for product in "XYZ":
+        assert [
+            costs.get_product_costs(product).demand_penalty for costs in reports
+        ] == pytest.approx([0.0, 0.0, ordered[product] * prices[product]])
+        assert reports[2].get_product_costs(product).demand_penalty > 0
 
 
 def test_what_ships_late_is_what_was_ordered_less_what_shipped() -> None:

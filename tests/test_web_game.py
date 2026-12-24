@@ -8,8 +8,8 @@ import web.database.session as database
 from prosim.models.company import Company
 from web.app import app
 from web.database.models import AICompetitor, GameSession, WeeklyDecision
-from web.services import teacher_service
 from web.services.game_service import get_game_service
+from web.services.simulation_service import get_simulation_service
 
 USUAL_WORKERS = [str(number) for number in range(1, 10)]
 
@@ -250,14 +250,10 @@ def saved_weeks(game: str) -> dict[str, object]:
         }
 
 
-def refuse_plans(monkeypatch, strategy: str) -> None:
-    def play_week(company, style, *settings):
-        if style == strategy:
-            raise ValueError("The plan was refused")
-        return play_as_usual(company, style, *settings)
-
-    play_as_usual = teacher_service._play_week
-    monkeypatch.setattr(teacher_service, "_play_week", play_week)
+def plan_too_few_hours(monkeypatch, strategy: str) -> None:
+    service = get_simulation_service()
+    config = service.config.merge({"rivals": {strategy: {"most_hours": 10.0}}})
+    monkeypatch.setattr(service, "config", config)
 
 
 def test_the_student_and_the_rivals_are_saved_together(client, monkeypatch) -> None:
@@ -269,14 +265,15 @@ def test_the_student_and_the_rivals_are_saved_together(client, monkeypatch) -> N
     assert saved_weeks(game) == before
 
     with monkeypatch.context() as patch:
-        refuse_plans(patch, "aggressive")
+        plan_too_few_hours(patch, "aggressive")
         refused = submit(client, game, quality_budget="812")
         assert refused.status_code == 500
-        assert "The plan was refused" in refused.text
+        assert "The aggressive plan was refused" in refused.text
+        assert "20 is the least hours" in refused.text
         assert field_value(refused.text, "quality_budget") == "812"
         assert saved_weeks(game) == before
 
-        with pytest.raises(ValueError, match="refused"):
+        with pytest.raises(ValueError, match="aggressive plan was refused"):
             client.post(f"{game}/teacher/auto-advance", data={"num_weeks": "2"})
         assert saved_weeks(game) == before
 
@@ -301,6 +298,93 @@ def test_no_company_orders_past_the_last_week(client) -> None:
     for company in companies:
         assert company.current_week == 7
         assert all(order.week_due <= 6 for order in company.orders.orders)
+
+
+def rows_of_the_last_table(page: str) -> list[list[str]]:
+    table = page.split("<tbody>")[-1].split("</tbody>")[0]
+    return [
+        [
+            re.sub(r"<[^>]*>", "", cell).strip()
+            for cell in re.findall(r"<td>(.*?)</td>", row, re.DOTALL)
+        ]
+        for row in table.split("</tr>")[:-1]
+    ]
+
+
+def test_companies_are_listed_by_efficiency_since_week_1(client) -> None:
+    game = new_game(client, company_name="Student Works")
+    for difficulty in ["easy", "hard", "medium"]:
+        rival = {"company_name": f"{difficulty} rival", "difficulty": difficulty}
+        client.post(f"{game}/teacher/competitors", data=rival)
+    advanced = client.post(
+        f"{game}/teacher/auto-advance", data={"num_weeks": "8", "strategy": "balanced"}
+    )
+
+    scores = {}
+    with database.get_db_context() as db:
+        student = get_game_service().get_game_state(db.query(GameSession).one())
+        companies = [
+            student.companies[1],
+            *(
+                Company.model_validate_json(rival.company_state_json)
+                for rival in db.query(AICompetitor)
+            ),
+        ]
+    for company in companies:
+        performance = company.latest_report.cumulative_performance
+        scores[company.name] = performance.percent_efficiency
+    ranked = sorted(scores, key=lambda name: -scores[name])
+    assert ranked != list(scores)
+    rivals = [name for name in ranked if name != "Student Works"]
+    printed = {name: f"{score:.1f}%" for name, score in scores.items()}
+
+    for page, names in [
+        (client.get(f"{game}/teacher").text, ranked),
+        (advanced.text, ranked),
+        (client.get(f"{game}/teacher/competitors").text, rivals),
+    ]:
+        rows = rows_of_the_last_table(page)
+        assert [(row[0], row[3]) for row in rows] == [
+            (name, printed[name]) for name in names
+        ]
+
+
+def test_a_new_game_uses_the_shipping_weeks_in_the_settings(
+    client, monkeypatch
+) -> None:
+    service = get_simulation_service()
+    config = service.config.merge({"simulation": {"shipping_frequency": 3}})
+    monkeypatch.setattr(service, "config", config)
+    game = new_game(client)
+    client.post(f"{game}/teacher/competitors", data={"company_name": "Rival Works"})
+
+    page = client.get(game).text
+    assert "Next shipping: 1 week(s)" in page
+    assert "<td>Week 3</td>" in page
+    submit(client, game)
+    assert "This is a shipping week" in client.get(f"{game}/decisions").text
+    submit(client, game)
+
+    with database.get_db_context() as db:
+        rival = Company.model_validate_json(
+            db.query(AICompetitor).one().company_state_json
+        )
+        student = get_game_service().get_game_state(db.query(GameSession).one())
+    for company in [student.companies[1], rival]:
+        assert company.latest_report.weekly_performance.units_ordered > 0
+
+
+def test_a_last_plan_that_cannot_be_read_is_logged(client, caplog) -> None:
+    game = new_game(client)
+    submit(client, game)
+    with database.get_db_context() as db:
+        db.query(WeeklyDecision).one().decisions_json = '{"week": 0}'
+
+    assert client.get(f"{game}/decisions").status_code == 200
+
+    [record] = [r for r in caplog.records if r.name == "web.routes.game"]
+    assert game[-36:] in record.getMessage()
+    assert "greater than or equal to 1" in record.getMessage()
 
 
 def test_rivals_can_join_late_and_leave(client) -> None:

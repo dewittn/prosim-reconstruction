@@ -1,3 +1,4 @@
+{% set competitors = standings|selectattr("competitor_id")|list %}
 {% if competitors %}
 <table>
     <thead>
@@ -5,6 +6,7 @@
             <th>Company</th>
             <th>Strategy</th>
             <th>Week</th>
+            <th>Efficiency Since Week 1</th>
             <th>Total Costs</th>
             <th>Status</th>
             <th>Actions</th>
@@ -16,6 +18,7 @@
             <td>{{ c.company_name }}</td>
             <td>{{ c.strategy | capitalize }}</td>
             <td>{{ c.current_week }}</td>
+            <td>{{ "%.1f%%"|format(c.efficiency) }}</td>
             <td>${{ "{:,.2f}".format(c.total_costs) }}</td>
             <td>{% if c.is_active %}Active{% else %}Done{% endif %}</td>
             <td>

@@ -13,6 +13,7 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from prosim.engine.ai_player import create_ai_player
+from prosim.engine.scoring import efficiency_since_week_1, rank_companies
 from prosim.engine.simulation import SimulationWeekResult
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
@@ -30,15 +31,14 @@ DIFFICULTY_STRATEGIES = {
 
 
 @dataclass
-class CompetitorInfo:
-    """Summary of an AI competitor for display."""
-
-    competitor_id: str
+class Standing:
     company_name: str
     strategy: str
     current_week: int
+    efficiency: float
     total_costs: float
     is_active: bool
+    competitor_id: str | None = None
 
 
 @dataclass
@@ -113,17 +113,14 @@ class TeacherService:
         """
         competitor_id = str(uuid4())[:12]
 
-        rivals = (
-            db.query(AICompetitor)
-            .filter(AICompetitor.game_session_id == db_game.id)
-            .all()
-        )
         numbers_taken = [
             Company.model_validate_json(rival.company_state_json).company_id
-            for rival in rivals
+            for rival in self._competitors(db, db_game)
         ]
         company = Company.at_opening_week(
-            company_id=max(numbers_taken, default=99) + 1, name=company_name
+            company_id=max(numbers_taken, default=99) + 1,
+            name=company_name,
+            config=get_simulation_service().config,
         )
 
         db_competitor = AICompetitor(
@@ -141,38 +138,24 @@ class TeacherService:
 
         return competitor_id
 
-    def get_competitors(
-        self,
-        db: Session,
-        db_game: GameSession,
-    ) -> list[CompetitorInfo]:
-        """Get all AI competitors for a game.
+    def get_standings(self, db: Session, db_game: GameSession) -> list[Standing]:
+        companies = [get_game_service().get_game_state(db_game).companies[1]]
+        competitors: dict[int, AICompetitor] = {}
+        for competitor in self._competitors(db, db_game):
+            rival = Company.model_validate_json(competitor.company_state_json)
+            companies.append(rival)
+            competitors[rival.company_id] = competitor
+        return [
+            _standing(company, competitors.get(company.company_id), db_game.max_weeks)
+            for company in rank_companies(companies)
+        ]
 
-        Args:
-            db: Database session.
-            db_game: Parent game session.
-
-        Returns:
-            List of CompetitorInfo summaries.
-        """
-        competitors = (
+    def _competitors(self, db: Session, db_game: GameSession) -> list[AICompetitor]:
+        return (
             db.query(AICompetitor)
             .filter(AICompetitor.game_session_id == db_game.id)
-            .order_by(AICompetitor.created_at)
             .all()
         )
-
-        return [
-            CompetitorInfo(
-                competitor_id=c.competitor_id,
-                company_name=c.company_name,
-                strategy=c.strategy,
-                current_week=c.current_week,
-                total_costs=c.total_costs,
-                is_active=c.is_active,
-            )
-            for c in competitors
-        ]
 
     def delete_competitor(
         self,
@@ -227,6 +210,20 @@ class TeacherService:
         db_competitor.current_week = company.current_week
         db_competitor.total_costs = company.total_costs
         db_competitor.is_active = company.current_week <= db_game.max_weeks
+
+
+def _standing(
+    company: Company, competitor: AICompetitor | None, last_week: int
+) -> Standing:
+    return Standing(
+        company_name=company.name or "You",
+        strategy=competitor.strategy if competitor else "player",
+        current_week=company.current_week,
+        efficiency=efficiency_since_week_1(company),
+        total_costs=company.total_costs,
+        is_active=company.current_week <= last_week,
+        competitor_id=competitor.competitor_id if competitor else None,
+    )
 
 
 def _play_week(

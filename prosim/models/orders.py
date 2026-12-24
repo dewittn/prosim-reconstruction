@@ -188,9 +188,6 @@ class DemandSchedule(BaseModel):
     forecasts: list[DemandForecast] = Field(
         default_factory=list, description="List of demand forecasts"
     )
-    shipping_frequency: int = Field(
-        default=4, ge=1, description="Weeks between shipping periods"
-    )
 
     def get_forecasts_for_week(self, week: int) -> list[DemandForecast]:
         """Get all forecasts with shipping in a given week."""
@@ -230,14 +227,3 @@ class DemandSchedule(BaseModel):
             else:
                 new_forecasts.append(f)
         return self.model_copy(update={"forecasts": new_forecasts})
-
-    def is_shipping_week(self, week: int) -> bool:
-        """Check if the given week is a shipping week."""
-        return week % self.shipping_frequency == 0
-
-    def next_shipping_week(self, current_week: int) -> int:
-        """Calculate the next shipping week."""
-        remainder = current_week % self.shipping_frequency
-        if remainder == 0:
-            return current_week
-        return current_week + (self.shipping_frequency - remainder)

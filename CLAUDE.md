@@ -51,16 +51,16 @@ The `/archive` folder contains original files from 2004:
 
 | Folder/File | Source | Description |
 |-------------|--------|-------------|
-| `data/DECS*.DAT` | Student (owner) | Decision input files (Company 1) |
-| `data/REPT12.DAT` | Instructor | Andy's Week 12 report (Company 2) |
-| `data/REPT13.DAT` | Instructor | Shorty's Week 13 report (Company 2) |
-| `data/REPT14.DAT` | Instructor | Unknown student's Week 14 (Company 2) |
+| `data/DECS*.DAT` | Student (owner) | Decision input files (companies 12 and 14) |
+| `data/REPT12.DAT` | Instructor | Andy's week 2 report (company 12) |
+| `data/REPT13.DAT` | Instructor | Shorty's week 2 report (company 13) |
+| `data/REPT14.DAT` | Instructor | Nelson's week 2 report (company 14) |
 | `data/week1.txt` | Original game | Human-readable Week 1 report (Rosetta Stone!) |
 | `spreadsheets/ProsimTable.xls` | Student (owner) | Reverse-engineered simulation spreadsheet |
 | `spreadsheets/Nelson.xls` | Reconstructed (Dec 2025) | External data file for ProsimTable.xls (see below) |
 | `*.xtc` | Original game | Binary game state files |
 
-**Important**: REPT12/13/14 are from DIFFERENT game runs (cumulative costs decrease), not sequential weeks.
+**Important**: REPT12/13/14 are three companies in the same week, week 2, not sequential weeks. `week1.txt` is the week before all three.
 
 ### Nelson.xls - External Data Dependency
 

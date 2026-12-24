@@ -309,6 +309,9 @@ class SimulationConfig(BaseModel):
         description="Random seed for reproducible simulations (None = random)",
     )
 
+    def next_shipping_week(self, week: int) -> int:
+        return week + -week % self.shipping_frequency
+
 
 class RivalStyle(BaseModel):
     quality_budget: float = Field(ge=0.0, description="Quality budget every week")

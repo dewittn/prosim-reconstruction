@@ -42,11 +42,11 @@ def units_shipped_on_time(shipped: float, carried_over: float) -> float:
 def rank_companies(companies: Iterable[Company]) -> list[Company]:
     return sorted(
         companies,
-        key=lambda company: (-_efficiency_since_week_1(company), company.company_id),
+        key=lambda company: (-efficiency_since_week_1(company), company.company_id),
     )
 
 
-def _efficiency_since_week_1(company: Company) -> float:
+def efficiency_since_week_1(company: Company) -> float:
     report = company.latest_report
     return report.cumulative_performance.percent_efficiency if report else 0.0
 

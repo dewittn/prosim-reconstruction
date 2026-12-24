@@ -133,12 +133,6 @@ class ProductionEngine:
         else:
             return float(self.config.production.assembly_rates.get(part_type, 0))
 
-    def calculate_machine_production(
-        self,
-        production_input: ProductionInput,
-    ) -> MachineProductionResult:
-        return self._plan_run(production_input).result()
-
     def _plan_run(self, production_input: ProductionInput) -> _MachineRun:
         machine = production_input.machine
         assignment = machine.assignment

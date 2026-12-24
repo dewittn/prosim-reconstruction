@@ -72,7 +72,6 @@
             </table>
         </div>
     </div>
-    {% set weeks_until_shipping = (0 - week) % limits.shipping_frequency %}
     {% if weeks_until_shipping == 0 %}
     <p><strong>This is a shipping week!</strong> Products will ship to meet demand.</p>
     {% else %}
