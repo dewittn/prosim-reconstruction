@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The website has a new front page with two choices, start a class or play alone. It lists nobody's games
 - A plant is opened by its private link. Its page, plan form and reports all sit under that link
 - The plant's page shows orders as estimated until the truck has left, then the real order
-- Standings show place, company and efficiency only. Companies that are level share a place
+- Standings show place, company, efficiency and places won or lost since last week, with a chart by week. Companies that are level share a place
 - The website no longer shows how fast a worker really is. The reports show what each one made
 - Web games are kept in a new file, `data/classes.db`. Games saved in `data/prosim.db` are not carried over, and that file is left alone
 - The plant runs by the original 1996 rules and prices: recipes, hiring by number, training while working, no-shows, 20 to 60 hours on a machine, setup, ordering, bought parts, storage and late products (Discoveries #20 to #23, #27, #28)
@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The settings `PROSIM_SECRET_KEY` and `PROSIM_HOST` did nothing and are gone. `PROSIM_PORT` only picks the port Docker opens on your computer
 
 ### Added
+- A class plays each week together. Students send their plans and can take them back until the week is run. The teacher sees who is in, runs the week for everyone, checks the results, can undo the run, and sends each student their own report. The next week opens at the same moment
+- When plans are missing, the teacher chooses whether those plants repeat the week before or stand idle. The student's report says so, and work they had started is offered as a start for the next plan
+- Class rules: when plans are due, who sees the standings, what a missing plan does, and whether the week runs by itself at the due time
+- A plan saves itself while it is filled in, in a class and in a solo game. An older window never overwrites newer work
+- The website refuses a form that is far too long, and says so in plain words
 - Classes: a teacher pastes a list of names, and every student gets their own plant and private link. A link can be copied, or replaced so that the old one stops working
 - Solo games of 8 or 16 weeks against one to three computer rivals
 - `python -m web.links` finds a lost teacher link

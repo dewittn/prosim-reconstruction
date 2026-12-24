@@ -94,6 +94,14 @@ docker compose exec prosim python -m web.links monday
 
 Each line shows the date the class was made, the link's path and the class name. Put the site's address in front of the path, and send it only to that teacher: anyone who has the link can open the class.
 
+### Weeks That Run by Themselves
+
+A teacher can have the week run at the due time. This needs no timer or background job: the first visit to any page of the class after that moment runs the week, as if it had run on time. Results still wait for the teacher to send them.
+
+### After an Update
+
+If `classes.db` was made by a version with different tables, the site doesn't start. It names the file and leaves it as it is. Move the file somewhere safe to start with a new one.
+
 ### Building and Running
 
 ```bash
@@ -170,5 +178,5 @@ server {
 - **Private links** are the only way in: there are no accounts. A link's key is stored as it is, so that it can be copied again. Anyone who can read the database file or the server's access log can read the links
 - **Nothing is loaded from other hosts.** Fonts, scripts and styles come from the site itself. `web/static/vendor` holds the files copied from other projects, with their licences
 - **No external services** required (no Redis, Postgres, etc.)
-- **Single process** is sufficient -- SQLite handles concurrent reads well, and game state writes are infrequent
+- **Single process** is sufficient -- SQLite handles concurrent reads well, and writes are small: a plan is saved as it is filled in, and a week is run in one step
 - The `/health` endpoint returns `{"status": "healthy"}` for monitoring

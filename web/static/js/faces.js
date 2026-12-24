@@ -1,42 +1,9 @@
-import { drawRows, fill } from "./pixels.js";
+import { TEACHER, drawPerson, studentLooks } from "./people.js";
+import { fill } from "./pixels.js";
 
 const LINE = "#17302B";
 const ANTENNA = "#C0392B";
 const EYES = "#8DF0C0";
-
-const TEACHER = {
-  colors: {
-    K: LINE,
-    G: LINE,
-    e: LINE,
-    g: "#DCEFF0",
-    s: "#D8A67C",
-    S: "#B5835A",
-    m: "#8E4A3A",
-    h: "#6B6A72",
-    H: "#8D8C95",
-    c: "#8C5A3C",
-    C: "#6E442C",
-    o: "#8C5A3C",
-    w: "#F4F7EF",
-  },
-  rows: [
-    ".....KKKKKK.....",
-    "....KhhHhhhK....",
-    "...KhHhhhHhhK...",
-    "...KhhhHhhhhK...",
-    "...KhhsssshhK...",
-    "...KhsssssshK...",
-    "...KKGgGGgGKK...",
-    "....KssssssK....",
-    "....KSsmmsSK....",
-    ".....KSSSSK.....",
-    "....KcSSSScK....",
-    "...KccoccoccK...",
-    "..KccooooooccK..",
-    "..KcCoowwooCcK..",
-  ],
-};
 
 const RIVALS = {
   conservative: { light: "#A9C3BA", dark: "#7F9C92", coat: "#5C7D72" },
@@ -62,6 +29,8 @@ export function drawFace(canvas, who) {
   canvas.width = 14;
   canvas.height = 14;
   const pen = canvas.getContext("2d");
-  if (who === "teacher") drawRows(pen, TEACHER.rows, TEACHER.colors, -1);
+  const [kind, number] = who.split("-");
+  if (kind === "student") drawPerson(pen, studentLooks(Number(number)));
+  else if (kind === "teacher") drawPerson(pen, TEACHER);
   else drawRobot(pen, RIVALS[who]);
 }

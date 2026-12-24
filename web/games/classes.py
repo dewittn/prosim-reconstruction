@@ -2,10 +2,17 @@ from sqlalchemy.orm import Session
 
 from prosim.luck import new_seed
 from prosim.models.company import Company
+from web.games.due import USUAL_ZONE, time_zones
 from web.games.links import new_key
 from web.games.models import Game, Kind, Plant
 from web.games.names import already_used, read_name, read_name_list, repeated
-from web.games.problems import ClassHasStarted, CompanyAlreadyNamed, FieldProblem
+from web.games.problems import (
+    ClassHasStarted,
+    CompanyAlreadyNamed,
+    FieldProblem,
+    Problem,
+    UndoToAddStudents,
+)
 from web.games.saving import all_or_nothing, claim, wait_for_turn
 
 CLASS_LENGTHS = (12, 16, 20, 24)
@@ -18,7 +25,11 @@ FIRST_WEEK = 2
 
 
 def start_class(
-    db: Session, name: str, student_list: str, weeks: int = USUAL_CLASS_LENGTH
+    db: Session,
+    name: str,
+    student_list: str,
+    weeks: int = USUAL_CLASS_LENGTH,
+    time_zone: str = USUAL_ZONE,
 ) -> Game:
     class_name = read_name(name, "name", "class", LONGEST_CLASS_NAME)
     check_length(weeks, CLASS_LENGTHS)
@@ -30,6 +41,7 @@ def start_class(
         week=FIRST_WEEK,
         seed=new_seed(),
         teacher_key=new_key(),
+        time_zone=time_zone if time_zone in time_zones() else USUAL_ZONE,
     )
     _add_plants(game, students)
     with all_or_nothing(db):
@@ -37,14 +49,21 @@ def start_class(
     return game
 
 
-def is_open_to_new_students(game: Game) -> bool:
-    return game.kind == Kind.CLASS and game.week == FIRST_WEEK
+def why_closed_to_new_students(game: Game) -> Problem | None:
+    if game.kind != Kind.CLASS or game.week != FIRST_WEEK:
+        return ClassHasStarted()
+    return UndoToAddStudents(game.week) if game.is_run else None
 
 
 def add_students(db: Session, game: Game, student_list: str) -> list[Plant]:
     with all_or_nothing(db):
-        if not claim(db, game, Game.kind == Kind.CLASS, Game.week == FIRST_WEEK):
-            raise ClassHasStarted
+        can_join = (
+            Game.kind == Kind.CLASS,
+            Game.week == FIRST_WEEK,
+            Game.run_at.is_(None),
+        )
+        if not claim(db, game, *can_join):
+            raise why_closed_to_new_students(game) or ClassHasStarted()
         return _add_plants(game, _read_students(student_list, game.plants))
 
 
@@ -55,7 +74,10 @@ def name_company(db: Session, plant: Plant, name: str) -> None:
             raise CompanyAlreadyNamed(plant.company_name)
         others = [other for other in plant.game.plants if other.id != plant.id]
         plant.company_name = read_company_name(name, _names_used(others))
-        plant.company = plant.company.model_copy(update={"name": plant.company_name})
+        named = {"name": plant.company_name}
+        plant.company = plant.company.model_copy(update=named)
+        if waiting_to_be_sent := plant.next_company:
+            plant.next_company = waiting_to_be_sent.model_copy(update=named)
 
 
 def read_company_name(text: str, used: list[str | None]) -> str:

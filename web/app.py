@@ -12,6 +12,7 @@ from starlette.responses import Response
 from prosim.config.schema import get_default_config
 from web.config import get_settings
 from web.database.session import init_db
+from web.forms import TooMuchSent
 from web.games.problems import LinkProblem
 from web.private_pages import (
     PRIVATE_AREAS,
@@ -19,8 +20,9 @@ from web.private_pages import (
     refuse_link,
     show_link_problem,
     show_server_problem,
+    show_too_much,
 )
-from web.routes import front, help, plant, teacher, theme
+from web.routes import front, help, plan, plant, rules, teacher, theme
 from web.theme import DEFAULT_THEME, THEME_COOKIE_NAME, VALID_THEMES
 
 FOLDER = Path(__file__).parent
@@ -57,16 +59,17 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(ThemeMiddleware)
     app.add_exception_handler(LinkProblem, show_link_problem)
+    app.add_exception_handler(TooMuchSent, show_too_much)
     app.add_exception_handler(Exception, show_server_problem)
     app.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
 
     templates = Jinja2Templates(directory=FOLDER / "templates")
-    rules = get_default_config()
-    templates.env.globals["rules"] = rules
-    templates.env.globals["limits"] = rules.simulation
+    game_rules = get_default_config()
+    templates.env.globals["rules"] = game_rules
+    templates.env.globals["limits"] = game_rules.simulation
     app.state.templates = templates
 
-    for routes in (front, teacher, plant, help, theme):
+    for routes in (front, teacher, rules, plant, plan, help, theme):
         app.include_router(routes.router)
     app.get("/health")(health_check)
     for area in PRIVATE_AREAS:

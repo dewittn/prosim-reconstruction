@@ -1,6 +1,6 @@
+import json
 from datetime import UTC, datetime
 from enum import StrEnum
-from functools import partial
 
 from sqlalchemy import BigInteger, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.engine import Dialect
@@ -9,8 +9,11 @@ from sqlalchemy.types import TypeDecorator
 
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
+from web.games import clock
 
-now = partial(datetime.now, UTC)
+
+def _now() -> datetime:
+    return clock.now()
 
 
 class UtcDateTime(TypeDecorator[datetime]):
@@ -33,6 +36,34 @@ class Kind(StrEnum):
     SOLO = "solo"
 
 
+class NamesShown(StrEnum):
+    COMPANY = "company"
+    STUDENT = "student"
+    OWN_PLACE = "own"
+
+
+class FillIn(StrEnum):
+    REPEAT = "repeat"
+    IDLE = "idle"
+
+
+class WhenMissing(StrEnum):
+    ASK = "ask"
+    REPEAT = "repeat"
+    IDLE = "idle"
+
+
+class WhenRun(StrEnum):
+    PRESS = "press"
+    BY_ITSELF = "auto"
+
+
+class Waiting(StrEnum):
+    FOR_THE_PRESS = "press"
+    PLANS_MISSING = "missing"
+    FAILED = "failed"
+
+
 class Base(DeclarativeBase):
     pass
 
@@ -47,7 +78,18 @@ class Game(Base):
     week: Mapped[int]
     seed: Mapped[int] = mapped_column(BigInteger)
     teacher_key: Mapped[str | None] = mapped_column(String(32), unique=True)
-    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=now)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now)
+    opened_at: Mapped[datetime] = mapped_column(UtcDateTime, default=_now)
+    run_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    ran_by_itself: Mapped[bool] = mapped_column(default=False)
+    due_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    waiting: Mapped[str | None] = mapped_column(String(8))
+    due_weekday: Mapped[int | None]
+    due_time: Mapped[str | None] = mapped_column(String(5))
+    time_zone: Mapped[str | None] = mapped_column(String(64))
+    names_shown: Mapped[str] = mapped_column(String(8), default=NamesShown.COMPANY)
+    when_missing: Mapped[str] = mapped_column(String(8), default=WhenMissing.ASK)
+    when_run: Mapped[str] = mapped_column(String(8), default=WhenRun.PRESS)
 
     plants: Mapped[list["Plant"]] = relationship(
         back_populates="game", order_by="Plant.number"
@@ -56,6 +98,10 @@ class Game(Base):
     @property
     def is_over(self) -> bool:
         return self.week > self.weeks
+
+    @property
+    def is_run(self) -> bool:
+        return self.run_at is not None
 
 
 class Plant(Base):
@@ -70,11 +116,12 @@ class Plant(Base):
     key: Mapped[str | None] = mapped_column(String(32), unique=True)
     rival_style: Mapped[str | None] = mapped_column(String(32))
     company_json: Mapped[str] = mapped_column(Text, deferred=True)
+    next_company_json: Mapped[str | None] = mapped_column(Text, deferred=True)
     last_visit: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
     game: Mapped[Game] = relationship(back_populates="plants")
     plans: Mapped[list["Plan"]] = relationship(
-        back_populates="plant", order_by="Plan.week"
+        back_populates="plant", order_by="Plan.week", cascade="all, delete-orphan"
     )
 
     @property
@@ -89,6 +136,18 @@ class Plant(Base):
     def company(self, company: Company) -> None:
         self.company_json = company.model_dump_json()
 
+    @property
+    def next_company(self) -> Company | None:
+        text = self.next_company_json
+        return Company.model_validate_json(text) if text else None
+
+    @next_company.setter
+    def next_company(self, company: Company | None) -> None:
+        self.next_company_json = company.model_dump_json() if company else None
+
+    def plan_for(self, week: int) -> "Plan | None":
+        return next((plan for plan in self.plans if plan.week == week), None)
+
 
 class Plan(Base):
     __tablename__ = "plans"
@@ -97,10 +156,28 @@ class Plan(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     plant_id: Mapped[int] = mapped_column(ForeignKey("plants.id"))
     week: Mapped[int]
-    decisions_json: Mapped[str] = mapped_column(Text)
+    work_json: Mapped[str | None] = mapped_column(Text)
+    saves: Mapped[int] = mapped_column(default=0)
+    decisions_json: Mapped[str | None] = mapped_column(Text)
+    sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    filled_in: Mapped[str | None] = mapped_column(String(8))
 
     plant: Mapped[Plant] = relationship(back_populates="plans")
 
     @property
-    def decisions(self) -> Decisions:
-        return Decisions.model_validate_json(self.decisions_json)
+    def decisions(self) -> Decisions | None:
+        text = self.decisions_json
+        return Decisions.model_validate_json(text) if text else None
+
+    @decisions.setter
+    def decisions(self, decisions: Decisions | None) -> None:
+        self.decisions_json = decisions.model_dump_json() if decisions else None
+
+    @property
+    def work(self) -> dict[str, str] | None:
+        text = self.work_json
+        return json.loads(text) if text else None
+
+    @work.setter
+    def work(self, typed: dict[str, str] | None) -> None:
+        self.work_json = json.dumps(typed) if typed is not None else None

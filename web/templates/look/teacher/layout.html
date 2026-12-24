@@ -1,0 +1,39 @@
+{% extends "look/base.html" %}
+{% import "look/teacher/parts.html" as parts %}
+{% block title %}{{ game.name }} - PROSIM{% endblock %}
+{% block extras %}
+<link rel="stylesheet" href="/static/css/teacher.css">
+<link rel="stylesheet" href="/static/css/week.css">
+<link rel="stylesheet" href="/static/css/tables.css">
+<link rel="stylesheet" href="/static/css/chart.css">
+<script type="module" src="/static/js/teacher.js"></script>
+{% endblock %}
+{% block page %}
+<header class="hud">
+  <div class="id">
+    {{ parts.face("teacher") }}
+    <div><h1>{{ game.name }}</h1><p>Teacher's page</p></div>
+  </div>
+  <div class="when">
+    <p>{{ when }}</p>
+    <ol class="calendar" aria-hidden="true">
+      {% for week in calendar %}
+      <li class="{{ week.look }}{% if week.has_truck %} truck{% endif %}">{% if week.has_truck %}<canvas data-icon="truck" width="16" height="10"></canvas>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </div>
+  <nav class="tools" aria-label="Pages">
+    {% if not game.is_over %}{{ parts.tab(address, "week", "This week", tab) }}{% endif %}
+    {{ parts.tab(address ~ "/standings", "standings", "Standings", tab) }}
+    {{ parts.tab(address ~ "/students", "students", "Students", tab) }}
+    {{ parts.tab(address ~ "/rules", "rules", "Class rules", tab) }}
+  </nav>
+</header>
+<main class="yard" data-tab="{{ tab }}" data-week="{{ game.week }}">
+  <canvas class="world" data-backdrop="gatehouse" aria-hidden="true"></canvas>
+  <div class="wall" tabindex="-1" data-home>
+    {% block wall %}{% endblock %}
+  </div>
+</main>
+<p class="toast" role="status" data-message></p>
+{% endblock %}

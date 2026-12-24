@@ -44,6 +44,45 @@ body[class] footer small {
     monospace;
   overflow-x: auto;
 }
+.chart {
+  --well: var(--bg);
+  --edge: var(--border);
+  --steel: var(--bg);
+  --raised: 0 0 0 1px var(--border);
+  --quiet: var(--text);
+  --cream: var(--text);
+  --amber: var(--accent);
+  --chart-grid: var(--border);
+  --chart-line: var(--text-light);
+  --chart-band: color-mix(in srgb, var(--accent) 18%, var(--bg));
+  margin: 1rem 0;
+}
+body[class] #standings :is(th, .name) {
+  white-space: normal;
+}
+.save-state {
+  min-height: 1.5em;
+  font-weight: bold;
+}
+.toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: 30rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid currentcolor;
+  background: var(--bg);
+  color: var(--text);
+}
+.toast:empty {
+  display: none;
+}
+@media (scripting: none) {
+  [data-scripted] {
+    display: none;
+  }
+}
 .theme-switcher form {
   display: inline;
   margin: 0;

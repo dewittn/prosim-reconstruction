@@ -3,7 +3,8 @@ import secrets
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from web.games.models import Game, Plant, now
+from web.games import clock
+from web.games.models import Game, Plant
 from web.games.problems import LinkProblem, StudentNotFound
 from web.games.saving import all_or_nothing
 
@@ -28,7 +29,7 @@ def find_plant(db: Session, key: str) -> Plant:
 
 def record_visit(db: Session, plant: Plant) -> None:
     with all_or_nothing(db):
-        plant.last_visit = now()
+        plant.last_visit = clock.now()
 
 
 def replace_link(db: Session, game: Game, number: int) -> Plant:

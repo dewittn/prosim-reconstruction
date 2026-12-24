@@ -1,0 +1,56 @@
+{% set mine = standings.mine %}
+{% set shows_places = game.names_shown != "own" %}
+{% macro moved(places) -%}
+{% if places is none %}New{% elif places > 0 %}Up {{ places }}{% elif places < 0 %}Down {{ -places }}{% else %}No change{% endif %}
+{%- endmacro %}
+<section id="standings">
+    <h2>Standings</h2>
+    {% if not shows_places %}
+    <p>You are in place <strong>{{ mine.place }}</strong> of {{ standings.companies }}.</p>
+    {% endif %}
+    <div class="wide">
+        <table>
+            <thead>
+                <tr><th>Place</th><th>Company</th><th>Efficiency since week 1</th>{% if mine.movement is not none %}<th>Since last week</th>{% endif %}</tr>
+            </thead>
+            <tbody>
+                {% for each in standings_shown %}
+                <tr data-key="place-{{ each.number }}">
+                    <td>{{ each.place }}</td>
+                    <td class="name">{{ each.name }}{% if each.student %}, {{ each.student }}{% endif %}{% if each.number == plant.number %} <strong>(you)</strong>{% endif %}</td>
+                    <td>{{ "%.1f%%"|format(each.efficiency) }}</td>
+                    {% if mine.movement is not none %}<td>{{ moved(each.movement) }}</td>{% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if standings.nearest | length < standings.rows | length %}
+    {% if standings_shown | length < standings.rows | length %}
+    <p><a href="/s/{{ plant.key }}?standings=all#standings">Show all {{ standings.companies }} companies</a></p>
+    {% else %}
+    <p><a href="/s/{{ plant.key }}#standings">Show only the top and the ones near you</a></p>
+    {% endif %}
+    {% endif %}
+    {% set chart = standings.chart %}
+    <figure class="chart" id="chart" data-scripted data-chart="{{ chart_data | tojson | forceescape }}"></figure>
+    {% if chart.lowest %}<p data-scripted>The shaded band runs from the lowest to the highest in the class.</p>{% endif %}
+    <details id="numbers">
+        <summary>Efficiency by week in a table</summary>
+        <div class="wide">
+            <table>
+                <thead><tr><th>Company</th>{% for week in chart.weeks %}<th>Week {{ week }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for line in chart.lines %}
+                    <tr data-key="numbers-{{ line.number }}"><td class="name">{{ line.name }}</td>{% for value in line.efficiency %}<td>{{ "%.1f%%"|format(value) }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                    {% if chart.lowest %}
+                    {% for words, values in [("Middle of class", chart.middle), ("Lowest", chart.lowest), ("Highest", chart.highest)] %}
+                    <tr data-key="{{ words }}"><td class="name">{{ words }}</td>{% for value in values %}<td>{{ "%.1f%%"|format(value) }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+</section>

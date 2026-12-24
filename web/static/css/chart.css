@@ -1,0 +1,86 @@
+.chart {
+  position: relative;
+  padding: 12px;
+  background: var(--well);
+  box-shadow: inset 2px 2px 0 var(--edge);
+}
+.chart svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  shape-rendering: crispedges;
+}
+.chart text {
+  fill: var(--quiet);
+}
+.chart .tick {
+  font-size: 17px;
+}
+.chart .grid {
+  stroke: var(--chart-grid, #2b3f4d);
+  stroke-width: 2;
+}
+.chart .range {
+  fill: var(--chart-band, #223a4a);
+}
+.chart polyline {
+  fill: none;
+  stroke: var(--chart-line, #7d9cad);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.chart circle {
+  fill: var(--chart-line, #7d9cad);
+}
+.chart .middle polyline:not(.lead) {
+  stroke-dasharray: 8 6;
+}
+.chart .leader {
+  & polyline {
+    stroke: var(--cream);
+  }
+  & :is(circle, text) {
+    fill: var(--cream);
+  }
+}
+.chart .chosen {
+  & polyline {
+    stroke: var(--amber);
+    stroke-width: 4;
+  }
+  & :is(circle, text) {
+    fill: var(--amber);
+  }
+}
+.chart g .lead {
+  stroke-width: 1;
+}
+.chart .hair {
+  stroke: var(--cream);
+  stroke-width: 2;
+}
+.chart:not(:hover) :is(.hair, .tip) {
+  display: none;
+}
+.tip {
+  position: absolute;
+  top: 8px;
+  width: 210px;
+  padding: 8px 12px 10px;
+  overflow-wrap: anywhere;
+  background: var(--steel);
+  box-shadow: var(--raised);
+  pointer-events: none;
+}
+.tip b {
+  color: var(--amber);
+}
+.tip span {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.tip em {
+  font-style: normal;
+}

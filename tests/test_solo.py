@@ -11,7 +11,6 @@ from web.games.classes import start_class
 from web.games.links import find_plant
 from web.games.models import Plan
 from web.games.problems import (
-    ClassPlansNotOpen,
     FieldProblem,
     GameOver,
     PlanProblem,
@@ -237,9 +236,9 @@ def test_a_plan_is_always_for_the_plant_that_sent_it(db) -> None:
     assert player.plans[0].decisions.company_id == 1
 
 
-def test_a_class_plan_is_refused(db) -> None:
+def test_a_class_never_runs_the_way_a_solo_game_does(db) -> None:
     game = start_class(db, "Class", "Ana")
     before = every_row()
-    with pytest.raises(ClassPlansNotOpen):
+    with pytest.raises(ValueError, match="Only a solo game"):
         play_week(db, game.plants[0], a_plan(2))
     assert every_row() == before

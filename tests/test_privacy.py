@@ -3,12 +3,21 @@ from dataclasses import dataclass
 import pytest
 from sqlalchemy import select
 
-from prosim.engine.simulation import Simulation
-from tests.saved_games import a_plan, every_row
-from tests.site import CLASS_FORM, SOLO_FORM, new_class, new_solo, student_links
+from tests.rounds import choose_for_missing
+from tests.saved_games import every_row
+from tests.site import (
+    CLASS_FORM,
+    SOLO_FORM,
+    new_class,
+    new_solo,
+    student_links,
+    typed_plan,
+)
 from tests.visits import METHODS, OPEN_TO_ANYONE, addresses, everything_said, tries
 from web.database.session import get_db_context
-from web.games.models import Game, Plan, Plant
+from web.games.models import Game, Plant
+from web.games.running import run_week, send_results
+from web.games.sending import send_plan
 from web.theme import VALID_THEMES
 
 SECRET_BUDGET = 7391
@@ -32,11 +41,11 @@ def class_with_secrets(client) -> TwoStudents:
         plant = db.scalars(select(Plant).where(Plant.student_name == "Ben")).one()
         company = plant.company
         company.workforce = company.workforce.rename_operator(1, SECRET_WORKER)
-        plan = a_plan(2, company_id=2, quality_budget=SECRET_BUDGET)
-        plant.company = (
-            Simulation(random_seed=1).process_week(company, plan).updated_company
-        )
-        plant.plans.append(Plan(week=2, decisions_json=plan.model_dump_json()))
+        plant.company = company
+        db.commit()
+        send_plan(db, plant, 2, typed_plan(2, quality_budget=str(SECRET_BUDGET)))
+        run_week(db, plant.game, 2, choose_for_missing(plant.game))
+        send_results(db, plant.game, 2)
         costs = plant.company.reports[-1].weekly_costs.total_costs
         spent = plant.company.total_costs
     secrets = {
@@ -70,7 +79,12 @@ def test_a_students_link_reaches_nothing_of_anyone_else(
 
     after = every_row()
     assert not_anas(after["plants"][:3]) == not_anas(before["plants"])
-    assert after["plans"] == before["plans"]
+    ana = next(plant[0] for plant in before["plants"] if "Ana" in plant)
+    others = [
+        [plan for plan in rows["plans"] if plan[1] != ana] for rows in (before, after)
+    ]
+    assert len(others[0]) == 2
+    assert others[0] == others[1]
     assert after["games"][0] == before["games"][0]
     class_id = before["games"][0][0]
     assert all(plant[1] != class_id for plant in after["plants"][3:])

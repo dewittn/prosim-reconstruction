@@ -1,0 +1,109 @@
+{% import "look/teacher/parts.html" as parts %}
+
+{% macro rack(view, side, address) %}
+{% set is_in = side == "in" %}
+{% set here = view.sent if is_in else view.missing | length %}
+<section class="win rack {{ side }}" id="rack-{{ side }}">
+  <header class="bar">
+    <h2>{{ "In" if is_in else "Not in yet" }}</h2>
+    {% if view.is_full and not is_in and here > 1 %}<button class="key" type="button" id="remind-all" data-scripted data-remind="{{ view.missing | map(attribute="number") | join(" ") }}" data-text="{{ view.remind_all }}" data-done="The reminder is copied. Paste it in a message to everyone in this rack.">Remind all {{ here }}</button>{% endif %}
+    <b class="count">{{ here }}</b>
+  </header>
+  <ul style="--rows: {{ (view.cards | length + 1) // 2 }}">
+    {% for card in view.cards %}
+    {% if card.is_in != is_in %}
+    <li class="slot empty" data-key="{{ side }}-{{ card.number }}-empty">{% if not view.is_full %}<span>{{ card.name }}</span>{% endif %}</li>
+    {% elif view.is_full %}
+    {{ face_and_name(view, card, side, address) }}
+    {% else %}
+    {{ whole_card(card, side, address) }}
+    {% endif %}
+    {% endfor %}
+  </ul>
+</section>
+{% endmacro %}
+
+{% macro whole_card(card, side, address) %}
+<li class="slot" data-key="{{ side }}-{{ card.number }}">
+  <div class="card">
+    {{ parts.face("student-" ~ card.number) }}
+    <div class="who">
+      <b>{{ card.name }}</b>
+      {% if card.is_in %}
+      <span>{{ card.company }}</span><em>{{ card.line }}</em>
+      {% else %}
+      <span data-line="{{ card.number }}">{{ card.line }}</span>
+      {% endif %}
+    </div>
+    {% if card.is_in %}
+    <a class="key" id="act-{{ card.number }}" data-swap href="{{ address }}?card={{ card.number }}#plan-{{ card.number }}">See plan<span class="vh"> from {{ card.name }}</span></a>
+    {% else %}
+    {{ remind(card, "Remind") }}
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}
+
+{% macro face_and_name(view, card, side, address) %}
+{% set is_picked = view.picked and view.picked.number == card.number %}
+<li class="slot" data-key="{{ side }}-{{ card.number }}">
+  <a class="card{% if is_picked %} picked{% endif %}" id="card-{{ card.number }}" data-card="{{ card.number }}" data-swap href="{{ address }}?{% if not is_picked %}card={{ card.number }}{% endif %}{% if view.shows_every_plan %}&amp;plans=all{% endif %}" title="{{ card.name }}" {% if is_picked %}aria-current="true"{% endif %}>
+    {{ parts.face("student-" ~ card.number, 2) }}<b>{{ card.name }}</b>
+  </a>
+</li>
+{% endmacro %}
+
+{% macro remind(card, words) %}
+<button class="key" type="button" id="act-{{ card.number }}" data-scripted data-remind="{{ card.number }}" data-text="{{ card.reminder }}" data-path="{{ card.link }}" data-done="The reminder for {{ card.name }} is copied. Paste it in a message to them.">{{ words }}{% if words == "Remind" %}<span class="vh"> {{ card.name }}</span>{% endif %}</button>
+{% endmacro %}
+
+{% macro readout(view) %}
+{% set card = view.picked %}
+{% if not card %}
+<p class="quiet hint">Pick a card to see more about a student.</p>
+{% elif card.is_in %}
+<div class="well about" id="about">
+  <b>{{ card.name }}</b><span>{{ card.company }}, in {{ card.line }}</span>
+  {% if view.picked_forecast %}
+  {% set found = view.picked_forecast %}
+  <p>Truck forecast {{ found.truck_fill | int }}% full. {{ "{:,.0f}".format(found.hours) }} hours, {{ found.in_training or "nobody" }} in training.{% if found.heads_up %} {{ found.heads_up | join(". ") }}.{% endif %}</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="well about" id="about">
+  <b>{{ card.name }}</b><span>{{ card.company }}</span>
+  <p data-line="{{ card.number }}">{{ card.line }}</p>
+</div>
+{{ remind(card, "Copy a reminder") }}
+{% endif %}
+{% endmacro %}
+
+{% macro question(asked, game, address) %}
+{% set week = game.week %}
+<dialog class="ask" id="missing-plans" aria-labelledby="missing-plans-title" {% if asked.is_open %}open{% endif %}>
+  <div class="win">
+    <header class="bar"><h2 id="missing-plans-title">{{ asked.title }}</h2></header>
+    <form class="in" method="post" action="{{ address }}">
+      <input type="hidden" name="week" value="{{ week }}">
+      {% for number in asked.numbers %}<input type="hidden" name="missing" value="{{ number }}">{% endfor %}
+      {% if asked.has_changed %}<p class="well problem">The list changed while you were deciding. Here is the new one.</p>{% endif %}
+      {% if not asked.is_one %}
+      <ul class="names">
+        {% for number, name in asked.names %}<li>{{ parts.face("student-" ~ number, 2) }}{{ name }}</li>{% endfor %}
+        {% if asked.more %}<li>and {{ asked.more }} more</li>{% endif %}
+      </ul>
+      {% endif %}
+      <fieldset class="choices">
+        <legend>If you run week {{ week }} now, what should {{ asked.who }} do?</legend>
+        <label class="choice"><input type="radio" name="choice" value="repeat" {% if asked.suggested == "repeat" %}checked{% endif %}><span><b>Repeat last week's plan</b>Same jobs, hours and budgets as week {{ week - 1 }}. No new orders.</span></label>
+        <label class="choice"><input type="radio" name="choice" value="idle" {% if asked.suggested == "idle" %}checked{% endif %}><span><b>Leave the plant{% if not asked.is_one %}s{% endif %} idle</b>Nobody works. Fixed costs and truck fines still count.</span></label>
+      </fieldset>
+      <div class="row">
+        <button class="key go" formmethod="dialog" value="wait">Wait for {{ asked.first_name }}</button>
+        <button class="key" name="do" value="run">Run week {{ week }} anyway</button>
+      </div>
+      <p class="quiet">{{ asked.first_name if asked.is_one else "They" }} will see which one you picked in the week {{ week }} report.</p>
+    </form>
+  </div>
+</dialog>
+{% endmacro %}

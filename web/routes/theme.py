@@ -1,8 +1,7 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Form
+from fastapi import APIRouter
 from fastapi.responses import RedirectResponse, Response
 
+from web.forms import Form, text
 from web.theme import DEFAULT_THEME, THEME_COOKIE_NAME, VALID_THEMES
 
 router = APIRouter()
@@ -11,9 +10,8 @@ SECONDS_IN_A_YEAR = 60 * 60 * 24 * 365
 
 
 @router.post("/theme")
-def set_theme(
-    theme: Annotated[str, Form()], back: Annotated[str, Form()] = "/"
-) -> Response:
+def set_theme(form: Form) -> Response:
+    theme, back = text(form, "theme"), text(form, "back")
     response = RedirectResponse(back if _is_on_this_site(back) else "/", 303)
     response.set_cookie(
         key=THEME_COOKIE_NAME,

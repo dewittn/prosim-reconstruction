@@ -1,0 +1,390 @@
+.scroll {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table :is(th, td) {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+.table tbody th {
+  min-width: 110px;
+}
+.table thead th {
+  padding-block: 2px 8px;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.table tbody tr {
+  border-top: 2px solid var(--steel-dark);
+}
+.table small {
+  display: block;
+  color: var(--quiet);
+  font-size: inherit;
+}
+.table .amber {
+  color: var(--amber);
+}
+.table .nowrap {
+  white-space: nowrap;
+}
+.table .picked {
+  background: #2d4454;
+  color: var(--amber);
+}
+.place {
+  display: inline-block;
+  min-width: 20px;
+  font: var(--sign);
+}
+.moved {
+  margin-left: 8px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.moved.up {
+  color: var(--good);
+}
+.moved.down {
+  color: var(--bad);
+}
+.led {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: var(--well);
+  box-shadow: inset 2px 2px 0 var(--edge);
+}
+.led i {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  max-width: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--lamp, var(--go)) 0 4px,
+    transparent 4px 6px
+  );
+}
+.led.low {
+  --lamp: #ff6d52;
+}
+#plans td:last-child,
+.talk {
+  min-width: 260px;
+}
+.verdict p {
+  flex: 1 1 340px;
+}
+.verdict form {
+  margin: 0;
+}
+
+.tight :is(td, th) {
+  padding: 5px 8px 7px;
+}
+.tight :is(td, th):first-child {
+  padding-left: 0;
+}
+.tight td:first-child {
+  white-space: nowrap;
+}
+.tight small {
+  display: inline;
+  margin-left: 8px;
+}
+.halves {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 32px;
+  align-items: start;
+}
+.notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 32px;
+  list-style: none;
+}
+.notes li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.notes b {
+  display: block;
+  color: var(--amber);
+}
+
+.lane span {
+  position: relative;
+  display: block;
+  height: 44px;
+  margin-right: 68px;
+}
+.lane span::before {
+  content: "";
+  position: absolute;
+  inset: 4px -68px 4px 0;
+  background:
+    linear-gradient(#cfd6cf, #cfd6cf) 0 0 / 100% 2px no-repeat,
+    linear-gradient(#cfd6cf, #cfd6cf) 0 100% / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, #d9d0b0 0 12px, transparent 12px 28px) 0
+      50% / 100% 2px no-repeat,
+    #4d5a57;
+}
+.lane canvas {
+  position: absolute;
+  top: 4px;
+  width: 68px;
+  height: 32px;
+}
+.road .lane {
+  width: 46%;
+  min-width: 260px;
+  padding-block: 0;
+}
+.road :is(.lane + td, .scale + th) {
+  padding-left: 36px;
+}
+.marks {
+  position: relative;
+  display: block;
+  height: 22px;
+  margin-right: 68px;
+}
+.marks i {
+  position: absolute;
+  margin-left: 68px;
+  font-style: normal;
+  transform: translateX(-50%);
+}
+.road.full tbody tr {
+  border: 0;
+}
+.road.full tbody :is(th, td) {
+  padding-block: 0;
+}
+.road.full tbody td {
+  white-space: nowrap;
+}
+.road.full .lane span {
+  height: 38px;
+}
+.road.full .lane span::before {
+  inset-block: 0;
+}
+.road.full .lane canvas {
+  top: 2px;
+}
+.road.full small {
+  display: inline-block;
+  margin-left: 8px;
+}
+.road tbody th {
+  min-width: 180px;
+}
+
+.lanes {
+  display: grid;
+  list-style: none;
+}
+.lanes li {
+  display: grid;
+  grid-template-columns: 32px 120px minmax(0, 1fr) 70px;
+  gap: 12px;
+  align-items: center;
+}
+.lanes li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lanes em {
+  color: var(--good);
+  font-style: normal;
+}
+.running {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: center;
+  width: min(760px, 100%);
+  margin-top: 40px;
+  animation: leave 2.6s forwards;
+}
+.running.full {
+  width: min(1040px, 100%);
+}
+.running.full .lanes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 32px;
+}
+.running .lane canvas {
+  left: 100%;
+  animation: drive 1.5s steps(30) calc(var(--wait) * 0.8s) backwards;
+}
+.running em {
+  animation: arrive 0.01s calc(1.5s + var(--wait) * 0.8s) backwards;
+}
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.just-ran {
+  grid-area: 1 / 1;
+  animation: wait 2.6s;
+}
+@keyframes drive {
+  from {
+    left: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    visibility: hidden;
+  }
+}
+@keyframes leave {
+  from,
+  99% {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes wait {
+  from,
+  99% {
+    visibility: hidden;
+  }
+}
+
+.sums {
+  color: var(--quiet);
+}
+summary {
+  width: fit-content;
+  cursor: var(--cursor-hand, pointer);
+}
+details .scroll {
+  margin-top: 10px;
+}
+details .table :is(td, th) {
+  white-space: nowrap;
+}
+
+@media (max-width: 1200px) {
+  .road .lane {
+    width: 34%;
+    min-width: 200px;
+  }
+  .road :is(th, td) {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1000px) {
+  .road tbody th {
+    min-width: 130px;
+  }
+  .road :is(th, td):nth-child(6),
+  .road.full small {
+    display: none;
+  }
+  .road .lane {
+    min-width: 200px;
+  }
+  .halves,
+  .notes,
+  .running.full .lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .second thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .second tbody tr:first-child {
+    border-top: 2px solid var(--steel-dark);
+  }
+}
+@media (max-width: 700px) {
+  .road,
+  .road :is(thead, tbody, thead tr) {
+    display: block;
+  }
+  .road thead th:not(.scale) {
+    display: none;
+  }
+  .road .scale {
+    display: block;
+    padding: 2px 10px 6px;
+  }
+  .road tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+  }
+  .road tbody :is(th, td) {
+    min-width: 0;
+    padding: 6px 8px;
+  }
+  .road .lane {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: auto;
+    min-width: 0;
+    padding: 0 10px 6px;
+  }
+  .road .lane + td {
+    padding-left: 8px;
+  }
+  .marks i:last-child {
+    transform: translateX(-100%);
+  }
+  .road.full tbody tr {
+    padding-top: 4px;
+  }
+  .road.full tbody th {
+    white-space: normal;
+  }
+  .road.full .lane span {
+    height: 36px;
+  }
+}
+@media (max-width: 520px) {
+  .tight small {
+    display: block;
+    margin: 0;
+  }
+  .halves .tight {
+    font-size: 16px;
+  }
+  .halves .tight :is(td, th) {
+    padding-inline: 0 5px;
+  }
+  .halves .tight .moved {
+    display: block;
+    margin: 0;
+  }
+  .lanes li {
+    grid-template-columns: 32px minmax(0, 1fr) 60px;
+  }
+  .lanes .lane {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .running {
+    display: none;
+  }
+  .just-ran {
+    animation: none;
+  }
+}

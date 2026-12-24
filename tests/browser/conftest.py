@@ -23,6 +23,7 @@ INSTALL_IT = (
     " uv run playwright install --only-shell chromium"
 )
 SECONDS_TO_START = 10
+GIVEN_UP_BY_THE_PAGE = "net::ERR_ABORTED"
 OpenBrowser = Callable[[], BrowserContext]
 
 
@@ -77,6 +78,8 @@ def open_browser(
             trouble.append(f"{answer.status}: {answer.request.method} {answer.url}")
 
     def note_failure(request: Request) -> None:
+        if request.failure == GIVEN_UP_BY_THE_PAGE:
+            return
         trouble.append(f"failed: {request.url}")
 
     def watch(page: Page) -> None:

@@ -28,14 +28,17 @@ class ClassHasStarted(Problem):
         )
 
 
+class UndoToAddStudents(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(
+            f"Week {week} has been run, so no more students can be added now. Undo"
+            " the run to add them."
+        )
+
+
 class CompanyAlreadyNamed(Problem):
     def __init__(self, name: str) -> None:
         super().__init__(f"Your company is already called {name}.")
-
-
-class ClassPlansNotOpen(Problem):
-    def __init__(self) -> None:
-        super().__init__("Plans can't be sent for a class yet.")
 
 
 class WeekAlreadyRun(Problem):
@@ -59,3 +62,67 @@ class PlanProblem(Problem):
     def __init__(self, details: list[str]) -> None:
         super().__init__(" ".join(f"{detail}." for detail in details))
         self.details = details
+
+
+class WeekBeingRun(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(
+            f"Week {week} is being run, so its plans can't be changed now."
+            " Nothing was changed."
+        )
+
+
+class PlanAlreadySent(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(
+            f"Your plan for week {week} has already been sent. Take it back to change"
+            " it."
+        )
+
+
+class PlanChangedElsewhere(Problem):
+    def __init__(self) -> None:
+        super().__init__(
+            "Nothing was saved, because this plan was changed in another window after"
+            " you opened this page. Reload the page to see the newer plan, or press"
+            " Save or Send again to keep this one instead."
+        )
+
+
+class PlanNotSent(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(
+            f"There is no sent plan for week {week} to take back. Nothing was changed."
+        )
+
+
+class PlansMissing(Problem):
+    def __init__(self, week: int, numbers: list[int], suggested: str) -> None:
+        one = len(numbers) == 1
+        who = "1 student hasn't" if one else f"{len(numbers)} students haven't"
+        super().__init__(
+            f"{who} sent a plan for week {week}. Choose what to do about missing"
+            " plans before you run it."
+        )
+        self.numbers = numbers
+        self.suggested = suggested
+
+
+class RunFailed(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(
+            f"Something went wrong while running week {week}. No company has moved on,"
+            " and every plan is still here."
+        )
+
+
+class WeekNotRun(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(f"Week {week} hasn't been run. Nothing was changed.")
+
+
+class ResultsAlreadySent(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(
+            f"The results for week {week} have already been sent. Nothing was changed."
+        )

@@ -1,0 +1,19 @@
+{% macro face(who, size=3) -%}
+<canvas class="face" style="--size: {{ size }}" data-face="{{ who }}" width="14" height="14" aria-hidden="true"></canvas>
+{%- endmacro %}
+
+{% macro tab(link, icon, words, chosen) %}
+<a class="key" href="{{ link }}" {% if icon == chosen %}aria-current="page"{% endif %}><canvas data-icon="{{ icon }}" width="12" height="12" aria-hidden="true"></canvas>{{ words }}</a>
+{% endmacro %}
+
+{% macro moved(places) -%}
+{% if places %}<em class="moved {{ "up" if places > 0 else "down" }}">{{ "up" if places > 0 else "down" }} {{ places | abs }}</em>{% endif %}
+{%- endmacro %}
+
+{% macro action(address, week, what, words, look="") %}
+<form method="post" action="{{ address }}"><input type="hidden" name="week" value="{{ week }}"><button class="key {{ look }}" name="do" value="{{ what }}">{{ words }}</button></form>
+{% endmacro %}
+
+{% macro problem(message) %}
+{% if message %}<p class="win notice problem" role="alert" id="problem" data-keep="week">{{ message }}</p>{% endif %}
+{% endmacro %}

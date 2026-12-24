@@ -4,8 +4,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tests.saved_games import every_row, use_new_database
+import pytest
+
+from tests.saved_games import every_row, forget_database, use_new_database
 from tests.site import new_class, new_solo
+from web import links
+from web.database.session import TABLES_VERSION, WrongTables, init_db
+from web.games.models import Base
 
 PROJECT = Path(__file__).parent.parent
 START_AND_STOP = """
@@ -55,3 +60,55 @@ def test_starting_the_site_again_keeps_every_class(
     start_and_stop(tmp_path)
 
     assert every_row() == before
+
+
+def test_a_file_from_another_version_stops_the_site(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    file = tmp_path / "classes.db"
+    with sqlite3.connect(file) as old:
+        old.execute("create table games (id integer, name text)")
+        old.execute("insert into games values (1, 'An older class')")
+    old.close()
+    before, saved_at = file.read_bytes(), file.stat().st_mtime_ns
+    monkeypatch.setenv("PROSIM_DATABASE_URL", f"sqlite:///{file}")
+    forget_database(monkeypatch)
+
+    with pytest.raises(WrongTables) as problem:
+        init_db()
+
+    assert str(file) in str(problem.value)
+    assert "different version" in str(problem.value)
+    assert links.main([]) == 1
+    assert str(file) in capsys.readouterr().err
+    started = subprocess.run(
+        [sys.executable, "-m", "uvicorn", "web.app:app", "--port", "0"],
+        cwd=PROJECT,
+        env={**os.environ, "PROSIM_DATABASE_URL": f"sqlite:///{file}"},
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert started.returncode != 0
+    assert str(problem.value) in started.stderr
+    assert "Traceback" not in started.stderr
+    assert file.read_bytes() == before
+    assert file.stat().st_mtime_ns == saved_at
+
+
+def test_the_version_goes_up_when_the_tables_change() -> None:
+    columns = {
+        name: " ".join(column.name for column in table.columns)
+        for name, table in Base.metadata.tables.items()
+    }
+    assert (TABLES_VERSION, columns) == (
+        5,
+        {
+            "games": "id kind name weeks week seed teacher_key created_at opened_at"
+            " run_at ran_by_itself due_at waiting due_weekday due_time time_zone names_shown"
+            " when_missing when_run",
+            "plants": "id game_id number student_name company_name key rival_style"
+            " company_json next_company_json last_visit",
+            "plans": "id plant_id week work_json saves decisions_json sent_at filled_in",
+        },
+    )

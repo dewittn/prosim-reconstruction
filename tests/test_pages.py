@@ -51,7 +51,7 @@ def test_starting_a_class_opens_the_teachers_page(client) -> None:
     assert "One name on each line, names only." in form
 
     teacher_link = new_class(client)
-    page = client.get(teacher_link)
+    page = client.get(f"{teacher_link}/students")
 
     assert page.status_code == 200
     text = words(page.text)
@@ -114,14 +114,14 @@ def test_a_mistake_in_a_new_class_keeps_what_was_typed(
 def test_students_can_be_added_from_the_teachers_page(client) -> None:
     teacher_link = new_class(client)
 
-    refused = client.post(teacher_link, data={"students": "Dee\nana"})
+    refused = client.post(f"{teacher_link}/students", data={"students": "Dee\nana"})
     assert refused.status_code == 422
     assert "Already used in this class: ana" in refused.text
     assert "Dee\nana</textarea>" in refused.text
     assert len(student_links(client, teacher_link)) == 3
 
-    added = client.post(teacher_link, data={"students": "Dee"})
-    assert added.headers["location"] == f"{teacher_link}#student-4"
+    added = client.post(f"{teacher_link}/students", data={"students": "Dee"})
+    assert added.headers["location"] == f"{teacher_link}/students#student-4"
     assert len(student_links(client, teacher_link)) == 4
 
 
@@ -130,8 +130,8 @@ def test_the_page_says_when_students_can_no_longer_be_added(client) -> None:
     with get_db_context() as db:
         db.scalars(select(Game)).one().week = FIRST_WEEK + 1
 
-    late = client.post(teacher_link, data={"students": "Dee"})
-    page = client.get(teacher_link)
+    late = client.post(f"{teacher_link}/students", data={"students": "Dee"})
+    page = client.get(f"{teacher_link}/students")
 
     assert (late.status_code, page.status_code) == (409, 200)
     for each in [late, page]:
@@ -144,13 +144,13 @@ def test_a_replaced_link_stops_working_at_once(client) -> None:
     teacher_link = new_class(client)
     ana, ben, chi = student_links(client, teacher_link)
 
-    replaced = client.post(teacher_link, data={"replace": "2"})
-    assert replaced.headers["location"] == f"{teacher_link}#student-2"
-    page = client.get(teacher_link).text
+    replaced = client.post(f"{teacher_link}/students", data={"replace": "2"})
+    assert replaced.headers["location"] == f"{teacher_link}/students#student-2"
+    page = client.get(f"{teacher_link}/students").text
     row = page.split('id="student-2"')[1].split("</tr>")[0]
     assert "This link is new" in row
     assert page.count("This link is new") == 1
-    assert "This link is new" not in client.get(teacher_link).text
+    assert "This link is new" not in client.get(f"{teacher_link}/students").text
 
     now = student_links(client, teacher_link)
     assert [now[0], now[2]] == [ana, chi]
@@ -162,8 +162,8 @@ def test_a_replaced_link_stops_working_at_once(client) -> None:
 def test_replacing_a_link_nobody_has_changes_nothing(client, number) -> None:
     teacher_link = new_class(client)
     before = every_row()
-    response = client.post(teacher_link, data={"replace": number})
-    assert response.headers["location"] == teacher_link
+    response = client.post(f"{teacher_link}/students", data={"replace": number})
+    assert response.headers["location"] == f"{teacher_link}/students"
     assert every_row() == before
 
 
@@ -186,7 +186,7 @@ def test_a_students_first_visit_names_their_company(client) -> None:
 
     again = client.post(ana, data={"company_name": "Other"})
     assert again.status_code == 303
-    page = words(client.get(teacher_link).text)
+    page = words(client.get(f"{teacher_link}/students").text)
     assert "Acme <Works>" in page
     assert "Other" not in page
     assert page.count("Not yet") == 2
@@ -247,7 +247,7 @@ METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD", "BREW"]
 def test_every_link_that_does_not_work_looks_the_same(client) -> None:
     teacher_link = new_class(client)
     ana, *_ = student_links(client, teacher_link)
-    client.post(teacher_link, data={"replace": "1"})
+    client.post(f"{teacher_link}/students", data={"replace": "1"})
     new_ana = student_links(client, teacher_link)[0]
     addresses = [
         ana,
@@ -261,6 +261,8 @@ def test_every_link_that_does_not_work_looks_the_same(client) -> None:
         "/s/made-up/plan/",
         f"{new_ana}/other",
         f"{teacher_link}/plan",
+        f"{teacher_link}/students/",
+        "/t/made-up/rules",
         "/t/a%2Fb",
         "/s/%00%F0%9F",
         "/s/",
@@ -304,7 +306,7 @@ def test_private_pages_are_not_kept_or_passed_on(client) -> None:
         client.head(ana),
         client.post(ana, data={"company_name": ""}),
         client.post(ana, data={"company_name": "Acme"}),
-        client.post(teacher_link, data={"replace": "9"}),
+        client.post(f"{teacher_link}/students", data={"replace": "9"}),
         client.get("/s/made-up"),
     ]
     for answer in answers:
@@ -328,10 +330,11 @@ def test_a_preview_of_a_link_is_not_a_visit(client) -> None:
 def test_a_teachers_page_holds_only_that_class(client) -> None:
     monday = new_class(client)
     tuesday = new_class(client, name="Tuesday class", students="Zoe")
-    assert "Zoe" not in client.get(monday).text
+    for page in ["", "/standings", "/students", "/rules"]:
+        assert "Zoe" not in client.get(monday + page).text
     with get_db_context() as db:
         zoe = find_class(db, tuesday.removeprefix("/t/")).plants[0].key
-    assert zoe not in client.get(monday).text
+    assert zoe not in client.get(f"{monday}/students").text
 
 
 def test_names_are_shown_as_typed_and_never_run(client) -> None:
@@ -345,7 +348,9 @@ def test_names_are_shown_as_typed_and_never_run(client) -> None:
         page = client.get(address).text
         for raw in [sneaky, "<img src=x", "<b>Co", 'data-student="O\'Neil "']:
             assert raw not in page, (address, raw)
-    names = re.findall(r'data-student="([^"]*)"', client.get(teacher_link).text)
+    names = re.findall(
+        r'data-student="([^"]*)"', client.get(f"{teacher_link}/students").text
+    )
     assert [unescape(name) for name in names] == [sneaky, quoted]
 
 

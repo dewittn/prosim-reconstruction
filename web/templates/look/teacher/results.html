@@ -1,0 +1,100 @@
+{% extends "look/teacher/layout.html" %}
+{% macro truck(result) -%}
+{% if result.truck_fill is not none %}<span class="led{% if result.truck_fill < 80 %} low{% endif %}" aria-hidden="true"><i style="width: {{ result.truck_fill | int }}%"></i></span>{{ result.truck_fill | int }}%{% endif %}
+{%- endmacro %}
+{% macro head(sort, words, direction="ascending") %}
+<th scope="col" {% if view.sort == sort %}aria-sort="{{ direction }}"{% endif %}><a class="link" id="sort-{{ sort }}" data-swap href="{{ address }}?sort={{ sort }}">{{ words }}</a></th>
+{% endmacro %}
+{% macro company(row) %}
+<b>{{ row.result.standing.name }}</b>{% if row.student != row.result.standing.name %}<small>{{ row.student }}</small>{% endif %}{% if row.filled_in %}<small class="amber">{{ row.filled_in }}</small>{% endif %}
+{% endmacro %}
+{% block wall %}
+{{ parts.problem(problem.message if problem) }}
+{% if just_ran %}
+<section class="win running{% if view.is_full %} full{% endif %}" id="running" aria-hidden="true">
+  <header class="bar"><h2>Running week {{ game.week }}</h2><span>Plans are locked</span></header>
+  <div class="in">
+    <ul class="lanes">
+      {% for row in view.by_number %}
+      <li style="--wait: {{ (loop.index0 / loop.length) | round(2) }}">{{ parts.face("student-" ~ row.result.standing.number, 2) }}<span>{{ row.result.standing.name }}</span><div class="lane"><span><canvas data-truck="plain" width="34" height="16"></canvas></span></div><em>Done</em></li>
+      {% endfor %}
+    </ul>
+    <p class="quiet">Every company faces the same orders.</p>
+  </div>
+</section>
+{% endif %}
+<div class="results{% if just_ran %} just-ran{% endif %}">
+  <section class="win" id="ready">
+    <header class="bar"><h2>Week {{ game.week }} is ready to send</h2></header>
+    <div class="in">
+      <div class="row verdict">
+        <p>{{ view.checked }}</p>
+        {{ parts.action(address, game.week, "undo", "Undo this run") }}
+        {{ parts.action(address, game.week, "send", "Send the last results" if view.is_last else "Send results to students", "go") }}
+      </div>
+      {% if not view.is_full %}
+      <div class="scroll" tabindex="0" role="region" aria-label="Results of week {{ game.week }}">
+        <table class="table">
+          <thead><tr><th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if view.has_trucks %}<th scope="col">Truck</th>{% endif %}<th scope="col">Spent</th><th scope="col">Worth raising in class</th></tr></thead>
+          <tbody>
+            {% for row in view.rows %}
+            {% set result = row.result %}
+            <tr>
+              <td><b class="place">{{ result.standing.place }}</b>{{ parts.moved(result.standing.movement) }}</td>
+              <th scope="row">{{ company(row) }}</th>
+              <td>{{ "%.1f" | format(result.standing.efficiency) }}%</td>
+              {% if view.has_trucks %}<td class="nowrap">{{ truck(result) }}</td>{% endif %}
+              <td>${{ "{:,.0f}".format(result.spent) }}</td>
+              <td class="talk">{{ row.note }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% if view.is_full %}
+  {% if view.notes %}
+  <section class="win" id="notes">
+    <header class="bar"><h2>Worth raising in class</h2></header>
+    <div class="in">
+      <ul class="notes">
+        {% for note, row in view.notes %}
+        <li>{{ parts.face("student-" ~ note.number) }}<p><b>{{ row.student }}{% if row.student != row.result.standing.name %}, {{ row.result.standing.name }}{% endif %}</b>{{ note.text }}</p></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+  <section class="win" id="everyone">
+    <header class="bar"><h2>Everyone</h2><span>{{ view.trucks }}</span></header>
+    <div class="in halves">
+      {% for half in view.halves %}
+      <table class="table tight{% if not loop.first %} second{% endif %}">
+        <thead><tr>
+          {% if loop.first %}
+          {{ head("place", "Place") }}{{ head("company", "Company") }}{{ head("efficiency", "Efficiency", "descending") }}{% if view.has_trucks %}{{ head("truck", "Truck") }}{% endif %}{{ head("spent", "Spent", "descending") }}
+          {% else %}
+          <th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if view.has_trucks %}<th scope="col">Truck</th>{% endif %}<th scope="col">Spent</th>
+          {% endif %}
+        </tr></thead>
+        <tbody>
+          {% for row in half %}
+          {% set result = row.result %}
+          <tr data-key="row-{{ result.standing.number }}">
+            <td><b class="place">{{ result.standing.place }}</b>{{ parts.moved(result.standing.movement) }}</td>
+            <th scope="row">{{ company(row) }}</th>
+            <td>{{ "%.1f" | format(result.standing.efficiency) }}%</td>
+            {% if view.has_trucks %}<td {% if result.truck_fill < 80 %}class="bad"{% endif %}>{{ result.truck_fill | int }}%</td>{% endif %}
+            <td>${{ "{:,.0f}".format(result.spent) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

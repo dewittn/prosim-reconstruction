@@ -83,7 +83,7 @@ uvicorn web.app:app
 
 Then open http://localhost:8000. There are two ways to play:
 
-- **Start a class.** A teacher names the class, picks 12, 16, 20 or 24 weeks and pastes the students' names. Every student gets their own plant and a private link to it, and the teacher gets a link to a page with all of them. Students can open their plant and the week 1 report. Sending plans as a class isn't built yet.
+- **Start a class.** A teacher names the class, picks 12, 16, 20 or 24 weeks and pastes the students' names. Every student gets their own plant and a private link to it, and the teacher gets a link to a page with all of them. Each week the students send their plans, the teacher runs the week for everyone, checks the results and sends them back. The teacher also sets the class rules: when plans are due, who sees the standings, what a missing plan does and whether the week runs by itself.
 - **Play alone** against one to three computer rivals, for 8 or 16 weeks. Sending a plan runs the week and opens the report.
 
 There are no accounts. Whoever has a link can open what it leads to, so keep it: it's the only way back. See the [Deployment Guide](docs/deployment.md) for running it for a class.

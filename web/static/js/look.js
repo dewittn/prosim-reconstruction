@@ -1,7 +1,7 @@
-import { drawFace } from "./faces.js";
 import { drawGatehouse } from "./gatehouse.js";
 import { drawHarbour, drawHarbourLife } from "./harbour.js";
-import { drawIcon, setCursors } from "./icons.js";
+import { setCursors } from "./icons.js";
+import { blinkRunButton, drawPictures } from "./pictures.js";
 
 const SCREEN_PIXELS_EACH = 2;
 const MILLISECONDS_A_FRAME = 160;
@@ -46,12 +46,12 @@ function showBackdrop(canvas) {
 }
 
 setCursors();
-for (const canvas of document.querySelectorAll("[data-icon]")) {
-  drawIcon(canvas, canvas.dataset.icon);
-}
-for (const canvas of document.querySelectorAll("[data-face]")) {
-  drawFace(canvas, canvas.dataset.face);
-}
+drawPictures();
 for (const canvas of document.querySelectorAll("[data-backdrop]")) {
   showBackdrop(canvas);
 }
+
+let ticks = 0;
+setInterval(() => {
+  if (!stillness.matches) blinkRunButton(++ticks);
+}, MILLISECONDS_A_FRAME);

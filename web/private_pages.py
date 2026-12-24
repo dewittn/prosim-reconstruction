@@ -3,6 +3,7 @@ from fastapi.responses import Response
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from web.database.session import WrongTables, check_tables, get_engine
 from web.dependencies import get_templates
 from web.games.problems import LinkProblem
 
@@ -15,8 +16,23 @@ PRIVATE_HEADERS = {
 
 
 class Site(FastAPI):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "lifespan" and (problem := _problem_with_file()):
+            await receive()
+            await send({"type": "lifespan.startup.failed", "message": problem})
+            return
+        await super().__call__(scope, receive, send)
+
     def build_middleware_stack(self) -> ASGIApp:
         return keep_private(super().build_middleware_stack())
+
+
+def _problem_with_file() -> str | None:
+    try:
+        check_tables(get_engine())
+    except WrongTables as problem:
+        return str(problem)
+    return None
 
 
 def keep_private(app: ASGIApp) -> ASGIApp:
@@ -43,6 +59,12 @@ async def refuse_link(scope: Scope, receive: Receive, send: Send) -> None:
 def show_link_problem(request: Request, _problem: Exception) -> Response:
     return get_templates(request).TemplateResponse(
         request, "look/no_such_link.html", status_code=404
+    )
+
+
+def show_too_much(request: Request, _problem: Exception) -> Response:
+    return get_templates(request).TemplateResponse(
+        request, "look/too_much.html", status_code=413
     )
 
 

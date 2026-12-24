@@ -6,7 +6,12 @@ from pathlib import Path
 from sqlalchemy import inspect, make_url, select
 
 from web.config import get_settings
-from web.database.session import get_db_context, get_engine
+from web.database.session import (
+    WrongTables,
+    check_tables,
+    get_db_context,
+    get_engine,
+)
 from web.games.models import Game, Kind
 from web.games.names import same_name_key
 
@@ -22,7 +27,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     url = make_url(get_settings().database_url)
     is_file = url.get_backend_name() == "sqlite" and bool(url.database)
     file = Path(url.database or "").resolve()
-    lines = [] if is_file and not file.exists() else _class_lines(wanted)
+    try:
+        lines = [] if is_file and not file.exists() else _class_lines(wanted)
+    except WrongTables as problem:
+        print(problem, file=sys.stderr)
+        return 1
     if not lines:
         place = file if is_file else url
         print(f"No classes found. Looked in {place}", file=sys.stderr)
@@ -32,6 +41,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
 
 def _class_lines(wanted: str) -> list[str]:
+    check_tables(get_engine())
     if not inspect(get_engine()).has_table(Game.__tablename__):
         return []
     with get_db_context() as db:
