@@ -177,7 +177,7 @@ When raw material or a part runs short, every machine that needs it loses the sa
 
 ### Reject Rate
 
-Part of what each machine makes is rejected: about 15% with a quality budget of $750. A higher quality budget lowers the share.
+Part of what each machine makes is rejected: about 15% with a quality budget of $750. A higher quality budget lowers the share, up to a point.
 
 ---
 

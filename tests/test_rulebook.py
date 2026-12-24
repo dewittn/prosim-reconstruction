@@ -6,7 +6,7 @@ import pytest
 from prosim.config.defaults import FIRST_HIREABLE_WORKER, WORKERS
 from prosim.config.schema import ProsimConfig, get_default_config
 from tests.site import new_solo, words
-from web.app import app
+from web.app import FOLDER, app
 
 NOT_ON_THE_PAGE = {
     ("demand",): "how orders are drawn is for players to find out",
@@ -59,6 +59,23 @@ def test_every_figure_comes_from_the_settings(client, monkeypatch, path) -> None
 
     after = words(client.get("/rules").text)
     assert shown in after, path
+
+
+def test_no_figure_is_typed_into_the_page() -> None:
+    page = (FOLDER / "templates" / "look" / "rulebook.html").read_text()
+    assert not re.search(r"\$\d", page)
+    typed = re.sub(r"{%.*?%}|{{.*?}}|<[^>]*>", " # ", page, flags=re.DOTALL)
+    assert re.findall(r"(?:\S+ +)?[^\s\w]*\d[\d.,]*", typed) == [
+        "Week 1",
+        "week 2.",
+        "or 0",
+        "Workers 1",
+        "has 0",
+        "week 5",
+        "week 1.",
+        "week 1",
+        "worker 50",
+    ]
 
 
 def test_what_is_left_off_the_page_still_exists() -> None:

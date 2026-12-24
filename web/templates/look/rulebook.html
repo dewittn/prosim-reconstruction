@@ -83,7 +83,7 @@
       </tbody>
     </table>
     <p>Assembly can use the parts in stock, the parts that arrive that week, and {{ "%g"|format((making.share_of_new_parts_usable * 100)|round(6)) }}% of the good parts made that week.</p>
-    <p>Some of what each machine makes is rejected. Rejects use up material too. A higher quality budget lowers the share that is rejected.</p>
+    <p>Some of what each machine makes is rejected. Rejects use up material too. A higher quality budget lowers the share that is rejected, up to a point.</p>
     <p>When raw material or a part runs short, every machine that needs it loses the same share of its hours.</p>
   </div>
 </section>
@@ -93,7 +93,7 @@
   <div class="in">
     <p>There are {{ plant.parts_machines }} machines for parts and {{ plant.assembly_machines }} for assembly. Each one gets a worker, something to make, and its hours for the week: {{ "%g to %g"|format(plant.min_scheduled_hours, plant.max_scheduled_hours) }}, or 0 to leave it off.</p>
     <p><b>Set-up.</b> A machine that changes to another product, or to another part, loses some of its hours first. The change takes {% for kind in kinds %}{{ "%g"|format(making.setup_hours[kind]) }}{% if loop.first %} hours{% endif %} for {{ kind }} or {{ kind }}'{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %}.</p>
-    <p><b>Breakdowns.</b> A machine can break down. It then loses {{ "%g"|format((machines.repair.share_of_hours_lost * 100)|round(6)) }}% of its scheduled hours that week, and the repair costs money. What the maintenance budget changes isn't known.</p>
+    <p><b>Breakdowns.</b> A machine can break down. It then loses {{ "%g"|format((machines.repair.share_of_hours_lost * 100)|round(6)) }}% of its scheduled hours that week, and the repair costs money. How the maintenance budget worked in the original isn't known.</p>
     <p><b>Productive hours</b> on the report are the hours a machine really ran: its scheduled hours, less set-up, breakdowns and time lost to missing material.</p>
   </div>
 </section>
@@ -131,7 +131,7 @@
     {% set every = plant.shipping_frequency %}
     <p>The truck leaves every {{ weeks(every) }}, at the end of weeks {{ every }}, {{ every * 2 }}, {{ every * 3 }} and so on. It takes what customers ordered, as far as you have it, and that includes products made that same week.</p>
     <p>What you can't deliver is late. You pay for each late product, and it's added to the next truck's order. A product that misses that truck too is paid for again.</p>
-    <p>Until the truck leaves, the report gives an estimate of the order. It's worked out again every week and gets closer as the truck gets nearer. The real order is on the report for the week the truck leaves. Every company in a game gets the same orders and the same estimates.</p>
+    <p>Until the truck leaves, the report gives an estimate of the order. It's worked out again every week, and it usually gets closer as the truck gets nearer. The real order is on the report for the week the truck leaves. Every company in a game gets the same orders and the same estimates.</p>
   </div>
 </section>
 
