@@ -3,5 +3,5 @@
 {% endmacro %}
 
 {% macro keep_link(game) %}
-<p class="note">{% if game.kind == "solo" %}<b>Keep this page's link.</b> It's the only way back to your game, so bookmark it or save it somewhere safe.{% else %}<b>Keep this page's link.</b> It opens your plant and nobody else's. If you lose it, ask your teacher.{% endif %}</p>
+{% if game.kind == "solo" %}<b>Keep this page's link.</b> It's the only way back to your game, so bookmark it or save it somewhere safe.{% else %}<b>Keep this page's link.</b> It opens your plant and nobody else's. If you lose it, ask your teacher.{% endif %}
 {% endmacro %}

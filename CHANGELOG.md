@@ -25,12 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Decision and report files are read and written with the company first and the week second (Discovery #26). In decision files, a training flag of 1 means train
 - Luck depends only on the game's seed, so a saved game plays out the same after it is loaded
 - Computer rivals plan with the same rules, prices and checks as students, and from their own reports. They now play each week along with the student
-- The game manual and help page list the rules and prices, without playing advice. The checks on a plan no longer give any
+- The game manual and the website list the rules and prices, without playing advice. The checks on a plan no longer give any
 - Rivals know the last week of the game and order nothing that would arrive too late
 - The reject rate comes only from the quality budget. The separate `reject_rate` setting did nothing and is gone
 - The settings `PROSIM_SECRET_KEY` and `PROSIM_HOST` did nothing and are gone. `PROSIM_PORT` only picks the port Docker opens on your computer
 
 ### Added
+- A rules page at `/rules`, open to anyone and linked from the front page and every plant. Every price and rate on it comes from the game's settings. It also shows how to work out a worker's pace from a report
 - A class plays each week together. Students send their plans and can take them back until the week is run. The teacher sees who is in, runs the week for everyone, checks the results, can undo the run, and sends each student their own report. The next week opens at the same moment
 - When plans are missing, the teacher chooses whether those plants repeat the week before or stand idle. The student's report says so, and work they had started is offered as a start for the next plan
 - Class rules: when plans are due, who sees the standings, what a missing plan does, and whether the week runs by itself at the due time
@@ -57,7 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - The public list of games, and deleting games from it
 - The old teacher page, with its rivals list and automatic weeks
-- Everything the website loaded from other hosts: htmx, web fonts and the hosted copy of Simple.css, now served from the site
+- Everything the website loaded from other hosts, web fonts included
+- The three old looks and the switch between them, the help page and the old page layout. Addresses from the old site lead to the front page
 - The `--lang` option, which changed nothing. The game is in English
 
 ### Added earlier

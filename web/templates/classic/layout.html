@@ -20,6 +20,7 @@
 </header>
 <main class="s-main" data-tab="{% block tab %}{% endblock %}{% if locked %}-locked{% endif %}" data-week="{{ this_week.week }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news"{% if shown_week is defined %} data-shown="{{ shown_week or "" }}"{% endif %}>
 {% block content %}{% endblock %}
+<p class="note">{% block keep %}{% endblock %} <a href="/rules" target="_blank">Rules of the game (opens in a new tab)</a></p>
 </main>
 <p class="toast" role="status" data-message></p>
 </body>

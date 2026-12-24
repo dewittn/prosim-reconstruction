@@ -4,6 +4,7 @@ from posixpath import join, normpath
 
 import web
 from tests.site import every_route, new_class, new_solo, student_links
+from tests.visits import OLD_ADDRESSES
 from web.app import app
 
 STATIC = Path(web.__file__).parent / "static"
@@ -47,7 +48,7 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/": ["/"],
         "/class/new": ["/class/new"],
         "/solo/new": ["/solo/new"],
-        "/help": ["/help"],
+        "/rules": ["/rules"],
         "/health": [],
         "/t/{key}": [teacher_link],
         "/t/{key}/standings": [f"{teacher_link}/standings"],
@@ -58,6 +59,7 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/s/{key}/standings": [f"{solo}/standings", f"{ana}/standings"],
         "/s/{key}/reports": [],
         "/s/{key}/news": [],
+        **dict.fromkeys(OLD_ADDRESSES, []),
         "/s/{key}/reports/{week}": [f"{solo}/reports/1", f"{ana}/reports/1"],
     }
     readable = {
@@ -68,12 +70,8 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
     assert set(pages) == readable
 
     loaded: set[str] = set()
-    for theme in ["win95", "industrial", "academic"]:
-        client.cookies.set("prosim_theme", theme)
-        seen: set[str] = set()
-        for address in sum(pages.values(), []):
-            loads(client, address, seen)
-        loaded |= seen
+    for address in sum(pages.values(), []):
+        loads(client, address, loaded)
 
     ours = {each.removeprefix("/static/") for each in loaded if "/static/" in each}
     shipped = {
@@ -90,9 +88,3 @@ def test_no_file_of_the_site_names_another_host() -> None:
         if file.suffix in {".css", ".js", ".html"}:
             source = file.read_text(encoding="utf-8").replace(SVG_NAMESPACE, "")
             assert not OTHER_HOST.search(source), file
-
-
-def test_files_copied_from_others_come_with_their_licence() -> None:
-    copied = {path.name for path in (STATIC / "vendor").iterdir()}
-    assert copied == {"simple.min.css", "simple.LICENSE.txt"}
-    assert "MIT License" in (STATIC / "vendor/simple.LICENSE.txt").read_text()

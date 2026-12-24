@@ -1,3 +1,5 @@
+import re
+
 from playwright.sync_api import Page, expect
 
 from tests.browser.pages import let_it_look, open_page
@@ -5,11 +7,13 @@ from tests.browser.test_play import copied
 from tests.site import words
 
 
-def open_class(open_browser) -> tuple[Page, dict[str, str]]:
+def open_class(open_browser, length: str = "") -> tuple[Page, dict[str, str]]:
     teacher = open_page(open_browser, "/class/new")
     teacher.emulate_media(reduced_motion="reduce")
     teacher.get_by_label("Class name").fill("Monday class")
     teacher.get_by_label("Students").fill("Ana Silva\nBen Okoro\nChi Park")
+    if length:
+        teacher.get_by_text(length).click()
     teacher.get_by_role("button", name="Start the class").click()
     teacher.get_by_role("button", name="Copy all links").click()
     expect(teacher.locator(".toast")).to_contain_text("Every name and link")
@@ -33,7 +37,9 @@ def send_plan(student: Page, week: int, budget: str) -> None:
 
 
 def efficiencies(table: str) -> list[str]:
-    return [each for each in words(table).split() if each.endswith("%")]
+    return [
+        each for each in words(table).split() if re.fullmatch(r"[\d.]+[.]\d%", each)
+    ]
 
 
 def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
@@ -106,3 +112,39 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
         expect(student.locator("#chart svg .chosen text")).to_be_visible()
         own = student.locator("#standings table").first.inner_html()
         assert efficiencies(own) == efficiencies(theirs)
+
+
+def test_a_class_of_three_plays_to_the_end(open_browser) -> None:
+    teacher, links = open_class(open_browser, "12 weeks")
+    week_page = teacher.url
+    companies = {"Ana Silva": "Acme", "Ben Okoro": "Best", "Chi Park": "Chimera"}
+    students = [
+        open_plant(open_browser, links[name], company)
+        for name, company in companies.items()
+    ]
+    budgets = ["600", "650", "700"]
+    for week in range(2, 13):
+        for student, link, budget in zip(
+            students, links.values(), budgets, strict=True
+        ):
+            student.goto(link)
+            send_plan(student, week, budget)
+        teacher.goto(week_page)
+        expect(teacher.get_by_text("Everyone is in.")).to_be_visible()
+        teacher.locator("#run").click()
+        if week < 12:
+            teacher.get_by_role("button", name="Send results to students").click()
+            told = f"Week {week} is back with the class."
+            expect(teacher.get_by_text(told)).to_be_visible()
+
+    teacher.get_by_role("button", name="Send the last results").click()
+    expect(teacher.get_by_role("heading", name="Final standings")).to_be_visible()
+    theirs = teacher.locator("#road tbody").inner_html()
+    for student in students:
+        student.goto(student.url)
+        expect(student.get_by_text("finished after 12 weeks")).to_be_visible()
+        expect(student.get_by_role("link", name="plan")).to_have_count(0)
+        own = student.locator("#standings table").first.inner_html()
+        assert efficiencies(own) == efficiencies(theirs)
+        student.get_by_role("link", name="Reports").click()
+        expect(student.locator("pre")).to_have_accessible_name("Week 12 report")

@@ -18,7 +18,6 @@ from web.database.session import get_db_context
 from web.games.models import Game, Plant
 from web.games.running import run_week, send_results
 from web.games.sending import send_plan
-from web.theme import VALID_THEMES
 
 SECRET_BUDGET = 7391
 SECRET_WORKER = "Wilhelmina"
@@ -127,14 +126,14 @@ def test_no_public_page_names_anyone_or_gives_a_link(client) -> None:
     hidden = ["Quokka", "Wilhelmina", "Thaddeus", "Zanzibar", "Xylophone"]
     hidden += [link[3:] for link in [teacher, solo, *links]]
     public = [each for each in addresses("made-up") if each in OPEN_TO_ANYONE]
-    assert {"/", "/help", "/class/new", "/solo/new", "/health"} <= set(public)
+    public += ["/game/made-up/reports/2", "/teacher/made-up"]
+    assert {"/", "/rules", "/class/new", "/solo/new", "/health"} <= set(public)
     not_mine = ["/s/made-up", "/t/made-up", "/s/made-up/plan", "/nothing-here"]
 
     answers = [
-        client.get(address + query, headers={"cookie": f"prosim_theme={look}"})
+        client.get(address + query)
         for address in [*public, *not_mine]
         for query in ["", "?plant=1&number=1&class=1&game=1&replaced=1"]
-        for look in VALID_THEMES
     ]
     answers += [client.post(address, data={}) for address in [*public, *not_mine]]
 

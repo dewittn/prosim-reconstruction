@@ -1,0 +1,203 @@
+{% extends "look/base.html" %}
+{% block title %}Rules of the game - PROSIM{% endblock %}
+{% block extras %}
+<link rel="stylesheet" href="/static/css/tables.css">
+<link rel="stylesheet" href="/static/css/rulebook.css">
+{% endblock %}
+{% set making = rules.production %}
+{% set costs = rules.costs %}
+{% set staff = rules.workforce %}
+{% set orders = rules.logistics %}
+{% set machines = rules.equipment %}
+{% set plant = rules.simulation %}
+{% set kinds = ["X", "Y", "Z"] %}
+
+{% macro money(amount) %}${{ "{:,.0f}".format(amount) if amount == amount|int else "{:,.2f}".format(amount) if amount == amount|round(2) else "%g"|format(amount) }}{% endmacro %}
+{% macro weeks(count) %}{{ count }} week{% if count != 1 %}s{% endif %}{% endmacro %}
+{% macro listed(things) %}{% for each in things %}{{ each }}{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
+{% macro product_row(what, prices, mark="") %}
+<tr><th scope="row">{{ what }}</th>{% for kind in kinds %}<td>{{ money(prices[kind ~ mark]) }}</td>{% endfor %}</tr>
+{% endmacro %}
+{% macro price(what, amount) %}
+<tr><th scope="row">{{ what }}</th><td>{{ amount }}</td></tr>
+{% endmacro %}
+
+{% set sections = {
+  "week": "The week",
+  "products": "Parts and products",
+  "machines": "Machines",
+  "workers": "Workers",
+  "orders": "Orders",
+  "truck": "The truck",
+  "costs": "What everything costs",
+  "efficiency": "Efficiency",
+  "pace": "A worker's pace",
+} %}
+{% macro heading(name) %}<header class="bar"><h2>{{ sections[name] }}</h2></header>{% endmacro %}
+
+{% block window %}
+<div class="rulebook">
+<section class="win">
+  <header class="bar"><h1>Rules of the game</h1></header>
+  <div class="in">
+    <p>You run a factory that makes three products: X, Y and Z. These are its rules and its prices.</p>
+    <nav aria-label="On this page">
+      <ul class="row">
+        {% for name, words in sections.items() %}<li><a href="#{{ name }}">{{ words }}</a></li>{% endfor %}
+      </ul>
+    </nav>
+  </div>
+</section>
+
+<section class="win" id="week">
+  {{ heading("week") }}
+  <div class="in">
+    <p>You plan one week at a time: your budgets, your orders, and who works on which machine. Then the week is run and you get a report. Week 1 has been played for you, so your first plan is for week 2.</p>
+    <p><b>In a class,</b> you send your plan, and you can take it back until the week is run. Your teacher runs the week for everyone and sends the results back. If you don't send a plan, your plant either repeats the week before with no new orders or stands idle. Your teacher chooses which.</p>
+    <p><b>Alone,</b> the week runs when you press the button, and its report opens at once.</p>
+    <p>The plan sheet only points out a box it can't use. Leaving a worker off the plan, or naming one who won't show up, gets no warning.</p>
+  </div>
+</section>
+
+<section class="win" id="products">
+  {{ heading("products") }}
+  <div class="in">
+    <p>The part department makes parts from raw material. The assembly department makes products from parts. The standard rate is how many a worker of standard pace makes in an hour.</p>
+    <table class="table">
+      <thead><tr><th scope="col">Part</th><th scope="col">Raw material</th><th scope="col">Standard rate</th></tr></thead>
+      <tbody>
+        {% for part, rate in making.parts_rates.items() %}
+        {% set units = "%g"|format(making.raw_materials_per_part[part]) %}
+        <tr><th scope="row">{{ part }}</th><td>{{ units }} unit{% if units != "1" %}s{% endif %}</td><td>{{ rate }} an hour</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <table class="table">
+      <thead><tr><th scope="col">Product</th><th scope="col">Made from</th><th scope="col">Standard rate</th></tr></thead>
+      <tbody>
+        {% for product, rate in making.assembly_rates.items() %}
+        {% set recipe = [] %}
+        {% for part, count in making.bom[product].items() %}{% set _ = recipe.append("%s %s"|format(count, part)) %}{% endfor %}
+        <tr><th scope="row">{{ product }}</th><td>{{ listed(recipe) }}</td><td>{{ rate }} an hour</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p>Assembly can use the parts in stock, the parts that arrive that week, and {{ "%g"|format((making.share_of_new_parts_usable * 100)|round(6)) }}% of the good parts made that week.</p>
+    <p>Some of what each machine makes is rejected. Rejects use up material too. A higher quality budget lowers the share that is rejected.</p>
+    <p>When raw material or a part runs short, every machine that needs it loses the same share of its hours.</p>
+  </div>
+</section>
+
+<section class="win" id="machines">
+  {{ heading("machines") }}
+  <div class="in">
+    <p>There are {{ plant.parts_machines }} machines for parts and {{ plant.assembly_machines }} for assembly. Each one gets a worker, something to make, and its hours for the week: {{ "%g to %g"|format(plant.min_scheduled_hours, plant.max_scheduled_hours) }}, or 0 to leave it off.</p>
+    <p><b>Set-up.</b> A machine that changes to another product, or to another part, loses some of its hours first. The change takes {% for kind in kinds %}{{ "%g"|format(making.setup_hours[kind]) }}{% if loop.first %} hours{% endif %} for {{ kind }} or {{ kind }}'{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %}.</p>
+    <p><b>Breakdowns.</b> A machine can break down. It then loses {{ "%g"|format((machines.repair.share_of_hours_lost * 100)|round(6)) }}% of its scheduled hours that week, and the repair costs money. What the maintenance budget changes isn't known.</p>
+    <p><b>Productive hours</b> on the report are the hours a machine really ran: its scheduled hours, less set-up, breakdowns and time lost to missing material.</p>
+  </div>
+</section>
+
+<section class="win" id="workers">
+  {{ heading("workers") }}
+  <div class="in">
+    <p>Workers go by number, and a number is the same person in every company. Workers 1 to {{ first_new_worker - 1 }} are with you from the start.</p>
+    <p><b>Hiring.</b> Put a number from {{ first_new_worker }} to {{ last_worker }} on a machine. That worker is hired and works that same week.</p>
+    <p><b>Training.</b> A worker in training still works that week. Training raises their pace from the next week on, up to a point.</p>
+    <p><b>Time off.</b> A worker who isn't on any machine, or whose machine has 0 hours, is off that week. After {{ weeks(staff.weeks_off_before_leaving) }} off in a row they leave for good and can't be hired again.</p>
+    <p><b>No-shows.</b> A machine stands empty if its worker has left or doesn't exist. If a worker is on two machines, both stand empty and the worker is off that week.</p>
+  </div>
+</section>
+
+<section class="win" id="orders">
+  {{ heading("orders") }}
+  <div class="in">
+    <table class="table">
+      <thead><tr><th scope="col">Order</th><th scope="col">Arrives after</th></tr></thead>
+      <tbody>
+        {% for what, kind in [("Raw material, regular", "raw_materials_regular"), ("Raw material, expedited", "raw_materials_expedited"), ("Finished parts", "purchased_parts")] %}
+        {{ price(what, weeks(orders.lead_times[kind])) }}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% set arrival = 5 + orders.lead_times["raw_materials_regular"] %}
+    <p>An order is ready to use at the start of the week it arrives. A regular order for raw material placed in week 5 can be used in week {{ arrival }}.</p>
+  </div>
+</section>
+
+<section class="win" id="truck">
+  {{ heading("truck") }}
+  <div class="in">
+    {% set every = plant.shipping_frequency %}
+    <p>The truck leaves every {{ weeks(every) }}, at the end of weeks {{ every }}, {{ every * 2 }}, {{ every * 3 }} and so on. It takes what customers ordered, as far as you have it, and that includes products made that same week.</p>
+    <p>What you can't deliver is late. You pay for each late product, and it's added to the next truck's order. A product that misses that truck too is paid for again.</p>
+    <p>Until the truck leaves, the report gives an estimate of the order. It's worked out again every week and gets closer as the truck gets nearer. The real order is on the report for the week the truck leaves. Every company in a game gets the same orders and the same estimates.</p>
+  </div>
+</section>
+
+<section class="win" id="costs">
+  {{ heading("costs") }}
+  <div class="in">
+    <table class="table">
+      <thead><tr><th scope="col">Cost of each</th>{% for kind in kinds %}<th scope="col">{{ kind }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {{ product_row("Bought part (X', Y', Z'), when used", costs.purchased_parts, "'") }}
+        {{ product_row("Part in stock at the end of a week", costs.carrying.parts, "'") }}
+        {{ product_row("Product in stock at the end of a week", costs.carrying.products) }}
+        {{ product_row("Late product", costs.late_products) }}
+      </tbody>
+    </table>
+    {% set labor = costs.labor %}
+    <table class="table">
+      <thead><tr><th scope="col">For</th><th scope="col">Cost</th></tr></thead>
+      <tbody>
+        {{ price("Work, each hour", money(labor.regular_hourly)) }}
+        {{ price("Work above %g hours a week, each hour"|format(plant.regular_hours), "%s, or %g times as much"|format(money(labor.regular_hourly * labor.overtime_multiplier), labor.overtime_multiplier)) }}
+        {{ price("A machine, each hour", money(machines.rates.per_scheduled_hour)) }}
+        {{ price("Assembly machine %d, each hour"|format(machines.rates.higher_priced_assembly_machine), money(machines.rates.higher_priced_assembly_machine_per_hour)) }}
+        {{ price("Set-up, each hour", money(costs.setup_per_hour)) }}
+        {{ price("A repair", money(machines.repair.cost_per_repair)) }}
+        {{ price("Raw material used, each unit", money(making.raw_materials_weighted_avg_unit_price)) }}
+        {{ price("Raw material in stock at the end of a week, each unit", money(costs.carrying.raw_materials)) }}
+        {{ price("An order for raw material, regular or expedited", money(orders.raw_material_order_cost)) }}
+        {{ price("An order for finished parts, each kind", money(orders.parts_order_cost)) }}
+        {{ price("Hiring a worker", money(staff.costs.hiring_cost)) }}
+        {{ price("A week of training, each worker", money(staff.costs.training_cost_per_worker)) }}
+        {{ price("A worker off for the week", money(staff.costs.layoff_cost_per_week)) }}
+        {{ price("A worker who leaves for good, instead of that week off", money(staff.costs.termination_cost)) }}
+        {{ price("Fixed costs, each week", money(costs.fixed.fixed_expense_per_week)) }}
+        {{ price("Quality and maintenance", "What you budget") }}
+      </tbody>
+    </table>
+    <p>Work and machines are paid by the scheduled hour, even when a machine loses some of those hours. Set-up comes on top.</p>
+  </div>
+</section>
+
+<section class="win" id="efficiency">
+  {{ heading("efficiency") }}
+  <div class="in">
+    <p>Efficiency is what your output should have cost, divided by what it did cost.</p>
+    <p class="well">Efficiency = standard cost of the good products you made ÷ everything you spent</p>
+    <p>The standard cost is a fixed amount for each good product: {% for kind in kinds %}{{ money(costs.standard[kind]) }} for {{ kind }}{% if loop.revindex == 2 %} and {% elif not loop.last %}, {% endif %}{% endfor %}. It counts in the week the product is made.</p>
+    <p>The report gives the figure for the week and the figure since week 1. The standings use the one since week 1: all the standard cost so far, divided by all the spending so far.</p>
+  </div>
+</section>
+
+<section class="win" id="pace">
+  {{ heading("pace") }}
+  <div class="in">
+    <p>Workers differ in pace. A worker's real pace isn't shown anywhere, because finding it out is part of the game. It can be worked out from a report.</p>
+    {% set example = {"made": 1370, "rejected": 250, "hours": 36} %}
+    {% set rate = making.parts_rates["Y'"] %}
+    {% set total = example.made + example.rejected %}
+    {% set each_hour = total / example.hours %}
+    <p>Here is an example. The worker and the report are made up. Say the report shows worker 50 on part Y', with {{ example.hours }} productive hours, a production of {{ "{:,}".format(example.made) }} and {{ example.rejected }} rejects.</p>
+    <ol>
+      <li>Production counts only the good parts, so add the rejects: {{ "{:,}".format(example.made) }} + {{ example.rejected }} = {{ "{:,}".format(total) }} parts.</li>
+      <li>Divide by the productive hours: {{ "{:,}".format(total) }} ÷ {{ example.hours }} = {{ "%g"|format(each_hour) }} parts an hour.</li>
+      <li>Divide by the standard rate for Y': {{ "%g"|format(each_hour) }} ÷ {{ rate }} = {{ "%.0f"|format(each_hour / rate * 100) }}% of standard pace.</li>
+    </ol>
+  </div>
+</section>
+</div>
+{% endblock %}

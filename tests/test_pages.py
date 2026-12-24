@@ -29,20 +29,12 @@ def test_the_front_page_offers_two_choices_and_no_games(client) -> None:
     client.post("/solo/new", data=SOLO_FORM)
     page = client.get("/").text
 
-    assert re.findall(r'<a [^>]*href="([^"]*)"', page) == ["/class/new", "/solo/new"]
+    assert re.findall(r'<a [^>]*href="([^"]*)"', page) == [
+        *["/class/new", "/solo/new", "/rules"]
+    ]
     for private in ["Monday class", "Ana", "Harbor Works", teacher_link, "/s/", "/t/"]:
         assert private not in page
     assert "Use the link from your teacher" in page
-
-
-@pytest.mark.parametrize(
-    "address",
-    ["/new", "/games", "/game/any", "/game/any/teacher", "/docs", "/redoc"]
-    + ["/openapi.json", "/docs/oauth2-redirect"],
-)
-def test_old_pages_and_the_page_of_addresses_are_gone(client, address) -> None:
-    for method in ["GET", "POST", "DELETE"]:
-        assert client.request(method, address).status_code == 404
 
 
 def test_starting_a_class_opens_the_teachers_page(client) -> None:

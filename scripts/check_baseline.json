@@ -95,16 +95,7 @@
     "tests/validation/test_against_original.py [comment]": 58,
     "tests/validation/test_against_original.py [docstring]": 53,
     "web/database/session.py [comment]": 2,
-    "web/database/session.py [docstring]": 3,
-    "web/static/css/theme-academic.css [comment]": 57,
-    "web/static/css/theme-industrial.css [comment]": 49,
-    "web/static/css/theme-win95.css [comment]": 49,
-    "web/theme.py [comment]": 1,
-    "web/theme.py [docstring]": 1
+    "web/database/session.py [docstring]": 3
   },
-  "format": {
-    "web/static/css/theme-academic.css [format]": 1,
-    "web/static/css/theme-industrial.css [format]": 1,
-    "web/static/css/theme-win95.css [format]": 1
-  }
+  "format": {}
 }

@@ -102,18 +102,3 @@ def test_a_solo_game_from_start_to_finish(open_browser) -> None:
         page.get_by_label("Look back at week").select_option(str(week))
         expect(page.locator("pre")).to_have_accessible_name(f"Week {week} report")
         expect(page.locator("pre")).to_contain_text("[Performance Measures]")
-
-
-STYLE_IN_USE = "look => document.styleSheets[2]?.href?.endsWith(`theme-${look}.css`)"
-
-
-def test_the_old_looks_change_at_once(open_browser) -> None:
-    page = open_browser().new_page()
-    page.goto("/help")
-    for look in ["industrial", "academic", "win95"]:
-        page.get_by_label("Look").select_option(look)
-        page.wait_for_function(STYLE_IN_USE, arg=look)
-        expect(page.locator("body")).to_have_class(f"theme-{look}")
-        page.reload()
-        page.wait_for_function(STYLE_IN_USE, arg=look)
-        expect(page.locator("body")).to_have_class(f"theme-{look}")

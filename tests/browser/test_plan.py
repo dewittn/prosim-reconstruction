@@ -155,7 +155,7 @@ def test_leaving_the_page_saves_what_was_typed(open_browser) -> None:
     key = new_plant()
     page = open_plan(open_browser, key)
     replace_budget(page, "700")
-    page.goto("/help")
+    page.goto("/rules")
     wait_for_budget(key, "700")
     page.goto(f"/s/{key}")
     expect(page.get_by_label("Quality Planning")).to_have_value("700")

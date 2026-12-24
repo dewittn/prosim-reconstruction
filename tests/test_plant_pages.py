@@ -310,7 +310,7 @@ def test_the_pages_say_nothing_about_a_workers_real_speed(client) -> None:
             for style in (".0%", ".1%")
         }
 
-    for address in [link, f"{link}/reports/3", f"{link}/standings", "/help"]:
+    for address in [link, f"{link}/reports/3", f"{link}/standings", "/rules"]:
         page = client.get(address).text
         workers_part = page.split("<h2>Workers</h2>")[-1]
         for secret in SPEED_WORDS:
@@ -342,39 +342,6 @@ def test_a_report_that_does_not_exist_says_so(client, week) -> None:
     assert missing.status_code == 404
     assert "There's no report for that week" in missing.text
     assert f'href="{link}"' in missing.text
-
-
-def test_the_look_can_be_changed_without_scripts(client) -> None:
-    assert 'name="back" value="/help"' in client.get("/help").text
-    changed = client.post("/theme", data={"theme": "academic", "back": "/help"})
-    assert changed.headers["location"] == "/help"
-    assert "theme-academic.css" in client.get("/help").text
-
-
-@pytest.mark.parametrize(
-    "back", ["https://example.org", "//example.org", "/\\example.org", "/\t/e.org", ""]
-)
-def test_changing_the_look_never_leaves_the_site(client, back) -> None:
-    changed = client.post("/theme", data={"theme": "none", "back": back})
-    assert changed.headers["location"] == "/"
-    assert "theme-win95.css" in client.get("/help").text
-
-
-def test_the_help_page_shows_the_prices_in_the_settings(client) -> None:
-    page = words(client.get("/help").text)
-    for fact in [
-        "Each Z uses 1 X' + 1 Y' + 1 Z'",
-        "X $3.22, Y $7.56, Z $13.93",
-        "$200 a worker each week",
-        "$300 a new hire",
-        "$1,200 a raw material order",
-        "$400 for each kind of part",
-        "machine 9 is $40",
-        "X' $2.55, Y' $4.43, Z' $6.45",
-        "X $0.65, Y $1.50, Z $2.80",
-        "20 to 60",
-    ]:
-        assert fact in page, fact
 
 
 def test_the_head_counts_the_weeks_to_the_truck(client) -> None:

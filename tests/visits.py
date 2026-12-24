@@ -4,10 +4,13 @@ from tests.site import every_route, typed_plan
 from web.app import app
 
 METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
-OPEN_TO_ANYONE = {"/", "/class/new", "/solo/new", "/help", "/health", "/theme"}
-OPEN_TO_ANYONE |= {"/static", "/s", "/t"}
+OLD_ADDRESSES = {"/new", "/help", "/theme", "/game", "/teacher"}
+OLD_ADDRESSES |= {"/game/{rest:path}", "/teacher/{rest:path}"}
+OPEN_TO_ANYONE = {"/", "/rules", "/class/new", "/solo/new", "/health"}
+OPEN_TO_ANYONE |= {"/static", "/s", "/t", *OLD_ADDRESSES}
 NO_SUCH_METHOD = 405
 VALUES = {"week": ["1", "2"]}
+THE_REST = "{rest:path}"
 
 
 def addresses(key: str) -> list[str]:
@@ -18,12 +21,12 @@ def addresses(key: str) -> list[str]:
             found += [path, f"{path}/{key}", f"{path}/{key}/anything"]
             continue
         assert isinstance(route, Route), route
-        names = set(route.param_convertors)
+        names = set(route.param_convertors) - {"rest"}
         assert names <= {"key", *VALUES}, f"Say what {path} should be tried with"
         assert "key" in names or path in OPEN_TO_ANYONE, (
             f"{path} takes no key. Is it open to anyone?"
         )
-        filled = [path.replace("{key}", key)]
+        filled = [path.replace("{key}", key).replace(THE_REST, f"{key}/reports/2")]
         for name in names - {"key"}:
             filled = [
                 each.replace(f"{{{name}}}", value)
@@ -46,7 +49,6 @@ def tries(client, key: str, week: int = 3) -> list:
         typed_plan(week),
         {"replace": "2"},
         {"students": "Zoe"},
-        {"theme": "win95", "back": "/"},
         {"do": "run", "week": "2"},
         {"do": "run", "week": "2", "choice": "idle", "missing": ["1", "2", "3"]},
         {"do": "undo", "week": "2"},

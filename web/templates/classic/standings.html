@@ -57,5 +57,5 @@
   {% endif %}
   <p class="fine">Efficiency is what your output should have cost, divided by what it did cost, since week 1.</p>
 </section>
-{% if game.is_over %}{{ parts.keep_link(game) }}{% endif %}
 {% endblock %}
+{% block keep %}{% if game.is_over %}{{ parts.keep_link(game) }}{% endif %}{% endblock %}

@@ -17,7 +17,6 @@ BASELINE = ROOT / "scripts" / "check_baseline.json"
 CHECKED = ["prosim", "web", "tests", "scripts"]
 TYPED = ["prosim", "web", "scripts"]
 STATIC = ROOT / "web" / "static"
-COPIED_FROM_OTHERS = STATIC / "vendor"
 SCRIPT_ENDINGS = {".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx"}
 STYLE_ENDINGS = {".css", ".scss", ".less"}
 TEMPLATE_ENDINGS = {".html", ".htm", ".jinja", ".jinja2", ".j2", ".svg"}
@@ -65,7 +64,7 @@ def site_files(endings: set[str], *folders: Path) -> list[str]:
         path.relative_to(ROOT).as_posix()
         for folder in folders
         for path in folder.rglob("*")
-        if path.suffix.lower() in endings and COPIED_FROM_OTHERS not in path.parents
+        if path.suffix.lower() in endings
     )
 
 

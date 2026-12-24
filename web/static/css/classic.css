@@ -194,7 +194,7 @@ a {
 .note[tabindex]:focus-visible {
   outline: none;
 }
-.paper + .note {
+:is(.paper, .stand) + .note {
   padding: 12px 0 0;
 }
 .note.sent {
