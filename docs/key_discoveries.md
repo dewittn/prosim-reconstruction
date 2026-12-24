@@ -1659,7 +1659,7 @@ An instructor's slide on the sales forecast gives the spread: "300, 200 the 100 
 
 ### The Discovery
 
-`week1.txt` prints a total standard cost of $28,913. All three week 2 reports count on from $28,909, and that lower figure is the odd one. The order in which the reports list regular raw material orders fits a table of three reused slots. That is inferred from two different cases.
+`week1.txt` prints a total standard cost of $28,913. All three week 2 reports count on from $28,909. The files can't say which figure is the odd one. The order in which the reports list regular raw material orders fits a table of three reused slots. That is inferred from two different cases.
 
 ### Evidence
 
@@ -1671,12 +1671,16 @@ Standard cost since week 1, less the standard cost of week 2, is what each compa
 | `REPT13.DAT` | 53,449 | 24,540 | 28,909 |
 | `REPT14.DAT` | 49,123 | 20,214 | 28,909 |
 
-The printed $28,913 fits the finer amounts behind the standard costs:
+The amounts behind the standard costs had more decimals than we know (see #25), and the week 2 reports don't settle which figure they lead to. Solving for the three amounts from those reports gives, for week 1:
 
-- The fitted amounts in #25 (3.222, 7.559 and 13.931) give about $28,912.5 for week 1. #25 doesn't say whether week 1 was among the data for that fit. If it was, this is weak evidence.
-- Solving from the three week 2 reports alone gives about 3.2223, 7.5587 and 13.9320. Those give $28,913.1 to $28,914.6 for week 1, allowing for the rounding of the three printed totals. So $28,913 fits without using week 1, and $28,909 doesn't.
+| Products counted from | Week 1 comes to |
+|---|---|
+| The machine lines | $28,913.1 to $28,914.6 |
+| The stock lines | $28,909.4 to $28,910.9 |
 
-$28,909 is what the products of week 1 come to at the round amounts, X $3.22, Y $7.56 and Z $13.93. Why week 2 carries on from that lower figure is unknown.
+The two differ by one X on `REPT13.DAT` (1333 or 1334) and one Y on `REPT14.DAT` (1597 or 1598), which looks like rounding in the reports. That alone moves the answer from one figure to the other.
+
+$28,909 is what the products of week 1 come to at the round amounts, X $3.22, Y $7.56 and Z $13.93. Why week 1 and the week 2 reports differ by $4 is unknown.
 
 `week1.txt` lists the regular order due in week 4 before the one due in week 2. The three week 2 reports all list week 4 before week 5, so there are two different cases, not four. Sorting by `(week due - 1) mod 3` fits both. A regular order takes 3 weeks, so a table of three reused slots is inferred, not shown.
 
