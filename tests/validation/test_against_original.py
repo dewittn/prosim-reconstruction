@@ -5,18 +5,18 @@ These tests verify that our reconstruction produces results within acceptable
 tolerance of the original simulation based on preserved data files.
 
 The original data files include:
-- DECS12.txt: Decision input for week 12 (Company 1)
-- DECS14.DAT: Decision input for week 14 (Company 2)
-- REPT12.DAT, REPT13.DAT, REPT14.DAT: Original simulation output
+- DECS12.txt: Decision input for company 12, week 1
+- DECS14.DAT: Decision input for company 14, week 2
+- REPT12.DAT, REPT13.DAT, REPT14.DAT: Companies 12, 13 and 14 in week 2
 - week1.txt: Human-readable report (Rosetta Stone for format)
 
 Key findings from original data:
-- Reject rates varied by week: ~11.85% (wk12), ~15% (wk13), ~17.8% (wk14)
-- This suggests reject rate is influenced by quality budget or other factors
+- Reject rates of everything made: 10.6% (company 12), 13.0% (13), 15.1% (14)
+- The three companies set different quality budgets
 - Production rates verified: X'=60, Y'=50, Z'=40, X=40, Y=30, Z=20 per hour
 
 Validation Strategy:
-Since DECS files don't always match REPT files (different companies), we use:
+The checks here are:
 1. Internal consistency validation (formulas match documented behavior)
 2. Production rate verification against case study documentation
 3. Cost calculation verification against week1.txt reference
@@ -29,12 +29,10 @@ from pathlib import Path
 import pytest
 
 from prosim.config.schema import ProsimConfig, get_default_config
-from prosim.engine.production import ProductionEngine, ProductionInput
 from prosim.engine.simulation import Simulation
-from prosim.engine.workforce import OperatorEfficiencyResult
 from prosim.io.decs_parser import parse_decs
 from prosim.io.rept_parser import parse_rept
-from prosim.models.company import Company, CompanyConfig
+from prosim.models.company import Company
 from prosim.models.inventory import (
     AllPartsInventory,
     AllProductsInventory,
@@ -43,10 +41,11 @@ from prosim.models.inventory import (
     ProductsInventory,
     RawMaterialsInventory,
 )
-from prosim.models.machines import Machine, MachineAssignment, MachineFloor
+from prosim.models.machines import MachineFloor
 from prosim.models.operators import Department, Operator, TrainingStatus, Workforce
 from prosim.models.orders import OrderBook
 from prosim.models.report import WeeklyReport
+from tests.companies import company_with_raw_materials
 
 # Test data paths
 ARCHIVE_DATA = Path(__file__).parent.parent.parent / "archive" / "data"
@@ -137,20 +136,20 @@ def compare_reports(
 
     # Production accuracy
     sim_parts_production = sum(
-        mp.production - mp.rejects for mp in simulated.production.parts_department
+        mp.net_production for mp in simulated.production.parts_department
     )
     orig_parts_production = sum(
-        mp.production - mp.rejects for mp in original.production.parts_department
+        mp.net_production for mp in original.production.parts_department
     )
     parts_production_accuracy = calculate_percent_accuracy(
         sim_parts_production, orig_parts_production
     )
 
     sim_assembly_production = sum(
-        mp.production - mp.rejects for mp in simulated.production.assembly_department
+        mp.net_production for mp in simulated.production.assembly_department
     )
     orig_assembly_production = sum(
-        mp.production - mp.rejects for mp in original.production.assembly_department
+        mp.net_production for mp in original.production.assembly_department
     )
     assembly_production_accuracy = calculate_percent_accuracy(
         sim_assembly_production, orig_assembly_production
@@ -321,8 +320,8 @@ class TestOriginalFileParsing:
         decs_path = ARCHIVE_DATA / "DECS12.txt"
         decs = parse_decs(decs_path)
 
-        assert decs.week == 12
-        assert decs.company_id == 1
+        assert decs.company_id == 12
+        assert decs.week == 1
         assert decs.quality_budget == 750.0
         assert decs.maintenance_budget == 500.0
         assert decs.raw_materials_regular == 10000.0
@@ -337,8 +336,8 @@ class TestOriginalFileParsing:
         decs_path = ARCHIVE_DATA / "DECS14.DAT"
         decs = parse_decs(decs_path)
 
-        assert decs.week == 14
-        assert decs.company_id == 2
+        assert decs.company_id == 14
+        assert decs.week == 2
         assert decs.quality_budget == 750.0
         assert decs.maintenance_budget == 600.0
 
@@ -347,8 +346,8 @@ class TestOriginalFileParsing:
         rept_path = ARCHIVE_DATA / "REPT12.DAT"
         report = parse_rept(rept_path)
 
-        assert report.week == 12
-        assert report.company_id == 2
+        assert report.company_id == 12
+        assert report.week == 2
         assert report.weekly_costs.total_costs == pytest.approx(44937.0, rel=0.01)
         assert report.cumulative_costs.total_costs == pytest.approx(89629.0, rel=0.01)
 
@@ -357,7 +356,8 @@ class TestOriginalFileParsing:
         rept_path = ARCHIVE_DATA / "REPT13.DAT"
         report = parse_rept(rept_path)
 
-        assert report.week == 13
+        assert report.company_id == 13
+        assert report.week == 2
         assert report.weekly_costs.total_costs == pytest.approx(41864.0, rel=0.01)
         assert report.cumulative_costs.total_costs == pytest.approx(86556.0, rel=0.01)
 
@@ -366,7 +366,8 @@ class TestOriginalFileParsing:
         rept_path = ARCHIVE_DATA / "REPT14.DAT"
         report = parse_rept(rept_path)
 
-        assert report.week == 14
+        assert report.company_id == 14
+        assert report.week == 2
         assert report.weekly_costs.total_costs == pytest.approx(36843.0, rel=0.01)
         assert report.cumulative_costs.total_costs == pytest.approx(81535.0, rel=0.01)
 
@@ -402,7 +403,7 @@ class TestProductionRateVerification:
 
         for mp in rept14.production.parts_department:
             if mp.productive_hours > 0:
-                gross_per_hour = mp.production / mp.productive_hours
+                gross_per_hour = mp.gross_production / mp.productive_hours
                 rates_observed.append((mp.machine_id, mp.part_type, gross_per_hour))
 
                 # Determine expected rate based on part type
@@ -433,7 +434,7 @@ class TestProductionRateVerification:
 
         for mp in rept14.production.assembly_department:
             if mp.productive_hours > 0:
-                gross_per_hour = mp.production / mp.productive_hours
+                gross_per_hour = mp.gross_production / mp.productive_hours
                 rates_observed.append((mp.machine_id, mp.part_type, gross_per_hour))
 
                 # Determine expected rate
@@ -451,59 +452,6 @@ class TestProductionRateVerification:
         # Verify we have production data
         assert len(rates_observed) > 0, "No production data found"
 
-    def test_production_formula_verification(self) -> None:
-        """Verify production calculation matches documented formula.
-
-        From case study:
-        Productive Hours = (Scheduled Hours - Setup Time) * Operator Efficiency
-        Gross Production = Productive Hours * Production Rate
-        Rejects = Gross Production * Reject Rate (17.8%)
-        Net Production = Gross Production - Rejects
-        """
-        config = get_default_config()
-        engine = ProductionEngine(config=config)
-
-        # Create a test machine with known values
-        machine = Machine(
-            machine_id=1,
-            department=Department.PARTS,
-            assignment=MachineAssignment(
-                operator_id=1,
-                part_type="X'",
-                scheduled_hours=40.0,
-            ),
-        )
-
-        # Create efficiency result for a trained operator (100% efficiency)
-        efficiency = OperatorEfficiencyResult(
-            operator_id=1,
-            scheduled_hours=40.0,
-            productive_hours=40.0,  # Full efficiency
-            efficiency=1.0,
-            training_status=TrainingStatus.TRAINED,
-            is_in_training=False,
-        )
-
-        production_input = ProductionInput(
-            machine=machine, efficiency_result=efficiency
-        )
-        result = engine.calculate_machine_production(production_input)
-
-        # Verify formula: no setup (first production), full efficiency
-        expected_productive_hours = 40.0 * 1.0  # scheduled * efficiency
-        assert result.productive_hours == pytest.approx(
-            expected_productive_hours, rel=0.01
-        )
-
-        expected_gross = expected_productive_hours * 60.0  # X' rate = 60/hr
-        assert result.gross_production == pytest.approx(expected_gross, rel=0.01)
-
-        expected_rejects = expected_gross * config.production.reject_rate
-        assert result.rejects == pytest.approx(expected_rejects, rel=0.01)
-
-        expected_net = expected_gross - expected_rejects
-        assert result.net_production == pytest.approx(expected_net, rel=0.01)
-
 
 # ==============================================================================
 # REJECT RATE VERIFICATION
@@ -513,53 +461,17 @@ class TestProductionRateVerification:
 class TestRejectRateVerification:
     """Verify reject rate calculations based on original data."""
 
-    def test_week14_reject_rate_approximately_178(self) -> None:
-        """Week 14 shows consistent ~17.8% reject rate (documented in case study)."""
-        report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
+    @pytest.mark.parametrize(
+        ("company", "reject_rate"), [(12, 0.106), (13, 0.130), (14, 0.151)]
+    )
+    def test_reject_rate_of_everything_made(self, company, reject_rate) -> None:
+        machines = parse_rept(
+            ARCHIVE_DATA / f"REPT{company}.DAT"
+        ).production.all_machines
 
-        all_production = (
-            report.production.parts_department + report.production.assembly_department
-        )
-
-        total_production = sum(mp.production for mp in all_production)
-        total_rejects = sum(mp.rejects for mp in all_production)
-
-        overall_reject_rate = total_rejects / total_production
-        assert overall_reject_rate == pytest.approx(0.178, rel=0.02)
-
-    def test_week12_reject_rate_lower(self) -> None:
-        """Week 12 shows lower reject rate (~11.85%).
-
-        This suggests reject rate may be influenced by quality budget or
-        other factors that changed between weeks.
-        """
-        report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
-
-        all_production = (
-            report.production.parts_department + report.production.assembly_department
-        )
-
-        total_production = sum(mp.production for mp in all_production)
-        total_rejects = sum(mp.rejects for mp in all_production)
-
-        overall_reject_rate = total_rejects / total_production
-        # Week 12 has lower reject rate
-        assert overall_reject_rate < 0.15
-        assert overall_reject_rate > 0.10
-
-    def test_week13_reject_rate_intermediate(self) -> None:
-        """Week 13 shows intermediate reject rate (~15%)."""
-        report = parse_rept(ARCHIVE_DATA / "REPT13.DAT")
-
-        all_production = (
-            report.production.parts_department + report.production.assembly_department
-        )
-
-        total_production = sum(mp.production for mp in all_production)
-        total_rejects = sum(mp.rejects for mp in all_production)
-
-        overall_reject_rate = total_rejects / total_production
-        assert overall_reject_rate == pytest.approx(0.15, rel=0.02)
+        made = sum(mp.gross_production for mp in machines)
+        rejected = sum(mp.rejects for mp in machines)
+        assert rejected / made == pytest.approx(reject_rate, abs=0.001)
 
 
 # ==============================================================================
@@ -582,8 +494,8 @@ class TestCostStructureVerification:
         - Equipment Usage total: $8,000
         - Quality Planning: $750
         - Plant Maintenance: $500
-        - Training Cost: $1,000
-        - Hiring Cost: $2,700
+        - Training Cost: $1,000 (5 workers at $200)
+        - Hiring Cost: $2,700 (9 workers at $300)
         - Fixed Expense: $1,500
         - Total Costs: $44,693
         """
@@ -612,14 +524,14 @@ class TestCostStructureVerification:
         report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
         overhead = report.weekly_costs.overhead
 
-        # Verify overhead categories exist and are reasonable
-        assert overhead.quality_planning >= 0
-        assert overhead.plant_maintenance >= 0
-        assert overhead.training_cost >= 0
-        assert overhead.hiring_cost >= 0
-        assert overhead.layoff_firing_cost >= 0
-        assert overhead.ordering_cost >= 0
-        assert overhead.fixed_expense > 0  # Always has fixed expense
+        assert overhead.quality_planning == 1000.0
+        assert overhead.plant_maintenance == 500.0
+        assert overhead.training_cost == 1600.0
+        assert overhead.hiring_cost == 600.0
+        assert overhead.layoff_firing_cost == 600.0
+        assert overhead.raw_materials_carrying == 210.0
+        assert overhead.ordering_cost == 3200.0
+        assert overhead.fixed_expense == 1500.0
 
     def test_cost_categories_sum_to_total(self) -> None:
         """Verify that cost categories sum correctly to total."""
@@ -662,29 +574,6 @@ class TestProductiveHoursVerification:
 
         # At least some operators should be at high efficiency
         assert high_efficiency_count > 0
-
-    def test_untrained_operator_efficiency_varies(self) -> None:
-        """Untrained operators show variable efficiency (60-90%).
-
-        From case study: productive hours ranging 32.1-43.1 for untrained
-        operators out of scheduled hours.
-        """
-        report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
-
-        # Check for varying efficiencies
-        efficiencies = []
-        for mp in (
-            report.production.parts_department + report.production.assembly_department
-        ):
-            if mp.scheduled_hours > 0:
-                efficiency = mp.productive_hours / mp.scheduled_hours
-                efficiencies.append(efficiency)
-
-        # Should have some variation
-        if len(efficiencies) > 1:
-            assert (
-                max(efficiencies) - min(efficiencies) >= 0.0
-            )  # At least some variation
 
 
 # ==============================================================================
@@ -755,8 +644,7 @@ class TestSimulationIntegration:
         simulation = Simulation(config=config, random_seed=42)
 
         # Create company with initial state
-        company_config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=company_config)
+        company = company_with_raw_materials(10000.0)
 
         # Create simple decisions
         decs = parse_decs(ARCHIVE_DATA / "DECS12.txt")
@@ -781,13 +669,11 @@ class TestSimulationIntegration:
         decs = parse_decs(ARCHIVE_DATA / "DECS12.txt")
         adjusted_decs = decs.model_copy(update={"week": 1})
 
-        company_config = CompanyConfig(initial_raw_materials=10000.0)
-
         # Run twice with same seed
         results = []
         for _ in range(2):
             simulation = Simulation(config=config, random_seed=42)
-            company = Company.create_new(company_id=1, config=company_config)
+            company = company_with_raw_materials(10000.0)
             result = simulation.process_week(company, adjusted_decs)
             results.append(result.weekly_report)
 
@@ -801,8 +687,7 @@ class TestSimulationIntegration:
         config = get_default_config()
         simulation = Simulation(config=config, random_seed=42)
 
-        company_config = CompanyConfig(initial_raw_materials=50000.0)
-        company = Company.create_new(company_id=1, config=company_config)
+        company = company_with_raw_materials(50000.0)
 
         # Create decisions for multiple weeks
         decs_template = parse_decs(ARCHIVE_DATA / "DECS12.txt")
@@ -826,8 +711,7 @@ class TestSimulationIntegration:
         simulation = Simulation(config=config, random_seed=42)
 
         # Start with known inventory
-        company_config = CompanyConfig(initial_raw_materials=50000.0)
-        company = Company.create_new(company_id=1, config=company_config)
+        company = company_with_raw_materials(50000.0)
 
         # Set up parts inventory
         company = company.model_copy(
@@ -855,8 +739,7 @@ class TestSimulationIntegration:
 
         # Verify parts were produced (Parts Department)
         parts_prod = sum(
-            mp.production - mp.rejects
-            for mp in result.weekly_report.production.parts_department
+            mp.net_production for mp in result.weekly_report.production.parts_department
         )
         assert parts_prod > 0
 
@@ -889,12 +772,12 @@ class TestAccuracyMetrics:
 
         # Production accuracy (total net production)
         orig_production = sum(
-            mp.production - mp.rejects
+            mp.net_production
             for mp in original.production.parts_department
             + original.production.assembly_department
         )
         sim_production = sum(
-            mp.production - mp.rejects
+            mp.net_production
             for mp in simulated.production.parts_department
             + simulated.production.assembly_department
         )
@@ -903,17 +786,6 @@ class TestAccuracyMetrics:
             metrics["production_accuracy"] = (1 - prod_diff / orig_production) * 100
 
         return metrics
-
-    def test_accuracy_target_97_percent(self) -> None:
-        """Document the 97% accuracy target from case study.
-
-        The original reverse-engineered spreadsheet achieved ~97% accuracy.
-        Our reconstruction should aim for the same target.
-        """
-        # This is a documentation test - the actual accuracy will be
-        # measured once the simulation is fully calibrated
-        target_accuracy = 97.0
-        assert target_accuracy > 0
 
     def test_accuracy_metrics_calculation(self) -> None:
         """Test the accuracy metrics calculation utility."""
@@ -958,21 +830,11 @@ class TestDemandVerification:
 class TestPerformanceMetricsVerification:
     """Verify performance metrics calculations."""
 
-    def test_efficiency_percentage(self) -> None:
-        """Verify efficiency percentage is calculated and reasonable."""
-        report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
+    def test_company_12_in_week_2(self) -> None:
+        week = parse_rept(ARCHIVE_DATA / "REPT12.DAT").weekly_performance
 
-        # Efficiency should be between 0 and 200%
-        wp = report.weekly_performance
-        assert 0 < wp.percent_efficiency < 200
-
-    def test_variance_per_unit(self) -> None:
-        """Verify variance per unit is calculated."""
-        report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
-
-        # Variance can be positive or negative
-        wp = report.weekly_performance
-        assert wp.variance_per_unit is not None
+        assert week.percent_efficiency == 54.29
+        assert week.variance_per_unit == -4.6
 
 
 # ==============================================================================
@@ -988,7 +850,7 @@ class TestLeadTimeVerification:
 
         From case study:
         - Regular Raw Materials: 3 weeks
-        - Expedited Raw Materials: 1 week (+$1,200)
+        - Expedited Raw Materials: 1 week
         - Purchased Parts: 1 week
         """
         config = get_default_config()
@@ -1007,10 +869,13 @@ class TestLeadTimeVerification:
 class TestCostConstantsVerification:
     """Verify cost constants from case study."""
 
-    def test_hiring_cost_2700(self) -> None:
-        """Hiring cost should be $2,700 per new hire (from case study)."""
+    def test_week1_hiring_line_is_nine_workers(self) -> None:
         config = get_default_config()
-        assert config.workforce.costs.hiring_cost == 2700.0
+        assert config.workforce.costs.hiring_cost * 9 == 2700.0
+
+    def test_week1_training_line_is_five_workers(self) -> None:
+        config = get_default_config()
+        assert config.workforce.costs.training_cost_per_worker * 5 == 1000.0
 
     def test_layoff_cost_200(self) -> None:
         """Layoff cost should be $200/week not scheduled."""
@@ -1050,61 +915,25 @@ class TestConfigurationValidation:
         assert config.production.assembly_rates["Y"] == 30.0
         assert config.production.assembly_rates["Z"] == 20.0
 
-    def test_reject_rate_configurable(self) -> None:
-        """Verify reject rate is configurable (observed to vary by week)."""
-        config = get_default_config()
-
-        # Default reject fraction of gross at $750 (verified vs REPT14, Discovery #19)
-        assert config.production.reject_rate == 0.1514
-
-        # Should be configurable for calibration
-        custom_config = config.model_copy(deep=True)
-        custom_config.production.reject_rate = 0.12
-        assert custom_config.production.reject_rate == 0.12
-
-    def test_operator_efficiency_ranges(self) -> None:
-        """Verify operator efficiency ranges are configurable."""
-        config = get_default_config()
-
-        # Trained operators: 95-100%
-        assert config.workforce.efficiency.trained_min == 0.95
-        assert config.workforce.efficiency.trained_max == 1.0
-
-        # Untrained operators: 60-90%
-        assert config.workforce.efficiency.untrained_min == 0.60
-        assert config.workforce.efficiency.untrained_max == 0.90
-
 
 # ==============================================================================
-# CROSS-WEEK VALIDATION
+# CONSISTENCY WITHIN EACH REPORT
 # ==============================================================================
 
 
-class TestCrossWeekValidation:
-    """Verify consistency across multiple weeks of original data.
-
-    Note: The REPT12, REPT13, REPT14 files may be from different simulation runs
-    or different companies, so we cannot directly compare cumulative costs
-    across weeks. We focus on internal consistency within each report.
-    """
-
+class TestEachReportIsConsistent:
     def test_weekly_costs_positive(self) -> None:
         """Verify weekly costs are always positive for active simulations."""
         reports = [
-            parse_rept(ARCHIVE_DATA / f"REPT{week}.DAT") for week in [12, 13, 14]
+            parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         for report in reports:
             assert report.weekly_costs.total_costs > 0
 
     def test_cumulative_greater_than_weekly(self) -> None:
-        """Verify cumulative costs are at least as large as weekly costs.
-
-        By the time we reach week 12+, cumulative should be larger than any
-        single week's costs (since multiple weeks have accumulated).
-        """
         reports = [
-            parse_rept(ARCHIVE_DATA / f"REPT{week}.DAT") for week in [12, 13, 14]
+            parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         for report in reports:
@@ -1120,7 +949,7 @@ class TestCrossWeekValidation:
         Ending = Beginning + In - Out
         """
         reports = [
-            parse_rept(ARCHIVE_DATA / f"REPT{week}.DAT") for week in [12, 13, 14]
+            parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         for report in reports:
@@ -1155,46 +984,6 @@ class TestSimulationVsOriginal:
     verifying individual calculations match expected formulas.
     """
 
-    def test_production_calculation_accuracy(self) -> None:
-        """Verify production calculations match expected formulas."""
-        config = get_default_config()
-        engine = ProductionEngine(config=config)
-
-        # Test with known inputs
-        # Scheduled hours: 40, Trained operator (100% efficiency)
-        # X' production rate: 60/hr
-        # Expected: 40 * 1.0 * 60 = 2400 gross
-        # Rejects at 15.14% of gross (Discovery #19): 2400 * 0.1514 = 363.36
-        # Net: 2400 - 363.36 = 2036.64
-
-        machine = Machine(
-            machine_id=1,
-            department=Department.PARTS,
-            assignment=MachineAssignment(
-                operator_id=1,
-                part_type="X'",
-                scheduled_hours=40.0,
-            ),
-        )
-
-        efficiency = OperatorEfficiencyResult(
-            operator_id=1,
-            scheduled_hours=40.0,
-            productive_hours=40.0,  # Full efficiency
-            efficiency=1.0,
-            training_status=TrainingStatus.TRAINED,
-            is_in_training=False,
-        )
-
-        result = engine.calculate_machine_production(
-            ProductionInput(machine=machine, efficiency_result=efficiency)
-        )
-
-        assert result.productive_hours == pytest.approx(40.0, rel=0.01)
-        assert result.gross_production == pytest.approx(2400.0, rel=0.01)
-        assert result.rejects == pytest.approx(363.36, rel=0.01)
-        assert result.net_production == pytest.approx(2036.64, rel=0.01)
-
     def test_cost_rate_parameters(self) -> None:
         """Verify cost rate parameters match case study documentation."""
         config = get_default_config()
@@ -1212,9 +1001,8 @@ class TestSimulationVsOriginal:
         fixed_expense = config.costs.fixed.fixed_expense_per_week
         assert fixed_expense == 1500.0
 
-        # Hiring cost: $2,700 per hire (from week1.txt)
         hiring_cost = config.workforce.costs.hiring_cost
-        assert hiring_cost == 2700.0
+        assert hiring_cost == 300.0
 
     def test_week1_labor_cost_verification(self) -> None:
         """Verify labor cost calculation matches week1.txt.
@@ -1236,12 +1024,11 @@ class TestSimulationVsOriginal:
         From week1.txt:
         - Equipment X: $2,400 (3 machines * 40 hrs * $20/hr)
         - Equipment Y: $1,600 (2 machines * 40 hrs * $20/hr)
-        - Equipment Z: $4,000 (5 machines * 40 hrs * $20/hr)
+        - Equipment Z: $4,000 (2 machines * 40 hrs * $20/hr, and the fifth
+          assembly machine for 40 hrs at $40/hr, and Z' for 40 hrs at $20/hr)
         - Total Equipment: $8,000
         """
-        # With 9 machines at 40 hours each and $20/hr
-        total_hours = 9 * 40
-        expected_equipment = total_hours * 20.0
-        assert (
-            expected_equipment == 7200.0
-        )  # Note: week1.txt shows $8000, which is 10 machine-weeks
+        rates = get_default_config().equipment.rates
+        eight_machines = 8 * 40 * rates.per_scheduled_hour
+        fifth_assembly_machine = 40 * rates.higher_priced_assembly_machine_per_hour
+        assert eight_machines + fifth_assembly_machine == 8000.0

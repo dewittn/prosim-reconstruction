@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from prosim.config.schema import get_default_config
+from prosim.config.defaults import calculate_reject_rate
 from prosim.engine.calibration import (
     CALIBRATION_DATA,
     ProductionRateAnalysis,
@@ -16,15 +16,12 @@ from prosim.engine.calibration import (
     analyze_production_rates_from_report,
     analyze_reject_rate_from_report,
     calculate_efficiency_statistics,
-    calculate_quality_adjusted_reject_rate,
-    create_calibrated_config,
     derive_carrying_cost_rates,
     derive_cost_rates_from_report,
     derive_equipment_rate_from_costs,
     derive_labor_rate_from_report,
     derive_raw_material_cost_per_unit,
     estimate_machine_repair_probability_from_reports,
-    get_calibrated_reject_rate,
     get_stochastic_config,
     infer_training_status_from_efficiency,
     verify_production_formula,
@@ -43,72 +40,18 @@ ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
 class TestRejectRateCalibration:
     """Tests for reject rate calibration functions."""
 
-    def test_quality_adjusted_reject_rate_at_optimal(self) -> None:
-        """At optimal quality budget, should return base rate."""
-        rate = calculate_quality_adjusted_reject_rate(
-            base_reject_rate=0.1185,
-            quality_budget=750.0,
-            optimal_quality_budget=750.0,
-            sensitivity=0.0001,
-        )
-        assert rate == pytest.approx(0.1185, rel=0.01)
-
-    def test_quality_adjusted_reject_rate_higher_budget(self) -> None:
-        """Higher quality budget should reduce reject rate."""
-        rate = calculate_quality_adjusted_reject_rate(
-            base_reject_rate=0.1185,
-            quality_budget=1000.0,  # Higher than optimal
-            optimal_quality_budget=750.0,
-            sensitivity=0.0001,
-        )
-        # Higher budget -> lower rate
-        assert rate < 0.1185
-
-    def test_quality_adjusted_reject_rate_lower_budget(self) -> None:
-        """Lower quality budget should increase reject rate."""
-        rate = calculate_quality_adjusted_reject_rate(
-            base_reject_rate=0.1185,
-            quality_budget=500.0,  # Lower than optimal
-            optimal_quality_budget=750.0,
-            sensitivity=0.0001,
-        )
-        # Lower budget -> higher rate
-        assert rate > 0.1185
-
-    def test_quality_adjusted_reject_rate_clamped_min(self) -> None:
-        """Reject rate should not go below minimum."""
-        rate = calculate_quality_adjusted_reject_rate(
-            base_reject_rate=0.1185,
-            quality_budget=10000.0,  # Very high budget
-            optimal_quality_budget=750.0,
-            sensitivity=0.0001,
-        )
-        assert rate >= 0.05  # Minimum bound
-
-    def test_quality_adjusted_reject_rate_clamped_max(self) -> None:
-        """Reject rate should not go above maximum."""
-        rate = calculate_quality_adjusted_reject_rate(
-            base_reject_rate=0.1185,
-            quality_budget=0.0,  # Zero budget
-            optimal_quality_budget=750.0,
-            sensitivity=0.001,  # High sensitivity
-        )
-        assert rate <= 0.30  # Maximum bound
-
-    def test_get_calibrated_reject_rate(self) -> None:
-        """Convenience function should use calibration data."""
-        rate = get_calibrated_reject_rate(750.0)
-        expected = CALIBRATION_DATA["quality_budget_reject_correlation"][
-            "base_rate_at_750"
-        ]
-        assert rate == pytest.approx(expected, rel=0.01)
-
     def test_calibration_data_reject_rates(self) -> None:
-        """Verify stored reject rate data matches observations."""
-        rates = CALIBRATION_DATA["reject_rates_by_week"]
-        assert rates[12] == pytest.approx(0.1185, rel=0.01)
-        assert rates[13] == pytest.approx(0.15, rel=0.02)
-        assert rates[14] == pytest.approx(0.178, rel=0.01)
+        assert CALIBRATION_DATA["reject_rates_by_company"] == {
+            12: 0.106,
+            13: 0.130,
+            14: 0.151,
+        }
+
+    def test_the_reject_curve_matches_company_14_at_750(self) -> None:
+        report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
+        observed = analyze_reject_rate_from_report(report).reject_rate
+
+        assert calculate_reject_rate(750.0) == pytest.approx(observed, abs=0.0001)
 
 
 # ==============================================================================
@@ -128,10 +71,18 @@ class TestProductionRateAnalysis:
         """Test reject rate analysis from report."""
         analysis = analyze_reject_rate_from_report(rept14)
 
-        assert analysis.week == 14
-        assert analysis.total_production > 0
-        assert analysis.total_rejects > 0
-        assert 0.10 < analysis.reject_rate < 0.25
+        assert analysis.company_id == 14
+        assert analysis.week == 2
+        assert analysis.total_production == 11707 + 2089
+        assert analysis.total_rejects == 2089
+        assert analysis.reject_rate == pytest.approx(0.1514, abs=0.0001)
+
+    def test_empty_machines_have_no_production_rate(self) -> None:
+        report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
+
+        analysis = analyze_production_rates_from_report(report)
+
+        assert {rate.part_type for rate in analysis} == {"X'", "Y'", "X", "Y"}
 
     def test_analyze_production_rates_from_report(self, rept14) -> None:
         """Test production rate analysis from report."""
@@ -224,7 +175,6 @@ class TestProductionFormulaVerification:
 
         assert result["scheduled_hours"] == 40.0
         assert result["setup_hours"] == 0.0
-        assert result["available_hours"] == 40.0
         assert result["productive_hours"] == 40.0
         assert result["gross_production"] == 2400.0  # 40 * 60
         assert result["rejects"] == pytest.approx(427.2, rel=0.01)  # 2400 * 0.178
@@ -240,7 +190,6 @@ class TestProductionFormulaVerification:
             reject_rate=0.178,
         )
 
-        assert result["available_hours"] == 38.0
         assert result["productive_hours"] == 38.0
         assert result["gross_production"] == 2280.0  # 38 * 60
 
@@ -254,8 +203,8 @@ class TestProductionFormulaVerification:
             reject_rate=0.178,
         )
 
-        assert result["productive_hours"] == 32.0  # 40 * 0.8
-        assert result["gross_production"] == 1920.0  # 32 * 60
+        assert result["productive_hours"] == 40.0
+        assert result["gross_production"] == 1920.0  # 40 * 0.8 * 60
 
     def test_verify_production_formula_assembly(self) -> None:
         """Test formula for assembly department."""
@@ -272,42 +221,6 @@ class TestProductionFormulaVerification:
 
 
 # ==============================================================================
-# CONFIG CALIBRATION TESTS
-# ==============================================================================
-
-
-class TestConfigCalibration:
-    """Tests for calibrated config creation."""
-
-    def test_create_calibrated_config_default(self) -> None:
-        """Test creating calibrated config with defaults."""
-        config = create_calibrated_config()
-
-        # Should have a reject rate
-        assert config.production.reject_rate > 0
-        assert config.production.reject_rate < 0.30
-
-    def test_create_calibrated_config_high_quality_budget(self) -> None:
-        """Test calibrated config with high quality budget."""
-        config = create_calibrated_config(quality_budget=1000.0)
-
-        # Higher quality budget -> lower reject rate
-        default_config = create_calibrated_config(quality_budget=750.0)
-        assert config.production.reject_rate < default_config.production.reject_rate
-
-    def test_create_calibrated_config_no_dynamic_reject(self) -> None:
-        """Test config without dynamic reject rate."""
-        base_config = get_default_config()
-        config = create_calibrated_config(
-            base_config=base_config,
-            use_dynamic_reject_rate=False,
-        )
-
-        # Should use base config's reject rate
-        assert config.production.reject_rate == base_config.production.reject_rate
-
-
-# ==============================================================================
 # CALIBRATION DATA VALIDATION TESTS
 # ==============================================================================
 
@@ -321,7 +234,7 @@ class TestCalibrationDataValidation:
 
         assert costs["labor_hourly"] == 10.0
         assert costs["repair_per_incident"] == 400.0
-        assert costs["hiring_per_worker"] == 2700.0
+        assert costs["hiring_per_worker"] == 300.0
         assert costs["layoff_per_week"] == 200.0
         assert costs["termination"] == 400.0
         assert costs["fixed_expense"] == 1500.0
@@ -339,18 +252,6 @@ class TestCalibrationDataValidation:
         assert rates["assembly"]["X"] == 40
         assert rates["assembly"]["Y"] == 30
         assert rates["assembly"]["Z"] == 20
-
-    def test_calibration_data_efficiency_ranges(self) -> None:
-        """Verify efficiency ranges match documentation."""
-        efficiency = CALIBRATION_DATA["efficiency_ranges"]
-
-        # Trained operators: 95-100%
-        assert efficiency["trained"]["min"] == 0.95
-        assert efficiency["trained"]["max"] == 1.00
-
-        # Untrained operators: 60-90%
-        assert efficiency["untrained"]["min"] == 0.60
-        assert efficiency["untrained"]["max"] == 0.90
 
 
 # ==============================================================================
@@ -445,21 +346,13 @@ class TestOperatorEfficiencyCalibration:
 class TestOriginalDataValidation:
     """Tests that validate calibration against original REPT files."""
 
-    def test_week12_reject_rate_matches_calibration(self) -> None:
-        """Verify week 12 reject rate matches calibration data."""
-        report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
+    @pytest.mark.parametrize("company", [12, 13, 14])
+    def test_reject_rate_matches_calibration(self, company: int) -> None:
+        report = parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT")
         analysis = analyze_reject_rate_from_report(report)
 
-        expected = CALIBRATION_DATA["reject_rates_by_week"][12]
-        assert analysis.reject_rate == pytest.approx(expected, rel=0.05)
-
-    def test_week14_reject_rate_matches_calibration(self) -> None:
-        """Verify week 14 reject rate matches calibration data."""
-        report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
-        analysis = analyze_reject_rate_from_report(report)
-
-        expected = CALIBRATION_DATA["reject_rates_by_week"][14]
-        assert analysis.reject_rate == pytest.approx(expected, rel=0.05)
+        expected = CALIBRATION_DATA["reject_rates_by_company"][company]
+        assert analysis.reject_rate == pytest.approx(expected, abs=0.001)
 
     def test_production_rates_in_expected_range(self) -> None:
         """Verify observed production rates are within expected ranges."""
@@ -546,7 +439,7 @@ class TestCostParameterCalibration:
         # These are from the case study and week1.txt
         assert costs["labor_hourly"] == 10.0
         assert costs["repair_per_incident"] == 400.0
-        assert costs["hiring_per_worker"] == 2700.0
+        assert costs["hiring_per_worker"] == 300.0
         assert costs["layoff_per_week"] == 200.0
         assert costs["termination"] == 400.0
         assert costs["fixed_expense"] == 1500.0
@@ -563,13 +456,23 @@ class TestStochasticElementCalibration:
     def test_estimate_repair_probability(self) -> None:
         """Test machine repair probability estimation."""
         reports = [
-            parse_rept(ARCHIVE_DATA / f"REPT{week}.DAT") for week in [12, 13, 14]
+            parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         prob = estimate_machine_repair_probability_from_reports(reports)
 
         # Should be in reasonable range (5-20%)
         assert 0.0 <= prob <= 0.25
+
+    def test_empty_machines_do_not_count_towards_repair_odds(self) -> None:
+        report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
+        costs = report.weekly_costs
+        one_repair = costs.x_costs.model_copy(update={"machine_repair": 400.0})
+        report = report.model_copy(
+            update={"weekly_costs": costs.model_copy(update={"x_costs": one_repair})}
+        )
+
+        assert estimate_machine_repair_probability_from_reports([report]) == 1 / 8
 
     def test_get_stochastic_config_defaults(self) -> None:
         """Test stochastic config with defaults."""

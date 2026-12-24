@@ -93,14 +93,11 @@ prosim process --decs input.DAT --slot 1
 
 # Show information about PROSIM
 prosim info
-
-# Play in Spanish
-prosim --lang es new --name "Mi Empresa"
 ```
 
 ## Documentation
 
-- [Game Manual](docs/game_manual.md) - How to play, strategy guide, CLI reference
+- [Game Manual](docs/game_manual.md) - How to play, rules and prices, CLI reference
 - [Technical Documentation](docs/algorithms.md) - Algorithms, API reference, configuration
 - [Calibration Report](docs/calibration_report.md) - Parameter verification and accuracy analysis
 - [History & Preservation](docs/history.md) - The story of PROSIM, the 2004 reverse-engineering, and this reconstruction
@@ -124,9 +121,9 @@ prosim --lang es new --name "Mi Empresa"
 
 **Important note about file usefulness:**
 
-PROSIM is path-dependent - each week's output depends on all previous decisions. A REPT file from Week 12 reflects 11 weeks of prior choices (training, inventory, hiring, etc.). This means:
+PROSIM is path-dependent - each week's output depends on all previous decisions. A REPT file from week 8 reflects 7 weeks of prior choices (training, inventory, hiring, etc.). This means:
 
-- **Most valuable:** Complete game sequences (DECS1→REPT1, DECS2→REPT2, ... through week 24) from a single playthrough
+- **Most valuable:** Complete game sequences (every week's DECS and REPT file, week 1 through week 24) from a single playthrough. The number in a file's name is the company, not the week
 - **Very useful:** Week 1 REPT files (show initial state before player decisions)
 - **Still helpful:** Partial sequences, even just 2-3 consecutive weeks
 - **Limited use:** Isolated late-game files without preceding weeks
@@ -148,7 +145,6 @@ Contributions are welcome! This project has a preservation mission, so we especi
 
 - **DECS/REPT Files** - Help validate our simulation accuracy (see above)
 - **Historical Information** - Documentation about the original PROSIM
-- **Translations** - Help make the game accessible in more languages
 - **Testing** - Validation against any original PROSIM materials you may have
 - **Code Contributions** - Help build the reconstruction
 
@@ -161,9 +157,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 The reconstruction is based on detailed analysis of preserved game files. Key findings include:
 
 - **Production rates**: Parts (60/50/40 per hour), Assembly (40/30/20 per hour)
-- **Quality budget impact**: Higher quality budget reduces reject rate (~10-18%)
-- **Operator training**: Workers improve efficiency over 3-4 weeks of continuous work
-- **Demand forecasting**: Uses EWMA (Exponentially Weighted Moving Average)
+- **Quality budget impact**: Higher quality budget reduces reject rate (15.14% at $750)
+- **Workers**: 28 numbered people, the same in every company; training raises a worker's pace while they keep working
+- **Score**: Efficiency is the standard cost of the good products made, divided by what the company spent
+- **Demand**: The original's estimate moved every week and closed in on the real order. This version draws it once, four weeks ahead, and ships that number (Discovery #30)
 - **Cost structures**: Labor ($10/hr), overtime (1.5x), various overhead categories
 
 For complete technical details, see the [Technical Documentation](docs/algorithms.md).
@@ -175,7 +172,7 @@ For complete technical details, see the [Technical Documentation](docs/algorithm
 - **XTC files**: Game state save files containing:
   - Hidden operator attributes (base efficiency 64-103%, proficiency 55-68%)
   - Weekly state snapshots appended as game progresses
-  - Workforce tracking (operator count stored in header byte 9)
+  - The week number (header byte 9)
   - Evidence of "expert" operators who exceed 100% efficiency
 
 ## Acknowledgments

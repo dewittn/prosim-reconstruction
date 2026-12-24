@@ -20,9 +20,6 @@ from prosim.engine.calibration import (
     analyze_production_rates_from_report,
     analyze_reject_rate_from_report,
     calculate_efficiency_statistics,
-    calculate_quality_adjusted_reject_rate,
-    create_calibrated_config,
-    get_calibrated_reject_rate,
     infer_training_status_from_efficiency,
     verify_production_formula,
 )
@@ -35,10 +32,7 @@ from prosim.engine.costs import (
     WeeklyCostReport,
 )
 from prosim.engine.demand import (
-    DemandGenerationResult,
     DemandManager,
-    ForecastUpdateResult,
-    ShippingPeriodDemand,
 )
 from prosim.engine.inventory import (
     ConsumptionResult,
@@ -49,6 +43,7 @@ from prosim.engine.inventory import (
 from prosim.engine.production import (
     DepartmentProductionResult,
     MachineProductionResult,
+    MaterialsOnHand,
     ProductionEngine,
     ProductionInput,
     ProductionResult,
@@ -60,11 +55,9 @@ from prosim.engine.validation import (
     validate_decisions_with_messages,
 )
 from prosim.engine.workforce import (
-    OperatorEfficiencyResult,
     OperatorManager,
-    TrainingResult,
+    StaffingResult,
     WorkforceCostResult,
-    WorkforceSchedulingResult,
 )
 
 __all__ = [
@@ -77,9 +70,6 @@ __all__ = [
     "analyze_production_rates_from_report",
     "analyze_reject_rate_from_report",
     "calculate_efficiency_statistics",
-    "calculate_quality_adjusted_reject_rate",
-    "create_calibrated_config",
-    "get_calibrated_reject_rate",
     "infer_training_status_from_efficiency",
     "verify_production_formula",
     # Costs
@@ -91,9 +81,6 @@ __all__ = [
     "OverheadCosts",
     # Demand
     "DemandManager",
-    "DemandGenerationResult",
-    "ShippingPeriodDemand",
-    "ForecastUpdateResult",
     # Inventory
     "InventoryManager",
     "OrderReceiptResult",
@@ -105,12 +92,11 @@ __all__ = [
     "ProductionResult",
     "DepartmentProductionResult",
     "MachineProductionResult",
+    "MaterialsOnHand",
     # Workforce
     "OperatorManager",
-    "OperatorEfficiencyResult",
-    "WorkforceSchedulingResult",
+    "StaffingResult",
     "WorkforceCostResult",
-    "TrainingResult",
     # Simulation
     "Simulation",
     "SimulationWeekResult",

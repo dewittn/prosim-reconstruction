@@ -5,20 +5,26 @@ A complete CLI for playing the PROSIM production management simulation.
 Supports single-player mode with save/load functionality.
 """
 
+import math
 import sys
 import uuid
 
 import click
 from rich.console import Console
 from rich.panel import Panel
-from rich.prompt import Confirm, FloatPrompt, IntPrompt, Prompt
+from rich.prompt import Confirm, IntPrompt, Prompt
 from rich.table import Table
 
 from prosim import __version__
-from prosim.config.schema import get_default_config
+from prosim.config.defaults import FIRST_HIREABLE_WORKER, WORKERS
+from prosim.config.schema import ProsimConfig, SimulationConfig, get_default_config
+from prosim.engine.scoring import efficiency_since_week_1, rank_companies
 from prosim.engine.simulation import Simulation
-from prosim.engine.validation import validate_decisions
-from prosim.i18n import load_locale
+from prosim.engine.validation import (
+    ValidationResult,
+    describe_hours_problem,
+    validate_decisions,
+)
 from prosim.io import (
     LoadError,
     SaveError,
@@ -33,6 +39,7 @@ from prosim.io import (
 )
 from prosim.models.company import Company, GameState
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
+from prosim.models.operators import Workforce
 from prosim.models.report import WeeklyReport
 
 console = Console()
@@ -45,19 +52,12 @@ console = Console()
 
 @click.group()
 @click.version_option(version=__version__, prog_name="PROSIM")
-@click.option(
-    "--lang",
-    "-l",
-    default="en",
-    help="Language code (e.g., 'en', 'es')",
-)
-def cli(lang: str) -> None:
+def cli() -> None:
     """
     PROSIM - A Production Management Simulation
 
     A reconstruction of the 1968 PROSIM simulation game for educational use.
     """
-    load_locale(lang)
 
 
 # =============================================================================
@@ -92,6 +92,7 @@ def new(name: str, weeks: int, seed: int | None, slot: int | None) -> None:
         company_name=name,
         max_weeks=weeks,
         random_seed=seed,
+        config=get_default_config(),
     )
 
     console.print(f"[green]Created new game:[/green] {name}")
@@ -174,7 +175,10 @@ def saves() -> None:
 @click.option("--slot", type=int, help="Load game from this save slot")
 @click.option("--output", "-o", type=click.Path(), help="Output REPT file path")
 @click.option(
-    "--autosave/--no-autosave", default=True, help="Auto-save after processing"
+    "--autosave/--no-autosave",
+    "autosave_enabled",
+    default=True,
+    help="Auto-save after processing",
 )
 def process(
     decs: str,
@@ -187,33 +191,13 @@ def process(
 
     This is useful for batch processing or integration with external tools.
     """
-    # Load game state
-    if slot:
-        try:
-            saved = load_game(slot)
-            game_state = saved.game_state
-            config = saved.config
-        except LoadError as e:
-            console.print(f"[red]Error loading game: {e}[/red]")
-            sys.exit(1)
-    else:
-        # Create new game state
-        game_state = GameState.create_single_player(
-            game_id=str(uuid.uuid4())[:8],
-            company_name="Batch Company",
-        )
-        config = None
+    game_state, config = _game_to_process(slot)
+    company = game_state.companies[1]
+    decisions = _read_plan(decs, company, config)
 
-    # Parse decisions
-    try:
-        decisions = parse_decs(decs)
-    except Exception as e:
-        console.print(f"[red]Error parsing DECS file: {e}[/red]")
-        sys.exit(1)
-
-    # Process week
-    company = game_state.get_company(1)
-    simulation = Simulation(config=config or get_default_config())
+    simulation = Simulation(
+        config=config or get_default_config(), random_seed=game_state.random_seed
+    )
 
     try:
         result = simulation.process_week(company, decisions)
@@ -221,26 +205,51 @@ def process(
         console.print(f"[red]Simulation error: {e}[/red]")
         sys.exit(1)
 
-    # Update game state
-    game_state = game_state.update_company(result.updated_company)
-    game_state = game_state.model_copy(
-        update={"current_week": result.updated_company.current_week}
-    )
+    game_state = game_state.finish_week(result.updated_company)
 
-    # Output report
-    if output:
-        write_rept_human_readable(result.weekly_report, output)
-        console.print(f"[green]Report written to {output}[/green]")
-    else:
-        _display_report(result.weekly_report)
-
-    # Auto-save
     if autosave_enabled and slot:
         try:
             save_game(game_state, slot, config=config)
             console.print(f"[green]Game saved to slot {slot}[/green]")
         except SaveError as e:
             console.print(f"[yellow]Warning: Failed to save: {e}[/yellow]")
+
+    if output:
+        write_rept_human_readable(result.weekly_report, output)
+        console.print(f"[green]Report written to {output}[/green]")
+    else:
+        _display_report(result.weekly_report)
+
+
+def _game_to_process(slot: int | None) -> tuple[GameState, ProsimConfig | None]:
+    if not slot:
+        batch_id = str(uuid.uuid4())[:8]
+        return GameState.create_single_player(batch_id, "Batch Company"), None
+    try:
+        saved = load_game(slot)
+    except LoadError as e:
+        console.print(f"[red]Error loading game: {e}[/red]")
+        sys.exit(1)
+    if saved.game_state.is_complete:
+        last_week = saved.game_state.max_weeks
+        console.print(f"[red]This game ended in week {last_week}.[/red]")
+        sys.exit(1)
+    return saved.game_state, saved.config
+
+
+def _read_plan(path: str, company: Company, config: ProsimConfig | None) -> Decisions:
+    try:
+        decisions = parse_decs(path)
+    except Exception as e:
+        console.print(f"[red]Error parsing DECS file: {e}[/red]")
+        sys.exit(1)
+
+    decisions = decisions.model_copy(update={"company_id": company.company_id})
+    validation_result = validate_decisions(decisions, company, config=config)
+    if not validation_result.valid:
+        _show_validation_errors(validation_result)
+        sys.exit(1)
+    return decisions
 
 
 @cli.command()
@@ -281,11 +290,12 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
     config = get_default_config()
     simulation = Simulation(config=config, random_seed=game_state.random_seed)
 
-    while game_state.is_active:
+    while game_state.is_active and not game_state.is_complete:
         company = game_state.get_company(1)
 
         # Show current state
         _display_game_state(company)
+        _show_ranking(game_state)
 
         # Get player choice
         console.print("\n[bold]What would you like to do?[/bold]")
@@ -304,7 +314,7 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
 
         if choice == "1":
             # Enter decisions
-            decisions = _get_decisions_interactive(company)
+            decisions = _get_decisions_interactive(company, config)
             if decisions is None:
                 continue
 
@@ -318,19 +328,15 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
             # Process week
             try:
                 result = simulation.process_week(company, decisions)
-                game_state = game_state.update_company(result.updated_company)
-                game_state = game_state.model_copy(
-                    update={"current_week": result.updated_company.current_week}
-                )
+                game_state = game_state.finish_week(result.updated_company)
 
-                # Display report
-                _display_report(result.weekly_report)
-
-                # Auto-save
                 try:
                     autosave(game_state, config=config)
                 except SaveError:
                     pass
+
+                _display_report(result.weekly_report)
+                _wait_for_enter()
 
             except ValueError as e:
                 console.print(f"[red]Error: {e}[/red]")
@@ -338,6 +344,7 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
         elif choice == "2":
             if company.latest_report:
                 _display_report(company.latest_report)
+                _wait_for_enter()
             else:
                 console.print("[yellow]No reports yet.[/yellow]")
 
@@ -373,9 +380,69 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
                 border_style="green",
             )
         )
+        _show_ranking(game_state)
 
 
-def _get_decisions_interactive(company: Company) -> Decisions | None:
+def _show_validation_errors(validation_result: ValidationResult) -> None:
+    console.print("\n[red]Validation errors:[/red]")
+    for error in validation_result.errors:
+        console.print(f"  [red]- {error.field}: {error.message}[/red]")
+        if error.suggestion:
+            console.print(f"    [dim]{error.suggestion}[/dim]")
+
+
+def _ask_hours(limits: SimulationConfig) -> tuple[float, bool]:
+    hours_range = f"{limits.min_scheduled_hours:g}-{limits.max_scheduled_hours:g}"
+    while True:
+        answer = Prompt.ask(
+            f"    Hours (0 for off, {hours_range}; add t to train, as in 40t)",
+            default="40",
+        ).lower()
+        trains = answer.endswith("t")
+        try:
+            hours = float(answer.removesuffix("t"))
+        except ValueError:
+            hours = math.nan
+        problem = describe_hours_problem(hours, limits)
+        if problem is None:
+            return hours, trains
+        console.print(f"    [red]{problem}[/red]")
+
+
+def _ask_amount(question: str) -> float:
+    while True:
+        try:
+            amount = float(Prompt.ask(question, default="0"))
+        except ValueError:
+            amount = math.nan
+        if amount >= 0 and math.isfinite(amount):
+            return amount
+        console.print("    [red]Enter a number, 0 or more[/red]")
+
+
+def _ask_worker(usual_worker: int) -> int:
+    while True:
+        answer = Prompt.ask("    Worker (0 for nobody)", default=str(usual_worker))
+        if answer.isdecimal():
+            return int(answer)
+        console.print("    [red]Enter a worker's number, or 0 for nobody[/red]")
+
+
+def _show_available_workers(workforce: Workforce) -> None:
+    for number, worker in sorted(workforce.operators.items()):
+        trained = (
+            "[green]Trained[/green]"
+            if worker.is_trained
+            else "[yellow]Untrained[/yellow]"
+        )
+        console.print(f"  {number:>2}  {worker.display_name} {trained}")
+    hireable = ", ".join(str(number) for number in workforce.hireable)
+    console.print(f"  Can be hired: {hireable or 'nobody'}")
+
+
+def _get_decisions_interactive(
+    company: Company, config: ProsimConfig
+) -> Decisions | None:
     """Get weekly decisions from user input."""
     console.print()
     console.print(
@@ -387,89 +454,59 @@ def _get_decisions_interactive(company: Company) -> Decisions | None:
 
     try:
         # Budgets
-        quality_budget = FloatPrompt.ask(
-            "Quality Planning Budget ($)",
-            default=0.0,
-        )
-        maintenance_budget = FloatPrompt.ask(
-            "Plant Maintenance Budget ($)",
-            default=0.0,
-        )
+        quality_budget = _ask_amount("Quality Planning Budget ($)")
+        maintenance_budget = _ask_amount("Plant Maintenance Budget ($)")
 
         # Raw materials orders
         console.print("\n[bold]Raw Materials Orders:[/bold]")
-        rm_regular = FloatPrompt.ask(
-            "  Regular order (3-week lead)",
-            default=0.0,
+        waits = config.logistics.lead_times
+        rm_regular = _ask_amount(
+            f"  Regular order ({waits['raw_materials_regular']}-week lead)"
         )
-        rm_expedited = FloatPrompt.ask(
-            "  Expedited order (1-week lead, +$1200)",
-            default=0.0,
+        rm_expedited = _ask_amount(
+            f"  Expedited order ({waits['raw_materials_expedited']}-week lead)"
         )
 
         # Parts orders
-        console.print("\n[bold]Purchased Parts Orders (1-week lead):[/bold]")
-        parts_x = FloatPrompt.ask("  X' parts", default=0.0)
-        parts_y = FloatPrompt.ask("  Y' parts", default=0.0)
-        parts_z = FloatPrompt.ask("  Z' parts", default=0.0)
+        console.print(
+            "\n[bold]Purchased Parts Orders "
+            f"({waits['purchased_parts']}-week lead):[/bold]"
+        )
+        parts_x = _ask_amount("  X' parts")
+        parts_y = _ask_amount("  Y' parts")
+        parts_z = _ask_amount("  Z' parts")
 
         # Machine assignments
         console.print("\n[bold]Machine Assignments:[/bold]")
         console.print("[dim]Parts Dept (1-4): produce X'=1, Y'=2, Z'=3[/dim]")
         console.print("[dim]Assembly Dept (5-9): produce X=1, Y=2, Z=3[/dim]")
         console.print(
-            "[dim]Enter 0 hours to not schedule. Enter 't' to train operator.[/dim]"
+            "[dim]Enter 0 hours to not schedule. A worker in training still works.[/dim]"
         )
         console.print()
 
+        _show_available_workers(company.workforce)
+        console.print()
+
         machine_decisions = []
-        for machine_id in range(1, 10):
+        for machine_id, usual_worker in company.usual_workers.items():
             dept = "Parts" if machine_id <= 4 else "Assembly"
-            op = company.workforce.get_operator(machine_id)
-            if op:
-                trained_str = (
-                    "[green]Trained[/green]"
-                    if op.is_trained
-                    else "[yellow]Untrained[/yellow]"
+            console.print(f"  Machine {machine_id} ({dept})")
+
+            worker = _ask_worker(usual_worker)
+            hours, trains = _ask_hours(config.simulation)
+            part_type = 1
+            if hours:
+                part_type = IntPrompt.ask(
+                    "    Part type (1=X, 2=Y, 3=Z)",
+                    choices=["1", "2", "3"],
+                    default=1,
                 )
-                op_name = op.display_name
-            else:
-                trained_str = "[yellow]Untrained[/yellow]"
-                op_name = f"Operator {machine_id}"
-
-            console.print(f"  Machine {machine_id} ({dept}) - {op_name} {trained_str}")
-
-            hours_input = Prompt.ask(
-                "    Hours (0-50 or 't' for training)",
-                default="40",
-            )
-
-            if hours_input.lower() == "t":
-                # Send for training
-                part_type = 1
-                hours = 0.0
-                training = True
-            else:
-                try:
-                    hours = float(hours_input)
-                    hours = max(0, min(50, hours))
-                except ValueError:
-                    hours = 0.0
-                training = False
-
-                if hours > 0:
-                    part_type = IntPrompt.ask(
-                        "    Part type (1=X, 2=Y, 3=Z)",
-                        default=1,
-                    )
-                    part_type = max(1, min(3, part_type))
-                else:
-                    part_type = 1
 
             machine_decisions.append(
                 MachineDecision(
-                    machine_id=machine_id,
-                    send_for_training=training,
+                    operator_id=worker,
+                    send_for_training=trains,
                     part_type=part_type,
                     scheduled_hours=hours,
                 )
@@ -492,7 +529,7 @@ def _get_decisions_interactive(company: Company) -> Decisions | None:
         )
 
         # Validate decisions
-        validation_result = validate_decisions(decisions, company)
+        validation_result = validate_decisions(decisions, company, config=config)
 
         # Show any warnings
         if validation_result.warnings:
@@ -504,11 +541,7 @@ def _get_decisions_interactive(company: Company) -> Decisions | None:
 
         # Show errors and abort if invalid
         if not validation_result.valid:
-            console.print("\n[red]Validation errors:[/red]")
-            for error in validation_result.errors:
-                console.print(f"  [red]- {error.field}: {error.message}[/red]")
-                if error.suggestion:
-                    console.print(f"    [dim]{error.suggestion}[/dim]")
+            _show_validation_errors(validation_result)
             console.print("\n[red]Please correct errors and try again.[/red]")
             return None
 
@@ -585,6 +618,18 @@ def _display_game_state(company: Company) -> None:
     console.print(table)
 
 
+def _show_ranking(game_state: GameState) -> None:
+    table = Table(title="Companies", box=None)
+    table.add_column("Company")
+    table.add_column("Efficiency since week 1", justify="right")
+    for company in rank_companies(game_state.companies.values()):
+        table.add_row(
+            company.name or f"Company {company.company_id}",
+            f"{efficiency_since_week_1(company):.1f}%",
+        )
+    console.print(table)
+
+
 def _display_report(report: WeeklyReport, use_authentic_format: bool = True) -> None:
     """Display a weekly report.
 
@@ -618,7 +663,8 @@ def _display_report(report: WeeklyReport, use_authentic_format: bool = True) -> 
         # Legacy Rich-formatted display (kept for reference)
         _display_report_rich(report)
 
-    # Press enter to continue
+
+def _wait_for_enter() -> None:
     console.print()
     Prompt.ask("[dim]Press Enter to continue[/dim]", default="")
 
@@ -809,40 +855,42 @@ def _show_saves() -> None:
 
 
 def _show_help() -> None:
-    """Display help information."""
+    rules = get_default_config()
+    pace = {**rules.production.parts_rates, **rules.production.assembly_rates}
+    wait = rules.logistics.lead_times
     console.print(
         Panel.fit(
-            """[bold]PROSIM Help[/bold]
+            f"""[bold]PROSIM Help[/bold]
 
 [bold cyan]Objective:[/bold cyan]
 Manage a manufacturing company producing three products (X, Y, Z).
-Minimize costs while meeting demand.
+Companies are ranked by efficiency since week 1: the standard cost of the good
+products they made, divided by what they spent.
 
 [bold cyan]Production Flow:[/bold cyan]
 Raw Materials -> Parts Dept (X', Y', Z') -> Assembly Dept (X, Y, Z)
 
 [bold cyan]Machines:[/bold cyan]
 - Parts Department: Machines 1-4
-  - X': 60 parts/hour
-  - Y': 50 parts/hour
-  - Z': 40 parts/hour
+  - X': {pace["X'"]} parts/hour
+  - Y': {pace["Y'"]} parts/hour
+  - Z': {pace["Z'"]} parts/hour
 - Assembly Department: Machines 5-9
-  - X: 40 units/hour
-  - Y: 30 units/hour
-  - Z: 20 units/hour
+  - X: {pace["X"]} units/hour, each from one X'
+  - Y: {pace["Y"]} units/hour, each from one X' and one Y'
+  - Z: {pace["Z"]} units/hour, each from one X', one Y' and one Z'
 
 [bold cyan]Lead Times:[/bold cyan]
-- Raw Materials (Regular): 3 weeks
-- Raw Materials (Expedited): 1 week (+$1,200)
-- Purchased Parts: 1 week
+- Raw Materials (Regular), in weeks: {wait["raw_materials_regular"]}
+- Raw Materials (Expedited), in weeks: {wait["raw_materials_expedited"]}
+- Purchased Parts, in weeks: {wait["purchased_parts"]}
 
 [bold cyan]Operators:[/bold cyan]
-- Untrained operators: ~60-90% efficiency
-- Trained operators: ~95-100% efficiency
-- Training takes 1 week (operator unavailable)
+- An operator in training still works that week
+- Scheduling a number from {FIRST_HIREABLE_WORKER} to {max(WORKERS)} hires that worker
 
 [bold cyan]Shipping:[/bold cyan]
-Products ship every 4 weeks. Unfulfilled demand carries over with penalty.""",
+Products ship every {rules.simulation.shipping_frequency} weeks. Unfulfilled demand carries over with penalty.""",
             border_style="cyan",
         )
     )
@@ -907,8 +955,6 @@ def _rename_workers_menu(company: Company) -> Company | None:
             if operator.is_trained
             else "[yellow]Untrained[/yellow]"
         )
-        if operator.training_status.value == "training":
-            status = "[cyan]In Training[/cyan]"
         dept = (
             operator.department.value.title()
             if operator.department.value != "unassigned"
@@ -989,8 +1035,6 @@ def _display_workers(company: Company) -> None:
             if operator.is_trained
             else "[yellow]Untrained[/yellow]"
         )
-        if operator.training_status.value == "training":
-            status = "[cyan]In Training[/cyan]"
         dept = (
             operator.department.value.title()
             if operator.department.value != "unassigned"
@@ -1008,6 +1052,10 @@ def _display_workers(company: Company) -> None:
     console.print(table)
     console.print()
     Prompt.ask("[dim]Press Enter to continue[/dim]", default="")
+
+
+def _export_name(report: WeeklyReport, extension: str) -> str:
+    return f"REPT{report.company_id:02d}_week{report.week:02d}.{extension}"
 
 
 def _export_files_interactive(company: Company) -> None:
@@ -1059,7 +1107,7 @@ def _export_files_interactive(company: Company) -> None:
                 return
 
             # Get output filename
-            default_name = f"REPT{week:02d}.{'txt' if choice == '2' else 'DAT'}"
+            default_name = _export_name(report, "txt" if choice == "2" else "DAT")
             filename = Prompt.ask("Output filename", default=default_name)
 
             if choice == "1":
@@ -1093,10 +1141,10 @@ def _export_files_interactive(company: Company) -> None:
             exported = 0
             for report in company.reports:
                 if format_choice == "dat":
-                    filepath = output_path / f"REPT{report.week:02d}.DAT"
+                    filepath = output_path / _export_name(report, "DAT")
                     write_rept(report, filepath)
                 else:
-                    filepath = output_path / f"REPT{report.week:02d}.txt"
+                    filepath = output_path / _export_name(report, "txt")
                     write_rept_human_readable(report, filepath)
                 exported += 1
 

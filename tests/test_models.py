@@ -3,18 +3,16 @@ Unit tests for PROSIM data models.
 """
 
 import pytest
+from pydantic import ValidationError
 
 from prosim.models import (
     # Company
     Company,
-    CompanyConfig,
     # Report
     CostReport,
     # Decisions
     Decisions,
     # Orders
-    DemandSchedule,
-    # Operators
     Department,
     GameState,
     # Inventory
@@ -35,6 +33,7 @@ from prosim.models import (
     WeeklyReport,
     Workforce,
 )
+from prosim.models.report import MachineProduction
 
 
 class TestInventory:
@@ -120,14 +119,6 @@ class TestOperators:
         # Tier 5, Level 0 = 22% efficiency from training matrix
         assert op.efficiency == 0.22
 
-    def test_operator_efficiency_in_training(self) -> None:
-        """Test that operator in training class has 0% efficiency."""
-        op = Operator(
-            operator_id=1, quality_tier=5, training_level=0, is_in_training_class=True
-        )
-        assert op.efficiency == 0.0
-        assert op.training_status == TrainingStatus.TRAINING
-
     def test_two_component_efficiency_model(self) -> None:
         """Test the two-component efficiency model: efficiency = time_eff × proficiency."""
         # Operator 3 profile from ProsimTable.xls Week 16 data
@@ -156,33 +147,24 @@ class TestOperators:
             1.20 * 0.934, rel=0.001
         )  # ~112.1%
 
-    def test_operator_termination_threshold(self) -> None:
-        op = Operator(operator_id=1, consecutive_weeks_unscheduled=1)
-        assert not op.should_be_terminated
-        op = Operator(operator_id=1, consecutive_weeks_unscheduled=2)
-        assert op.should_be_terminated
-
     def test_workforce_hire_operator(self) -> None:
-        workforce = Workforce.create_initial(9, 0)
+        workforce = Workforce.create_initial()
         assert len(workforce.operators) == 9
 
-        workforce, new_op = workforce.hire_operator(trained=True)
+        workforce = workforce.hire_operator(26)
         assert len(workforce.operators) == 10
-        assert new_op.operator_id == 10
-        assert new_op.is_trained
-        assert new_op.is_new_hire
+        assert workforce.operators[26].efficiency == pytest.approx(0.722, abs=0.001)
 
     def test_workforce_terminate_operator(self) -> None:
-        workforce = Workforce.create_initial(9, 0)
-        workforce = workforce.terminate_operator(1)
+        workforce = Workforce.create_initial().terminate_operator(1)
         assert len(workforce.operators) == 8
         assert 1 not in workforce.operators
+        assert workforce.let_go == [1]
 
-    def test_workforce_count_by_status(self) -> None:
-        workforce = Workforce.create_initial(9, 3)
-        counts = workforce.count_by_status()
-        assert counts[TrainingStatus.TRAINED] == 3
-        assert counts[TrainingStatus.UNTRAINED] == 6
+    def test_training_status_follows_the_level(self) -> None:
+        workforce = Workforce.create_initial().hire_operator(12)
+        assert workforce.operators[12].training_status == TrainingStatus.UNTRAINED
+        assert workforce.operators[1].training_status == TrainingStatus.TRAINED
 
 
 class TestMachines:
@@ -216,12 +198,12 @@ class TestMachines:
         assert machine.assignment.part_type == "X'"
         assert machine.assignment.scheduled_hours == 40.0
 
-    def test_machine_setup_time(self) -> None:
+    def test_a_machine_nobody_ran_keeps_its_last_part_type(self) -> None:
         machine = Machine(
             machine_id=1, department=Department.PARTS, last_part_type="X'"
-        )
-        assert machine.calculate_setup_time("X'") == 0.0
-        assert machine.calculate_setup_time("Y'") == 2.0
+        ).assign(operator_id=0, part_type="Y'", scheduled_hours=0.0)
+
+        assert machine.advance_week().last_part_type == "X'"
 
 
 class TestOrders:
@@ -258,37 +240,50 @@ class TestOrders:
         assert received[0].amount == 500.0
         assert len(book.orders) == 1
 
-    def test_demand_schedule_shipping_week(self) -> None:
-        schedule = DemandSchedule(shipping_frequency=4)
-        assert schedule.is_shipping_week(4)
-        assert schedule.is_shipping_week(8)
-        assert not schedule.is_shipping_week(3)
-        assert schedule.next_shipping_week(1) == 4
-        assert schedule.next_shipping_week(4) == 4
-        assert schedule.next_shipping_week(5) == 8
-
 
 class TestDecisions:
     """Tests for decisions models."""
 
-    def test_machine_decision_train_flag(self) -> None:
-        # 0 in DECS file means "send for training"
+    @pytest.mark.parametrize(
+        ("flag", "is_training"), [(1, True), (0, False), (True, True), (False, False)]
+    )
+    def test_machine_decision_train_flag(self, flag, is_training) -> None:
         md = MachineDecision(
-            machine_id=1,
-            send_for_training=0,  # type: ignore[arg-type] - testing validator
-            part_type=1,
-            scheduled_hours=40.0,
+            operator_id=1, send_for_training=flag, part_type=1, scheduled_hours=40.0
         )
-        assert md.send_for_training is True
+        assert md.send_for_training is is_training
 
-        # 1 in DECS file means "already trained/working"
-        md = MachineDecision(
-            machine_id=1,
-            send_for_training=1,  # type: ignore[arg-type] - testing validator
-            part_type=1,
-            scheduled_hours=40.0,
+    def test_machine_is_the_row_not_the_operator(self) -> None:
+        operators = [3, 5, 2, 7, 4, 6, 1, 26, 0]
+        decisions = Decisions(
+            week=2,
+            company_id=14,
+            quality_budget=0.0,
+            maintenance_budget=0.0,
+            machine_decisions=[
+                MachineDecision(
+                    operator_id=operator_id,
+                    send_for_training=True,
+                    part_type=1,
+                    scheduled_hours=40.0,
+                )
+                for operator_id in operators
+            ],
         )
-        assert md.send_for_training is False
+        assert decisions.get_machine_decision(1).operator_id == 3
+        assert decisions.get_machine_decision(9).operator_id == 0
+        assert decisions.get_machine_decision(0) is None
+        assert decisions.get_machine_decision(10) is None
+        parts = decisions.parts_department_decisions
+        assembly = decisions.assembly_department_decisions
+        assert [md.operator_id for md in parts] == [3, 5, 2, 7]
+        assert [md.operator_id for md in assembly] == [4, 6, 1, 26, 0]
+        assert decisions.operators_training == [3, 5, 2, 7, 4, 6, 1, 26]
+        assert decisions.total_scheduled_hours == 360.0
+
+    def test_machine_decision_rejects_negative_operator(self) -> None:
+        with pytest.raises(ValidationError):
+            MachineDecision(operator_id=-1, part_type=1, scheduled_hours=40.0)
 
     def test_part_orders_from_list(self) -> None:
         orders = PartOrders.from_list([600.0, 500.0, 400.0])
@@ -310,6 +305,18 @@ class TestDecisions:
 
 class TestReport:
     """Tests for report models."""
+
+    def test_machine_production_counts_good_units(self) -> None:
+        mp = MachineProduction(
+            machine_id=1, operator_id=3, part_type="X'", production=90.0, rejects=10.0
+        )
+        assert mp.net_production == 90.0
+        assert mp.gross_production == 100.0
+        assert mp.reject_rate == 0.1
+
+    def test_idle_machine_production(self) -> None:
+        mp = MachineProduction(machine_id=9, operator_id=0, part_type="Z")
+        assert mp.reject_rate == 0.0
 
     def test_product_costs_subtotal(self) -> None:
         costs = ProductCosts(
@@ -338,29 +345,8 @@ class TestReport:
 class TestCompany:
     """Tests for company models."""
 
-    def test_company_creation(self) -> None:
-        company = Company.create_new(company_id=1, name="Test Corp")
-        assert company.company_id == 1
-        assert company.name == "Test Corp"
-        assert company.current_week == 1
-        assert len(company.machines.machines) == 9
-        assert len(company.workforce.operators) == 9
-
-    def test_company_custom_config(self) -> None:
-        config = CompanyConfig(
-            num_parts_machines=3,
-            num_assembly_machines=4,
-            num_operators=7,
-            num_trained_operators=2,
-        )
-        company = Company.create_new(company_id=1, config=config)
-        assert len(company.machines.parts_machines) == 3
-        assert len(company.machines.assembly_machines) == 4
-        assert len(company.workforce.operators) == 7
-        assert len(company.workforce.trained_operators) == 2
-
     def test_company_advance_week(self) -> None:
-        company = Company.create_new(company_id=1)
+        company = Company(company_id=1)
         company = company.advance_week()
         assert company.current_week == 2
 
@@ -370,7 +356,7 @@ class TestCompany:
             company_name="Player Co",
         )
         assert len(game.companies) == 1
-        assert game.current_week == 1
+        assert game.current_week == 2
         assert game.is_active
 
     def test_game_state_multiplayer(self) -> None:
@@ -385,15 +371,15 @@ class TestCompany:
     def test_game_state_advance_week(self) -> None:
         game = GameState.create_single_player(game_id="test")
         game = game.advance_week()
-        assert game.current_week == 2
+        assert game.current_week == 3
         assert game.get_company(1) is not None
-        assert game.get_company(1).current_week == 2  # type: ignore[union-attr]
+        assert game.get_company(1).current_week == 3  # type: ignore[union-attr]
 
     def test_game_state_completion(self) -> None:
         game = GameState.create_single_player(game_id="test", max_weeks=3)
         assert not game.is_complete
-        game = game.advance_week()  # week 2
-        game = game.advance_week()  # week 3
-        game = game.advance_week()  # week 4
+        game = game.advance_week()
+        assert not game.is_complete
+        game = game.advance_week()
         assert game.is_complete
         assert not game.is_active

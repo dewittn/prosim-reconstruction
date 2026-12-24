@@ -4,7 +4,7 @@ REPT file parser for PROSIM simulation.
 Parses report output files in the original PROSIM format.
 
 File format (space-separated values, reconstructed from original files):
-    Line 1: [Week] [Company] [Parts_machines] [Assembly_machines] [?]
+    Line 1: [Company] [Week] [Parts_machines] [Assembly_machines] [?]
     Lines 2-11: Cost data (weekly X, Y, Z, Total; cumulative X, Y, Z, Total)
         - Labor, Setup, Repair, RM, Parts, Equip, Parts Carrying, Products Carrying, Demand Penalty, Subtotal
     Line 12: [Weekly Total] [Cumulative Total]
@@ -20,6 +20,12 @@ File format (space-separated values, reconstructed from original files):
 from pathlib import Path
 from typing import TextIO
 
+from prosim.config.defaults import SIMULATION
+from prosim.models.machines import (
+    CODES_BY_PRODUCT,
+    PRODUCT_TYPE_CODES,
+    product_for,
+)
 from prosim.models.report import (
     CostReport,
     DemandReport,
@@ -35,6 +41,8 @@ from prosim.models.report import (
     RawMaterialsReport,
     WeeklyReport,
 )
+
+EMPTY_MACHINE_ROW = "0 1 0 0. 0. 0."
 
 
 class REPTParseError(Exception):
@@ -57,6 +65,40 @@ def _parse_ints(line: str) -> list[int]:
     return [int(float(x.strip().rstrip("."))) for x in line.split() if x.strip()]
 
 
+def _parse_machine_row(
+    line: str, machine_id: int, line_number: int
+) -> MachineProduction:
+    values = _parse_floats(line)
+    if len(values) < 6:
+        raise REPTParseError(
+            f"Expected 6 values for a machine, got {len(values)}", line_number
+        )
+    operator_id, part_code = int(values[0]), int(values[1])
+    if part_code not in PRODUCT_TYPE_CODES:
+        raise REPTParseError(f"Unknown part code {part_code}", line_number)
+
+    makes_parts = machine_id <= SIMULATION["parts_machines"]
+    return MachineProduction(
+        machine_id=machine_id,
+        operator_id=operator_id,
+        part_type=PRODUCT_TYPE_CODES[part_code].value + ("'" if makes_parts else ""),
+        scheduled_hours=values[2],
+        productive_hours=values[3],
+        production=values[4],
+        rejects=values[5],
+    )
+
+
+def _machine_rows(machines: list[MachineProduction], count: int) -> list[str]:
+    rows = [
+        f"{mp.operator_id} {CODES_BY_PRODUCT[product_for(mp.part_type)]} "
+        f"{int(mp.scheduled_hours)} {mp.productive_hours:.1f} "
+        f"{mp.production:.1f} {mp.rejects:.1f}"
+        for mp in machines
+    ]
+    return rows + [EMPTY_MACHINE_ROW] * (count - len(rows))
+
+
 def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
     """Parse a REPT file into a WeeklyReport object.
 
@@ -72,10 +114,10 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
 
     Example:
         >>> report = parse_rept("archive/data/REPT12.DAT")
-        >>> report.week
+        >>> report.company_id
         12
-        >>> report.weekly_costs.total_costs
-        54148.0
+        >>> report.week
+        2
     """
     # Get lines from source
     if isinstance(source, (str, Path)):
@@ -93,12 +135,11 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
     if len(lines) < 42:
         raise REPTParseError(f"REPT file must have at least 42 lines, got {len(lines)}")
 
-    # Line 1: Header [Week] [Company] [Parts_machines] [Assembly_machines] [?]
     header = _parse_ints(lines[0])
     if len(header) < 2:
         raise REPTParseError("Invalid header format", 1)
-    week = header[0]
-    company_id = header[1]
+    company_id = header[0]
+    week = header[1]
 
     # Lines 2-11: Cost data (10 cost categories)
     # Each line has 8 values: Weekly(X, Y, Z, Total), Cumulative(X, Y, Z, Total)
@@ -221,43 +262,13 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
         overhead=cumulative_overhead,
     )
 
-    # Lines 15-23: Production data (9 machines)
-    # Format: [MachineID] [PartType] [SchedHours] [ProdHours] [Production] [Rejects]
-    parts_production: list[MachineProduction] = []
-    assembly_production: list[MachineProduction] = []
-
-    for i in range(14, 23):
-        values = _parse_floats(lines[i])
-        if len(values) < 6 or values[0] == 0:
-            # Skip empty/placeholder lines
-            continue
-
-        machine_id = int(values[0])
-        part_type_code = int(values[1])
-        part_types = {1: "X", 2: "Y", 3: "Z"}
-        part_type = part_types.get(part_type_code, "X")
-
-        mp = MachineProduction(
-            machine_id=machine_id,
-            operator_id=machine_id,  # Assuming operator_id == machine_id
-            part_type=part_type,
-            scheduled_hours=values[2],
-            productive_hours=values[3],
-            production=values[4],
-            rejects=values[5],
-        )
-
-        # First 4 are parts department, next 5 are assembly
-        if len(parts_production) < 4:
-            # Add prime marker for parts
-            mp = mp.model_copy(update={"part_type": part_type + "'"})
-            parts_production.append(mp)
-        else:
-            assembly_production.append(mp)
-
+    machine_rows = [
+        _parse_machine_row(lines[i], machine_id, line_number=i + 1)
+        for machine_id, i in enumerate(range(14, 23), start=1)
+    ]
     production = ProductionReport(
-        parts_department=parts_production,
-        assembly_department=assembly_production,
+        parts_department=machine_rows[: SIMULATION["parts_machines"]],
+        assembly_department=machine_rows[SIMULATION["parts_machines"] :],
     )
 
     # Line 24: Raw materials [Beginning, Received, Used, Ending]
@@ -273,10 +284,10 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
     # Format: [WeekDue] [Amount] pairs (0 if empty)
     pending_orders: list[PendingOrderReport] = []
     order_types = [
-        "Raw Materials (Reg)",
-        "Raw Materials (Reg)",
-        "Raw Materials (Reg)",
         "Raw Materials (Exp)",
+        "Raw Materials (Reg)",
+        "Raw Materials (Reg)",
+        "Raw Materials (Reg)",
         "Finished Part X'",
         "Finished Part Y'",
         "Finished Part Z'",
@@ -431,8 +442,7 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
     """
     lines: list[str] = []
 
-    # Line 1: Header
-    lines.append(f"{report.week} {report.company_id} 4 4 5")
+    lines.append(f"{report.company_id} {report.week} 4 4 5")
 
     # Lines 2-11: Cost data
     wc = report.weekly_costs
@@ -635,23 +645,14 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
         f"{co.ordering_cost:.1f} {co.fixed_expense:.1f} {co.subtotal:.1f}"
     )
 
-    # Lines 15-23: Production data
-    all_machines = (
-        report.production.parts_department + report.production.assembly_department
+    lines.extend(
+        _machine_rows(report.production.parts_department, SIMULATION["parts_machines"])
     )
-    for i in range(9):
-        if i < len(all_machines):
-            mp = all_machines[i]
-            # Convert part type for output (remove prime for code)
-            part_code = {"X": 1, "Y": 2, "Z": 3, "X'": 1, "Y'": 2, "Z'": 3}.get(
-                mp.part_type, 1
-            )
-            lines.append(
-                f"{mp.machine_id} {part_code} {int(mp.scheduled_hours)} "
-                f"{mp.productive_hours:.1f} {mp.production:.1f} {mp.rejects:.1f}"
-            )
-        else:
-            lines.append("0 0 0 0. 0. 0.")
+    lines.extend(
+        _machine_rows(
+            report.production.assembly_department, SIMULATION["assembly_machines"]
+        )
+    )
 
     # Line 24: Raw materials
     rm = report.inventory.raw_materials
@@ -660,38 +661,20 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
         f"{rm.used_in_production:.1f} {rm.ending_inventory:.1f}"
     )
 
-    # Lines 25-31: Pending orders (7 slots)
-    orders_by_type: dict[str, list[PendingOrderReport]] = {
-        "Raw Materials (Reg)": [],
-        "Raw Materials (Exp)": [],
-        "Finished Part X'": [],
-        "Finished Part Y'": [],
-        "Finished Part Z'": [],
+    order_slots = {
+        "Raw Materials (Exp)": 1,
+        "Raw Materials (Reg)": 3,
+        "Finished Part X'": 1,
+        "Finished Part Y'": 1,
+        "Finished Part Z'": 1,
     }
-    for order in report.pending_orders:
-        if order.order_type in orders_by_type:
-            orders_by_type[order.order_type].append(order)
-
-    # Regular RM orders (3 slots)
-    rm_orders = orders_by_type["Raw Materials (Reg)"]
-    for i in range(3):
-        if i < len(rm_orders):
-            lines.append(f"{rm_orders[i].week_due}. {rm_orders[i].amount:.1f}")
-        else:
-            lines.append("0. 0.")
-    # Expedited RM (1 slot)
-    exp_orders = orders_by_type["Raw Materials (Exp)"]
-    if exp_orders:
-        lines.append(f"{exp_orders[0].week_due}. {exp_orders[0].amount:.1f}")
-    else:
-        lines.append("0. 0.")
-    # Parts orders (3 slots)
-    for part_type in ["X'", "Y'", "Z'"]:
-        part_orders = orders_by_type[f"Finished Part {part_type}"]
-        if part_orders:
-            lines.append(f"{part_orders[0].week_due}. {part_orders[0].amount:.1f}")
-        else:
-            lines.append("0. 0.")
+    for order_type, slots in order_slots.items():
+        rows = [
+            f"{order.week_due}. {order.amount:.1f}"
+            for order in report.pending_orders
+            if order.order_type == order_type
+        ]
+        lines.extend((rows + ["0. 0."] * slots)[:slots])
 
     # Lines 32-37: Parts and products inventory
     inv = report.inventory
@@ -997,9 +980,9 @@ def write_rept_human_readable(
     )
     lines.append("")
 
-    for mp in report.production.parts_department:
+    for number, mp in enumerate(report.production.parts_department, start=1):
         lines.append(
-            f"   {mp.machine_id:<9}{mp.operator_id:<9}{mp.part_type:<8}"
+            f"   {number:<9}{mp.operator_id:<9}{mp.part_type:<8}"
             f"{mp.scheduled_hours:>5.1f}      {mp.productive_hours:>5.1f}"
             f"        {int(mp.production):>5}.       {int(mp.rejects):>3}."
         )
@@ -1012,9 +995,9 @@ def write_rept_human_readable(
     )
     lines.append("")
 
-    for mp in report.production.assembly_department:
+    for number, mp in enumerate(report.production.assembly_department, start=1):
         lines.append(
-            f"   {mp.machine_id:<9}{mp.operator_id:<9}{mp.part_type:<8}"
+            f"   {number:<9}{mp.operator_id:<9}{mp.part_type:<8}"
             f"{mp.scheduled_hours:>5.1f}      {mp.productive_hours:>5.1f}"
             f"        {int(mp.production):>5}.       {int(mp.rejects):>3}."
         )
@@ -1094,7 +1077,7 @@ def write_rept_human_readable(
     lines.append("     Total         Total       Percent of    $ Variance   % On-Time")
     lines.append("   Std. Costs    Act. Costs    Efficiency     Per Unit     Delivery")
     wp = report.weekly_performance
-    on_time = f"{wp.on_time_delivery:.1f}" if wp.on_time_delivery else "NA"
+    on_time = f"{wp.on_time_delivery:.1f}" if wp.on_time_delivery is not None else "NA"
     lines.append(
         f"     {wp.total_standard_costs:.1f}       {wp.total_actual_costs:.1f}"
         f"        {wp.percent_efficiency:.1f}          {wp.variance_per_unit:.1f}"
@@ -1107,7 +1090,9 @@ def write_rept_human_readable(
     lines.append("     Total         Total       Percent of    $ Variance   % On-Time")
     lines.append("   Std. Costs    Act. Costs    Efficiency     Per Unit     Delivery")
     cp = report.cumulative_performance
-    cum_on_time = f"{cp.on_time_delivery:.1f}" if cp.on_time_delivery else "NA"
+    cum_on_time = (
+        f"{cp.on_time_delivery:.1f}" if cp.on_time_delivery is not None else "NA"
+    )
     lines.append(
         f"     {cp.total_standard_costs:.1f}       {cp.total_actual_costs:.1f}"
         f"        {cp.percent_efficiency:.1f}          {cp.variance_per_unit:.1f}"
@@ -1149,7 +1134,7 @@ class REPTParser:
         """Parse all REPT files in a directory.
 
         Returns:
-            List of parsed WeeklyReport objects, sorted by week
+            List of parsed WeeklyReport objects, sorted by company, then week
         """
         directory = Path(directory)
         reports: list[WeeklyReport] = []

@@ -15,9 +15,10 @@ import pytest
 
 from prosim.config.schema import get_default_config
 from prosim.engine.simulation import Simulation, SimulationWeekResult, run_simulation
-from prosim.models.company import Company, CompanyConfig
+from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
 from prosim.models.machines import MachineFloor
+from tests.companies import company_with_raw_materials
 
 
 class TestSimulationInitialization:
@@ -42,14 +43,7 @@ class TestSimulationInitialization:
     def test_with_random_seed(self):
         """Test creating simulation with random seed."""
         sim = Simulation(random_seed=42)
-        assert sim._random_seed == 42
-
-    def test_reset_clears_cumulative(self):
-        """Test that reset clears cumulative costs."""
-        sim = Simulation(random_seed=42)
-        sim._cumulative_costs = "something"  # Set a value
-        sim.reset()
-        assert sim._cumulative_costs is None
+        assert sim.random_seed == 42
 
 
 class TestDecisionApplication:
@@ -68,55 +62,55 @@ class TestDecisionApplication:
         """Create sample decisions for testing."""
         machine_decisions = [
             MachineDecision(
-                machine_id=1,
+                operator_id=1,
                 send_for_training=False,
                 part_type=1,  # X'
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=2,
+                operator_id=2,
                 send_for_training=True,  # Training
                 part_type=2,
                 scheduled_hours=0.0,
             ),
             MachineDecision(
-                machine_id=3,
+                operator_id=3,
                 send_for_training=False,
                 part_type=3,  # Z'
                 scheduled_hours=35.0,
             ),
             MachineDecision(
-                machine_id=4,
+                operator_id=4,
                 send_for_training=False,
                 part_type=1,
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=5,
+                operator_id=5,
                 send_for_training=False,
                 part_type=1,  # X
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=6,
+                operator_id=6,
                 send_for_training=False,
                 part_type=2,  # Y
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=7,
+                operator_id=7,
                 send_for_training=False,
                 part_type=3,  # Z
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=8,
+                operator_id=8,
                 send_for_training=False,
                 part_type=1,
                 scheduled_hours=40.0,
             ),
             MachineDecision(
-                machine_id=9,
+                operator_id=9,
                 send_for_training=False,
                 part_type=2,
                 scheduled_hours=40.0,
@@ -194,10 +188,9 @@ class TestMachineRepairs:
 
         # Run multiple times to check probability
         repair_counts = []
-        for _ in range(100):
-            repairs = sim.determine_machine_repairs(floor)
-            total_repairs = sum(repairs.values())
-            repair_counts.append(total_repairs)
+        for week in range(1, 101):
+            machines = sim.draw_breakdowns(floor, 1, week).machines.values()
+            repair_counts.append(sum(machine.needs_repair for machine in machines))
 
         # With 9 machines and ~10-15% probability, expect ~1 repair per week on average
         avg_repairs = sum(repair_counts) / len(repair_counts)
@@ -214,15 +207,14 @@ class TestWeekProcessing:
     @pytest.fixture
     def company(self):
         """Create a company with initial raw materials."""
-        config = CompanyConfig(initial_raw_materials=5000.0)
-        return Company.create_new(company_id=1, name="Test Company", config=config)
+        return company_with_raw_materials(5000.0)
 
     @pytest.fixture
     def decisions(self):
         """Create decisions for a production week."""
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=((i - 1) % 3) + 1,  # Cycle X, Y, Z
                 scheduled_hours=40.0,
@@ -335,8 +327,7 @@ class TestShippingWeek:
     def test_shipping_week_generates_demand(self, simulation):
         """Test that shipping weeks generate demand."""
         # Set up company at week 4 (shipping week)
-        config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=config)
+        company = company_with_raw_materials(10000.0)
 
         # Advance to week 4
         for week in range(1, 4):
@@ -345,7 +336,7 @@ class TestShippingWeek:
         # Create decisions for week 4
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=((i - 1) % 3) + 1,
                 scheduled_hours=40.0,
@@ -366,9 +357,7 @@ class TestShippingWeek:
         result = simulation.process_week(company, decisions)
 
         # Should have shipping demand
-        assert (
-            result.shipping_demand is not None or result.fulfillment_result is not None
-        )
+        assert result.fulfillment_result is not None
 
 
 class TestMultiWeekSimulation:
@@ -376,15 +365,14 @@ class TestMultiWeekSimulation:
 
     def test_run_simulation_multiple_weeks(self):
         """Test running simulation for multiple weeks."""
-        config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=config)
+        company = company_with_raw_materials(10000.0)
 
         # Create decisions for 3 weeks
         decisions_list = []
         for week in range(1, 4):
             machine_decisions = [
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=((i - 1) % 3) + 1,
                     scheduled_hours=40.0,
@@ -415,14 +403,13 @@ class TestMultiWeekSimulation:
 
     def test_run_simulation_accumulates_reports(self):
         """Test that reports accumulate across weeks."""
-        config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=config)
+        company = company_with_raw_materials(10000.0)
 
         decisions_list = []
         for week in range(1, 4):
             machine_decisions = [
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=((i - 1) % 3) + 1,
                     scheduled_hours=40.0,
@@ -448,13 +435,12 @@ class TestMultiWeekSimulation:
 
     def test_run_simulation_reproducibility(self):
         """Test that simulations with same seed produce same results."""
-        config = CompanyConfig(initial_raw_materials=10000.0)
 
         decisions_list = []
         for week in range(1, 4):
             machine_decisions = [
                 MachineDecision(
-                    machine_id=i,
+                    operator_id=i,
                     send_for_training=False,
                     part_type=((i - 1) % 3) + 1,
                     scheduled_hours=40.0,
@@ -473,10 +459,10 @@ class TestMultiWeekSimulation:
             )
             decisions_list.append(decisions)
 
-        company1 = Company.create_new(company_id=1, config=config)
+        company1 = company_with_raw_materials(10000.0)
         results1 = run_simulation(company1, decisions_list, random_seed=42)
 
-        company2 = Company.create_new(company_id=1, config=config)
+        company2 = company_with_raw_materials(10000.0)
         results2 = run_simulation(company2, decisions_list, random_seed=42)
 
         # Should produce same total costs
@@ -495,14 +481,13 @@ class TestReportBuilding:
 
     @pytest.fixture
     def company(self):
-        config = CompanyConfig(initial_raw_materials=5000.0)
-        return Company.create_new(company_id=1, config=config)
+        return company_with_raw_materials(5000.0)
 
     @pytest.fixture
     def decisions(self):
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=((i - 1) % 3) + 1,
                 scheduled_hours=40.0,
@@ -566,13 +551,12 @@ class TestIntegration:
 
     def test_full_production_flow(self):
         """Test complete production flow from raw materials to products."""
-        config = CompanyConfig(initial_raw_materials=10000.0)
-        company = Company.create_new(company_id=1, config=config)
+        company = company_with_raw_materials(10000.0)
 
         # Schedule all machines for production
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=1,  # All produce X/X'
                 scheduled_hours=40.0,
@@ -606,19 +590,19 @@ class TestIntegration:
 
     def test_training_flow(self):
         """Test operator training flow."""
-        company = Company.create_new(company_id=1)
+        company = Company(company_id=1)
 
         # Send operator 1 for training
         machine_decisions = [
             MachineDecision(
-                machine_id=1,
+                operator_id=1,
                 send_for_training=True,  # Training
                 part_type=1,
-                scheduled_hours=0.0,
+                scheduled_hours=40.0,
             )
         ] + [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=1,
                 scheduled_hours=40.0,
@@ -640,16 +624,16 @@ class TestIntegration:
         result = sim.process_week(company, decisions)
 
         # Check training result
-        assert 1 in result.training_result.operators_sent_to_training
+        assert 1 in result.staffing_result.trained
 
     def test_order_flow(self):
         """Test order placement and receiving."""
-        company = Company.create_new(company_id=1)
+        company = Company(company_id=1)
 
         # Place regular RM order (3 week lead time)
         machine_decisions = [
             MachineDecision(
-                machine_id=i,
+                operator_id=i,
                 send_for_training=False,
                 part_type=1,
                 scheduled_hours=0.0,

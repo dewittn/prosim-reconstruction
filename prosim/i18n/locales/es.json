@@ -146,9 +146,6 @@
     "week_mismatch": "La semana de decision no coincide con la semana actual de la empresa",
     "negative_budget": "El presupuesto no puede ser negativo",
     "high_budget": "El presupuesto parece inusualmente alto",
-    "negative_order": "El pedido no puede ser negativo",
-    "expedited_warning": "Usar pedidos urgentes es costoso (+$1,200)",
-    "excessive_hours": "Las horas programadas no pueden exceder 50 por semana",
-    "training_warning": "Capacitar muchos operadores a la vez reducira la produccion significativamente"
+    "negative_order": "El pedido no puede ser negativo"
   }
 }

@@ -246,11 +246,11 @@ The `archive/` directory contains preserved materials from actual PROSIM gamepla
 ```
 archive/
 ├── data/
-│   ├── DECS12.txt      # Decision file (week 12)
-│   ├── DECS14.txt      # Decision file (week 14)
-│   ├── REPT12.DAT      # Report file (week 12)
-│   ├── REPT13.DAT      # Report file (week 13)
-│   ├── REPT14.DAT      # Report file (week 14)
+│   ├── DECS12.txt      # Decision file (company 12, week 1)
+│   ├── DECS14.DAT      # Decision file (company 14, week 2)
+│   ├── REPT12.DAT      # Report file (company 12, week 2)
+│   ├── REPT13.DAT      # Report file (company 13, week 2)
+│   ├── REPT14.DAT      # Report file (company 14, week 2)
 │   └── week1.txt       # Human-readable report (Rosetta Stone)
 ├── docs/
 │   ├── 475ProSim.ppt   # Course introduction

@@ -1,48 +1,20 @@
-"""
-Operator (workforce) models for PROSIM simulation.
-
-TWO-COMPONENT EFFICIENCY MODEL (verified Dec 2025):
-    Actual_Efficiency = Training_Matrix[tier][level] × Proficiency
-
-Operators have:
-- Quality tier (0-9): Determines training matrix row (time efficiency potential)
-- Training level (0-10): Advances with weeks of work (time efficiency progress)
-- Proficiency (0.8-1.2): Fixed multiplier at hire (output quality multiplier)
-- Consecutive weeks tracking (for layoff/termination costs)
-
-The two components were reverse-engineered from:
-1. XTC game state files - stored efficiency and proficiency as separate floats
-2. ProsimTable.xls Week 16 data - actual vs estimated efficiency ratios
-
-Example: Operator 3 (the "expert")
-- Quality tier 9, Training level I (8) → Matrix = 118%
-- Proficiency = 1.122 (derived from 132.4% actual / 118% matrix)
-- Combined efficiency = 118% × 1.122 = 132.4%
-"""
-
 from enum import Enum
 
 from pydantic import BaseModel, Field
 
 from prosim.config.defaults import (
-    STARTING_OPERATOR_PROFILES,
+    FIRST_HIREABLE_WORKER,
+    MAX_QUALITY_TIER,
+    MAX_TRAINING_LEVEL,
+    SIMULATION,
+    WORKERS,
     get_operator_efficiency,
 )
 
-# Maximum training level (0=untrained, 10=fully trained "J")
-MAX_TRAINING_LEVEL = 10
-
-# Quality tier range
-MIN_QUALITY_TIER = 0
-MAX_QUALITY_TIER = 9
-
 
 class TrainingStatus(str, Enum):  # noqa: UP042
-    """Operator training status (simplified view of training level)."""
-
-    UNTRAINED = "untrained"  # training_level == 0
-    TRAINING = "training"  # Currently in training this week (not working)
-    TRAINED = "trained"  # training_level >= 1
+    UNTRAINED = "untrained"
+    TRAINED = "trained"
 
 
 class Department(str, Enum):  # noqa: UP042
@@ -54,24 +26,6 @@ class Department(str, Enum):  # noqa: UP042
 
 
 class Operator(BaseModel):
-    """Represents a single operator/worker.
-
-    Operators are identified by number (1-9 in original game).
-    Each operator has:
-    - Quality tier (0-9): Determines training matrix row
-    - Training level (0-10): Determines training matrix column
-    - Proficiency (0.8-1.2): Fixed multiplier at hire
-
-    Two-component efficiency model:
-        efficiency = TRAINING_MATRIX[tier][level] × proficiency
-
-    Training progression:
-    - Level 0 = Untrained (~20-22% time efficiency)
-    - Level 10 = Fully trained "J" (~109-120% time efficiency)
-    - Advances +1 level per week of work (not while in training class)
-    - Proficiency is fixed at hire and cannot change
-    """
-
     operator_id: int = Field(ge=1, description="Unique operator identifier")
     name: str | None = Field(
         default=None,
@@ -79,7 +33,7 @@ class Operator(BaseModel):
     )
     quality_tier: int = Field(
         default=5,
-        ge=MIN_QUALITY_TIER,
+        ge=0,
         le=MAX_QUALITY_TIER,
         description="Quality tier (0-9): Determines training matrix row",
     )
@@ -95,10 +49,6 @@ class Operator(BaseModel):
         le=1.5,
         description="Proficiency multiplier (fixed at hire): 0.8-1.2 typical range",
     )
-    is_in_training_class: bool = Field(
-        default=False,
-        description="Whether operator is in training class this week (not working)",
-    )
     consecutive_weeks_unscheduled: int = Field(
         default=0,
         ge=0,
@@ -106,9 +56,6 @@ class Operator(BaseModel):
     )
     department: Department = Field(
         default=Department.UNASSIGNED, description="Current department assignment"
-    )
-    is_new_hire: bool = Field(
-        default=False, description="Whether this operator was hired this week"
     )
 
     @property
@@ -129,13 +76,7 @@ class Operator(BaseModel):
 
     @property
     def training_status(self) -> TrainingStatus:
-        """Get simplified training status based on training_level and is_in_training_class."""
-        if self.is_in_training_class:
-            return TrainingStatus.TRAINING
-        elif self.training_level >= 1:
-            return TrainingStatus.TRAINED
-        else:
-            return TrainingStatus.UNTRAINED
+        return TrainingStatus.TRAINED if self.is_trained else TrainingStatus.UNTRAINED
 
     @property
     def is_trained(self) -> bool:
@@ -158,20 +99,6 @@ class Operator(BaseModel):
 
     @property
     def efficiency(self) -> float:
-        """Get combined operator efficiency (two-component model).
-
-        Combined efficiency = time_efficiency × proficiency
-
-        Returns efficiency as decimal (e.g., 1.32 for 132%).
-        If in training class, returns 0.0 (not productive).
-
-        Example: Operator 3 (expert)
-        - Time efficiency (tier 9, level I): 118%
-        - Proficiency: 1.122
-        - Combined: 118% × 1.122 = 132.4%
-        """
-        if self.is_in_training_class:
-            return 0.0
         return self.time_efficiency * self.proficiency
 
     @property
@@ -190,51 +117,15 @@ class Operator(BaseModel):
 
         return TRAINING_LEVELS[min(self.training_level, len(TRAINING_LEVELS) - 1)]
 
-    @property
-    def should_be_terminated(self) -> bool:
-        """Check if operator should be terminated (2+ consecutive unscheduled weeks)."""
-        return self.consecutive_weeks_unscheduled >= 2
-
-    def send_to_training_class(self) -> "Operator":
-        """Send operator to training class this week.
-
-        Operator will not work this week but will gain +1 training level
-        when training completes.
-        """
-        return self.model_copy(update={"is_in_training_class": True})
-
-    def complete_training_class(self) -> "Operator":
-        """Complete training class and advance training level.
-
-        Called at end of week to graduate from training class.
-        Advances training level by 1 (up to max).
-        """
-        new_level = min(self.training_level + 1, MAX_TRAINING_LEVEL)
-        return self.model_copy(
-            update={
-                "is_in_training_class": False,
-                "training_level": new_level,
-            }
-        )
-
-    def advance_training_from_work(self) -> "Operator":
-        """Advance training level from working (on-the-job training).
-
-        Called at end of week for operators who worked.
-        Advances training level by 1 (up to max).
-        """
-        if self.is_in_training_class:
-            return self  # Don't advance if in training class
+    def train(self) -> "Operator":
         new_level = min(self.training_level + 1, MAX_TRAINING_LEVEL)
         return self.model_copy(update={"training_level": new_level})
 
     def schedule(self, department: Department) -> "Operator":
-        """Schedule operator for work this week."""
         return self.model_copy(
             update={
                 "consecutive_weeks_unscheduled": 0,
                 "department": department,
-                "is_new_hire": False,
             }
         )
 
@@ -249,58 +140,44 @@ class Operator(BaseModel):
 
 
 class Workforce(BaseModel):
-    """Manages all operators for a company.
-
-    Tracks hiring, training, scheduling, and termination.
-    """
-
     operators: dict[int, Operator] = Field(
         default_factory=dict, description="Map of operator_id to Operator"
     )
-    next_operator_id: int = Field(
-        default=1, ge=1, description="Next ID to assign to new hires"
+    let_go: list[int] = Field(
+        default_factory=list, description="Workers who have left and can't come back"
     )
 
     def get_operator(self, operator_id: int) -> Operator | None:
         """Get operator by ID."""
         return self.operators.get(operator_id)
 
-    def hire_operator(
-        self,
-        quality_tier: int = 5,
-        proficiency: float = 1.0,
-        trained: bool = False,
-    ) -> tuple["Workforce", Operator]:
-        """Hire a new operator.
-
-        Args:
-            quality_tier: Quality tier (0-9) for the new hire. Default 5 (average).
-            proficiency: Proficiency multiplier (0.8-1.2 typical). Default 1.0.
-                        In original game, hired operators (10+) had randomized values.
-            trained: If True, hire as trained (training_level=1). Default False.
-
-        Returns updated workforce and the new operator.
-        """
-        new_op = Operator(
-            operator_id=self.next_operator_id,
-            quality_tier=quality_tier,
-            proficiency=proficiency,
-            training_level=1 if trained else 0,
-            is_new_hire=True,
+    def will_show_up(self, operator_id: int) -> bool:
+        return operator_id in self.operators or (
+            operator_id in WORKERS
+            and operator_id >= FIRST_HIREABLE_WORKER
+            and operator_id not in self.let_go
         )
-        new_operators = {**self.operators, self.next_operator_id: new_op}
-        new_workforce = self.model_copy(
-            update={
-                "operators": new_operators,
-                "next_operator_id": self.next_operator_id + 1,
-            }
-        )
-        return new_workforce, new_op
+
+    @property
+    def hireable(self) -> list[int]:
+        return [
+            number
+            for number in WORKERS
+            if number not in self.operators and self.will_show_up(number)
+        ]
+
+    def with_operator(self, operator: Operator) -> "Workforce":
+        operators = {**self.operators, operator.operator_id: operator}
+        return self.model_copy(update={"operators": operators})
+
+    def hire_operator(self, operator_id: int) -> "Workforce":
+        return self.with_operator(_new_worker(operator_id))
 
     def terminate_operator(self, operator_id: int) -> "Workforce":
-        """Terminate an operator."""
-        new_operators = {k: v for k, v in self.operators.items() if k != operator_id}
-        return self.model_copy(update={"operators": new_operators})
+        operators = {k: v for k, v in self.operators.items() if k != operator_id}
+        return self.model_copy(
+            update={"operators": operators, "let_go": [*self.let_go, operator_id]}
+        )
 
     def rename_operator(self, operator_id: int, new_name: str | None) -> "Workforce":
         """Rename an operator.
@@ -319,90 +196,19 @@ class Workforce(BaseModel):
         new_operators = {**self.operators, operator_id: renamed_operator}
         return self.model_copy(update={"operators": new_operators})
 
-    @property
-    def active_operators(self) -> list[Operator]:
-        """Get all active (not terminated) operators."""
-        return list(self.operators.values())
-
-    @property
-    def trained_operators(self) -> list[Operator]:
-        """Get all trained operators."""
-        return [op for op in self.operators.values() if op.is_trained]
-
-    @property
-    def untrained_operators(self) -> list[Operator]:
-        """Get all untrained operators."""
-        return [
-            op
-            for op in self.operators.values()
-            if op.training_status == TrainingStatus.UNTRAINED
-        ]
-
-    @property
-    def operators_in_training(self) -> list[Operator]:
-        """Get operators currently in training."""
-        return [
-            op
-            for op in self.operators.values()
-            if op.training_status == TrainingStatus.TRAINING
-        ]
-
-    @property
-    def unscheduled_operators(self) -> list[Operator]:
-        """Get operators not scheduled this week."""
-        return [
-            op
-            for op in self.operators.values()
-            if op.department == Department.UNASSIGNED
-        ]
-
-    def count_by_status(self) -> dict[TrainingStatus, int]:
-        """Count operators by training status."""
-        counts = dict.fromkeys(TrainingStatus, 0)
-        for op in self.operators.values():
-            counts[op.training_status] += 1
-        return counts
-
     @classmethod
     def create_initial(
-        cls, num_operators: int = 9, num_trained: int = 0
+        cls, num_operators: int = SIMULATION["starting_operators"]
     ) -> "Workforce":
-        """Create initial workforce for a new game.
+        workers = [_new_worker(number) for number in range(1, num_operators + 1)]
+        return cls(operators={worker.operator_id: worker for worker in workers})
 
-        Starting operators (1-9) have FIXED profiles (quality_tier + proficiency)
-        that are consistent across all game instances, derived from forensic
-        analysis of ProsimTable.xls Week 16 data.
 
-        Two-component model:
-            efficiency = TRAINING_MATRIX[tier][level] × proficiency
-
-        Notable operators:
-        - Op 3: tier 9, proficiency 1.122 (EXPERT - reaches 132% at max training)
-        - Op 6: tier 9, proficiency 0.836 (high tier but low proficiency)
-
-        Args:
-            num_operators: Total number of operators to create
-            num_trained: Number of operators that start trained (training_level=1)
-
-        Returns:
-            Workforce with the specified operators
-        """
-        operators = {}
-        for i in range(1, num_operators + 1):
-            # Use fixed profiles for starting operators (1-9)
-            if i in STARTING_OPERATOR_PROFILES:
-                profile = STARTING_OPERATOR_PROFILES[i]
-                quality_tier = profile["quality_tier"]
-                proficiency = profile["proficiency"]
-            else:
-                # Hired operators (10+) get default values
-                quality_tier = 5
-                proficiency = 1.0
-
-            operators[i] = Operator(
-                operator_id=i,
-                quality_tier=quality_tier,
-                proficiency=proficiency,
-                training_level=1 if i <= num_trained else 0,
-            )
-        return cls(operators=operators, next_operator_id=num_operators + 1)
+def _new_worker(operator_id: int) -> Operator:
+    profile = WORKERS[operator_id]
+    return Operator(
+        operator_id=operator_id,
+        quality_tier=profile.quality_tier,
+        training_level=profile.starting_level,
+        proficiency=profile.proficiency,
+    )

@@ -10,6 +10,8 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+from prosim.config.defaults import LEAD_TIMES
+
 
 class OrderType(str, Enum):  # noqa: UP042
     """Types of orders that can be placed."""
@@ -20,15 +22,19 @@ class OrderType(str, Enum):  # noqa: UP042
     PARTS_Y_PRIME = "parts_Y'"
     PARTS_Z_PRIME = "parts_Z'"
 
+    @property
+    def lead_time_name(self) -> str:
+        return self.value if self.value in LEAD_TIMES else "purchased_parts"
 
-# Lead times by order type (in weeks)
-LEAD_TIMES = {
-    OrderType.RAW_MATERIALS_REGULAR: 3,
-    OrderType.RAW_MATERIALS_EXPEDITED: 1,
-    OrderType.PARTS_X_PRIME: 1,
-    OrderType.PARTS_Y_PRIME: 1,
-    OrderType.PARTS_Z_PRIME: 1,
-}
+    @property
+    def label(self) -> str:
+        return {
+            OrderType.RAW_MATERIALS_REGULAR: "Raw Materials (Reg)",
+            OrderType.RAW_MATERIALS_EXPEDITED: "Raw Materials (Exp)",
+            OrderType.PARTS_X_PRIME: "Finished Part X'",
+            OrderType.PARTS_Y_PRIME: "Finished Part Y'",
+            OrderType.PARTS_Z_PRIME: "Finished Part Z'",
+        }[self]
 
 
 class Order(BaseModel):
@@ -91,23 +97,13 @@ class OrderBook(BaseModel):
         order_type: OrderType,
         amount: float,
         current_week: int,
+        lead_times: dict[str, int] = LEAD_TIMES,
     ) -> tuple["OrderBook", Order]:
-        """Place a new order.
-
-        Args:
-            order_type: Type of order to place
-            amount: Quantity to order
-            current_week: Current simulation week
-
-        Returns:
-            Tuple of (updated OrderBook, new Order)
-        """
-        lead_time = LEAD_TIMES[order_type]
         order = Order(
             order_type=order_type,
             amount=amount,
             week_placed=current_week,
-            week_due=current_week + lead_time,
+            week_due=current_week + lead_times[order_type.lead_time_name],
         )
         new_orders = self.orders + [order]
         return self.model_copy(update={"orders": new_orders}), order
@@ -192,9 +188,6 @@ class DemandSchedule(BaseModel):
     forecasts: list[DemandForecast] = Field(
         default_factory=list, description="List of demand forecasts"
     )
-    shipping_frequency: int = Field(
-        default=4, ge=1, description="Weeks between shipping periods"
-    )
 
     def get_forecasts_for_week(self, week: int) -> list[DemandForecast]:
         """Get all forecasts with shipping in a given week."""
@@ -234,14 +227,3 @@ class DemandSchedule(BaseModel):
             else:
                 new_forecasts.append(f)
         return self.model_copy(update={"forecasts": new_forecasts})
-
-    def is_shipping_week(self, week: int) -> bool:
-        """Check if the given week is a shipping week."""
-        return week % self.shipping_frequency == 0
-
-    def next_shipping_week(self, current_week: int) -> int:
-        """Calculate the next shipping week."""
-        remainder = current_week % self.shipping_frequency
-        if remainder == 0:
-            return current_week
-        return current_week + (self.shipping_frequency - remainder)

@@ -43,6 +43,7 @@ PRODUCT_TYPE_CODES = {
     2: ProductType.Y,
     3: ProductType.Z,
 }
+CODES_BY_PRODUCT = {product.value: code for code, product in PRODUCT_TYPE_CODES.items()}
 
 
 class MachineAssignment(BaseModel):
@@ -60,7 +61,6 @@ class MachineAssignment(BaseModel):
     scheduled_hours: float = Field(
         default=0.0,
         ge=0,
-        le=50,  # Max 50 hours per week
         description="Hours scheduled for production",
     )
     send_for_training: bool = Field(
@@ -129,39 +129,15 @@ class Machine(BaseModel):
         """Clear current assignment."""
         return self.model_copy(update={"assignment": None})
 
-    def calculate_setup_time(
-        self, new_part_type: str, default_setup: float = 2.0
-    ) -> float:
-        """Calculate setup time if switching part types.
-
-        Args:
-            new_part_type: The part type to produce this week
-            default_setup: Default setup time in hours
-
-        Returns:
-            Setup time in hours (0 if no change)
-        """
-        if self.last_part_type is None or self.last_part_type == new_part_type:
-            return 0.0
-        return default_setup
+    def leave_empty(self) -> "Machine":
+        planned_part = self.assignment.part_type if self.assignment else None
+        return self.model_copy(
+            update={"assignment": MachineAssignment(part_type=planned_part)}
+        )
 
     def advance_week(self) -> "Machine":
-        """Prepare machine for next week.
-
-        Updates last_part_type and clears assignment.
-        """
-        new_last_part = (
-            self.assignment.part_type
-            if self.assignment and self.assignment.part_type
-            else self.last_part_type
-        )
         return self.model_copy(
-            update={
-                "assignment": None,
-                "needs_repair": False,
-                "setup_hours": 0.0,
-                "last_part_type": new_last_part,
-            }
+            update={"assignment": None, "needs_repair": False, "setup_hours": 0.0}
         )
 
 
@@ -233,6 +209,10 @@ class MachineFloor(BaseModel):
             machines[i] = Machine(machine_id=i, department=Department.ASSEMBLY)
 
         return cls(machines=machines)
+
+
+def product_for(part_type: str) -> str:
+    return part_type.rstrip("'")
 
 
 def part_type_from_code(code: int, department: Department) -> str:

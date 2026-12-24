@@ -11,12 +11,7 @@ Tests cover:
 """
 
 from prosim.config.schema import ProsimConfig, SimulationConfig
-from prosim.engine.demand import (
-    DemandGenerationResult,
-    DemandManager,
-    ForecastUpdateResult,
-    ShippingPeriodDemand,
-)
+from prosim.engine.demand import DemandManager
 from prosim.models.orders import DemandSchedule
 
 
@@ -139,91 +134,6 @@ class TestForecastGeneration:
             assert forecast.estimated_demand == expected_base
 
 
-class TestActualDemand:
-    """Tests for actual demand revelation."""
-
-    def test_reveal_actual_demand_basic(self):
-        """Test basic actual demand revelation."""
-        manager = DemandManager(random_seed=42)
-        result = manager.reveal_actual_demand(
-            product_type="X",
-            shipping_week=4,
-        )
-        assert isinstance(result, DemandGenerationResult)
-        assert result.product_type == "X"
-        assert result.base_demand == 8467.0
-        assert result.actual_demand == 8467.0  # Base demand at shipping
-        assert result.variation == 0.0
-        assert result.total_demand == 8467.0
-
-    def test_reveal_actual_demand_with_carryover(self):
-        """Test actual demand with carryover from previous period."""
-        manager = DemandManager()
-        result = manager.reveal_actual_demand(
-            product_type="Y",
-            shipping_week=4,
-            carryover=100.0,
-        )
-        assert result.actual_demand == 6973.0  # Base Y demand
-        assert result.carryover_from_previous == 100.0
-        assert result.total_demand == 7073.0  # 6973 + 100
-
-    def test_reveal_actual_demand_all_products(self):
-        """Test actual demand revelation for all products."""
-        manager = DemandManager()
-
-        for product_type, expected in [("X", 8467.0), ("Y", 6973.0), ("Z", 5475.0)]:
-            result = manager.reveal_actual_demand(product_type, shipping_week=4)
-            assert result.actual_demand == expected
-
-
-class TestShippingPeriodDemand:
-    """Tests for shipping period demand generation."""
-
-    def test_generate_shipping_period_demand_basic(self):
-        """Test basic shipping period demand generation."""
-        manager = DemandManager()
-        result = manager.generate_shipping_period_demand(shipping_week=4)
-
-        assert isinstance(result, ShippingPeriodDemand)
-        assert result.shipping_week == 4
-        assert "X" in result.demands
-        assert "Y" in result.demands
-        assert "Z" in result.demands
-
-    def test_generate_shipping_period_demand_with_carryover(self):
-        """Test shipping period demand with carryover."""
-        manager = DemandManager()
-        carryover = {"X": 50.0, "Y": 30.0, "Z": 10.0}
-        result = manager.generate_shipping_period_demand(
-            shipping_week=8,
-            carryover=carryover,
-        )
-
-        assert result.demands["X"].carryover_from_previous == 50.0
-        assert result.demands["Y"].carryover_from_previous == 30.0
-        assert result.demands["Z"].carryover_from_previous == 10.0
-
-        # Total demand should include carryover
-        assert result.demands["X"].total_demand == 8517.0  # 8467 + 50
-        assert result.demands["Y"].total_demand == 7003.0  # 6973 + 30
-        assert result.demands["Z"].total_demand == 5485.0  # 5475 + 10
-
-    def test_total_demand_by_product_property(self):
-        """Test total_demand_by_product property."""
-        manager = DemandManager()
-        carryover = {"X": 100.0, "Y": 50.0, "Z": 25.0}
-        result = manager.generate_shipping_period_demand(
-            shipping_week=4,
-            carryover=carryover,
-        )
-
-        totals = result.total_demand_by_product
-        assert totals["X"] == 8567.0  # 8467 + 100
-        assert totals["Y"] == 7023.0  # 6973 + 50
-        assert totals["Z"] == 5500.0  # 5475 + 25
-
-
 class TestShippingWeekHelpers:
     """Tests for shipping week helper methods."""
 
@@ -300,58 +210,6 @@ class TestDemandScheduleManagement:
         assert len(week8_forecasts) == 3
         assert len(week12_forecasts) == 3
 
-    def test_update_forecasts_for_week(self):
-        """Test updating forecasts as weeks progress."""
-        manager = DemandManager(random_seed=42)
-        schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=2)
-
-        # Update to week 2
-        updated_schedule, result = manager.update_forecasts_for_week(
-            schedule, current_week=2
-        )
-
-        assert isinstance(result, ForecastUpdateResult)
-        assert result.week == 2
-
-    def test_process_shipping_week_basic(self):
-        """Test processing a shipping week."""
-        manager = DemandManager(random_seed=42)
-        schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=2)
-
-        # Ship some products at week 4
-        units_shipped = {"X": 8367.0, "Y": 6973.0, "Z": 5475.0}
-        updated_schedule, demand, carryover = manager.process_shipping_week(
-            schedule=schedule,
-            shipping_week=4,
-            units_shipped=units_shipped,
-        )
-
-        assert isinstance(demand, ShippingPeriodDemand)
-        assert demand.shipping_week == 4
-
-        # X shipped less than demand (8467), so carryover
-        assert carryover["X"] == 100.0  # 8467 - 8367
-        # Y and Z fully shipped
-        assert carryover["Y"] == 0.0
-        assert carryover["Z"] == 0.0
-
-    def test_process_shipping_week_full_shortage(self):
-        """Test processing when nothing is shipped."""
-        manager = DemandManager()
-        schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=2)
-
-        units_shipped = {"X": 0.0, "Y": 0.0, "Z": 0.0}
-        _, demand, carryover = manager.process_shipping_week(
-            schedule=schedule,
-            shipping_week=4,
-            units_shipped=units_shipped,
-        )
-
-        # All demand becomes carryover
-        assert carryover["X"] == 8467.0
-        assert carryover["Y"] == 6973.0
-        assert carryover["Z"] == 5475.0
-
     def test_add_next_period_forecasts(self):
         """Test adding forecasts for the next period."""
         manager = DemandManager(random_seed=42)
@@ -378,47 +236,6 @@ class TestDemandScheduleManagement:
         assert x_forecast.carryover == 50.0
 
 
-class TestDemandPenalty:
-    """Tests for demand penalty calculation."""
-
-    def test_calculate_demand_penalty_units_basic(self):
-        """Test basic demand penalty unit calculation."""
-        manager = DemandManager()
-        demand = {"X": 8467.0, "Y": 6973.0, "Z": 5475.0}
-        shipped = {"X": 8367.0, "Y": 6973.0, "Z": 5425.0}
-
-        shortage = manager.calculate_demand_penalty_units(demand, shipped)
-
-        assert shortage["X"] == 100.0  # 8467 - 8367
-        assert shortage["Y"] == 0.0  # Fully shipped
-        assert shortage["Z"] == 50.0  # 5475 - 5425
-
-    def test_calculate_demand_penalty_units_no_shortage(self):
-        """Test when there's no shortage."""
-        manager = DemandManager()
-        demand = {"X": 8467.0, "Y": 6973.0, "Z": 5475.0}
-        shipped = {"X": 8467.0, "Y": 6973.0, "Z": 5475.0}
-
-        shortage = manager.calculate_demand_penalty_units(demand, shipped)
-
-        assert shortage["X"] == 0.0
-        assert shortage["Y"] == 0.0
-        assert shortage["Z"] == 0.0
-
-    def test_calculate_demand_penalty_units_overship(self):
-        """Test that overshipping doesn't result in negative shortage."""
-        manager = DemandManager()
-        demand = {"X": 8467.0, "Y": 6973.0, "Z": 5475.0}
-        shipped = {"X": 9000.0, "Y": 7500.0, "Z": 6000.0}  # Shipped more than demand
-
-        shortage = manager.calculate_demand_penalty_units(demand, shipped)
-
-        # Shortage should never be negative
-        assert shortage["X"] == 0.0
-        assert shortage["Y"] == 0.0
-        assert shortage["Z"] == 0.0
-
-
 class TestGetDemandForWeek:
     """Tests for getting demand for a specific week."""
 
@@ -443,20 +260,11 @@ class TestGetDemandForWeek:
         assert demand is None
 
     def test_get_demand_uses_actual_if_available(self):
-        """Test that actual demand is used over estimated when available."""
         manager = DemandManager()
         schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=2)
+        schedule = schedule.update_forecast("X", 4, actual_demand=8000.0)
 
-        # Process shipping week to set actual demand
-        units_shipped = {"X": 8467.0, "Y": 6973.0, "Z": 5475.0}
-        updated_schedule, _, _ = manager.process_shipping_week(
-            schedule=schedule,
-            shipping_week=4,
-            units_shipped=units_shipped,
-        )
-
-        demand = manager.get_demand_for_week(updated_schedule, week=4)
-        assert demand is not None
+        assert manager.get_demand_for_week(schedule, week=4)["X"] == 8000.0
 
 
 class TestReproducibility:
@@ -494,90 +302,3 @@ class TestReproducibility:
         # With uncertainty (3 weeks out, std_dev=300), forecasts should differ
         # Note: Very small chance they could be same, but extremely unlikely
         assert forecast1.estimated_demand != forecast2.estimated_demand
-
-
-class TestIntegration:
-    """Integration tests for complete demand flow."""
-
-    def test_full_shipping_cycle(self):
-        """Test a complete shipping cycle from forecast to fulfillment."""
-        manager = DemandManager(random_seed=42)
-
-        # Initialize schedule at week 1
-        schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=2)
-
-        # Simulate weeks 1-3 (non-shipping weeks)
-        for week in range(1, 4):
-            assert not manager.is_shipping_week(week)
-
-        # Week 4: Shipping week
-        assert manager.is_shipping_week(4)
-
-        # Process shipping with partial fulfillment
-        units_shipped = {"X": 8367.0, "Y": 6923.0, "Z": 5475.0}
-        updated_schedule, demand, carryover = manager.process_shipping_week(
-            schedule=schedule,
-            shipping_week=4,
-            units_shipped=units_shipped,
-        )
-
-        # Verify carryover
-        assert carryover["X"] == 100.0  # 8467 - 8367
-        assert carryover["Y"] == 50.0  # 6973 - 6923
-        assert carryover["Z"] == 0.0  # Fully shipped
-
-        # Add next period forecasts
-        final_schedule = manager.add_next_period_forecasts(
-            schedule=updated_schedule,
-            current_week=4,
-            carryover=carryover,
-        )
-
-        # Verify new period includes carryover
-        week12_forecasts = final_schedule.get_forecasts_for_week(12)
-        assert len(week12_forecasts) == 3
-
-    def test_multiple_shipping_periods_with_accumulating_carryover(self):
-        """Test multiple shipping periods with accumulating carryover."""
-        manager = DemandManager(random_seed=42)
-        schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=3)
-
-        # Period 1 (Week 4): Ship nothing
-        _, _, carryover1 = manager.process_shipping_week(
-            schedule=schedule,
-            shipping_week=4,
-            units_shipped={"X": 0.0, "Y": 0.0, "Z": 0.0},
-        )
-
-        # All demand carries over
-        assert carryover1["X"] == 8467.0
-        assert carryover1["Y"] == 6973.0
-        assert carryover1["Z"] == 5475.0
-
-        # Period 2 (Week 8): Ship some, but less than accumulated demand
-        period2_demand = manager.generate_shipping_period_demand(
-            shipping_week=8,
-            carryover=carryover1,
-        )
-
-        # Total demand should be base + carryover
-        assert period2_demand.demands["X"].total_demand == 16934.0  # 8467 + 8467
-        assert period2_demand.demands["Y"].total_demand == 13946.0  # 6973 + 6973
-        assert period2_demand.demands["Z"].total_demand == 10950.0  # 5475 + 5475
-
-    def test_demand_penalty_integration(self):
-        """Test demand penalty calculation in context of shipping."""
-        manager = DemandManager()
-
-        # Generate demand
-        period = manager.generate_shipping_period_demand(shipping_week=4)
-        total_demand = period.total_demand_by_product
-
-        # Ship only half
-        shipped = {pt: d / 2 for pt, d in total_demand.items()}
-        shortage = manager.calculate_demand_penalty_units(total_demand, shipped)
-
-        # Should have 50% shortage
-        for pt in ["X", "Y", "Z"]:
-            expected_shortage = total_demand[pt] / 2
-            assert abs(shortage[pt] - expected_shortage) < 0.01

@@ -4,9 +4,9 @@ DECS file parser for PROSIM simulation.
 Parses decision input files in the original PROSIM format.
 
 File format (space-separated values):
-    Line 1: [Week] [Company#] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
+    Line 1: [Company#] [Week] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
     Line 2: [PartOrderX'] [PartOrderY'] [PartOrderZ']
-    Lines 3-11: [MachineID] [TrainFlag] [PartType] [ScheduledHours] (9 machines)
+    Lines 3-11: [OperatorID] [TrainFlag] [PartType] [ScheduledHours] (9 machines)
 """
 
 from pathlib import Path
@@ -66,9 +66,9 @@ def parse_decs(source: str | Path | TextIO) -> Decisions:
 
     Example:
         >>> decisions = parse_decs("archive/data/DECS12.txt")
-        >>> decisions.week
-        12
         >>> decisions.company_id
+        12
+        >>> decisions.week
         1
     """
     # Get lines from source
@@ -89,8 +89,8 @@ def parse_decs(source: str | Path | TextIO) -> Decisions:
 
     # Parse Line 1: Header
     header = _parse_line_values(lines[0], 6, 1)
-    week = int(header[0])
-    company_id = int(header[1])
+    company_id = int(header[0])
+    week = int(header[1])
     quality_budget = header[2]
     maintenance_budget = header[3]
     raw_materials_regular = header[4]
@@ -104,15 +104,15 @@ def parse_decs(source: str | Path | TextIO) -> Decisions:
     machine_decisions: list[MachineDecision] = []
     for i, line in enumerate(lines[2:11], start=3):
         values = _parse_line_values(line, 4, i)
-        machine_id = int(values[0])
+        operator_id = int(values[0])
         train_flag = int(values[1])
         part_type = int(values[2])
         scheduled_hours = values[3]
 
         machine_decisions.append(
             MachineDecision(
-                machine_id=machine_id,
-                send_for_training=(train_flag == 0),
+                operator_id=operator_id,
+                send_for_training=(train_flag == 1),
                 part_type=part_type,
                 scheduled_hours=scheduled_hours,
             )
@@ -146,8 +146,8 @@ def write_decs(decisions: Decisions, destination: str | Path | TextIO) -> None:
 
     # Line 1: Header
     lines.append(
-        f" {decisions.week:<13}"
-        f"{decisions.company_id:<14}"
+        f" {decisions.company_id:<13}"
+        f"{decisions.week:<14}"
         f"{int(decisions.quality_budget):<14}"
         f"{int(decisions.maintenance_budget):<14}"
         f"{int(decisions.raw_materials_regular):<14}"
@@ -163,9 +163,9 @@ def write_decs(decisions: Decisions, destination: str | Path | TextIO) -> None:
 
     # Lines 3-11: Machine decisions
     for md in decisions.machine_decisions:
-        train_flag = 0 if md.send_for_training else 1
+        train_flag = 1 if md.send_for_training else 0
         lines.append(
-            f" {md.machine_id:<14}"
+            f" {md.operator_id:<14}"
             f"{train_flag:<14}"
             f"{md.part_type:<14}"
             f"{int(md.scheduled_hours)}"
@@ -225,7 +225,7 @@ class DECSParser:
             pattern: Glob pattern for matching DECS files
 
         Returns:
-            List of parsed Decisions objects, sorted by week
+            List of parsed Decisions objects, sorted by company, then week
 
         Raises:
             DECSParseError: If any file fails to parse and strict mode is enabled
@@ -251,7 +251,6 @@ class DECSParser:
                 if self.strict:
                     raise DECSParseError(f"Error parsing {file_path}: {e}") from e
 
-        # Sort by week
         decisions_list.sort(key=lambda d: (d.company_id, d.week))
 
         return decisions_list
@@ -267,31 +266,14 @@ class DECSParser:
         """
         warnings: list[str] = []
 
-        # Check for duplicate machine IDs
-        machine_ids = [md.machine_id for md in decisions.machine_decisions]
-        if len(machine_ids) != len(set(machine_ids)):
-            warnings.append("Duplicate machine IDs in decisions")
-
-        # Check if any operator is both training and scheduled
-        for md in decisions.machine_decisions:
-            if md.send_for_training and md.scheduled_hours > 0:
-                warnings.append(
-                    f"Machine {md.machine_id}: Operator in training but hours scheduled"
-                )
-
-        # Check for excessive hours (max is typically 50 per week)
-        for md in decisions.machine_decisions:
-            if md.scheduled_hours > 50:
-                warnings.append(
-                    f"Machine {md.machine_id}: Scheduled hours ({md.scheduled_hours}) "
-                    "exceeds typical maximum (50)"
-                )
+        operator_ids = [
+            md.operator_id for md in decisions.machine_decisions if md.operator_id > 0
+        ]
+        if len(operator_ids) != len(set(operator_ids)):
+            warnings.append("Duplicate operator IDs in decisions")
 
         # Check for zero-budget concerns
         if decisions.quality_budget == 0:
             warnings.append("Quality budget is zero (may increase reject rate)")
-
-        if decisions.maintenance_budget == 0:
-            warnings.append("Maintenance budget is zero (may increase breakdowns)")
 
         return warnings

@@ -13,7 +13,6 @@ This module contains Pydantic models representing:
 
 from prosim.models.company import (
     Company,
-    CompanyConfig,
     GameState,
 )
 from prosim.models.decisions import (
@@ -112,6 +111,5 @@ __all__ = [
     "WeeklyReport",
     # Company
     "Company",
-    "CompanyConfig",
     "GameState",
 ]

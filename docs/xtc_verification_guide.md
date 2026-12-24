@@ -24,15 +24,16 @@ This document describes the binary format of the PROSIM XTC game-state files and
 
 ## Overview
 
-The PROSIM simulation uses a two-component efficiency model:
+A worker's pace has two parts:
 
 ```
-Combined_Efficiency = Time_Efficiency × Proficiency
+Pace = TRAINING_MATRIX[tier][level] × Proficiency
 ```
 
-Where:
-- **Time Efficiency**: Determined by training matrix lookup `TRAINING_MATRIX[tier][level]`
-- **Proficiency**: Fixed multiplier assigned at operator hire
+- **Training matrix**: rises with each week of training
+- **Proficiency**: a fixed multiplier for each worker, the same in every company (Discovery #28)
+
+Pace is not productive hours over scheduled hours. Those hours are lost to setup, breakdowns and missing material (Discovery #29).
 
 The XTC files store two fixed per-operator constants (Float1, Float2) plus two
 accumulators (Float3, Float4), providing independent binary evidence for the
@@ -50,7 +51,7 @@ two-component model.
 | `prosim1.xtc` | `archive/data/` | Week 13 save (same game, later point) |
 | `ProsimTable.xls` | `archive/spreadsheets/` | Reverse-engineered spreadsheet |
 | `Operators-Table 1.csv` | `archive/spreadsheets/ProsimTable CVS Export/` | Operator efficiency data |
-| REPT12/13/14.DAT | `archive/data/` | Ground-truth rosters (student games) |
+| REPT12/13/14.DAT | `archive/data/` | Ground-truth rosters (companies 12, 13 and 14, week 2) |
 
 ### Required Knowledge
 

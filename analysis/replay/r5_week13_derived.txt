@@ -1,4 +1,4 @@
-WEEK-13 ENDING STATE (= week-14 beginning), derived from REPT14 itself
+WEEK-1 ENDING STATE (= week-2 beginning), derived from REPT14 itself
 ======================================================================
 
 INVENTORIES (derived-exact: report beginning col = prior week ending)
@@ -10,20 +10,20 @@ INVENTORIES (derived-exact: report beginning col = prior week ending)
   Products Y beginning    : 1032
   Products Z beginning    : 1317
 
-CUMULATIVE COSTS THROUGH WEEK 13 (derived-exact: cum - weekly)
-  labor           : cum13_total =     3600.0   (cum14 7600.0 - wk14 4000.0)
-  setup           : cum13_total =       80.0   (cum14 280.0 - wk14 200.0)
-  repair          : cum13_total =      400.0   (cum14 400.0 - wk14 0.0)
-  raw_materials   : cum13_total =    12451.0   (cum14 24151.0 - wk14 11700.0)
-  purchased_parts : cum13_total =     8876.0   (cum14 12621.0 - wk14 3745.0)
-  equipment       : cum13_total =     8000.0   (cum14 16000.0 - wk14 8000.0)
-  parts_carry     : cum13_total =      298.0   (cum14 735.0 - wk14 437.0)
-  products_carry  : cum13_total =      938.0   (cum14 2496.0 - wk14 1558.0)
-  demand_penalty  : cum13_total =        0.0   (cum14 0.0 - wk14 0.0)
-  subtotal        : cum13_total =    34643.0   (cum14 64283.0 - wk14 29640.0)
-  TOTAL           : cum13_total =    44693.0
+CUMULATIVE COSTS THROUGH WEEK 1 (derived-exact: cum - weekly)
+  labor           : week1_total =     3600.0   (cumulative 7600.0 - week 2 4000.0)
+  setup           : week1_total =       80.0   (cumulative 280.0 - week 2 200.0)
+  repair          : week1_total =      400.0   (cumulative 400.0 - week 2 0.0)
+  raw_materials   : week1_total =    12451.0   (cumulative 24151.0 - week 2 11700.0)
+  purchased_parts : week1_total =     8876.0   (cumulative 12621.0 - week 2 3745.0)
+  equipment       : week1_total =     8000.0   (cumulative 16000.0 - week 2 8000.0)
+  parts_carry     : week1_total =      298.0   (cumulative 735.0 - week 2 437.0)
+  products_carry  : week1_total =      938.0   (cumulative 2496.0 - week 2 1558.0)
+  demand_penalty  : week1_total =        0.0   (cumulative 0.0 - week 2 0.0)
+  subtotal        : week1_total =    34643.0   (cumulative 64283.0 - week 2 29640.0)
+  TOTAL           : week1_total =    44693.0
 
-WEEK-14 RECEIPTS (observed inputs set by week-<=13 ordering decisions)
+WEEK-2 RECEIPTS (observed inputs set by earlier ordering decisions)
   Raw materials received  : 22000
   Parts X' received       : 600
   Parts Y' received       : 500

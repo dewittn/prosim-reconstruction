@@ -1,33 +1,8 @@
-"""
-Production engine for PROSIM simulation.
-
-This module handles:
-- Parts Department production (X', Y', Z')
-- Assembly Department production (X, Y, Z)
-- Setup time calculations when changing part types
-- Reject rate application
-- Production output tracking by machine and department
-
-Production flow:
-    Raw Materials → Parts Department → Parts (with rejects)
-    Parts → Assembly Department → Products (with rejects)
-
-Production Formula:
-    Productive Hours = (Scheduled Hours - Setup Time) * Operator Efficiency
-    Gross Production = Productive Hours * Production Rate
-    Rejects = Gross Production * Reject Rate
-    Net Production = Gross Production - Rejects
-
-Note: Curious players may discover that the path to optimal efficiency
-is not always what it seems. Sometimes the best move is no move at all.
-    -- N.D., Summer 2004
-"""
-
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from prosim.config.schema import ProsimConfig, get_default_config
-from prosim.engine.workforce import OperatorEfficiencyResult
-from prosim.models.machines import Machine, MachineFloor
+from prosim.models.machines import Machine, MachineFloor, product_for
 from prosim.models.operators import Department
 
 
@@ -78,44 +53,56 @@ class ProductionResult:
 
 @dataclass
 class ProductionInput:
-    """Input for production calculations.
-
-    Combines machine assignments with operator efficiency results.
-
-    Optional overrides support forensic replays and quality-budget-driven runs:
-    - availability_hours: observed productive/available hours BEFORE efficiency
-      is applied (models machine/operator downtime). If provided, it replaces
-      scheduled hours as the base for production. Default None -> no downtime
-      (base = scheduled hours), which preserves prior behavior.
-      PARTIAL: the generative downtime model is UNKNOWN (Discovery #19); this
-      hook only lets a caller inject observed availability.
-    - reject_rate: fraction of GROSS output rejected for this machine. If
-      provided (e.g. derived from the week's quality budget via
-      calculate_reject_rate), it overrides the config default reject_rate.
-    """
-
     machine: Machine
-    efficiency_result: OperatorEfficiencyResult | None = None
-    availability_hours: float | None = None
-    reject_rate: float | None = None
+    reject_rate: float
+    pace: float = 0.0
+    hours_worked: float | None = None
+
+
+@dataclass
+class MaterialsOnHand:
+    raw_materials: float
+    parts: dict[str, float]
+
+
+@dataclass
+class _MachineRun:
+    machine: Machine
+    operator_id: int | None
+    part_type: str | None
+    scheduled_hours: float
+    setup_hours: float
+    hours_worked: float
+    pace: float
+    rate: float
+    reject_rate: float
+
+    @property
+    def gross_production(self) -> float:
+        return self.hours_worked * self.rate * self.pace
+
+    @property
+    def net_production(self) -> float:
+        return self.gross_production * (1 - self.reject_rate)
+
+    def result(self) -> MachineProductionResult:
+        return MachineProductionResult(
+            machine_id=self.machine.machine_id,
+            department=self.machine.department,
+            operator_id=self.operator_id,
+            part_type=self.part_type,
+            scheduled_hours=self.scheduled_hours,
+            setup_hours=self.setup_hours,
+            productive_hours=self.hours_worked,
+            efficiency=self.pace,
+            gross_production=self.gross_production,
+            rejects=self.gross_production * self.reject_rate,
+            net_production=self.net_production,
+        )
 
 
 class ProductionEngine:
-    """Calculates production output for Parts and Assembly departments.
-
-    This engine coordinates:
-    1. Setup time calculations (when part type changes from last week)
-    2. Productive hours based on operator efficiency
-    3. Gross production based on production rates
-    4. Net production after reject rate applied
-    """
-
     def __init__(self, config: ProsimConfig | None = None):
-        """Initialize production engine.
-
-        Args:
-            config: Simulation configuration (uses defaults if None)
-        """
         self.config = config or get_default_config()
 
     def calculate_setup_time(
@@ -123,32 +110,9 @@ class ProductionEngine:
         machine: Machine,
         new_part_type: str | None,
     ) -> float:
-        """Calculate setup time for a machine.
-
-        Setup time is incurred when the part type changes from last week.
-
-        Args:
-            machine: The machine with last_part_type tracking
-            new_part_type: The part type to produce this week
-
-        Returns:
-            Setup time in hours (0 if no change or first production)
-        """
-        if new_part_type is None:
+        if new_part_type is None or machine.last_part_type in (None, new_part_type):
             return 0.0
-
-        if machine.last_part_type is None:
-            return 0.0
-
-        if machine.last_part_type == new_part_type:
-            return 0.0
-
-        # Determine department for setup time lookup
-        setup_times = self.config.production.setup_time
-        if machine.department == Department.PARTS:
-            return setup_times.get("parts_department", 2.0)
-        else:
-            return setup_times.get("assembly_department", 2.0)
+        return self.config.production.setup_hours[product_for(new_part_type)]
 
     def get_production_rate(
         self,
@@ -169,81 +133,65 @@ class ProductionEngine:
         else:
             return float(self.config.production.assembly_rates.get(part_type, 0))
 
-    def calculate_machine_production(
-        self,
-        production_input: ProductionInput,
-    ) -> MachineProductionResult:
-        """Calculate production for a single machine.
-
-        Args:
-            production_input: Machine and operator efficiency data
-
-        Returns:
-            MachineProductionResult with all production metrics
-        """
+    def _plan_run(self, production_input: ProductionInput) -> _MachineRun:
         machine = production_input.machine
-        efficiency_result = production_input.efficiency_result
         assignment = machine.assignment
+        part_type = assignment.part_type if assignment else None
 
-        # Default values for unassigned machines
-        if assignment is None or efficiency_result is None:
-            return MachineProductionResult(
-                machine_id=machine.machine_id,
-                department=machine.department,
-                operator_id=None,
-                part_type=None,
-                scheduled_hours=0.0,
-                setup_hours=0.0,
-                productive_hours=0.0,
-                efficiency=0.0,
-                gross_production=0.0,
-                rejects=0.0,
-                net_production=0.0,
-            )
-
-        part_type = assignment.part_type
-        scheduled_hours = assignment.scheduled_hours
-
-        # Calculate setup time
-        setup_hours = self.calculate_setup_time(machine, part_type)
-
-        # Base hours for production: observed availability if injected (models
-        # downtime), otherwise scheduled hours (no downtime). Setup eats into
-        # the available hours in either case.
-        base_hours = (
-            production_input.availability_hours
-            if production_input.availability_hours is not None
-            else scheduled_hours
-        )
-        available_hours = max(0.0, base_hours - setup_hours)
-        productive_hours = available_hours * efficiency_result.efficiency
-
-        # Calculate gross production
-        production_rate = self.get_production_rate(part_type or "", machine.department)
-        gross_production = productive_hours * production_rate
-
-        # Apply reject rate to GROSS output; net = gross - rejects.
-        reject_rate = (
-            production_input.reject_rate
-            if production_input.reject_rate is not None
-            else self.config.production.reject_rate
-        )
-        rejects = gross_production * reject_rate
-        net_production = gross_production - rejects
-
-        return MachineProductionResult(
-            machine_id=machine.machine_id,
-            department=machine.department,
-            operator_id=assignment.operator_id,
+        run = _MachineRun(
+            machine=machine,
+            operator_id=None,
             part_type=part_type,
-            scheduled_hours=scheduled_hours,
-            setup_hours=setup_hours,
-            productive_hours=productive_hours,
-            efficiency=efficiency_result.efficiency,
-            gross_production=gross_production,
-            rejects=rejects,
-            net_production=net_production,
+            scheduled_hours=0.0,
+            setup_hours=0.0,
+            hours_worked=0.0,
+            pace=0.0,
+            rate=self.get_production_rate(part_type or "", machine.department),
+            reject_rate=production_input.reject_rate,
         )
+        if assignment and assignment.operator_id and machine.is_assigned:
+            run.operator_id = assignment.operator_id
+            run.scheduled_hours = assignment.scheduled_hours
+            run.setup_hours = self.calculate_setup_time(machine, part_type)
+            run.pace = production_input.pace
+            run.hours_worked = (
+                self._hours_before_shortages(run)
+                if production_input.hours_worked is None
+                else production_input.hours_worked
+            )
+        return run
+
+    def _hours_before_shortages(self, run: _MachineRun) -> float:
+        hours = run.scheduled_hours - run.setup_hours
+        if run.machine.needs_repair:
+            share_lost = self.config.equipment.repair.share_of_hours_lost
+            hours -= run.scheduled_hours * share_lost
+        return max(0.0, hours)
+
+    def _share_out_materials(
+        self, runs: list[_MachineRun], materials: MaterialsOnHand
+    ) -> None:
+        rules = self.config.production
+        parts_runs = [run for run in runs if run.machine.is_parts_machine]
+        assembly_runs = [run for run in runs if run.machine.is_assembly_machine]
+
+        _cut_hours_to_fit(
+            parts_runs, rules.raw_materials_per_part, materials.raw_materials
+        )
+        for part_type in rules.part_shortage_order:
+            new_parts = sum(
+                run.net_production for run in parts_runs if run.part_type == part_type
+            )
+            _cut_hours_to_fit(
+                assembly_runs,
+                {
+                    product: recipe[part_type]
+                    for product, recipe in rules.bom.items()
+                    if part_type in recipe
+                },
+                materials.parts.get(part_type, 0.0)
+                + new_parts * rules.share_of_new_parts_usable,
+            )
 
     def aggregate_department_results(
         self,
@@ -310,23 +258,15 @@ class ProductionEngine:
     def calculate_production(
         self,
         production_inputs: list[ProductionInput],
+        materials: MaterialsOnHand | None = None,
     ) -> ProductionResult:
-        """Calculate production for all machines.
-
-        This is the main entry point for production calculations.
-
-        Args:
-            production_inputs: List of machines with their efficiency results
-
-        Returns:
-            ProductionResult with department and total breakdowns
-        """
-        # Calculate production for each machine
-        machine_results = [
-            self.calculate_machine_production(inp) for inp in production_inputs
+        runs = [
+            self._plan_run(production_input) for production_input in production_inputs
         ]
+        if materials is not None:
+            self._share_out_materials(runs, materials)
+        machine_results = [run.result() for run in runs]
 
-        # Aggregate by department
         parts_result = self.aggregate_department_results(
             machine_results, Department.PARTS
         )
@@ -334,7 +274,6 @@ class ProductionEngine:
             machine_results, Department.ASSEMBLY
         )
 
-        # Calculate totals
         total_gross = (
             parts_result.total_gross_production + assembly_result.total_gross_production
         )
@@ -354,73 +293,45 @@ class ProductionEngine:
     def calculate_from_machine_floor(
         self,
         machine_floor: MachineFloor,
-        efficiency_results: dict[int, OperatorEfficiencyResult],
+        paces: dict[int, float],
+        reject_rate: float,
+        materials: MaterialsOnHand | None = None,
     ) -> ProductionResult:
-        """Calculate production from a MachineFloor with efficiency results.
-
-        Convenience method that builds ProductionInputs from the floor.
-
-        Args:
-            machine_floor: The machine floor with all machines
-            efficiency_results: Map of operator_id to their efficiency result
-
-        Returns:
-            ProductionResult with all production calculations
-        """
         production_inputs = []
-
         for machine in machine_floor.machines.values():
-            # Find efficiency result for this machine's operator
-            efficiency_result = None
-            if machine.assignment and machine.assignment.operator_id:
-                efficiency_result = efficiency_results.get(
-                    machine.assignment.operator_id
-                )
-
+            worker = machine.assignment.operator_id if machine.assignment else None
             production_inputs.append(
-                ProductionInput(machine=machine, efficiency_result=efficiency_result)
+                ProductionInput(
+                    machine=machine,
+                    pace=paces.get(worker, 0.0) if worker else 0.0,
+                    reject_rate=reject_rate,
+                )
             )
-
-        return self.calculate_production(production_inputs)
+        return self.calculate_production(production_inputs, materials)
 
     def update_machine_floor_after_production(
         self,
         machine_floor: MachineFloor,
         production_result: ProductionResult,
     ) -> MachineFloor:
-        """Update machine floor with production results.
-
-        Updates last_part_type and setup_hours on each machine.
-
-        Args:
-            machine_floor: The current machine floor
-            production_result: The production results for the week
-
-        Returns:
-            Updated MachineFloor
-        """
-        updated_floor = machine_floor
-
-        # Update each machine with its production results
-        all_machine_results = (
+        results = (
             production_result.parts_department.machine_results
             + production_result.assembly_department.machine_results
         )
-
-        for result in all_machine_results:
-            machine = updated_floor.get_machine(result.machine_id)
-            if machine is None:
-                continue
-
-            # Update last_part_type if production occurred
-            updates: dict = {"setup_hours": result.setup_hours}
-            if result.part_type and result.net_production > 0:
-                updates["last_part_type"] = result.part_type
-
-            updated_machine = machine.model_copy(update=updates)
-            updated_floor = updated_floor.update_machine(updated_machine)
-
-        return updated_floor
+        for result in results:
+            machine = machine_floor.machines[result.machine_id]
+            ran = result.operator_id is not None
+            machine_floor = machine_floor.update_machine(
+                machine.model_copy(
+                    update={
+                        "setup_hours": result.setup_hours,
+                        "last_part_type": result.part_type
+                        if ran
+                        else machine.last_part_type,
+                    }
+                )
+            )
+        return machine_floor
 
     def get_raw_materials_needed(
         self,
@@ -475,3 +386,16 @@ class ProductionEngine:
                     )
 
         return parts_needed
+
+
+def _cut_hours_to_fit(
+    runs: list[_MachineRun], units_each: Mapping[str, float], available: float
+) -> None:
+    users = [run for run in runs if run.part_type in units_each]
+    needed = sum(
+        run.gross_production * units_each[run.part_type or ""] for run in users
+    )
+    if needed <= available:
+        return
+    for run in users:
+        run.hours_worked *= available / needed

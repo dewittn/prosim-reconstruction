@@ -11,7 +11,7 @@ This document summarizes the calibration findings from Phase 3 of the PROSIM rec
 | Production Rates | Verified | 100% | Rates match documentation |
 | Reject Rates | Variable | Documented | 15.14% of gross at $750, varies with quality budget down to a ~1.5% floor (corrected Jul 2026 per Discovery #19; the old 11.85%-17.8% range mixed net- and gross-basis figures) |
 | Cost Parameters | Verified | 100% | All verified costs match |
-| Operator Efficiency | Variable | Documented | 58% - 100% observed |
+| Worker Pace | Variable | Documented | 61% - 122% in week 1 (Discovery #23) |
 | Lead Times | Verified | 100% | Match documentation |
 
 ## Detailed Findings
@@ -30,127 +30,90 @@ Production rates match the case study documentation exactly:
 - Y: 30 products per productive hour
 - Z: 20 products per productive hour
 
-**Production Formula (Verified):**
+**Production Formula (Verified, corrected Dec 2026 per Discovery #29):**
 ```
-Productive Hours = (Scheduled Hours - Setup Time) * Operator Efficiency
-Gross Production = Productive Hours * Production Rate
+Productive Hours = Scheduled Hours - Setup - Breakdown - Time lost to missing material
+Gross Production = Productive Hours * Production Rate * Worker's Pace
 Rejects = Gross Production * Reject Rate
 Net Production = Gross Production - Rejects
 ```
 
 ### 2. Reject Rate Calibration
 
-> **Corrected Jul 2026 per Discovery #19**: the "observed reject rate" figures below
-> were computed as `rejects / net_output` (the REPT "Production" column is NET good
-> units), not `rejects / gross_output`. The week-14 figure (17.8%) is exactly the
-> net-basis form of the verified $750 anchor (15.14% of gross); the week-12/13 rows
-> likely reflect different quality budgets and/or the same net-vs-gross conflation,
-> not a distinct week-to-week drift model. The `adjusted_rate` calibration model
-> below predates this correction and should not be used — see
-> `prosim/config/defaults.py:calculate_reject_rate()` for the current, REPT14-anchored
-> logarithmic formula (base_rate 0.1514 at $750, applied to GROSS output).
+Rejects are a share of everything made (gross). The REPT "Production" column holds good units only, so gross is that column plus rejects (Discovery #19).
 
-Reject rates vary by week, strongly suggesting they are influenced by quality budget or other factors:
+| Company (all week 2) | Reject Rate (share of gross) | Quality Budget |
+|----------------------|------------------------------|----------------|
+| 12 | 10.6% | $1,000 |
+| 13 | 13.0% | $850 |
+| 14 | 15.14% | $750 |
 
-| Week | Observed Reject Rate (net-basis) | Quality Budget |
-|------|---------------------|----------------|
-| 12 | ~11.85% | ~$750 |
-| 13 | ~15.0% | Unknown |
-| 14 | ~17.8% | Variable |
+`prosim/config/defaults.py:calculate_reject_rate()` holds the logarithmic curve, set at 15.14% for $750. The earlier linear model in the calibration module has been removed.
 
-**Calibration Model (superseded — see note above):**
-```python
-adjusted_rate = base_rate + (optimal_budget - quality_budget) * sensitivity
-```
+### 3. Worker Pace
 
-Where:
-- `base_rate` = 0.1185 (at $750 quality budget)
-- `optimal_budget` = $750
-- `sensitivity` = 0.0001
+Pace is gross output / (productive hours × standard rate). An earlier version of this section compared productive with scheduled hours instead. Those hours are lost to setup, breakdowns and missing material, not to the worker (Discovery #29).
 
-### 3. Operator Efficiency Calibration
-
-**Documented Ranges:**
-- Trained operators: 95% - 100%
-- Untrained operators: 60% - 90%
-
-**Observed Ranges:**
-- Week 1: 83.25% - 100% (parts: 83-93%, assembly: 90-100%)
-- Week 14: 58% - 100%
-
-**Finding:** Observed minimum efficiency (58%) falls below the documented 60% minimum. This suggests either:
-1. New hires have lower initial efficiency
-2. Documentation represents average rather than absolute minimum
-3. Additional factors affect efficiency
+- **Week 1**: the nine starting workers work at 61% to 122% of standard pace (Discovery #23).
+- **Week 2**: each worker has the same pace in all three companies, within 0.4 points (Discovery #28).
+- **New hires**: 72%, 68% and 25% in their first week, for workers 26, 18 and 13.
 
 ### 4. Cost Parameters (Verified)
 
-All cost parameters from week1.txt have been verified:
+Checked against the 2004 price list and the four surviving reports (Discovery #27):
 
 | Parameter | Value | Status |
 |-----------|-------|--------|
 | Labor (hourly) | $10.00, on SCHEDULED hours + 1.5x overtime >40h | Verified (corrected Jul 2026 per Discovery #19; was productive-hours basis) |
-| Equipment (hourly) | ~$21.05, per SCHEDULED hour (8000/380 in REPT14) | Verified (corrected Jul 2026 per Discovery #19; was $20.00 on productive hours) |
+| Equipment (hourly) | $20.00 per scheduled hour, $40.00 on the fifth assembly machine | Verified (Discovery #22) |
 | Machine Repair | $400.00/incident | Verified |
-| Hiring Cost | $2,700.00/new hire | Verified |
+| Hiring Cost | $300.00/new hire | Verified (Discovery #27; $2,700 was the total for nine) |
 | Layoff Cost | $200.00/week | Verified |
-| Termination Cost | $400.00 | Verified |
+| Termination Cost | $400.00 | Price list and slides only |
+| Raw Material Order | $1,200.00, regular or rush | Verified (Discovery #27) |
+| Part Order | $400.00 per kind of part | Verified (Discovery #27) |
+| Bought Parts | X' $2.55, Y' $4.43, Z' $6.45 | Verified (Discovery #27) |
+| Setup | $20.00/hour: X 2, Y 3, Z 4 hours | Verified (Discovery #27) |
+| Raw Material Storage | $0.03/unit | Verified (Discovery #27) |
+| Late Products | X $0.65, Y $1.50, Z $2.80 | Price list and slides only |
 | Fixed Expense | $1,500.00/week | Verified |
-| Training Cost | $1,000.00/session | Estimated |
+| Training Cost | $200.00/week, while working | Verified (Discovery #21) |
 
 ### 5. Lead Times (Verified)
 
 | Order Type | Lead Time | Status |
 |------------|-----------|--------|
 | Regular Raw Materials | 3 weeks | Verified |
-| Expedited Raw Materials | 1 week (+$1,200) | Verified |
+| Expedited Raw Materials | 1 week | Verified |
 | Purchased Parts | 1 week | Verified |
 
 ### 6. Stochastic Elements
 
 **Machine Repair:**
-- Probability: ~10-15% per machine per week
+- Probability: 10% per machine per week (estimate)
 - Cost: $400 per repair (verified)
 - Model: Random event based on probability
 
-**Demand Variance:**
-- Standard deviation varies by weeks until shipping
-- 4 weeks out: σ = 300
-- 3 weeks out: σ = 300
-- 2 weeks out: σ = 200
-- 1 week out: σ = 100
-- Shipping week: σ = 0 (actual revealed)
+**Demand:**
+- The first truck takes the numbers on the week 1 report. Each later estimate is drawn once, in the week the truck before it leaves: the same numbers plus a random amount (σ = 300)
+- The truck takes exactly that number, plus anything carried over
+- The original redrew the estimate every week, with σ of 300, 200 and 100 as the truck approached. That is not applied (Discovery #30)
 
 ## Test Coverage
 
-The calibration is supported by 343 tests with 89% code coverage:
-
-- **Calibration Tests:** 43 tests covering all calibration functions
-- **Validation Tests:** 43 tests comparing against original files
-- **Integration Tests:** 27 tests for full simulation workflow
-- **Unit Tests:** 230+ tests for individual modules
+`tests/test_week2_replays.py` plays companies 12, 13 and 14 from the end of `week1.txt` and checks every cost line, the parts used and the score against the three week 2 reports. `tests/validation/` and `tests/test_calibration.py` cover the rest. Run them all with `uv run scripts/check.py`.
 
 ## Known Discrepancies
 
 1. ~~**Reject Rate Variation:** The 17.8% reject rate from the case study appears to be a maximum or reference value. Actual rates vary based on quality budget.~~ **RESOLVED (Discovery #19, Jul 2026):** 17.8% was `rejects / net_output`; the true quality-budget-driven rate is 15.14% of GROSS output at $750, and the logarithmic curve anchored on that point reproduces all 9 REPT14 operators exactly.
 
-2. **Untrained Efficiency Lower Bound:** Observed efficiency (58%) can fall below documented 60% minimum.
+2. ~~**Untrained Efficiency Lower Bound:** Observed efficiency (58%) can fall below documented 60% minimum.~~ **RESOLVED (Discovery #29):** 58% was hours worked over hours scheduled, not a worker's pace.
 
-3. **REPT File Independence:** Original REPT12, REPT13, REPT14 are from different simulation runs/players, but are NOT unrelated — corrected Jul 2026 per Discovery #19: all three share exact beginning inventories and descend from one instructor-distributed saved state (divergent branches of a common scenario, not independent runs). Cumulative costs still don't increase across the files because they are different branches, not sequential weeks of one game.
+3. **REPT File Independence:** REPT12, REPT13 and REPT14 are companies 12, 13 and 14 in the same week, week 2 (Discovery #26). All three share exact beginning inventories, the end of `week1.txt`. Cumulative costs don't increase across the files because they are three companies, not sequential weeks of one game.
 
-## Configuration
+## Reject Rate
 
-The calibration module provides utilities for creating calibrated configurations:
-
-```python
-from prosim.engine.calibration import create_calibrated_config
-
-# Create config with dynamic reject rate
-config = create_calibrated_config(
-    quality_budget=750.0,
-    use_dynamic_reject_rate=True
-)
-```
+The quality budget sets the reject rate each week through `prosim/config/defaults.py:calculate_reject_rate()`. There is no separate setting for it.
 
 ## Reproducibility
 

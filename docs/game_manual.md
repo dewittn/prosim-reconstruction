@@ -10,9 +10,8 @@
 4. [Production System](#production-system)
 5. [Weekly Decisions](#weekly-decisions)
 6. [Understanding Reports](#understanding-reports)
-7. [Strategy Guide](#strategy-guide)
-8. [CLI Reference](#cli-reference)
-9. [Glossary](#glossary)
+7. [CLI Reference](#cli-reference)
+8. [Glossary](#glossary)
 
 ---
 
@@ -26,7 +25,7 @@ As a production manager, you will make weekly decisions about:
 - **Workforce planning** - Training, hiring, and scheduling workers
 - **Budget allocation** - Quality control and maintenance spending
 
-The simulation runs for 15 weeks (configurable), with products shipping to customers every 4 weeks. Your goal is to meet customer demand while minimizing total costs.
+The simulation runs for 16 weeks (configurable), with products shipping to customers every 4 weeks. Companies are ranked by efficiency since week 1.
 
 ### What You'll Learn
 
@@ -69,16 +68,7 @@ prosim new --name "My Company" --seed 42
 
 ### Your First Week
 
-When the game starts, you'll see your company's current state and be prompted for decisions. For your first week, try these starting values:
-
-| Decision | Recommended Value | Why |
-|----------|-------------------|-----|
-| Quality Budget | $500-750 | Reduces reject rate |
-| Maintenance Budget | $500 | Reduces machine breakdowns |
-| Raw Materials (Regular) | 10,000-15,000 | 3-week lead time, plan ahead |
-| Raw Materials (Expedited) | 0 | Avoid $1,200 surcharge initially |
-| Parts Orders (X'/Y'/Z') | 500/400/300 | Buffer stock for assembly |
-| Machine Hours | 40 hours each | Standard work week |
+Week 1 has been played for you, as it was in the original. You start with its stock, its orders on the way and its report, and your first plan is for week 2.
 
 ### Basic Workflow
 
@@ -88,40 +78,21 @@ When the game starts, you'll see your company's current state and be prompted fo
 4. **Order** materials with appropriate lead times
 5. **Schedule** machines and operators
 6. **Process** the week and review results
-7. **Adjust** strategy based on outcomes
 
 ---
 
 ## Game Objective
 
-### Primary Goal
+Companies are ranked by **efficiency since week 1**:
 
-**Minimize total costs while meeting customer demand.**
+```
+Efficiency = Standard cost ÷ Actual cost × 100%
+```
 
-Your performance is measured by:
-- **Total costs** - Lower is better
-- **On-time delivery %** - Higher is better
-- **Efficiency %** - Actual vs. standard performance
+- **Standard cost** is a fixed amount for each good finished product, earned in the week it is made: X $3.22, Y $7.56, Z $13.93.
+- **Actual cost** is everything the company spent.
 
-### The Challenge
-
-Managing a manufacturing operation requires balancing multiple competing concerns:
-
-- **Too much inventory** = High carrying costs
-- **Too little inventory** = Stockouts and demand penalties
-- **Too many workers** = Labor costs when idle
-- **Too few workers** = Overtime or missed production
-- **Rush orders** = Expensive expediting fees
-- **No rush orders** = Potential stockouts
-
-### Winning Strategy
-
-The best managers:
-1. Plan 3-4 weeks ahead (matching raw material lead times)
-2. Build appropriate safety stock before shipping periods
-3. Train operators early for improved efficiency
-4. Use expediting sparingly and strategically
-5. Balance quality spending against reject rates
+The figure since week 1 is the total standard cost over the total actual cost, for every week played.
 
 ---
 
@@ -166,12 +137,13 @@ The best managers:
 
 ### Bill of Materials
 
-Each finished product requires exactly one part of the corresponding type:
-- 1 unit of Product X requires 1 X' part
-- 1 unit of Product Y requires 1 Y' part
-- 1 unit of Product Z requires 1 Z' part
+| Product | Parts used |
+|---------|------------|
+| X | 1 X' |
+| Y | 1 X' and 1 Y' |
+| Z | 1 X', 1 Y' and 1 Z' |
 
-Each part requires raw materials to produce (the simulation handles this automatically).
+Rejected products use parts too. Making a part takes raw material: 1 unit for X', 2 for Y' and 3 for Z'.
 
 ### Production Rates
 
@@ -187,23 +159,23 @@ Each part requires raw materials to produce (the simulation handles this automat
 ### Production Formula
 
 ```
-Productive Hours = (Scheduled Hours - Setup Time) × Operator Efficiency
-Gross Production = Productive Hours × Production Rate
+Productive Hours = Scheduled Hours - Setup - Breakdown - Time lost to missing material
+Gross Production = Productive Hours × Standard Rate × Worker's Pace
 Rejects = Gross Production × Reject Rate
 Net Production = Gross Production - Rejects
 ```
 
 ### Setup Time
 
-When a machine switches to producing a different part/product type:
-- **Setup time**: 2-4 hours (subtracted from scheduled hours)
-- **Avoid switching** part types when possible to maximize productive time
+A machine that changes to another product, or its part, loses time first: 2 hours for X, 3 for Y and 4 for Z.
+
+### Running Short
+
+When raw material or a part runs short, every machine that needs it loses the same share of its hours. Assembly can use the parts in stock, the parts that arrive that week, and 80% of the good parts made that week.
 
 ### Reject Rate
 
-- **Base reject rate**: ~12-18% of production
-- **Quality budget** reduces the reject rate
-- Higher quality spending = fewer rejects = more good units
+Part of what each machine makes is rejected: about 15% with a quality budget of $750. A higher quality budget lowers the share.
 
 ---
 
@@ -213,57 +185,48 @@ Each week you submit decisions in five categories:
 
 ### 1. Budget Allocations
 
-| Budget | Recommended | Effect |
-|--------|-------------|--------|
-| **Quality Planning** | $500-750 | Reduces reject rate |
-| **Plant Maintenance** | $500 | Reduces machine breakdown probability |
-
-**Tips:**
-- Quality budget has diminishing returns above $750
-- Maintenance budget reduces random $400 repair costs
+| Budget | Effect |
+|--------|--------|
+| **Quality Planning** | Lowers the reject rate |
+| **Plant Maintenance** | Not known. In this version it doesn't change the odds of a breakdown |
 
 ### 2. Raw Materials Orders
 
-| Order Type | Lead Time | Extra Cost |
-|------------|-----------|------------|
-| **Regular** | 3 weeks | None |
-| **Expedited** | 1 week | +$1,200 |
-
-**Tips:**
-- Plan regular orders 3+ weeks ahead
-- Use expedited only in emergencies
-- Order enough for Parts Department production needs
+| Order Type | Lead Time | Cost per Order |
+|------------|-----------|----------------|
+| **Regular** | 3 weeks | $1,200 |
+| **Expedited** | 1 week | $1,200 |
 
 ### 3. Purchased Parts Orders
 
-| Order Type | Lead Time | Cost |
-|------------|-----------|------|
-| **X' Parts** | 1 week | Market price |
-| **Y' Parts** | 1 week | Market price |
-| **Z' Parts** | 1 week | Market price |
+| Part | Lead Time | Price Each |
+|------|-----------|------------|
+| **X'** | 1 week | $2.55 |
+| **Y'** | 1 week | $4.43 |
+| **Z'** | 1 week | $6.45 |
 
-**Tips:**
-- Alternative to in-house parts production
-- Useful when Parts Department capacity is constrained
-- Consider vs. cost of in-house production
+Ordering costs $400 for each kind of part. The price is charged when the part is used.
 
 ### 4. Machine Assignments
 
 For each of the 9 machines, you specify:
+- **Worker** (a number, or 0 for nobody)
 - **Part type** (1=X/X', 2=Y/Y', 3=Z/Z')
-- **Scheduled hours** (0-50 hours per week)
-- **Training** (send operator for training instead of working)
+- **Scheduled hours** (0 for off, or 20 to 60 hours per week)
+- **Training** (whether the worker is trained that week)
 
 **Department assignments:**
 - Machines 1-4: Parts Department (produce X', Y', Z')
 - Machines 5-9: Assembly Department (produce X, Y, Z)
 
-### 5. Operator Training
+### 5. Workers
 
-- Operators can be sent for **1 week of training**
-- During training, operator produces nothing
-- After training, efficiency improves to 95-100%
-- Untrained operators have 60-90% efficiency
+- Workers 1 to 9 start with the company. Workers 10 to 28 can be hired.
+- Schedule a new number to **hire** that worker for $300. They work that same week.
+- A number is the same person in every company.
+- **Training** costs $200 a week. The worker still works, and is faster the next week.
+- A worker **left off the plan** costs $200 that week. After two weeks off in a row they leave for good, for $400.
+- A machine **stands empty** if its worker has left, doesn't exist, or is on another machine too.
 
 ---
 
@@ -276,27 +239,26 @@ After each week, you receive a detailed report with several sections:
 **Per-Product Costs (X, Y, Z):**
 | Cost Category | Description |
 |---------------|-------------|
-| Labor | $10/hour for productive time |
-| Machine Set-Up | Setup time when switching products |
-| Machine Repair | Random breakdowns ($400 each) |
-| Raw Materials | Materials consumed in production |
-| Purchased Parts | Cost of ordered finished parts |
-| Equipment Usage | $20/hour for machine operation |
-| Parts Carrying | Cost of holding parts inventory |
-| Products Carrying | Cost of holding product inventory |
-| Demand Penalty | Penalty for unfulfilled demand |
+| Labor | $10 per scheduled hour, time and a half above 40 |
+| Machine Set-Up | $20 per hour of setup |
+| Machine Repair | $400 per breakdown |
+| Raw Materials | Materials used in production |
+| Purchased Parts | Bought parts used in assembly |
+| Equipment Usage | $20 per scheduled hour, $40 on machine 9 |
+| Parts Carrying | Per part in stock: X' $0.05, Y' $0.09, Z' $0.13 |
+| Products Carrying | Per product in stock: X $0.10, Y $0.23, Z $0.42 |
+| Demand Penalty | Per product that ships late: X $0.65, Y $1.50, Z $2.80 |
 
 **Overhead Costs:**
 | Cost Category | Description |
 |---------------|-------------|
 | Quality Planning | Your quality budget decision |
 | Plant Maintenance | Your maintenance budget decision |
-| Training Cost | $1,000 per operator in training |
-| Hiring Cost | $2,700 per new hire |
-| Layoff Cost | $200/week for unscheduled operators |
-| Termination Cost | $400 after 2+ weeks unscheduled |
-| RM Carrying Cost | Cost of holding raw materials |
-| Ordering Cost | Cost per order placed |
+| Training Cost | $200 per worker trained |
+| Hiring Cost | $300 per new hire |
+| Layoff Cost | $200 for each worker left off, $400 for each who leaves |
+| RM Carrying Cost | $0.03 per unit of raw material in stock |
+| Ordering Cost | $1,200 per raw material order, $400 per kind of part |
 | Fixed Expense | $1,500/week (constant) |
 
 ### Production Report
@@ -305,8 +267,8 @@ Shows for each machine:
 - Operator assigned
 - Part/product type being made
 - Scheduled hours
-- Productive hours (after efficiency)
-- Units produced
+- Productive hours (hours the machine really ran)
+- Good units produced
 - Rejects
 
 ### Inventory Report
@@ -329,111 +291,13 @@ Shows:
 
 | Measure | Description |
 |---------|-------------|
-| Standard Cost | Expected cost at 100% efficiency |
-| Actual Cost | Your actual costs |
-| Efficiency % | Actual/Standard × 100 |
-| Variance/Unit | Cost over/under standard |
-| On-Time % | Orders fulfilled on time |
+| Standard Cost | Standard cost of the good products made |
+| Actual Cost | Everything you spent |
+| Efficiency % | Standard ÷ Actual × 100 |
+| Variance/Unit | (Standard - Actual) ÷ good products made |
+| On-Time % | Units shipped on time ÷ units ordered |
 
----
-
-## Strategy Guide
-
-### Week 1-4: Startup Phase
-
-**Goals:**
-- Build initial inventory buffer
-- Get operators trained
-- Establish steady production rhythm
-
-**Recommended Actions:**
-1. Order raw materials (regular) - plan for week 4-5 production
-2. Order purchased parts as buffer stock
-3. Train 2-3 operators in first two weeks
-4. Don't worry about perfect efficiency yet
-
-**Sample Week 1 Decisions:**
-```
-Quality Budget: $750
-Maintenance Budget: $500
-Raw Materials (Regular): 12,000
-Raw Materials (Expedited): 0
-Parts X'/Y'/Z': 500/400/300
-All machines: 40 hours, current product
-Consider: 1-2 operators for training
-```
-
-### Week 5-8: Production Phase
-
-**Goals:**
-- Meet first shipping demand (week 4)
-- Build inventory for week 8 shipping
-- Optimize production mix
-
-**Recommended Actions:**
-1. Review demand forecast for week 8
-2. Calculate parts needed for assembly
-3. Calculate raw materials needed for parts
-4. Adjust production hours to match demand mix
-
-### Week 9-12: Optimization Phase
-
-**Goals:**
-- Fine-tune inventory levels
-- Minimize carrying costs
-- Maintain on-time delivery
-
-**Recommended Actions:**
-1. Reduce orders if inventory is high
-2. Reduce quality/maintenance if no problems
-3. Focus production on high-demand products
-
-### Week 13-15: Endgame
-
-**Goals:**
-- Meet final demand
-- Don't leave excess inventory (carrying cost)
-- Maximize efficiency rating
-
-**Recommended Actions:**
-1. Calculate exact needs for final shipping
-2. Stop ordering raw materials (won't arrive in time)
-3. Use up inventory, don't build more
-
-### Common Mistakes to Avoid
-
-1. **Not ordering raw materials early enough**
-   - 3-week lead time means order in week 1 for week 4 use
-
-2. **Forgetting setup time**
-   - Switching products costs 2-4 hours per machine
-   - Keep machines on same product when possible
-
-3. **Training operators during peak production**
-   - Train during slow periods or early in game
-
-4. **Over-expediting**
-   - $1,200 per expedited order adds up quickly
-
-5. **Ignoring the reject rate**
-   - Quality budget pays for itself in reduced waste
-
-6. **Not planning for demand variability**
-   - Keep safety stock for uncertain demand
-
-### Demand Forecasting
-
-Demand forecasts become more accurate as shipping approaches:
-
-| Weeks Until Shipping | Uncertainty (σ) |
-|---------------------|-----------------|
-| 4 weeks | ±300 units |
-| 3 weeks | ±300 units |
-| 2 weeks | ±200 units |
-| 1 week | ±100 units |
-| Shipping week | Exact (σ=0) |
-
-**Strategy:** Plan for average demand early, then adjust as forecast firms up.
+The first line is for the week, the second since week 1.
 
 ---
 
@@ -443,7 +307,7 @@ Demand forecasts become more accurate as shipping approaches:
 
 ```bash
 # Start new game
-prosim new --name "Company Name" [--weeks 15] [--seed 42]
+prosim new --name "Company Name" [--weeks 16] [--seed 42]
 
 # Load saved game
 prosim load <slot>           # Load from save slot
@@ -468,8 +332,12 @@ When playing interactively, you have these choices:
 1. **Enter decisions** - Submit weekly decisions
 2. **View last report** - Review previous week's results
 3. **Save game** - Save to a slot
-4. **Help** - Show in-game help
-5. **Quit** - Exit (with save option)
+4. **Export files** - Write reports to files
+5. **Settings** - Rename or list workers
+6. **Help** - Show in-game help
+7. **Quit** - Exit (with save option)
+
+For each machine you are asked for a worker, hours and a part type. Add `t` to the hours to train the worker, as in `40t`. The game ends after its last week.
 
 ### Save System
 
@@ -477,12 +345,9 @@ When playing interactively, you have these choices:
 - **Manual saves**: Slots 1-99 available
 - **Save location**: `~/.local/share/prosim/saves/`
 
-### Language Support
+### Language
 
-```bash
-# Play in Spanish
-prosim --lang es new --name "Mi Empresa"
-```
+The game is in English.
 
 ---
 
@@ -493,11 +358,12 @@ prosim --lang es new --name "Mi Empresa"
 | **Assembly Department** | Machines 5-9; converts parts into finished products |
 | **Carrying Cost** | Cost of holding inventory over time |
 | **DECS File** | Decision input file format |
-| **Demand Penalty** | Cost for unfulfilled customer orders |
-| **Expedited Order** | Rush order with 1-week lead time and extra cost |
+| **Demand Penalty** | Cost of products that ship late |
+| **Efficiency** | Standard cost divided by actual cost |
+| **Expedited Order** | Rush order with 1-week lead time |
 | **Lead Time** | Time between ordering and receiving materials |
 | **Parts Department** | Machines 1-4; converts raw materials into parts |
-| **Productive Hours** | Actual working hours after efficiency applied |
+| **Productive Hours** | Hours a machine really ran |
 | **Reject Rate** | Percentage of production that fails quality |
 | **REPT File** | Report output file format |
 | **Scheduled Hours** | Hours assigned to a machine for the week |
@@ -510,37 +376,27 @@ prosim --lang es new --name "Mi Empresa"
 
 ### Starting Inventory
 
+The stock at the end of the original week 1:
+
 | Item | Starting Amount |
 |------|-----------------|
-| Raw Materials | 20,000 units |
-| X' Parts | 2,000 units |
-| Y' Parts | 1,500 units |
-| Z' Parts | 1,000 units |
-| X Products | 1,000 units |
-| Y Products | 750 units |
-| Z Products | 500 units |
+| Raw Materials | 0 units (22,000 arrive in week 2, 10,000 in week 4) |
+| X' Parts | 1,139 units (600 arrive in week 2) |
+| Y' Parts | 492 units (500 arrive in week 2) |
+| Z' Parts | 1,517 units (400 arrive in week 2) |
+| X Products | 1,472 units |
+| Y Products | 1,032 units |
+| Z Products | 1,317 units |
 
 ### Default Demand
 
 | Product | Average Demand per Period |
 |---------|---------------------------|
-| X | 600 units |
-| Y | 400 units |
-| Z | 200 units |
+| X | 8,467 units |
+| Y | 6,973 units |
+| Z | 5,475 units |
 
-### Cost Parameters
-
-| Parameter | Value |
-|-----------|-------|
-| Labor (hourly) | $10.00 |
-| Equipment (hourly) | $20.00 |
-| Machine Repair | $400.00/incident |
-| Hiring Cost | $2,700.00/new hire |
-| Layoff Cost | $200.00/week |
-| Termination | $400.00 (after 2 weeks) |
-| Fixed Expense | $1,500.00/week |
-| Training Cost | $1,000.00/session |
-| Expedite Fee | $1,200.00/order |
+A forecast is made when its shipping period begins, with a random difference of about 300 units.
 
 ---
 

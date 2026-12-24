@@ -1,42 +1,12 @@
-"""
-Cost calculations for PROSIM simulation.
-
-This module handles:
-- Per-product costs (9 categories: Labor, Setup, Repair, Raw Materials,
-  Purchased Parts, Equipment, Parts Carrying, Products Carrying, Demand Penalty)
-- Overhead costs (8 categories: Quality, Maintenance, Training, Hiring,
-  Layoff/Firing, RM Carrying, Ordering, Fixed Expense)
-- Weekly and cumulative cost tracking
-
-Cost structure from original week1.txt:
-    Per-Product (X, Y, Z):
-        1. Labor - productive hours * hourly rate
-        2. Machine Set-Up - setup time * setup rate
-        3. Machine Repair - random repairs * $400
-        4. Raw Materials - production * RM cost
-        5. Purchased Finished Parts - parts ordered * part cost
-        6. Equipment Usage - hours * equipment rate
-        7. Parts Carrying Cost - ending inventory * rate
-        8. Products Carrying Cost - ending inventory * rate
-        9. Demand Penalty - unfulfilled demand * penalty rate
-
-    Overhead:
-        1. Quality Planning - decision input
-        2. Plant Maintenance - decision input
-        3. Training Cost - $1,000 per worker trained
-        4. Hiring Cost - $2,700 per new hire
-        5. Layoff and Firing Cost - $200/week + $400 termination
-        6. Raw Materials Carrying Cost - ending RM * rate
-        7. Ordering Cost - per order cost
-        8. Fixed Expense - $1,500/week
-"""
-
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from prosim.config.schema import ProsimConfig, get_default_config
-from prosim.engine.production import ProductionResult
+from prosim.engine.production import MachineProductionResult, ProductionResult
 from prosim.engine.workforce import WorkforceCostResult
 from prosim.models.inventory import Inventory
+from prosim.models.machines import product_for
+from prosim.models.operators import Department
 from prosim.models.orders import OrderBook
 
 
@@ -145,101 +115,51 @@ class CostCalculationInput:
 
 
 class CostCalculator:
-    """Calculates all costs for the PROSIM simulation.
-
-    This calculator handles:
-    1. Per-product costs (allocated by product type)
-    2. Overhead costs (company-wide)
-    3. Weekly and cumulative tracking
-    """
-
     def __init__(self, config: ProsimConfig | None = None):
-        """Initialize cost calculator.
-
-        Args:
-            config: Simulation configuration (uses defaults if None)
-        """
         self.config = config or get_default_config()
 
     def _labor_for_hours(self, scheduled_hours: float) -> float:
-        """Labor cost for one operator's SCHEDULED hours, with overtime premium.
+        labor = self.config.costs.labor
+        overtime = max(0.0, scheduled_hours - self.config.simulation.regular_hours)
+        paid_hours = scheduled_hours + overtime * (labor.overtime_multiplier - 1.0)
+        return paid_hours * labor.regular_hourly
 
-        Labor is charged on scheduled hours (not productive/efficiency-adjusted
-        hours), plus an overtime premium of (multiplier - 1) x rate on hours
-        above the regular-hours threshold. Verified vs REPT14 (Discovery #19):
-        e.g. 50 scheduled hrs -> 50*10 + 10*5 = 550.
-        """
-        rate = self.config.costs.labor.regular_hourly
-        regular_hours = self.config.simulation.regular_hours
-        overtime_multiplier = self.config.costs.labor.overtime_multiplier
-
-        base = scheduled_hours * rate
-        overtime_hours = max(0.0, scheduled_hours - regular_hours)
-        overtime_premium = overtime_hours * rate * (overtime_multiplier - 1.0)
-        return base + overtime_premium
+    def _equipment_rate(self, result: MachineProductionResult) -> float:
+        rates = self.config.equipment.rates
+        position = result.machine_id - self.config.simulation.parts_machines
+        if (
+            result.department == Department.ASSEMBLY
+            and position == rates.higher_priced_assembly_machine
+        ):
+            return rates.higher_priced_assembly_machine_per_hour
+        return rates.per_scheduled_hour
 
     def calculate_labor_costs(
         self,
         production_result: ProductionResult,
     ) -> dict[str, float]:
-        """Calculate labor costs by product type.
-
-        Labor cost = scheduled hours * hourly rate + overtime premium on hours
-        above the regular-hours threshold (verified vs REPT14, Discovery #19).
-
-        Args:
-            production_result: Production results for the week
-
-        Returns:
-            Labor costs by product type
-        """
-        costs: dict[str, float] = {"X": 0.0, "Y": 0.0, "Z": 0.0}
-
-        # Parts department contributes to parts' products
-        for result in production_result.parts_department.machine_results:
-            if result.part_type:
-                # Map part type to product type (X' -> X, etc.)
-                product_type = result.part_type.replace("'", "")
-                if product_type in costs:
-                    costs[product_type] += self._labor_for_hours(result.scheduled_hours)
-
-        # Assembly department contributes directly
-        for result in production_result.assembly_department.machine_results:
-            if result.part_type and result.part_type in costs:
-                costs[result.part_type] += self._labor_for_hours(result.scheduled_hours)
-
-        return costs
+        return _charge_machines(
+            production_result,
+            lambda result: self._labor_for_hours(result.scheduled_hours),
+        )
 
     def calculate_setup_costs(
         self,
         production_result: ProductionResult,
-        setup_cost_per_hour: float = 40.0,
     ) -> dict[str, float]:
-        """Calculate machine setup costs by product type.
+        return _charge_machines(
+            production_result,
+            lambda result: result.setup_hours * self.config.costs.setup_per_hour,
+        )
 
-        Args:
-            production_result: Production results for the week
-            setup_cost_per_hour: Cost per setup hour
-
-        Returns:
-            Setup costs by product type
-        """
-        costs: dict[str, float] = {"X": 0.0, "Y": 0.0, "Z": 0.0}
-
-        # Parts department setup
-        for result in production_result.parts_department.machine_results:
-            if result.setup_hours > 0 and result.part_type:
-                product_type = result.part_type.replace("'", "")
-                if product_type in costs:
-                    costs[product_type] += result.setup_hours * setup_cost_per_hour
-
-        # Assembly department setup
-        for result in production_result.assembly_department.machine_results:
-            if result.setup_hours > 0 and result.part_type:
-                if result.part_type in costs:
-                    costs[result.part_type] += result.setup_hours * setup_cost_per_hour
-
-        return costs
+    def calculate_equipment_costs(
+        self,
+        production_result: ProductionResult,
+    ) -> dict[str, float]:
+        return _charge_machines(
+            production_result,
+            lambda result: result.scheduled_hours * self._equipment_rate(result),
+        )
 
     def calculate_repair_costs(
         self,
@@ -298,63 +218,13 @@ class CostCalculator:
 
         return costs
 
-    def calculate_purchased_parts_costs(
-        self,
-        orders_received: dict[str, float],
-        part_costs: dict[str, float] | None = None,
-    ) -> dict[str, float]:
-        """Calculate purchased parts costs by product type.
-
-        Args:
-            orders_received: Parts received this week by type
-            part_costs: Cost per part by type (uses defaults if None)
-
-        Returns:
-            Purchased parts costs by product type
-        """
-        if part_costs is None:
-            # Default costs - these should be configurable
-            part_costs = {"X'": 4.25, "Y'": 6.20, "Z'": 8.06}
-
-        costs: dict[str, float] = {"X": 0.0, "Y": 0.0, "Z": 0.0}
-
-        for part_type, qty in orders_received.items():
-            product_type = part_type.replace("'", "")
-            if product_type in costs and part_type in part_costs:
-                costs[product_type] += qty * part_costs[part_type]
-
-        return costs
-
-    def calculate_equipment_costs(
-        self,
-        production_result: ProductionResult,
-    ) -> dict[str, float]:
-        """Calculate equipment usage costs by product type.
-
-        Args:
-            production_result: Production results for the week
-
-        Returns:
-            Equipment costs by product type
-        """
-        costs: dict[str, float] = {"X": 0.0, "Y": 0.0, "Z": 0.0}
-        # Equipment is charged per SCHEDULED hour (verified vs REPT14,
-        # Discovery #19), not per productive/efficiency-adjusted hour.
-        rate = self.config.equipment.rates.per_scheduled_hour
-
-        # Parts department
-        for result in production_result.parts_department.machine_results:
-            if result.part_type:
-                product_type = result.part_type.replace("'", "")
-                if product_type in costs:
-                    costs[product_type] += result.scheduled_hours * rate
-
-        # Assembly department
-        for result in production_result.assembly_department.machine_results:
-            if result.part_type and result.part_type in costs:
-                costs[result.part_type] += result.scheduled_hours * rate
-
-        return costs
+    def calculate_purchased_parts_costs(self, inventory: Inventory) -> dict[str, float]:
+        parts = inventory.parts
+        return {
+            product_for(part.part_type): part.bought_parts_charged
+            * self.config.costs.purchased_parts[part.part_type]
+            for part in (parts.x_prime, parts.y_prime, parts.z_prime)
+        }
 
     def calculate_parts_carrying_costs(
         self,
@@ -399,19 +269,9 @@ class CostCalculator:
     def calculate_demand_penalty(
         self,
         demand_shortage: dict[str, float],
-        penalty_per_unit: float = 10.0,
     ) -> dict[str, float]:
-        """Calculate demand penalty costs by product type.
-
-        Args:
-            demand_shortage: Unfulfilled demand by product type
-            penalty_per_unit: Penalty per unit of unfulfilled demand
-
-        Returns:
-            Demand penalty costs by product type
-        """
         return {
-            product_type: shortage * penalty_per_unit
+            product_type: shortage * self.config.costs.late_products[product_type]
             for product_type, shortage in demand_shortage.items()
         }
 
@@ -435,24 +295,11 @@ class CostCalculator:
         expedited_count: int,
         regular_count: int,
         parts_count: int,
-        cost_per_order: float = 100.0,
-        expedited_surcharge: float = 1200.0,
     ) -> float:
-        """Calculate ordering costs.
-
-        Args:
-            expedited_count: Number of expedited RM orders
-            regular_count: Number of regular RM orders
-            parts_count: Number of parts orders
-            cost_per_order: Base cost per order
-            expedited_surcharge: Additional cost for expedited orders
-
-        Returns:
-            Total ordering cost
-        """
-        base_cost = (expedited_count + regular_count + parts_count) * cost_per_order
-        expedited_cost = expedited_count * expedited_surcharge
-        return base_cost + expedited_cost
+        prices = self.config.logistics
+        return (
+            expedited_count + regular_count
+        ) * prices.raw_material_order_cost + parts_count * prices.parts_order_cost
 
     def calculate_product_costs(
         self,
@@ -472,14 +319,7 @@ class CostCalculator:
         repair = self.calculate_repair_costs(calc_input.machine_repairs)
         raw_materials = self.calculate_raw_material_costs(calc_input.production_result)
 
-        # Get parts received this week
-        parts_received = {
-            "X'": calc_input.inventory.parts.x_prime.orders_received,
-            "Y'": calc_input.inventory.parts.y_prime.orders_received,
-            "Z'": calc_input.inventory.parts.z_prime.orders_received,
-        }
-        purchased_parts = self.calculate_purchased_parts_costs(parts_received)
-
+        purchased_parts = self.calculate_purchased_parts_costs(calc_input.inventory)
         equipment = self.calculate_equipment_costs(calc_input.production_result)
         parts_carrying = self.calculate_parts_carrying_costs(calc_input.inventory)
         products_carrying = self.calculate_products_carrying_costs(calc_input.inventory)
@@ -657,3 +497,18 @@ class CostCalculator:
             overhead_subtotal=new_overhead_subtotal,
             total_costs=new_product_subtotal + new_overhead_subtotal,
         )
+
+
+def _charge_machines(
+    production_result: ProductionResult,
+    charge: Callable[[MachineProductionResult], float],
+) -> dict[str, float]:
+    costs = {"X": 0.0, "Y": 0.0, "Z": 0.0}
+    results = (
+        production_result.parts_department.machine_results
+        + production_result.assembly_department.machine_results
+    )
+    for result in results:
+        if result.part_type:
+            costs[product_for(result.part_type)] += charge(result)
+    return costs

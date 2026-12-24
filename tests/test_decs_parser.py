@@ -13,6 +13,8 @@ from prosim.io.decs_parser import (
 )
 from prosim.models.decisions import Decisions
 
+ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
+
 # Sample DECS file content matching archive/data/DECS12.txt format
 DECS12_CONTENT = """ 12            1             750           500           10000         10000
  600           500           400
@@ -36,8 +38,8 @@ class TestParseDecs:
         f = io.StringIO(DECS12_CONTENT)
         decisions = parse_decs(f)
 
-        assert decisions.week == 12
-        assert decisions.company_id == 1
+        assert decisions.company_id == 12
+        assert decisions.week == 1
         assert decisions.quality_budget == 750
         assert decisions.maintenance_budget == 500
         assert decisions.raw_materials_regular == 10000
@@ -59,17 +61,17 @@ class TestParseDecs:
 
         assert len(decisions.machine_decisions) == 9
 
-        # Machine 1: send for training (train_flag=0)
         md1 = decisions.get_machine_decision(1)
         assert md1 is not None
-        assert md1.send_for_training is True
+        assert md1.operator_id == 1
+        assert md1.send_for_training is False
         assert md1.part_type == 1
         assert md1.scheduled_hours == 40
 
-        # Machine 2: working (train_flag=1)
         md2 = decisions.get_machine_decision(2)
         assert md2 is not None
-        assert md2.send_for_training is False
+        assert md2.operator_id == 2
+        assert md2.send_for_training is True
         assert md2.part_type == 2
         assert md2.scheduled_hours == 40
 
@@ -81,8 +83,8 @@ class TestParseDecs:
 
         decisions = parse_decs(path)
 
-        assert decisions.week == 12
-        assert decisions.company_id == 1
+        assert decisions.company_id == 12
+        assert decisions.week == 1
         assert len(decisions.machine_decisions) == 9
 
     def test_parse_with_crlf_line_endings(self) -> None:
@@ -91,8 +93,8 @@ class TestParseDecs:
         f = io.StringIO(content)
         decisions = parse_decs(f)
 
-        assert decisions.week == 12
-        assert decisions.company_id == 1
+        assert decisions.company_id == 12
+        assert decisions.week == 1
 
     def test_parse_error_invalid_line_count(self) -> None:
         """Raise error when file has too few lines."""
@@ -158,10 +160,14 @@ class TestWriteDecs:
         write_decs(decisions, f)
         content = f.getvalue()
 
-        assert "5" in content  # week
-        assert "2" in content  # company_id
-        assert "1000" in content  # quality_budget
-        assert "800" in content  # maintenance_budget
+        assert content.splitlines()[0].split() == [
+            "2",
+            "5",
+            "1000",
+            "800",
+            "5000",
+            "1000",
+        ]
 
     def test_roundtrip_parse_write(self) -> None:
         """Parse and write should produce equivalent decisions."""
@@ -187,8 +193,8 @@ class TestWriteDecs:
         for i, (orig_md, new_md) in enumerate(
             zip(original.machine_decisions, reparsed.machine_decisions, strict=True)
         ):
-            assert new_md.machine_id == orig_md.machine_id, (
-                f"Machine {i + 1} ID mismatch"
+            assert new_md.operator_id == orig_md.operator_id, (
+                f"Machine {i + 1} operator mismatch"
             )
             assert new_md.send_for_training == orig_md.send_for_training, (
                 f"Machine {i + 1} training mismatch"
@@ -204,15 +210,14 @@ class TestWriteDecs:
 class TestDECSParser:
     """Tests for DECSParser class."""
 
-    def test_validate_duplicate_machine_ids(self) -> None:
-        """Detect duplicate machine IDs."""
+    def test_validate_duplicate_operator_ids(self) -> None:
         from prosim.models.decisions import MachineDecision
 
         decisions = Decisions.create_default(week=1)
         # Create duplicate by modifying machine_decisions
         modified_decisions = list(decisions.machine_decisions)
         modified_decisions[1] = MachineDecision(
-            machine_id=1,  # Duplicate of machine 1
+            operator_id=1,
             send_for_training=False,
             part_type=2,
             scheduled_hours=40.0,
@@ -233,62 +238,77 @@ class TestDECSParser:
         parser = DECSParser()
         warnings = parser.validate(invalid_decisions)
 
-        assert any("Duplicate machine IDs" in w for w in warnings)
+        assert any("Duplicate operator IDs" in w for w in warnings)
 
-    def test_validate_training_with_hours(self) -> None:
-        """Warn when operator is training but has hours scheduled."""
-        from prosim.models.decisions import MachineDecision
+    def test_validate_accepts_training_with_hours(self) -> None:
+        warnings = DECSParser().validate(parse_decs(ARCHIVE_DATA / "DECS14.DAT"))
 
-        decisions = Decisions.create_default(week=1)
+        assert warnings == []
 
-        # Create state where operator is training but has hours
-        modified_decisions = list(decisions.machine_decisions)
-        modified_decisions[0] = MachineDecision(
-            machine_id=1,
-            send_for_training=True,  # Training
-            part_type=1,
-            scheduled_hours=30.0,  # But has hours scheduled
-        )
+    def test_validate_ignores_repeated_empty_machines(self) -> None:
+        decisions = parse_decs(ARCHIVE_DATA / "DECS14.DAT")
+        machines = [
+            md.model_copy(update={"operator_id": 0})
+            for md in decisions.machine_decisions
+        ]
+        idle = decisions.model_copy(update={"machine_decisions": machines})
 
-        test_decisions = Decisions.model_construct(
-            week=1,
-            company_id=1,
-            quality_budget=0.0,
-            maintenance_budget=0.0,
-            raw_materials_regular=0.0,
-            raw_materials_expedited=0.0,
-            part_orders=decisions.part_orders,
-            machine_decisions=modified_decisions,
-        )
-
-        parser = DECSParser()
-        warnings = parser.validate(test_decisions)
-
-        assert any("Operator in training but hours scheduled" in w for w in warnings)
+        assert DECSParser().validate(idle) == []
 
     def test_validate_zero_budgets(self) -> None:
-        """Warn about zero quality and maintenance budgets."""
-        decisions = Decisions.create_default(week=1)
-        # Default decisions have zero budgets
+        warnings = DECSParser().validate(Decisions.create_default(week=1))
 
-        parser = DECSParser()
-        warnings = parser.validate(decisions)
-
-        assert any("Quality budget is zero" in w for w in warnings)
-        assert any("Maintenance budget is zero" in w for w in warnings)
+        assert warnings == ["Quality budget is zero (may increase reject rate)"]
 
     def test_parse_directory(self, tmp_path: Path) -> None:
         """Parse multiple DECS files from a directory."""
         # Create test files
-        (tmp_path / "DECS01.DAT").write_text(DECS12_CONTENT.replace("12", " 1"))
+        (tmp_path / "DECS01.DAT").write_text(DECS12_CONTENT.replace("12", " 3"))
         (tmp_path / "DECS02.DAT").write_text(DECS12_CONTENT.replace("12", " 2"))
 
         parser = DECSParser()
         decisions_list = parser.parse_directory(tmp_path)
 
         assert len(decisions_list) == 2
-        assert decisions_list[0].week == 1
-        assert decisions_list[1].week == 2
+        assert [decisions.company_id for decisions in decisions_list] == [2, 3]
+
+
+ORIGINAL_HEADERS = {
+    "DECS12.txt": (12, 1),
+    "DECS14_Aroot.DAT": (14, 1),
+    "DECS14.DAT": (14, 2),
+    "DECS14_week3.DAT": (14, 3),
+}
+
+
+@pytest.mark.parametrize(("name", "company_and_week"), ORIGINAL_HEADERS.items())
+def test_original_file_names_its_company_then_week(name, company_and_week) -> None:
+    decisions = parse_decs(ARCHIVE_DATA / name)
+
+    assert (decisions.company_id, decisions.week) == company_and_week
+
+
+@pytest.mark.parametrize("name", ORIGINAL_HEADERS)
+def test_original_file_writes_back_the_same(name) -> None:
+    written = io.StringIO()
+    write_decs(parse_decs(ARCHIVE_DATA / name), written)
+
+    original = (ARCHIVE_DATA / name).read_text().splitlines()
+    assert [line.split() for line in written.getvalue().splitlines()] == [
+        line.split() for line in original if line.strip()
+    ]
+
+
+def test_decs14_puts_nine_operators_in_training() -> None:
+    decisions = parse_decs(ARCHIVE_DATA / "DECS14.DAT")
+
+    assert decisions.operators_training == [3, 5, 2, 7, 4, 6, 1, 26, 18]
+
+
+def test_decs14_week3_trains_everyone_flagged_1() -> None:
+    decisions = parse_decs(ARCHIVE_DATA / "DECS14_week3.DAT")
+
+    assert decisions.operators_training == [1, 2, 4, 5, 6, 26, 18]
 
 
 class TestOriginalFiles:
@@ -307,8 +327,8 @@ class TestOriginalFiles:
         decisions = parse_decs(path)
 
         # Verify known values from the file
-        assert decisions.week == 12
-        assert decisions.company_id == 1
+        assert decisions.company_id == 12
+        assert decisions.week == 1
         assert decisions.quality_budget == 750
         assert decisions.maintenance_budget == 500
         assert decisions.raw_materials_regular == 10000
@@ -323,6 +343,6 @@ class TestOriginalFiles:
 
         # Check specific machines
         assert decisions.get_machine_decision(1) is not None
-        assert decisions.get_machine_decision(1).send_for_training is True
+        assert decisions.get_machine_decision(1).send_for_training is False
         assert decisions.get_machine_decision(2) is not None
-        assert decisions.get_machine_decision(2).send_for_training is False
+        assert decisions.get_machine_decision(2).send_for_training is True

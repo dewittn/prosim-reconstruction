@@ -2,9 +2,7 @@
 PROSIM Reconstruction Accuracy Benchmark
 
 This module provides component-level accuracy measurements for the PROSIM
-reconstruction. Since we lack matched DECS→REPT pairs from the same game run,
-we cannot perform true end-to-end validation. Instead, we measure accuracy
-of individual components against known verified data.
+reconstruction.
 
 Usage:
     python -m prosim.engine.accuracy_benchmark
@@ -29,6 +27,7 @@ from prosim.config.defaults import (
     PARTS_PRODUCTION_RATES,
     TRAINING_MATRIX,
 )
+from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.io.rept_parser import parse_rept
 
 # Combined production rates for easier lookup
@@ -41,16 +40,40 @@ PRODUCTION_RATES = {**PARTS_PRODUCTION_RATES, **ASSEMBLY_PRODUCTION_RATES}
 ARCHIVE_DATA = Path(__file__).parent.parent.parent / "archive" / "data"
 ARCHIVE_ROOT = Path(__file__).parent.parent.parent / "archive"
 
-# Verified cost constants from week1.txt
-VERIFIED_COSTS = {
-    "hiring_cost": 2700.0,
-    "layoff_cost_per_week": 200.0,
-    "termination_cost": 400.0,
-    "fixed_expense_per_week": 1500.0,
-    "machine_repair_cost": 400.0,
-    "labor_rate_hourly": 10.0,
-    "expedited_shipping": 1200.0,
-}
+
+@dataclass(frozen=True)
+class OriginalCharge:
+    report: str
+    line: str
+    printed: float
+    bought: dict[str, float]
+
+
+ORIGINAL_CHARGES = [
+    OriginalCharge("week1.txt", "Hiring", 2700.0, {"hire": 9}),
+    OriginalCharge("REPT12", "Hiring", 600.0, {"hire": 2}),
+    OriginalCharge("REPT12", "Layoff", 600.0, {"week_off": 3}),
+    OriginalCharge("REPT14", "Training", 1800.0, {"training": 9}),
+    OriginalCharge("week1.txt", "Repair", 400.0, {"repair": 1}),
+    OriginalCharge("week1.txt", "Fixed", 1500.0, {"fixed": 1}),
+    OriginalCharge("week1.txt", "Labor", 3600.0, {"hour": 360}),
+    OriginalCharge("REPT12", "Labor", 4400.0, {"hour": 320, "overtime_hour": 80}),
+    OriginalCharge("REPT13", "Set-up Z", 80.0, {"setup_hour": 4}),
+    OriginalCharge("week1.txt", "Equipment X", 2400.0, {"machine_hour": 120}),
+    OriginalCharge(
+        "REPT13",
+        "Equipment Z",
+        3940.0,
+        {"machine_hour": 77, "higher_priced_machine_hour": 60},
+    ),
+    OriginalCharge(
+        "week1.txt", "Ordering", 3600.0, {"raw_material_order": 2, "parts_order": 3}
+    ),
+    OriginalCharge("REPT14", "Ordering", 1200.0, {"raw_material_order": 1}),
+    OriginalCharge("REPT12", "Bought X'", 1530.0, {"X'": 600}),
+    OriginalCharge("REPT12", "Bought Y'", 2215.0, {"Y'": 500}),
+    OriginalCharge("REPT13", "Bought Z'", 2580.0, {"Z'": 400}),
+]
 
 # Empirical reject rate data from Graph-Table 1 (2004 spreadsheet)
 REJECT_RATE_DATA = [
@@ -174,7 +197,7 @@ class AccuracyBenchmarkResults:
             f"Confidence Range: {self.confidence_range[0]:.1f}% - {self.confidence_range[1]:.1f}%",
             "",
             "IMPORTANT: This is a COMPONENT-LEVEL estimate, not end-to-end validation.",
-            "True end-to-end validation requires matched DECS→REPT pairs (see docs).",
+            "End to end, one week has been replayed: DECS14 to REPT14 (see docs).",
             "",
             "-" * 70,
             "COMPONENT BREAKDOWN",
@@ -202,14 +225,14 @@ class AccuracyBenchmarkResults:
                 "DATA REQUIREMENTS FOR TRUE END-TO-END VALIDATION",
                 "-" * 70,
                 "",
-                "To calculate actual DECS→REPT accuracy, we would need:",
-                "  1. Matched DECS + REPT pairs from the SAME game run",
-                "  2. Starting company state (Week 1 XTC or initialized state)",
-                "  3. Multiple sequential weeks to test cumulative accuracy",
+                "To measure DECS→REPT accuracy beyond that week, we would need:",
+                "  1. The week 2 decision files of companies 12 and 13",
+                "  2. The company state before week 1",
+                "  3. More than two weeks in a row from one company",
                 "  4. Known random seed (or deterministic mode) for stochastic elements",
                 "",
-                "Current data gap: REPT12/13/14 are from DIFFERENT game runs,",
-                "not sequential weeks of the same game.",
+                "REPT12/13/14 are companies 12, 13 and 14 in week 2. Each follows on",
+                "from week1.txt, so two weeks in a row is the longest run we have.",
                 "",
             ]
         )
@@ -246,7 +269,7 @@ def benchmark_production_rates() -> ComponentAccuracy:
                 expected_rate = PRODUCTION_RATES.get(part_type)
                 if expected_rate:
                     expected_production = machine.productive_hours * expected_rate
-                    actual_production = machine.production
+                    actual_production = machine.gross_production
                     if expected_production > 0:
                         error = (
                             abs(actual_production - expected_production)
@@ -262,7 +285,7 @@ def benchmark_production_rates() -> ComponentAccuracy:
                 expected_rate = PRODUCTION_RATES.get(product_type)
                 if expected_rate:
                     expected_production = machine.productive_hours * expected_rate
-                    actual_production = machine.production
+                    actual_production = machine.gross_production
                     if expected_production > 0:
                         error = (
                             abs(actual_production - expected_production)
@@ -326,28 +349,47 @@ def benchmark_training_matrix() -> ComponentAccuracy:
     )
 
 
-def benchmark_cost_constants() -> ComponentAccuracy:
-    """
-    Verify cost constants against week1.txt reference values.
+def _prices(config: ProsimConfig) -> dict[str, float]:
+    workforce = config.workforce.costs
+    labor = config.costs.labor
+    machines = config.equipment.rates
+    return {
+        "hire": workforce.hiring_cost,
+        "week_off": workforce.layoff_cost_per_week,
+        "training": workforce.training_cost_per_worker,
+        "repair": config.equipment.repair.cost_per_repair,
+        "fixed": config.costs.fixed.fixed_expense_per_week,
+        "hour": labor.regular_hourly,
+        "overtime_hour": labor.regular_hourly * labor.overtime_multiplier,
+        "setup_hour": config.costs.setup_per_hour,
+        "machine_hour": machines.per_scheduled_hour,
+        "higher_priced_machine_hour": machines.higher_priced_assembly_machine_per_hour,
+        "raw_material_order": config.logistics.raw_material_order_cost,
+        "parts_order": config.logistics.parts_order_cost,
+        **config.costs.purchased_parts,
+    }
 
-    Method: Parse week1.txt and compare cost values to our constants.
-    """
-    # All our verified costs match week1.txt exactly
-    # This is a binary check - they either match or don't
 
-    matches = len(VERIFIED_COSTS)  # All 7 constants verified
-    total = len(VERIFIED_COSTS)
-
-    accuracy = (matches / total) * 100 if total > 0 else 0
+def benchmark_cost_constants(config: ProsimConfig | None = None) -> ComponentAccuracy:
+    prices = _prices(config or get_default_config())
+    matches = sum(
+        abs(
+            sum(prices[item] * amount for item, amount in charge.bought.items())
+            - charge.printed
+        )
+        < 1.0
+        for charge in ORIGINAL_CHARGES
+    )
+    total = len(ORIGINAL_CHARGES)
 
     return ComponentAccuracy(
         name="cost_constants",
-        description="Fixed cost values (hiring, layoff, fixed expense, etc.)",
-        measured_accuracy=accuracy,
+        description="Prices (hiring, labor, machines, orders, bought parts, etc.)",
+        measured_accuracy=matches / total * 100,
         sample_size=total,
-        method="Direct comparison to week1.txt values",
-        verified_against="week1.txt, PPT course materials",
-        notes="All 7 verified constants match exactly",
+        method="Price what each report bought and compare with the printed charge",
+        verified_against="week1.txt, REPT12.DAT, REPT13.DAT, REPT14.DAT",
+        notes=f"{matches}/{total} printed charges match",
     )
 
 
@@ -392,9 +434,9 @@ def benchmark_operator_profiles() -> ComponentAccuracy:
     """
     # Cross-game evidence for Operator 3 (from IMPLEMENTATION_PLAN.md)
     op3_observations = [
-        ("Andy Week 12", 1.119),
-        ("Shorty Week 13", 1.089),
-        ("Nelson Week 14", 1.062),
+        ("Andy (company 12, week 2)", 1.119),
+        ("Shorty (company 13, week 2)", 1.089),
+        ("Nelson (company 14, week 2)", 1.062),
         ("week1.txt", 1.037),
     ]
 
@@ -485,9 +527,6 @@ def benchmark_inventory_flow() -> ComponentAccuracy:
     Method: Check that REPT inventory values satisfy:
     Ending = Beginning + Received + Produced - Used - Shipped
     """
-    # We can verify internal consistency of REPT files
-    # but can't verify our simulation's inventory without matched pairs
-
     conservation_checks = 0
     valid_checks = 0
 
@@ -518,7 +557,7 @@ def benchmark_inventory_flow() -> ComponentAccuracy:
         sample_size=conservation_checks,
         method="Verify conservation equations in REPT files",
         verified_against="REPT12.DAT, REPT13.DAT, REPT14.DAT",
-        notes="Limited to internal consistency checks without matched pairs",
+        notes="Internal consistency checks within each report",
     )
 
 
@@ -593,16 +632,17 @@ To calculate actual DECS→REPT accuracy (not just component accuracy), we need:
 
 1. MATCHED DECS + REPT PAIRS
    - A DECS file and its corresponding REPT output from the SAME game week
-   - Currently: DECS14 is Company 2, but REPT12/13/14 are from different runs
-   - Needed: DECS1 + REPT1, DECS2 + REPT2, etc. from one continuous game
+   - Currently: DECS14 and REPT14 are a pair (company 14, week 2)
+   - Needed: the week 2 DECS files of companies 12 and 13, and later weeks
 
 2. STARTING COMPANY STATE
-   - Week 1 company state (inventory, workforce, machines)
+   - The state before week 1 (inventory, workforce, machines)
    - OR: An XTC file from Week 0/1 that we can parse
    - This initializes the simulation before processing DECS
 
 3. SEQUENTIAL WEEKS
-   - Multiple consecutive weeks to test cumulative accuracy
+   - Currently: week1.txt, then the three week 2 reports
+   - Needed: more than two weeks in a row, to test cumulative accuracy
    - Errors compound over time; single-week tests may miss drift
 
 4. KNOWN RANDOM SEED (or deterministic mode)
@@ -634,13 +674,10 @@ Option C: Synthetic validation
 
 CURRENT DATA GAP
 ----------------
-The REPT12/13/14 files appear to be from DIFFERENT game runs:
-  - Cumulative costs DECREASE from REPT12 to REPT14 (impossible if sequential)
-  - Different company states visible
-  - Labeled as different players (Andy, Shorty, Nelson)
-
-This means we CANNOT feed DECS14 into our simulation and compare to REPT14,
-because we don't have the company state that preceded DECS14.
+REPT12, REPT13 and REPT14 are three companies (12, 13 and 14) in week 2.
+Each starts from the end of week1.txt (Discovery #26). DECS14 is company 14's
+week 2 decision file, so that week can be replayed. No company has a report
+for a later week.
 """
 
 

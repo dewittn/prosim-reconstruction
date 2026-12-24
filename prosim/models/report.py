@@ -123,17 +123,20 @@ class MachineProduction(BaseModel):
     """
 
     machine_id: int = Field(ge=1, description="Machine identifier")
-    operator_id: int = Field(ge=1, description="Assigned operator")
+    operator_id: int = Field(ge=0, description="Assigned operator (0 = nobody)")
     part_type: str = Field(description="Part/product type produced")
     scheduled_hours: float = Field(default=0.0, ge=0)
     productive_hours: float = Field(default=0.0, ge=0)
-    production: float = Field(default=0.0, ge=0, description="Units produced (gross)")
+    production: float = Field(default=0.0, ge=0, description="Good units produced")
     rejects: float = Field(default=0.0, ge=0, description="Units rejected")
 
     @property
     def net_production(self) -> float:
-        """Production minus rejects."""
-        return self.production - self.rejects
+        return self.production
+
+    @property
+    def gross_production(self) -> float:
+        return self.production + self.rejects
 
     @property
     def efficiency(self) -> float:
@@ -144,10 +147,9 @@ class MachineProduction(BaseModel):
 
     @property
     def reject_rate(self) -> float:
-        """Reject rate (rejects / production)."""
-        if self.production == 0:
+        if self.gross_production == 0:
             return 0.0
-        return self.rejects / self.production
+        return self.rejects / self.gross_production
 
 
 class ProductionReport(BaseModel):
@@ -256,6 +258,15 @@ class PerformanceMetrics(BaseModel):
     variance_per_unit: float = Field(default=0.0)
     on_time_delivery: float | None = Field(
         default=None, description="On-time delivery percentage (NA if no shipments)"
+    )
+    finished_products: float = Field(
+        default=0.0, ge=0, description="Good finished products made"
+    )
+    units_ordered: float = Field(
+        default=0.0, ge=0, description="Products ordered for shipping weeks so far"
+    )
+    units_on_time: float = Field(
+        default=0.0, ge=0, description="Ordered products that shipped on time"
     )
 
     @property

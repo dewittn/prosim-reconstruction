@@ -76,11 +76,17 @@
 | 17 | [Spreadsheet Prediction Accuracy Quantified](#17-spreadsheet-prediction-accuracy-quantified) | Jul 2026 | Important - 2004 model fidelity exact; DECS14↔REPT14 matched pair found |
 | 18 | [Packed Payload Interiors Resist Decoding — Binary Frontier Closed](#18-packed-payload-interiors-resist-decoding--binary-frontier-closed) | Jul 2026 | Closure - Exhaustive transform hunt; clean negatives documented |
 | 19 | [First End-to-End Replay: Core Exact, Engine Gaps Identified](#19-first-end-to-end-replay-core-exact-engine-gaps-identified) | Jul 2026 | **CRITICAL** - Production identity exact 9/9; concrete engine-fix list; shared scenario state found |
-| 20 | [Bill of Materials Is Nested, Not 1:1](#20-bill-of-materials-is-nested-not-11) | Dec 2026 | **CRITICAL** - Y also uses X'; Z uses X', Y' and Z'. Engine is wrong |
-| 21 | [Training Costs $200 and Operators Keep Working](#21-training-costs-200-and-operators-keep-working) | Dec 2026 | **CRITICAL** - Engine charges $1,000 and idles the operator |
+| 20 | [Bill of Materials Is Nested, Not 1:1](#20-bill-of-materials-is-nested-not-11) | Dec 2026 | **CRITICAL** - Y also uses X'; Z uses X', Y' and Z'. Applied |
+| 21 | [Training Costs $200 and Operators Keep Working](#21-training-costs-200-and-operators-keep-working) | Dec 2026 | **CRITICAL** - $200 a worker each week, and the worker still works. Applied |
 | 22 | [Equipment Is $20/Hour, Except Assembly Machine 5 at $40](#22-equipment-is-20hour-except-assembly-machine-5-at-40) | Dec 2026 | Important - Resolves the open per-department split |
-| 23 | [Starting Operators Are Already Part-Trained](#23-starting-operators-are-already-part-trained) | Dec 2026 | Important - Engine starts everyone far too slow |
+| 23 | [Starting Operators Are Already Part-Trained](#23-starting-operators-are-already-part-trained) | Dec 2026 | Important - Workers 1 to 9 start with some training. Applied |
 | 24 | [Students Had to Work Out Operator Efficiency Themselves](#24-students-had-to-work-out-operator-efficiency-themselves) | Dec 2026 | Important - Affects what the new interface should show |
+| 25 | [How the Company Efficiency Score Is Calculated](#25-how-the-company-efficiency-score-is-calculated) | Dec 2026 | **CRITICAL** - Standard cost of the good products over what the company spent. Applied |
+| 26 | [REPT12, REPT13 and REPT14 Are Three Companies in Week 2](#26-rept12-rept13-and-rept14-are-three-companies-in-week-2) | Dec 2026 | **CRITICAL** - Corrects #1 and #19. Applied |
+| 27 | [The 2004 Price List Survives, and the Engine Disagrees With It](#27-the-2004-price-list-survives-and-the-engine-disagrees-with-it) | Dec 2026 | **CRITICAL** - 33 of 33 checked lines match. Applied |
+| 28 | [Workers Were the Same People in Every Plant, and Hiring Meant Writing a New Number](#28-workers-were-the-same-people-in-every-plant-and-hiring-meant-writing-a-new-number) | Dec 2026 | **CRITICAL** - 28 numbered workers. Applied |
+| 29 | [Running Short of Material Cut Everyone's Hours by the Same Share](#29-running-short-of-material-cut-everyones-hours-by-the-same-share) | Dec 2026 | **CRITICAL** - Explains every machine's hours in all four reports. Applied |
+| 30 | [The Demand Estimate Moved Every Week](#30-the-demand-estimate-moved-every-week) | Dec 2026 | Important - The engine draws each estimate once. Not applied |
 
 ---
 
@@ -1172,7 +1178,7 @@ The project's first end-to-end replay was run: Nelson's week-13 state was **full
 | Carrying costs | WRONG — value-scaled per type (parts 0.05/0.09/0.13; products 0.10/0.23/0.42), engine flat |
 | Setup costs | Unreconstructable without week-13 assignments (state gap, not engine bug) |
 
-### Ranked engine fixes (by match improvement; NOT yet applied — verified-mechanics rule requires explicit approval)
+### Ranked engine fixes (by match improvement; all applied in July 2026; 2 and 4 replaced in December 2026, feature 001)
 
 1. Reject rate → 15.14% @ $750 applied to gross
 2. Add availability/productive-hours model (distinct from scheduled × efficiency)
@@ -1202,7 +1208,7 @@ The project's first end-to-end replay was run: Nelson's week-13 state was **full
 
 **Category**: Formula Correction
 
-> **Engine status**: NOT applied. `BOM` in `prosim/config/defaults.py` is still 1:1.
+> **Engine status**: Applied in December 2026 (feature 001). The "engine" described below is the one before the change.
 
 ### The Discovery
 
@@ -1240,7 +1246,7 @@ The nested recipe is exact to within 1 unit (report rounding). The instructor de
 
 **Category**: Formula Correction
 
-> **Engine status**: NOT applied. The engine charges $1,000 per operator and sets their hours to 0.
+> **Engine status**: Applied in December 2026 (feature 001). Before that, the engine charged $1,000 per operator and set their hours to 0.
 
 ### The Discovery
 
@@ -1276,7 +1282,7 @@ A training flag of 1 in the DECS file costs $200 for the week. The flagged opera
 
 **Category**: Formula Correction
 
-> **Engine status**: NOT applied. The engine uses a blended ~$21.05 per scheduled hour.
+> **Engine status**: Applied in December 2026 (feature 001). Before that, the engine used a blended ~$21.05 per scheduled hour.
 
 ### The Discovery
 
@@ -1311,7 +1317,7 @@ Exact in every column. REPT12 ran only four assembly machines, so it cannot tell
 
 **Category**: Core Mechanic
 
-> **Engine status**: NOT applied. `Company.create_new()` starts all nine operators at training level 0.
+> **Engine status**: Applied in December 2026 (feature 001). Before that, all nine operators started at training level 0, the "engine" figures below. Their starting levels are estimates.
 
 ### The Discovery
 
@@ -1334,7 +1340,7 @@ Pace is gross output / (productive hours x standard rate), from week1.txt:
 ### References
 
 - `archive/data/week1.txt`; Discoveries #4, #5, #7
-- `prosim/models/company.py` (`create_new`)
+- `prosim/models/company.py` (`at_opening_week`)
 
 ---
 
@@ -1379,6 +1385,8 @@ Figure 2.4 is in the PROSIM III textbook, which has not been obtained. It could 
 
 **Category**: Scoring
 
+> **Engine status**: Applied in December 2026 (feature 001).
+
 ### The Discovery
 
 The score that ranked the class is `standard cost / actual cost`. Standard cost is a fixed amount for each good finished product made that week: **X $3.22, Y $7.56, Z $13.93**.
@@ -1402,7 +1410,7 @@ The project owner confirms that the 2004 class was ranked on efficiency.
 
 ### Implications
 
-1. The engine does not do this. `calculate_performance_metrics` in `prosim/engine/simulation.py` uses a placeholder of $10 per unit, and the cumulative score repeats the current week's. Rankings from the current engine are not meaningful. NOT changed yet.
+1. The engine did not do this: it used a placeholder of $10 per unit, and its cumulative score repeated the current week's.
 2. The surviving cumulative columns cover two weeks only (see #26), so they can't show whether the total ever resets.
 
 ### References
@@ -1416,6 +1424,8 @@ The project owner confirms that the 2004 class was ranked on efficiency.
 **Date Discovered**: December 2026
 
 **Category**: Data Integrity (corrects #1 and #19)
+
+> **Engine status**: Applied in December 2026 (feature 001).
 
 ### The Discovery
 
@@ -1437,7 +1447,7 @@ The first number in a REPT or DECS file is the **company** and the second is the
 1. **#1**: the reports are three students in the same week of the same class, not different games at weeks 12 to 14. That is why cumulative costs fall from file to file.
 2. **#19, point 4**: the shared starting state is the end of `week1.txt`. **Point 5** is wrong: the columns total weeks 1 and 2, not a two-week accounting period, and the "week 13" recovered there is week 1. The arithmetic and the exact replay still hold.
 3. `week1.txt` is the shared opening week, so three separate week 1 to week 2 transitions can now be checked.
-4. The parsers, some tests and several documents still use the old labels. NOT changed yet.
+4. The parsers, some tests and several documents used the old labels.
 
 ### References
 
@@ -1451,13 +1461,13 @@ The first number in a REPT or DECS file is the **company** and the second is the
 
 **Category**: Formula Correction
 
-> **Engine status**: NOT applied.
+> **Engine status**: Applied in December 2026 (feature 001).
 
 ### The Discovery
 
 The `Cost` tab of `ProsimTable.xls` is a price list for the whole game. Knowing that the REPT files are week 2 (#26) makes week 1 the previous week for all three, so almost every price can be checked.
 
-| Charge | 2004 price | Engine today | Checked on the reports |
+| Charge | 2004 price | Engine before | Checked on the reports |
 |---|---|---|---|
 | Hiring | $300 per worker | $2,700 | Yes. Week 1 is 9 starting workers x $300; week 2 is 2 hires = $600 |
 | Raw material order | $1,200 per order, regular or rush | $100, plus $1,200 if rush | Yes |
@@ -1498,7 +1508,7 @@ The raw material price. All three week 2 reports average $1.1418 per unit. The s
 
 **Category**: Core Mechanic
 
-> **Engine status**: NOT applied. The engine never hires (`operators_to_hire=0`), gives hired workers random abilities, caps hours at 50, and the decision-file reader treats training flag 0 as "train".
+> **Engine status**: Applied in December 2026 (feature 001). Before that, the engine never hired, gave hired workers random abilities, capped hours at 50, and read training flag 0 as "train". The abilities of workers 10 to 28 are estimates.
 
 ### The Discovery
 
@@ -1529,7 +1539,7 @@ There were 28 numbered workers. Every company started with 1 to 9 and could hire
 3. **By number**: the first column of `DECS14.DAT` (3, 5, 2, 7, 4, 6, 1, 26, 18) is the operator column of REPT14, in the same order (first noted in #19).
 4. **28 workers**: the `Operators` tab of `ProsimTable.xls` and `ProsimTable(Week3).xls` lists operators up to 28, with 75% for the unknown ones.
 5. **The slide** "9 operators needed" in `ProSim_intro.ppt` states the layoff, no-show and hours rules.
-6. **Training flag**: in `DECS14.DAT` all nine flags are 1 and REPT14 charges 9 x $200, so 1 means train (#21). `decs_parser.py` reads 0 as train.
+6. **Training flag**: in `DECS14.DAT` all nine flags are 1 and REPT14 charges 9 x $200, so 1 means train (#21). `decs_parser.py` read 0 as train.
 
 ### Implications
 
@@ -1546,6 +1556,95 @@ There were 28 numbered workers. Every company started with 1 to 9 and could hire
 
 - `archive/docs/ProSim_intro.ppt`; `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`, `DECS14.DAT`
 - `prosim/io/decs_parser.py`, `prosim/engine/simulation.py`, `prosim/engine/workforce.py`
+
+---
+
+## 29. Running Short of Material Cut Everyone's Hours by the Same Share
+
+**Date Discovered**: December 2026
+
+**Category**: Core Mechanic
+
+> **Engine status**: Applied in December 2026 (feature 001). Before that, the engine made products even when there was no material for them, and printed hours x pace as "productive hours".
+
+### The Discovery
+
+"Productive hours" on the report are clock hours worked. They fall below scheduled hours for three reasons, in this order:
+
+1. **Setup**: 2 hours for X, 3 for Y, 4 for Z (#27).
+2. **A breakdown**: 10% of the machine's scheduled hours. One case only.
+3. **Not enough material**: every machine that needs the missing item is cut by the same share.
+
+Assembly can use opening stock, parts received, and **80% of the good parts made that week**. The parts department can use all raw material on hand.
+
+### Evidence
+
+Hours predicted from each report's stock, orders, pace and schedule, against the hours printed on it. Every assembly machine that ran in week 2:
+
+| Company | Short of | Scheduled less setup | Predicted | Printed |
+|---|---|---|---|---|
+| 12 | X' | 48, 50, 47, 48 | 43.1, 44.9, 42.2, 43.1 | 43.1, 44.9, 42.2, 43.1 |
+| 13 | Y' (X is unaffected) | 33, 60, 60 | 21.2, 38.5, 38.5 | 21.2, 38.5, 38.5 |
+| 14 | Y' (X is unaffected) | 50, 47, 17 | 34.2, 32.1, 11.6 | 34.2, 32.1, 11.6 |
+
+With all of the week's parts available instead of 80%, none of the three fits.
+
+In `week1.txt` the parts department ran out of raw material (stock ends at 0). Taking 10% off worker 2's machine, whose product was charged the $400 repair, gives one share for all four machines, 92.5%, and hours of 37.0, 33.3, 37.0 and 37.0. The report prints exactly those.
+
+Company 13 also shows the order: with Z and Y already cut for Y', there was enough X' for everyone, and its X machines ran full hours.
+
+### Implications
+
+1. Output is limited by the scarcest part, and one short part slows every product that uses it.
+2. The reject rates on the three reports are 10.6% at $1,000, 13.0% at $850 and 15.1% at $750. The logarithmic curve (#3) gives 11.9% and 13.7% for the first two. The curve has not been changed.
+
+### Still Open
+
+- Whether a breakdown always costs 10%, or that was one week's luck.
+- What happens when two different parts run short together.
+
+### References
+
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
+- `prosim/engine/production.py`, `prosim/engine/inventory.py`
+
+---
+
+## 30. The Demand Estimate Moved Every Week
+
+**Date Discovered**: December 2026
+
+**Category**: Core Mechanic
+
+> **Engine status**: NOT applied. The engine draws each estimate once, when the truck before it leaves, and ships against that number.
+
+### The Discovery
+
+The estimated demand on the report was redrawn each week, and closed in on the real order as the truck approached. Every company in a class saw the same estimate.
+
+### Evidence
+
+| Product | `week1.txt`, 3 weeks before the truck | REPT12, 13 and 14, 2 weeks before | Change |
+|---|---|---|---|
+| X | 8,467 | 8,127 | -340 |
+| Y | 6,973 | 6,720 | -253 |
+| Z | 5,475 | 5,147 | -328 |
+
+An instructor's slide on the sales forecast gives the spread: "300, 200 the 100 as you approach shipping day".
+
+### Implications
+
+1. A plan made in the first week of a month aims at a number that will change.
+2. `forecast_std_dev_weeks_out` in the config already holds 300, 200 and 100, but only the first draw uses it.
+
+### Still Open
+
+- What the real order was drawn from. No surviving report covers a shipping week.
+
+### References
+
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
+- `prosim/engine/demand.py`
 
 ---
 
@@ -1593,8 +1692,11 @@ There were 28 numbered workers. Every company started with 1 to 9 and could hire
 | Dec 2026 | Added #20-#23, found while preparing gameplay prototypes: nested bill of materials, $200 training while working, $20/$40 equipment rates, part-trained starting operators. Engine NOT changed; status rows in `forensic_verification_status.md` corrected. |
 | Dec 2026 | Added #27: 2004 price list found in `ProsimTable.xls`, 33 of 33 checked lines match. Engine NOT changed. |
 | Dec 2026 | Added #25 (efficiency score rule, matches all four reports) and #26 (REPT12/13/14 are companies 12, 13 and 14 in week 2; corrects #1 and #19). Engine and parsers NOT changed. |
+| Dec 2026 | Added #30: the demand estimate moved every week, the same for every company. Engine NOT changed. |
+| Dec 2026 | Added #29: hours worked follow from setup, breakdowns and material on hand. Predicts every machine's hours in all four reports. Engine NOT changed. |
 | Dec 2026 | Added #28: workforce rules from the instructor's slides and three reports. 28 numbered workers, the same in every company, hired by writing their number. Engine NOT changed. |
 | Dec 2026 | Added #24: operator efficiency was calculated by students, not reported (instructor slide formula, 2004 spreadsheets). |
+| Dec 2026 | #20 to #23 and #25 to #29 applied to the engine, parsers and documents (feature 001). |
 
 ---
 

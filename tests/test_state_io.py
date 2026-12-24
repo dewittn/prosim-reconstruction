@@ -125,7 +125,7 @@ class TestSaveGame:
         saved = load_game(2, temp_saves_dir)
         # Name should include company name and week
         assert "Test Company" in saved.metadata.save_name
-        assert "Week 1" in saved.metadata.save_name
+        assert "Week 2" in saved.metadata.save_name
 
     def test_save_game_invalid_slot(self, temp_saves_dir, sample_game_state):
         """Test save with invalid slot number."""
@@ -429,7 +429,7 @@ class TestIntegration:
         """Test saving with custom config."""
         from prosim.config.schema import ProsimConfig
 
-        config = ProsimConfig()
+        config = ProsimConfig.from_dict({"simulation": {"max_scheduled_hours": 50.0}})
 
         save_game(
             sample_game_state,
@@ -440,7 +440,7 @@ class TestIntegration:
 
         saved = load_game(1, temp_saves_dir)
         assert saved.config is not None
-        assert saved.config.production.reject_rate == config.production.reject_rate
+        assert saved.config == config
 
     def test_multiple_slots(
         self, temp_saves_dir, sample_game_state, sample_game_state_advanced

@@ -15,6 +15,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from web.config import get_settings
 from web.database.session import init_db
+from web.services.simulation_service import get_simulation_service
 from web.theme import DEFAULT_THEME, THEME_COOKIE_NAME, VALID_THEMES
 
 
@@ -75,6 +76,9 @@ def create_app() -> FastAPI:
     # Set up templates
     templates_path = Path(__file__).parent / "templates"
     templates = Jinja2Templates(directory=str(templates_path))
+    rules = get_simulation_service().config
+    templates.env.globals["rules"] = rules
+    templates.env.globals["limits"] = rules.simulation
 
     # Store templates in app state for access in routes
     app.state.templates = templates
