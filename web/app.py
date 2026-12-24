@@ -15,6 +15,13 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from web.config import get_settings
 from web.database.session import init_db
+from web.games.problems import LinkProblem
+from web.private_pages import (
+    PRIVATE_AREAS,
+    KeepPrivate,
+    refuse_link,
+    show_link_problem,
+)
 from web.services.simulation_service import get_simulation_service
 from web.theme import DEFAULT_THEME, THEME_COOKIE_NAME, VALID_THEMES
 
@@ -67,6 +74,8 @@ def create_app() -> FastAPI:
 
     # Theme middleware (reads cookie, sets request.state.theme)
     app.add_middleware(ThemeMiddleware)
+    app.add_middleware(KeepPrivate)
+    app.add_exception_handler(LinkProblem, show_link_problem)
 
     # Mount static files
     static_path = Path(__file__).parent / "static"
@@ -84,13 +93,19 @@ def create_app() -> FastAPI:
     app.state.templates = templates
 
     # Import and include routers
+    from web.routes.front import router as front_router
     from web.routes.game import router as game_router
+    from web.routes.private import router as private_router
     from web.routes.teacher import router as teacher_router
     from web.routes.theme import router as theme_router
 
+    app.include_router(front_router)
+    app.include_router(private_router)
     app.include_router(game_router)
     app.include_router(teacher_router)
     app.include_router(theme_router)
+    for area in PRIVATE_AREAS:
+        app.mount(area, refuse_link)
 
     return app
 

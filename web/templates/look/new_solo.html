@@ -1,0 +1,23 @@
+{% extends "look/base.html" %}
+{% import "look/fields.html" as fields %}
+{% block title %}Play alone - PROSIM{% endblock %}
+{% block window %}
+<section class="win">
+  <header class="bar"><h1>New single-player game</h1></header>
+  <form class="in" method="post" action="/solo/new">
+    <p>There's no teacher to wait for. Send your plan, and the week's results come straight back.</p>
+    {{ fields.text("company_name", "Company name", company_name, problem) }}
+    {{ fields.lengths(lengths, weeks, problem) }}
+    <fieldset class="field" {% if problem and problem.field == "rivals" %}aria-describedby="rivals-problem"{% endif %}>
+      <legend>Play against</legend>
+      <div class="rivals">
+        {% for rival in rivals %}
+        <label><input type="checkbox" name="rivals" value="{{ rival.style }}" {% if rival.style in chosen %}checked{% endif %} {% if loop.first and problem and problem.field == "rivals" %}autofocus{% endif %}><canvas class="face" data-face="{{ rival.style }}" width="14" height="14" aria-hidden="true"></canvas><b>{{ rival.company }}</b><span>{{ rival.habits }}</span></label>
+        {% endfor %}
+      </div>
+      {{ fields.error(problem, "rivals") }}
+    </fieldset>
+    <button class="key go">Start the game</button>
+  </form>
+</section>
+{% endblock %}

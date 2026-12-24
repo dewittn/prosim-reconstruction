@@ -26,10 +26,14 @@ def client(tmp_path, monkeypatch):
 
 
 def new_game(client: TestClient, **settings: str) -> str:
-    form = {"company_name": "Test", "random_seed": "1", **settings}
-    response = client.post("/new", data=form, follow_redirects=False)
-    assert response.status_code == 303
-    return response.headers["location"]
+    with database.get_db_context() as db:
+        game = get_game_service().create_game(
+            db,
+            company_name=settings.get("company_name", "Test"),
+            max_weeks=int(settings.get("max_weeks", "16")),
+            random_seed=1,
+        )
+        return f"/game/{game.session_id}"
 
 
 def a_plan(**changes: str) -> dict[str, str]:
@@ -81,7 +85,7 @@ def workers_chosen(page: str) -> list[str]:
 
 def test_every_page_loads(client) -> None:
     game = new_game(client)
-    pages = ["/", "/new", "/help", game, f"{game}/decisions", f"{game}/teacher"]
+    pages = ["/", "/help", game, f"{game}/decisions", f"{game}/teacher"]
     pages += [f"{game}/reports/1", f"{game}/teacher/competitors", "/health"]
 
     assert {page: client.get(page).status_code for page in pages} == dict.fromkeys(

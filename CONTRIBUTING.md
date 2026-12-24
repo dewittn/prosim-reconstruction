@@ -44,19 +44,21 @@ Thank you for your interest in contributing to the PROSIM Reconstruction Project
 git clone https://github.com/yourusername/prosim-reconstruction.git
 cd prosim-reconstruction
 
-# Install everything and run the checks (needs uv: https://docs.astral.sh/uv/)
+# Install everything and run the checks (needs uv, https://docs.astral.sh/uv/, and Bun 1.5 or later, https://bun.com)
 uv run scripts/check.py
 ```
 
 ### Development Tools
 
 ```bash
-# Run every check: lint, format, types, comments, tests
+# Run every check: lint, format, types, comments, tests, and the same for scripts
 uv run scripts/check.py
 
 # Fix formatting and import order
 uv run ruff format prosim web tests scripts
 uv run ruff check --fix prosim web tests scripts
+bun lint --no-script --fix web/static/js tests/js
+bun fmt --no-script web/static/js tests/js web/static/css/game.css web/static/css/teacher.css
 
 # Run tests with coverage
 uv run pytest

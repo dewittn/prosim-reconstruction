@@ -198,41 +198,6 @@ class GameService:
             return WeeklyReport.model_validate_json(decision.report_json)
         return None
 
-    def list_games(
-        self,
-        db: Session,
-        active_only: bool = False,
-    ) -> list[GameSession]:
-        """List all game sessions.
-
-        Args:
-            db: Database session.
-            active_only: If True, only return active games.
-
-        Returns:
-            List of GameSession records.
-        """
-        query = db.query(GameSession)
-        if active_only:
-            query = query.filter(GameSession.is_active.is_(True))
-        return query.order_by(GameSession.last_played.desc()).all()
-
-    def delete_game(self, db: Session, db_game: GameSession) -> None:
-        """Delete a game and its decision history.
-
-        Args:
-            db: Database session.
-            db_game: Database game session record.
-        """
-        # Delete decision history
-        db.query(WeeklyDecision).filter(
-            WeeklyDecision.game_session_id == db_game.id
-        ).delete()
-
-        # Delete game
-        db.delete(db_game)
-        db.commit()
-
 
 # Global service instance (singleton pattern)
 _game_service: GameService | None = None

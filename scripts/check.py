@@ -14,6 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "check_baseline.json"
 CHECKED = ["prosim", "web", "tests", "scripts"]
 TYPED = ["prosim", "web", "scripts"]
+SCRIPTS = ["web/static/js", "tests/js", "lint"]
+STYLES = ["web/static/css/game.css", "web/static/css/teacher.css"]
+OLDEST_BUN = (1, 5)
 
 BANNER = re.compile(r"^#\s*[-=]{3,}")
 DIRECTIVE = re.compile(r"^#(!|\s*(noqa|type:|pragma:|fmt:|ruff:|mypy:))")
@@ -29,6 +32,19 @@ def run(*command: str) -> tuple[bool, str]:
     done = subprocess.run(
         [sys.executable, "-m", *command], cwd=ROOT, capture_output=True, text=True
     )
+    return done.returncode == 0, done.stdout + done.stderr
+
+
+def run_bun(*command: str) -> tuple[bool, str]:
+    missing = "Install Bun 1.5 or later: https://bun.com"
+    try:
+        version = subprocess.run(["bun", "--version"], capture_output=True, text=True)
+        numbers = tuple(int(part) for part in version.stdout.split(".")[:2])
+    except (FileNotFoundError, ValueError):
+        return False, f"Bun isn't installed. {missing}"
+    if numbers < OLDEST_BUN:
+        return False, f"Bun {version.stdout.strip()} is too old. {missing}"
+    done = subprocess.run(["bun", *command], cwd=ROOT, capture_output=True, text=True)
     return done.returncode == 0, done.stdout + done.stderr
 
 
@@ -160,6 +176,13 @@ def main() -> int:
             find_comments(), allowed["comments"], NO_COMMENTS
         ),
         "tests": lambda: run("pytest", "-q", "--no-header", "--no-cov"),
+        "script lint": lambda: run_bun(
+            "lint", "--no-script", "--max-warnings", "0", *SCRIPTS
+        ),
+        "script format": lambda: run_bun(
+            "fmt", "--no-script", "--check", *SCRIPTS, *STYLES
+        ),
+        "script tests": lambda: run_bun("test", "tests/js"),
     }
     with ThreadPoolExecutor() as pool:
         running = {name: pool.submit(check) for name, check in checks.items()}

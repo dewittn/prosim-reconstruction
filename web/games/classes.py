@@ -37,6 +37,10 @@ def start_class(
     return game
 
 
+def is_open_to_new_students(game: Game) -> bool:
+    return game.kind == Kind.CLASS and game.week == FIRST_WEEK
+
+
 def add_students(db: Session, game: Game, student_list: str) -> list[Plant]:
     with all_or_nothing(db):
         if not claim(db, game, Game.kind == Kind.CLASS, Game.week == FIRST_WEEK):

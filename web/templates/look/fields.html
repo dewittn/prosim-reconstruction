@@ -1,0 +1,38 @@
+{% macro error(problem, field) %}
+{% if problem and problem.field == field %}<p class="well problem" id="{{ field }}-problem">{{ problem.message }}</p>{% endif %}
+{% endmacro %}
+
+{% macro marked(problem, field, hint=false) -%}
+{% if problem and problem.field == field %}aria-invalid="true" aria-describedby="{{ field }}-problem{% if hint %} {{ field }}-hint{% endif %}" autofocus{% elif hint %}aria-describedby="{{ field }}-hint"{% endif %}
+{%- endmacro %}
+
+{% macro text(field, label, value, problem, hint="") %}
+<div class="field">
+  <label for="{{ field }}">{{ label }}</label>
+  <input type="text" id="{{ field }}" name="{{ field }}" value="{{ value }}" autocomplete="off" {{ marked(problem, field, hint) }}>
+  {% if hint %}<p class="quiet" id="{{ field }}-hint">{{ hint }}</p>{% endif %}
+  {{ error(problem, field) }}
+</div>
+{% endmacro %}
+
+{% macro students(value, problem, rows, label) %}
+<div class="field">
+  <label for="students">{{ label }}</label>
+  <textarea id="students" name="students" rows="{{ rows }}" autocomplete="off" spellcheck="false" {{ marked(problem, "students", true) }}>
+{{ value }}</textarea>
+  <p class="quiet" id="students-hint">One name on each line, names only.</p>
+  {{ error(problem, "students") }}
+</div>
+{% endmacro %}
+
+{% macro lengths(choices, chosen, problem) %}
+<fieldset class="field" {% if problem and problem.field == "weeks" %}aria-describedby="weeks-problem"{% endif %}>
+  <legend>How long</legend>
+  <div class="options">
+    {% for weeks, words in choices.items() %}
+    <label class="option"><input type="radio" name="weeks" value="{{ weeks }}" {% if weeks == chosen %}checked{% endif %}>{{ words }}</label>
+    {% endfor %}
+  </div>
+  {{ error(problem, "weeks") }}
+</fieldset>
+{% endmacro %}

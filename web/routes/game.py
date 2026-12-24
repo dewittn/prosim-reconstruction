@@ -1,14 +1,13 @@
 """
 Game management routes for PROSIM web interface.
 
-Handles game creation, listing, viewing, deletion,
-decision entry, and week processing.
+Handles viewing, decision entry, and week processing.
 """
 
 import logging
 from collections.abc import Mapping, Sequence
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -19,10 +18,7 @@ from prosim.models.decisions import Decisions, MachineDecision, PartOrders
 from prosim.models.operators import Workforce
 from web.database.models import GameSession
 from web.database.session import get_db
-from web.dependencies import (
-    get_templates,
-    set_session_cookie,
-)
+from web.dependencies import get_templates
 from web.services.game_service import get_game_service
 from web.services.simulation_service import get_simulation_service
 from web.services.teacher_service import get_teacher_service
@@ -30,69 +26,6 @@ from web.services.teacher_service import get_teacher_service
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-
-
-@router.get("/", response_class=HTMLResponse)
-async def index(
-    request: Request,
-    db: Session = Depends(get_db),
-):
-    """Landing page - show list of existing games."""
-    templates = get_templates(request)
-    game_service = get_game_service()
-
-    games = game_service.list_games(db)
-
-    return templates.TemplateResponse(
-        request,
-        "pages/index.html",
-        {
-            "games": games,
-        },
-    )
-
-
-@router.get("/new", response_class=HTMLResponse)
-async def new_game_form(request: Request):
-    """Show the new game creation form."""
-    templates = get_templates(request)
-
-    return templates.TemplateResponse(
-        request,
-        "pages/new_game.html",
-        {},
-    )
-
-
-@router.post("/new")
-async def create_game(
-    request: Request,
-    company_name: str = Form(...),
-    max_weeks: int = Form(default=16),
-    random_seed: int | None = Form(default=None),
-    db: Session = Depends(get_db),
-):
-    """Create a new game and redirect to it."""
-    game_service = get_game_service()
-
-    # Create the game
-    db_game = game_service.create_game(
-        db=db,
-        company_name=company_name,
-        max_weeks=max_weeks,
-        random_seed=random_seed,
-    )
-
-    # Redirect to the game view
-    response = RedirectResponse(
-        url=f"/game/{db_game.session_id}",
-        status_code=303,  # See Other - for POST redirect
-    )
-
-    # Set session cookie
-    set_session_cookie(response, db_game.session_id)
-
-    return response
 
 
 @router.get("/game/{session_id}", response_class=HTMLResponse)
@@ -138,23 +71,6 @@ async def game_view(
             "decisions": decisions,
         },
     )
-
-
-@router.delete("/game/{session_id}")
-async def delete_game(
-    session_id: str,
-    db: Session = Depends(get_db),
-):
-    """Delete a game session."""
-    game_service = get_game_service()
-
-    db_game = db.query(GameSession).filter(GameSession.session_id == session_id).first()
-
-    if db_game:
-        game_service.delete_game(db, db_game)
-
-    # For HTMX, return empty response to remove element
-    return HTMLResponse(content="", status_code=200)
 
 
 @router.get("/game/{session_id}/reports/{week}", response_class=HTMLResponse)

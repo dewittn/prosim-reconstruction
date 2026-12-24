@@ -1,0 +1,13 @@
+{% extends "look/base.html" %}
+{% import "look/fields.html" as fields %}
+{% block title %}Name your company - PROSIM{% endblock %}
+{% block window %}
+<section class="win">
+  <header class="bar"><h1>Name your company</h1></header>
+  <form class="in" method="post">
+    <p>Welcome, {{ plant.student_name }}. You run your own plant in {{ plant.game.name }}.</p>
+    {{ fields.text("company_name", "Company name", company_name, problem, "You can't change it later. Until you pick one, your class sees your own name.") }}
+    <button class="key go">Use this name</button>
+  </form>
+</section>
+{% endblock %}
