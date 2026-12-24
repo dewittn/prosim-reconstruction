@@ -25,6 +25,7 @@ OLDEST_BUN = (1, 5)
 PYTEST = ("pytest", "-q", "--no-header", "--no-cov")
 BROWSER_TESTS = "tests/browser"
 FOUR_AT_ONCE = ("-n", "4")
+THREE_AT_ONCE = ("-n", "3")
 
 BANNER = re.compile(r"^#\s*[-=]{3,}")
 DIRECTIVE = re.compile(r"^#(!|\s*(noqa|type:|pragma:|fmt:|ruff:|mypy:))")
@@ -247,7 +248,7 @@ def main() -> int:
             find_comments(), allowed["comments"], NO_COMMENTS
         ),
         "tests": lambda: run(*PYTEST, *FOUR_AT_ONCE, f"--ignore={BROWSER_TESTS}"),
-        "browser tests": lambda: run(*PYTEST, BROWSER_TESTS),
+        "browser tests": lambda: run(*PYTEST, *THREE_AT_ONCE, BROWSER_TESTS),
         "script lint": lambda: run_bun(
             "lint", "--no-script", "--max-warnings", "0", *find_scripts()
         ),

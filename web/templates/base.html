@@ -9,11 +9,12 @@
     <link rel="stylesheet" href="/static/css/plain.css">
     <link rel="stylesheet" id="theme-css" href="/static/css/theme-{{ request.state.theme }}.css">
     <script type="module" src="/static/js/themes.js"></script>
+    {% block extras %}{% endblock %}
 </head>
 <body class="theme-{{ request.state.theme }}">
     {% include "components/navbar.html" %}
 
-    <main>
+    <main{% block page_facts %}{% endblock %}>
         {% block content %}{% endblock %}
     </main>
 

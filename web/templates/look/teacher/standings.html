@@ -33,6 +33,7 @@
   <header class="bar"><h2>Efficiency by week</h2><span>Pick a company above to highlight it</span></header>
   <div class="in">
     <figure class="chart" id="chart" data-scripted data-chart="{{ view.chart_data | tojson | forceescape }}"></figure>
+    {% if view.chart.lowest %}<p class="quiet" data-scripted>The shaded band runs from the lowest to the highest in the class.</p>{% endif %}
     <details id="numbers">
       <summary>Show these numbers in a table</summary>
       <div class="scroll" tabindex="0" role="region" aria-label="Efficiency by week">
@@ -42,6 +43,11 @@
             {% for row in view.rows %}
             <tr data-key="numbers-{{ row.standing.number }}"><th scope="row">{{ row.standing.name }}</th>{% for value in view.history[row.standing.number] %}<td>{{ "%.1f" | format(value) }}%</td>{% endfor %}</tr>
             {% endfor %}
+            {% if view.chart.lowest %}
+            {% for words, values in [("Middle of class", view.chart.middle), ("Lowest", view.chart.lowest), ("Highest", view.chart.highest)] %}
+            <tr data-key="{{ words }}" class="sums"><th scope="row">{{ words }}</th>{% for value in values %}<td>{{ "%.1f" | format(value) }}%</td>{% endfor %}</tr>
+            {% endfor %}
+            {% endif %}
           </tbody>
         </table>
       </div>

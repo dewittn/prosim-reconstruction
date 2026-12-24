@@ -57,6 +57,13 @@ def starting_values(company: Company, last_plan: Decisions | None) -> dict[str, 
     return {**values, **workers}
 
 
+def values_from_work(
+    work: Mapping[str, str], usual: Mapping[str, str]
+) -> dict[str, str]:
+    nobody_trains = {field: "0" for field in usual if field.endswith("_training")}
+    return {**usual, **nobody_trains, **work}
+
+
 def read_plan(form: Mapping[str, str], week: int, company: Company) -> Decisions:
     problems: list[str] = []
     amounts = {

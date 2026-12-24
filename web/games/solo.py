@@ -15,10 +15,7 @@ from web.games.classes import FIRST_WEEK, check_length, read_company_name
 from web.games.links import new_key
 from web.games.models import Game, Kind, Plant
 from web.games.plans import check_plan, start_row, why_not_open
-from web.games.problems import (
-    ClassPlansNotOpen,
-    FieldProblem,
-)
+from web.games.problems import FieldProblem
 from web.games.saving import all_or_nothing, claim
 
 SOLO_LENGTHS = (8, 16)
@@ -56,15 +53,10 @@ def start_solo(
     return player
 
 
-def check_week_is_open(game: Game, week: int) -> None:
-    if week != game.week or game.is_over:
-        raise why_not_open(game, week)
-
-
 def play_week(db: Session, plant: Plant, decisions: Decisions) -> WeeklyReport:
     game, week = plant.game, decisions.week
     if game.kind != Kind.SOLO:
-        raise ClassPlansNotOpen
+        raise ValueError("Only a solo game runs when a plan is sent.")
     if week > game.weeks:
         raise why_not_open(game, week)
     config = get_default_config()

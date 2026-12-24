@@ -20,7 +20,7 @@ from web.private_pages import (
     show_link_problem,
     show_server_problem,
 )
-from web.routes import front, help, plant, rules, teacher, theme
+from web.routes import front, help, plan, plant, rules, teacher, theme
 from web.theme import DEFAULT_THEME, THEME_COOKIE_NAME, VALID_THEMES
 
 FOLDER = Path(__file__).parent
@@ -66,7 +66,7 @@ def create_app() -> FastAPI:
     templates.env.globals["limits"] = game_rules.simulation
     app.state.templates = templates
 
-    for routes in (front, teacher, rules, plant, help, theme):
+    for routes in (front, teacher, rules, plant, plan, help, theme):
         app.include_router(routes.router)
     app.get("/health")(health_check)
     for area in PRIVATE_AREAS:

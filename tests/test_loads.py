@@ -54,7 +54,8 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/t/{key}/students": [f"{teacher_link}/students"],
         "/t/{key}/rules": [f"{teacher_link}/rules"],
         "/s/{key}": [solo, ana, ben],
-        "/s/{key}/plan": [f"{solo}/plan"],
+        "/s/{key}/plan": [f"{solo}/plan", f"{ana}/plan"],
+        "/s/{key}/news": [],
         "/s/{key}/reports/{week}": [f"{solo}/reports/1", f"{ana}/reports/1"],
     }
     readable = {

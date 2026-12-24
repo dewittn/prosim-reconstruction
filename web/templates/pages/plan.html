@@ -2,6 +2,12 @@
 
 {% block title %}Week {{ game.week }} plan - {{ plant.shown_name }}{% endblock %}
 
+{% block extras %}
+<script type="module" src="/static/js/plan.js"></script>
+{% endblock %}
+
+{% block page_facts %} data-tab="plan"{% endblock %}
+
 {% macro amount(field, label) %}
 <div>
     <label for="{{ field }}">{{ label }}</label>
@@ -69,11 +75,20 @@
 {% include "components/orders.html" %}
 {% include "components/stock.html" %}
 
-<form method="post" action="/s/{{ plant.key }}/plan">
+{% if offers_unsent %}
+<p class="alert">You started a week {{ game.week - 1 }} plan and didn't send it. <a href="/s/{{ plant.key }}/plan?start=unsent">Start from that plan</a></p>
+{% endif %}
+
+<form method="post" action="/s/{{ plant.key }}/plan" autocomplete="off" data-plan data-news="/s/{{ plant.key }}/news?week={{ game.week }}"{% if is_saved %} data-saved{% endif %}{% if was_changed %} data-waits{% endif %}>
     <input type="hidden" name="week" value="{{ game.week }}">
-    {% if problem %}
+    <input type="hidden" name="based_on" value="{{ based_on }}">
+    {% if was_changed %}
     <div class="alert" role="alert" tabindex="-1" autofocus id="plan-problem">
-        <h2>This plan wasn't sent</h2>
+        <p>{{ problem.message }}</p>
+    </div>
+    {% elif problem %}
+    <div class="alert" role="alert" tabindex="-1" autofocus id="plan-problem">
+        <h2>This plan wasn't {% if is_saved %}sent{% else %}saved or sent{% endif %}</h2>
         <ul>
             {% for detail in problem.details %}
             <li>{{ detail }}.</li>
@@ -121,7 +136,9 @@
     </section>
 
     <section>
-        <button type="submit">Send the week {{ game.week }} plan</button>
+        <p class="save-state" role="status" data-save-state>{% if is_saved %}Saved.{% endif %}</p>
+        <button type="submit" name="do" value="save" class="secondary" formnovalidate>Save for later</button>
+        <button type="submit" name="do" value="send">Send the week {{ game.week }} plan</button>
         <a href="/s/{{ plant.key }}" role="button" class="secondary">Back to your plant</a>
     </section>
 </form>

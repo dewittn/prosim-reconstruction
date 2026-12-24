@@ -8,6 +8,10 @@
     <p>{{ plant.shown_name }}</p>
 </header>
 
+{% if filled_in %}
+<p class="alert" id="filled-in">{{ filled_in }}</p>
+{% endif %}
+
 <section>
     <pre class="printout" tabindex="0">{{ report }}</pre>
 </section>

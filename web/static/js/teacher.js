@@ -1,18 +1,17 @@
-import { drawChart } from "./chart.js";
-import { copy, say } from "./copying.js";
+import "./charts.js";
+import { copy } from "./copying.js";
 import { fullLink, linkList } from "./links.js";
-import {
-  afterEachChange,
-  beforeEachChange,
-  keepCurrent,
-  visit,
-} from "./live.js";
+import { beforeEachChange, keepCurrent, visit } from "./live.js";
 import { copyReminder, markReminded } from "./reminders.js";
-import "./time-zone.js";
+import { keepSaying } from "./saying.js";
+import { fillTimeZone } from "./time-zone.js";
 
 const PAUSE_WHILE_TYPING = 900;
 const COULD_NOT_REACH =
   "The page couldn't be reached. Check your connection and try again.";
+const NOT_SAVED =
+  "That choice wasn't saved, because the page couldn't be reached. Check your connection and pick it again.";
+const NO_WHOLE_TIME = "Not saved yet. Fill in the whole time.";
 const { tab } = document.querySelector("main").dataset;
 
 function writeFullLinks(page) {
@@ -36,8 +35,10 @@ function copyEveryLink() {
 async function show(address, options) {
   try {
     await visit(address, options);
+    return true;
   } catch {
-    say(COULD_NOT_REACH);
+    keepSaying(COULD_NOT_REACH);
+    return false;
   }
 }
 
@@ -50,12 +51,22 @@ async function follow(link) {
 
 const typing = new Map();
 
-function save(form) {
+const sayBeside = (form, text) => {
+  form.querySelector(".saved").textContent = text;
+};
+
+async function save(form) {
   clearTimeout(typing.get(form));
   typing.delete(form);
-  if (!form.checkValidity()) return;
+  if (!form.checkValidity()) {
+    sayBeside(form, NO_WHOLE_TIME);
+    return;
+  }
   const body = new URLSearchParams(new FormData(form));
-  show(form.action, { method: "POST", body });
+  if (await show(form.action, { method: "POST", body })) return;
+  form.reset();
+  fillTimeZone();
+  keepSaying(NOT_SAVED);
 }
 
 function saveSoon(form) {
@@ -109,6 +120,7 @@ document.addEventListener("change", (event) => {
   if (name === "weekday" || name === "time") {
     form.elements.due.value = "weekly";
   }
+  sayBeside(form, "");
   if (type === "time") saveSoon(form);
   else save(form);
 });
@@ -126,12 +138,6 @@ if (!("commandForElement" in HTMLButtonElement.prototype)) {
   });
 }
 
-function drawCharts() {
-  for (const figure of document.querySelectorAll("[data-chart]")) {
-    drawChart(figure);
-  }
-}
-
 const address = new URL(location);
 if (address.searchParams.has("just")) {
   address.searchParams.delete("just");
@@ -142,10 +148,6 @@ if (asked) openAsModal(asked);
 
 writeFullLinks(document);
 markReminded(document);
-drawCharts();
-document.fonts.ready.then(drawCharts);
-addEventListener("resize", drawCharts);
 beforeEachChange(writeFullLinks);
 beforeEachChange(markReminded);
-afterEachChange(drawCharts);
 if (tab !== "rules") keepCurrent();

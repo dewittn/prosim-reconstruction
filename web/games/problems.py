@@ -41,11 +41,6 @@ class CompanyAlreadyNamed(Problem):
         super().__init__(f"Your company is already called {name}.")
 
 
-class ClassPlansNotOpen(Problem):
-    def __init__(self) -> None:
-        super().__init__("Plans can't be sent for a class yet.")
-
-
 class WeekAlreadyRun(Problem):
     def __init__(self, week: int) -> None:
         super().__init__(f"Week {week} has already been run. Nothing was changed.")
@@ -82,6 +77,15 @@ class PlanAlreadySent(Problem):
         super().__init__(
             f"Your plan for week {week} has already been sent. Take it back to change"
             " it."
+        )
+
+
+class PlanChangedElsewhere(Problem):
+    def __init__(self) -> None:
+        super().__init__(
+            "Nothing was saved, because this plan was changed in another window after"
+            " you opened this page. Reload the page to see the newer plan, or press"
+            " Save or Send again to keep this one instead."
         )
 
 

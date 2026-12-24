@@ -21,6 +21,13 @@ function matchAttributes(old, next) {
   }
 }
 
+function matchUsualOption(old, next) {
+  [...old.options].forEach((option, index) => {
+    const isUsual = next.options[index]?.defaultSelected ?? false;
+    if (option.defaultSelected !== isUsual) option.defaultSelected = isUsual;
+  });
+}
+
 function matchChoice(old, next) {
   if (old.type === "radio" || old.type === "checkbox") {
     old.checked = next.defaultChecked;
@@ -55,6 +62,7 @@ function mergeChildren(old, next) {
     const leaving = at;
     at = at.nextSibling;
     if (!staysWithoutBeingAsked(leaving)) leaving.remove();
+    else if (leaving.open) leaving.dataset.gone = "";
   }
 }
 
@@ -63,10 +71,14 @@ export function merge(old, next) {
     if (old.data !== next.data) old.data = next.data;
     return;
   }
-  if (isOwnedByThePage(old)) return;
+  if (isOwnedByThePage(old)) {
+    delete old.dataset.gone;
+    return;
+  }
   matchAttributes(old, next);
   if (old.tagName === "INPUT") matchChoice(old, next);
-  else if (!old.matches("textarea, select, [data-chart]")) {
+  else if (old.tagName === "SELECT") matchUsualOption(old, next);
+  else if (!old.matches("textarea, [data-chart]")) {
     mergeChildren(old, next);
   }
 }

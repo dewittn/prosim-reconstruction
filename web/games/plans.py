@@ -1,8 +1,9 @@
+import hashlib
 from collections.abc import Mapping
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
 from prosim.config.schema import ProsimConfig
@@ -68,6 +69,17 @@ def is_in(plant: Plant) -> bool:
     return plan is not None and plan.sent_at is not None
 
 
+def count_plans_in(db: Session, game: Game) -> int:
+    sent = (
+        select(func.count(Plan.id))
+        .join(Plant)
+        .where(
+            Plant.game_id == game.id, Plan.week == game.week, Plan.sent_at.is_not(None)
+        )
+    )
+    return db.scalar(sent) or 0
+
+
 def plants_missing(game: Game) -> list[Plant]:
     return [plant for plant in game.plants if not is_in(plant)]
 
@@ -98,6 +110,10 @@ def start_row(plant: Plant, week: int) -> Plan:
         plan = Plan(week=week)
         plant.plans.append(plan)
     return plan
+
+
+def mark_of(work_json: str | None) -> str:
+    return hashlib.sha256(work_json.encode()).hexdigest()[:16] if work_json else ""
 
 
 def read_work(typed: Mapping[str, str]) -> dict[str, str]:

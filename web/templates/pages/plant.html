@@ -2,14 +2,21 @@
 
 {% block title %}{{ plant.shown_name }}{% endblock %}
 
+{% block extras %}
+<link rel="stylesheet" href="/static/css/chart.css">
+<script type="module" src="/static/js/plant.js"></script>
+{% endblock %}
+
+{% block page_facts %} data-tab="plant" data-week="{{ this_week.week }}" data-mark="{{ this_week.mark }}" data-news="/s/{{ plant.key }}/news"{% endblock %}
+
 {% block content %}
 <header>
-    <h1>{{ plant.shown_name }}</h1>
+    <h1 tabindex="-1" data-home>{{ plant.shown_name }}</h1>
     <p>{% if game.is_over %}Finished after {{ game.weeks }} weeks{% else %}Week {{ game.week }} of {{ game.weeks }}{% endif %}</p>
 </header>
 
 {% if problem %}
-<div class="alert" role="alert" tabindex="-1" autofocus>
+<div class="alert" role="alert" tabindex="-1" autofocus data-keep="week">
     <p>{{ problem.message }}</p>
 </div>
 {% endif %}
@@ -20,30 +27,13 @@
     {% else %}
     <p><strong>Keep this page's link.</strong> It opens your plant and nobody else's. If you lose it, ask your teacher.</p>
     {% endif %}
-    {% if can_plan %}
-    <p><a href="/s/{{ plant.key }}/plan" role="button">Plan week {{ game.week }}</a></p>
-    {% endif %}
 </section>
 
-<section>
-    <h2>Standings</h2>
-    <div class="wide">
-        <table>
-            <thead>
-                <tr><th>Place</th><th>Company</th><th>Efficiency since week 1</th></tr>
-            </thead>
-            <tbody>
-                {% for each in standings %}
-                <tr>
-                    <td>{{ each.place }}</td>
-                    <td class="name">{{ each.name }}{% if each.number == plant.number %} <strong>(you)</strong>{% endif %}</td>
-                    <td>{{ "%.1f%%"|format(each.efficiency) }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</section>
+{% if not game.is_over %}
+{% include "components/this_week.html" %}
+{% endif %}
+
+{% include "components/standings.html" %}
 
 <section>
     <h2>Reports</h2>
@@ -90,4 +80,5 @@
     </ul>
 </section>
 {% endif %}
+<p class="toast" role="status" data-message data-own></p>
 {% endblock %}

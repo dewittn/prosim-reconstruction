@@ -1,12 +1,21 @@
+import { ask, pageFrom } from "./asking.js";
 import { merge } from "./merge.js";
 import { drawPictures } from "./pictures.js";
+import { keepSaying, stopSaying } from "./saying.js";
 
 const MILLISECONDS_BETWEEN_LOOKS = 4000;
-const PARTS = [".hud", "main"];
+const LONGEST_LOOK = 8000;
+const LONGEST_PRESS = 30000;
+const LOOKS_BEFORE_SAYING = 3;
+const OUT_OF_REACH =
+  "The site can't be reached, so this page may be out of date. It will catch up by itself.";
+const PARTS = [".hud", "main"].filter((part) => document.querySelector(part));
 const readers = [];
 const followers = [];
 let work = Promise.resolve();
 let isBusy = false;
+let looking = null;
+let looksLost = 0;
 
 export const beforeEachChange = (prepare) => readers.push(prepare);
 export const afterEachChange = (follow) => followers.push(follow);
@@ -24,12 +33,11 @@ function inTurn(task) {
   return mine;
 }
 
-async function fetchPage(address, options) {
-  const answer = await fetch(address, { cache: "no-store", ...options });
-  const text = await answer.text();
-  const page = new DOMParser().parseFromString(text, "text/html");
+async function fetchPage(address, limit, options) {
+  const found = await ask(address, limit, options);
+  const page = pageFrom(found.text);
   if (!page.querySelector("main[data-tab]")) throw new Error("Another page");
-  return { page, address: answer.url };
+  return { page, address: found.address };
 }
 
 function keepFocus(change) {
@@ -43,8 +51,16 @@ function keepFocus(change) {
   target.focus({ preventScroll: true });
 }
 
+const tabOf = (page) => page.querySelector("main").dataset.tab;
+const weekOf = (page) => page.querySelector("main").dataset.week;
+
 function show(page) {
   for (const prepare of readers) prepare(page);
+  if (weekOf(page) !== weekOf(document)) {
+    for (const old of document.querySelectorAll('[data-keep="week"]')) {
+      old.remove();
+    }
+  }
   keepFocus(() => {
     for (const part of PARTS) {
       merge(document.querySelector(part), page.querySelector(part));
@@ -54,11 +70,23 @@ function show(page) {
   for (const follow of followers) follow();
 }
 
-const tabOf = (page) => page.querySelector("main").dataset.tab;
+function noteReached() {
+  stopSaying();
+  looksLost = 0;
+}
+
+function noteLost() {
+  looksLost += 1;
+  if (looksLost === LOOKS_BEFORE_SAYING) keepSaying(OUT_OF_REACH);
+}
 
 export function visit(address, options) {
+  looking?.abort();
+  looking = null;
+  stopSaying();
   return inTurn(async () => {
-    const found = await fetchPage(address, options);
+    const found = await fetchPage(address, LONGEST_PRESS, options);
+    noteReached();
     if (tabOf(found.page) !== tabOf(document)) {
       location.assign(found.address);
       return;
@@ -68,23 +96,44 @@ export function visit(address, options) {
   });
 }
 
-async function look() {
+async function hasNews(news, signal) {
+  if (!news) return true;
+  const { text } = await ask(news.address, LONGEST_LOOK, { signal });
+  return news.isNew(text);
+}
+
+async function look(news) {
   if (document.visibilityState !== "visible" || isBusy) return;
   const address = location.href.split("#")[0];
+  const mine = new AbortController();
+  const { signal } = mine;
+  looking = mine;
   try {
     await inTurn(async () => {
-      const found = await fetchPage(address);
-      if (address !== location.href.split("#")[0]) return;
-      if (tabOf(found.page) === tabOf(document)) show(found.page);
-      else location.assign(found.address);
+      if (await hasNews(news, signal)) {
+        const found = await fetchPage(address, LONGEST_LOOK, { signal });
+        if (tabOf(found.page) === tabOf(document)) show(found.page);
+        else location.assign(found.address);
+      }
+      noteReached();
     });
   } catch (problem) {
+    if (looking !== mine) return;
     console.debug("The page couldn't be brought up to date.", problem);
+    noteLost();
   }
 }
 
-export function keepCurrent() {
-  setInterval(look, MILLISECONDS_BETWEEN_LOOKS);
-  document.addEventListener("visibilitychange", look);
-  document.addEventListener("close", look, true);
+export function keepCurrent(news) {
+  const lookNow = () => look(news);
+  setInterval(lookNow, MILLISECONDS_BETWEEN_LOOKS);
+  document.addEventListener("visibilitychange", lookNow);
+  document.addEventListener(
+    "close",
+    ({ target }) => {
+      if ("gone" in target.dataset) target.remove();
+      lookNow();
+    },
+    true,
+  );
 }

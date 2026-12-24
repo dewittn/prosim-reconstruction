@@ -6,6 +6,7 @@ from web.app import app
 METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
 OPEN_TO_ANYONE = {"/", "/class/new", "/solo/new", "/help", "/health", "/theme"}
 OPEN_TO_ANYONE |= {"/static", "/s", "/t"}
+NO_SUCH_METHOD = 405
 VALUES = {"week": ["1", "2"]}
 
 
@@ -33,12 +34,16 @@ def addresses(key: str) -> list[str]:
     return found
 
 
-def tries(client, key: str) -> list:
+def tries(client, key: str, week: int = 3) -> list:
     forms = [
         {},
         {"company_name": "Zed"},
-        typed_plan(2),
-        typed_plan(3),
+        typed_plan(week - 1),
+        {**typed_plan(week), "do": "save"},
+        typed_plan(week, m1_hours="1"),
+        typed_plan(week),
+        {"do": "take back", "week": str(week)},
+        typed_plan(week),
         {"replace": "2"},
         {"students": "Zoe"},
         {"theme": "win95", "back": "/"},
@@ -52,14 +57,20 @@ def tries(client, key: str) -> list:
     ]
     queries = [
         "",
-        "?plant=2&number=2&student=Ben&company_id=2&replaced=2&card=2&company=2&sort=spent&plans=all",
+        "?plant=2&number=2&student=Ben&company_id=2&replaced=2&card=2&company=2"
+        "&sort=spent&plans=all&standings=all&start=unsent&week=3",
     ]
     answers = []
     for address in addresses(key):
         for method in METHODS:
             for form in forms if method == "POST" else [None]:
-                for query in queries:
-                    answers.append(client.request(method, address + query, data=form))
+                tried = [
+                    client.request(method, address + query, data=form)
+                    for query in queries
+                ]
+                answers += tried
+                if tried[0].status_code == NO_SUCH_METHOD:
+                    break
     return answers
 
 

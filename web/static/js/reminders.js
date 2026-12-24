@@ -1,17 +1,17 @@
 import { copy } from "./copying.js";
 import { fullLink } from "./links.js";
 
-const { week } = document.querySelector("main").dataset;
-const PLACE = `reminded ${location.pathname} ${week}`;
 const DONE = "Reminder copied";
 
-function reminded() {
-  return JSON.parse(sessionStorage.getItem(PLACE) ?? "[]");
+const placeFor = (page) =>
+  `reminded ${location.pathname} ${page.querySelector("main").dataset.week}`;
+
+function remindedOn(page) {
+  return JSON.parse(sessionStorage.getItem(placeFor(page)) ?? "[]");
 }
 
 export function markReminded(page) {
-  if (page.querySelector("main").dataset.week !== week) return;
-  for (const number of reminded()) {
+  for (const number of remindedOn(page)) {
     for (const line of page.querySelectorAll(`[data-line="${number}"]`)) {
       if (!line.textContent.startsWith(DONE)) {
         line.textContent = `${DONE}. ${line.textContent}`;
@@ -32,7 +32,7 @@ export async function copyReminder(button) {
   const whole = path ? `${text} ${fullLink(location.origin, path)}` : text;
   const byHand = document.querySelector("[data-by-hand]");
   if (!(await copy(whole, byHand, done))) return;
-  const numbers = new Set([...reminded(), ...remind.split(" ")]);
-  sessionStorage.setItem(PLACE, JSON.stringify([...numbers]));
+  const numbers = new Set([...remindedOn(document), ...remind.split(" ")]);
+  sessionStorage.setItem(placeFor(document), JSON.stringify([...numbers]));
   markReminded(document);
 }

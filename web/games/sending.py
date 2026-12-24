@@ -4,41 +4,53 @@ from sqlalchemy.orm import Session
 
 from prosim.config.schema import get_default_config
 from web.games import clock
-from web.games.models import Game, Plant
+from web.games.models import Game, Plan, Plant
 from web.games.plan_form import read_plan
 from web.games.plans import (
     check_plan,
     claim_week,
+    mark_of,
     read_work,
     start_row,
     why_not_open,
 )
-from web.games.problems import PlanAlreadySent, PlanNotSent, PlanProblem
+from web.games.problems import (
+    PlanAlreadySent,
+    PlanChangedElsewhere,
+    PlanNotSent,
+    PlanProblem,
+)
 from web.games.running import settle
 from web.games.saving import all_or_nothing
 
 
-def save_work(db: Session, plant: Plant, week: int, typed: Mapping[str, str]) -> None:
+def save_work(
+    db: Session,
+    plant: Plant,
+    week: int,
+    typed: Mapping[str, str],
+    based_on: str | None = None,
+) -> None:
     work = read_work(typed)
     settle(db, plant.game)
     with all_or_nothing(db):
         _claim_open_week(db, plant.game, week)
-        plan = start_row(plant, week)
-        if plan.sent_at:
-            raise PlanAlreadySent(week)
-        plan.work = work
+        _keep_work(plant, week, work, based_on)
 
 
-def send_plan(db: Session, plant: Plant, week: int, typed: Mapping[str, str]) -> None:
+def send_plan(
+    db: Session,
+    plant: Plant,
+    week: int,
+    typed: Mapping[str, str],
+    based_on: str | None = None,
+) -> None:
     work = read_work(typed)
     settle(db, plant.game)
     mistakes = None
     with all_or_nothing(db):
         _claim_open_week(db, plant.game, week)
-        plan = start_row(plant, week)
-        if plan.sent_at:
-            raise PlanAlreadySent(week)
-        plan.work = work
+        plan = _keep_work(plant, week, work, based_on)
         try:
             decisions = read_plan(typed, week, plant.company)
             plan.decisions = check_plan(decisions, plant, get_default_config())
@@ -58,6 +70,19 @@ def take_back(db: Session, plant: Plant, week: int) -> None:
             raise PlanNotSent(week)
         plan.decisions = None
         plan.sent_at = None
+
+
+def _keep_work(
+    plant: Plant, week: int, work: dict[str, str], based_on: str | None
+) -> Plan:
+    plan = start_row(plant, week)
+    if plan.sent_at:
+        raise PlanAlreadySent(week)
+    is_newer = based_on is not None and mark_of(plan.work_json) != based_on
+    if is_newer and plan.work != work:
+        raise PlanChangedElsewhere
+    plan.work = work
+    return plan
 
 
 def _claim_open_week(db: Session, game: Game, week: int) -> None:

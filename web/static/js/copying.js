@@ -1,17 +1,6 @@
-const SHORT_WAIT = 2600;
-const LONG_WAIT = 8000;
-const message = document.querySelector("[data-message]");
-let hiding;
+import { say } from "./saying.js";
 
-export function say(text, wait = SHORT_WAIT) {
-  clearTimeout(hiding);
-  message.textContent = text;
-  message.classList.add("on");
-  hiding = setTimeout(() => {
-    message.classList.remove("on");
-    message.textContent = "";
-  }, wait);
-}
+const LONG_WAIT = 8000;
 
 function select(element) {
   element.hidden = false;

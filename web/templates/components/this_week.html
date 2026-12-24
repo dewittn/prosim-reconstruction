@@ -1,0 +1,21 @@
+<section id="this-week">
+    <h2>Week {{ this_week.week }}</h2>
+    {% if this_week.stage == "being run" %}
+    <p>Week {{ this_week.week }} is being run. Your report will be here when your teacher sends the results.</p>
+    {% elif this_week.stage == "sent" %}
+    <p>Your week {{ this_week.week }} plan is in. You sent it on {{ this_week.sent }}. You can take it back and change it until your teacher runs the week.</p>
+    <p><strong>{{ this_week.plans_in }} of {{ this_week.companies }}</strong> {% if this_week.companies == 1 %}company is{% else %}companies are{% endif %} in.</p>
+    <form method="post" action="/s/{{ plant.key }}/plan">
+        <input type="hidden" name="week" value="{{ this_week.week }}">
+        <button type="submit" name="do" value="take back" id="take-back">Take it back</button>
+    </form>
+    {% else %}
+    {% if this_week.stage == "started" %}
+    <p>Your week {{ this_week.week }} plan is saved, but not sent yet.</p>
+    {% elif game.kind == "class" %}
+    <p>You haven't sent your week {{ this_week.week }} plan yet.</p>
+    {% endif %}
+    <p><a href="/s/{{ plant.key }}/plan" role="button" id="plan-link">Plan week {{ this_week.week }}</a></p>
+    {% endif %}
+    {% if this_week.due %}<p>{{ this_week.due }}</p>{% endif %}
+</section>

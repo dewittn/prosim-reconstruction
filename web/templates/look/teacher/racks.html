@@ -86,7 +86,7 @@
     <form class="in" method="post" action="{{ address }}">
       <input type="hidden" name="week" value="{{ week }}">
       {% for number in asked.numbers %}<input type="hidden" name="missing" value="{{ number }}">{% endfor %}
-      {% if asked.has_changed %}<p class="well problem">Someone took their plan back while you were deciding. Here is the new list.</p>{% endif %}
+      {% if asked.has_changed %}<p class="well problem">The list changed while you were deciding. Here is the new one.</p>{% endif %}
       {% if not asked.is_one %}
       <ul class="names">
         {% for number, name in asked.names %}<li>{{ parts.face("student-" ~ number, 2) }}{{ name }}</li>{% endfor %}

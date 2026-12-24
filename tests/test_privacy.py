@@ -79,7 +79,12 @@ def test_a_students_link_reaches_nothing_of_anyone_else(
 
     after = every_row()
     assert not_anas(after["plants"][:3]) == not_anas(before["plants"])
-    assert after["plans"] == before["plans"]
+    ana = next(plant[0] for plant in before["plants"] if "Ana" in plant)
+    others = [
+        [plan for plan in rows["plans"] if plan[1] != ana] for rows in (before, after)
+    ]
+    assert len(others[0]) == 2
+    assert others[0] == others[1]
     assert after["games"][0] == before["games"][0]
     class_id = before["games"][0][0]
     assert all(plant[1] != class_id for plant in after["plants"][3:])

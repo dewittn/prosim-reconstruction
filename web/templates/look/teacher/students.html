@@ -57,7 +57,7 @@
   {% if closed %}
   <div class="in"><p>{{ closed.message }}</p></div>
   {% else %}
-  <form class="in" method="post" action="{{ address }}/students">
+  <form class="in" method="post" action="{{ address }}/students" data-own>
     <p>You can add students until the class plays its first week together.</p>
     {{ fields.students(students, problem, 4, "New students") }}
     <div class="row"><button class="key">Add to the class</button></div>

@@ -19,12 +19,14 @@ from web.games.links import record_visit
 from web.games.plans import (
     Progress,
     last_plan,
+    mark_of,
     never_sent_work,
     plants_missing,
 )
 from web.games.problems import (
     GameOver,
     PlanAlreadySent,
+    PlanChangedElsewhere,
     PlanNotSent,
     PlanProblem,
     WeekAlreadyRun,
@@ -211,3 +213,22 @@ def test_a_solo_plan_can_be_saved_before_it_is_played(db) -> None:
     assert counted(player, 2).quality_budget == 750
     with pytest.raises(WeekAlreadyRun):
         save_work(db, player, 2, {})
+
+
+@pytest.mark.parametrize("act", [save_work, send_plan])
+def test_older_work_never_covers_newer_work(db, act) -> None:
+    plant = a_class(db, 1).plants[0]
+    old, new = (typed_plan(2, quality_budget=budget) for budget in ["100", "200"])
+    save_work(db, plant, 2, old, based_on="")
+    seen_by_both = mark_of(plant.plans[0].work_json)
+    save_work(db, plant, 2, new, based_on=seen_by_both)
+    before = every_row()
+
+    for late in ["", seen_by_both]:
+        with pytest.raises(PlanChangedElsewhere, match="Nothing was saved"):
+            act(db, plant, 2, old, based_on=late)
+    assert every_row() == before
+
+    save_work(db, plant, 2, new, based_on=seen_by_both)
+    act(db, plant, 2, old, based_on=mark_of(plant.plans[0].work_json))
+    assert plant.plans[0].work["quality_budget"] == "100"

@@ -1,0 +1,19 @@
+export async function ask(address, limit, { signal, ...options } = {}) {
+  const control = new AbortController();
+  const stop = () => control.abort();
+  const timer = setTimeout(stop, limit);
+  signal?.addEventListener("abort", stop);
+  try {
+    const answer = await fetch(address, {
+      cache: "no-store",
+      ...options,
+      signal: control.signal,
+    });
+    return { address: answer.url, text: await answer.text() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const pageFrom = (text) =>
+  new DOMParser().parseFromString(text, "text/html");

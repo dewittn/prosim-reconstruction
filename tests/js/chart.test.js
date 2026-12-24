@@ -35,6 +35,50 @@ test("labels never cover each other or leave the chart", () => {
   expect(places.at(-1)).toBeLessThanOrEqual(plot.bottom);
 });
 
+const labels = (ends) =>
+  plotChart({ ...few, lines: ends.map((end, n) => line(n, [60, end])) }, 900);
+
+test("a label stays at its own line when there is room", () => {
+  for (const { labelY, endY } of labels([80, 70, 60]).lines) {
+    expect(labelY).toBeCloseTo(endY);
+  }
+});
+
+test("a crowded group spreads around its own middle", () => {
+  const { lines } = labels([90, 70, 70, 70, 50]);
+  const moved = lines.map(({ labelY, endY }) => Math.round(labelY - endY));
+  expect(moved.toSorted((a, b) => a - b)).toEqual([-20, 0, 0, 0, 20]);
+});
+
+test("a crowd at the bottom or the top stays inside", () => {
+  for (const crowd of [
+    [90, 60, 60, 60],
+    [90, 90, 90, 60],
+  ]) {
+    const plot = labels(crowd);
+    const places = plot.lines.map(({ labelY }) => labelY);
+    expect(Math.min(...places)).toBeGreaterThanOrEqual(plot.top);
+    expect(Math.max(...places)).toBeLessThanOrEqual(plot.bottom);
+  }
+});
+
+test("the band runs from the lowest to the highest of each week", () => {
+  const plot = plotChart(
+    {
+      ...few,
+      middle: [60, 60, 60],
+      lowest: [50, 51, 52],
+      highest: [60, 65, 70],
+    },
+    900,
+  );
+  const [high, low] = [plot.range.slice(0, 3), plot.range.slice(3).reverse()];
+  const heights = high.map(([, y], week) => Math.round(low[week][1] - y));
+  const oneStep = (plot.bottom - plot.top) / 20;
+  expect(heights).toEqual([10, 14, 18].map((n) => Math.round(n * oneStep)));
+  expect(high.map(([x]) => x)).toEqual(plot.weeksX);
+});
+
 test("a full class shows the picked company, the leader, the middle and the range", () => {
   const plot = plotChart(
     {

@@ -3,13 +3,15 @@
 }
 .table {
   width: 100%;
-  overflow-wrap: break-word;
   border-collapse: collapse;
 }
 .table :is(th, td) {
   padding: 8px 12px;
   text-align: left;
   vertical-align: middle;
+}
+.table tbody th {
+  min-width: 110px;
 }
 .table thead th {
   padding-block: 2px 8px;
@@ -167,6 +169,8 @@
 }
 .road.full tbody :is(th, td) {
   padding-block: 0;
+}
+.road.full tbody td {
   white-space: nowrap;
 }
 .road.full .lane span {
@@ -179,8 +183,11 @@
   top: 2px;
 }
 .road.full small {
-  display: inline;
+  display: inline-block;
   margin-left: 8px;
+}
+.road tbody th {
+  min-width: 180px;
 }
 
 .lanes {
@@ -259,87 +266,8 @@
   }
 }
 
-.chart {
-  position: relative;
-  padding: 12px;
-  background: var(--well);
-  box-shadow: inset 2px 2px 0 var(--edge);
-}
-.chart svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  overflow: visible;
-  shape-rendering: crispedges;
-}
-.chart text {
-  fill: var(--quiet);
-}
-.chart .tick {
-  font-size: 17px;
-}
-.chart .grid {
-  stroke: #2b3f4d;
-  stroke-width: 2;
-}
-.chart .range {
-  fill: #223a4a;
-}
-.chart polyline {
-  fill: none;
-  stroke: #7d9cad;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.chart circle {
-  fill: #7d9cad;
-}
-.chart .middle polyline {
-  stroke-dasharray: 8 6;
-}
-.chart .leader {
-  & polyline {
-    stroke: var(--cream);
-  }
-  & :is(circle, text) {
-    fill: var(--cream);
-  }
-}
-.chart .chosen {
-  & polyline {
-    stroke: var(--amber);
-    stroke-width: 4;
-  }
-  & :is(circle, text) {
-    fill: var(--amber);
-  }
-}
-.chart .hair {
-  stroke: var(--cream);
-  stroke-width: 2;
-}
-.chart:not(:hover) :is(.hair, .tip) {
-  display: none;
-}
-.tip {
-  position: absolute;
-  top: 8px;
-  width: 210px;
-  padding: 8px 12px 10px;
-  background: var(--steel);
-  box-shadow: var(--raised);
-  pointer-events: none;
-}
-.tip b {
-  color: var(--amber);
-}
-.tip span {
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-}
-.tip em {
-  font-style: normal;
+.sums {
+  color: var(--quiet);
 }
 summary {
   width: fit-content;
@@ -352,6 +280,15 @@ details .table :is(td, th) {
   white-space: nowrap;
 }
 
+@media (max-width: 1200px) {
+  .road .lane {
+    width: 34%;
+    min-width: 200px;
+  }
+  .road :is(th, td) {
+    padding-inline: 8px;
+  }
+}
 @media (max-width: 1000px) {
   .road :is(th, td):nth-child(6),
   .road.full small {
@@ -391,6 +328,7 @@ details .table :is(td, th) {
     align-items: center;
   }
   .road tbody :is(th, td) {
+    min-width: 0;
     padding: 6px 8px;
   }
   .road .lane {

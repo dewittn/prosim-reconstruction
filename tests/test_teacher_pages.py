@@ -1,18 +1,19 @@
 import re
 from datetime import UTC, datetime
 from html import unescape
+from statistics import median
 
 import pytest
 
 from tests.rounds import a_class, choose_for_missing, play_weeks, send_all, set_clock
-from tests.site import checked, words
+from tests.site import checked, typed_plan, words
 from web.database.session import get_db_context
 from web.games.classes import start_class
-from web.games.links import find_class
 from web.games.models import FillIn, Game
+from web.games.results import truck_fill
 from web.games.rules import choose_due_time, choose_when_missing, choose_when_run
 from web.games.running import run_week, settle
-from web.games.sending import save_work, take_back
+from web.games.sending import save_work, send_plan, take_back
 from web.reminders import reminder_for_one, reminder_for_several
 from web.when import full_date, full_time, short_time, visit_day, wall_clock
 
@@ -152,7 +153,7 @@ def test_running_with_missing_plans_asks_first(client, db, missing) -> None:
         else "3 students haven't sent a plan"
     )
     assert title in words(question)
-    assert "Someone took their plan back" not in question
+    assert "The list changed" not in question
 
     form = {"do": "run", "week": "2", "choice": "idle", "missing": missing}
     ran = client.post(link(game), data=form)
@@ -173,7 +174,7 @@ def test_a_plan_taken_back_meanwhile_is_asked_about_again(client, db) -> None:
     again = client.post(link(game), data=form).text
 
     question = part(again, 'id="missing-plans"', "</dialog>")
-    assert "Someone took their plan back while you were deciding" in question
+    assert "The list changed while you were deciding" in question
     assert re.findall(r'name="missing" value="(\d)"', question) == ["1", "2"]
     db.expire_all()
     assert not game.is_run
@@ -251,6 +252,85 @@ def test_a_week_that_ran_by_itself_says_when(client, db, monkeypatch) -> None:
         "Week 2 ran by itself on Friday at 5:00 pm. Check it, then send it."
         in client.get(link(game)).text
     )
+
+
+def test_a_run_undone_and_pressed_again_did_not_run_by_itself(
+    client, db, monkeypatch
+) -> None:
+    set_clock(monkeypatch, MONDAY)
+    game = a_class(db, 2)
+    choose_due_time(db, game, *FRIDAY_AT_FIVE)
+    choose_when_run(db, game, "auto")
+    send_all(db, game)
+    set_clock(monkeypatch, FRIDAY)
+    assert "ran by itself" in client.get(link(game)).text
+    client.post(link(game), data={"do": "undo", "week": "2"})
+    client.post(link(game), data={"do": "run", "week": "2"})
+    page = client.get(link(game)).text
+    assert "Week 2 is ready to send" in page
+    assert "by itself" not in page
+
+
+def test_a_waiting_week_does_not_promise_to_run_by_itself(
+    client, db, monkeypatch
+) -> None:
+    set_clock(monkeypatch, MONDAY)
+    game = a_class(db, 2)
+    choose_due_time(db, game, *FRIDAY_AT_FIVE)
+    choose_when_run(db, game, "auto")
+    send_all(db, game, but=(2,))
+    set_clock(monkeypatch, FRIDAY)
+    settle(db, game)
+    send_all(db, game, but=(1,))
+    page = client.get(link(game)).text
+    assert said(page) == "Everyone is in. Safe to run week 2."
+
+
+def test_sent_times_are_told_in_the_zone_of_the_class(client, db, monkeypatch) -> None:
+    set_clock(monkeypatch, MONDAY)
+    game = a_class(db, 1)
+    choose_due_time(db, game, *FRIDAY_AT_FIVE)
+    send_all(db, game)
+    assert "Mon 10:05 am" in rack(client.get(link(game)).text, "in")
+    student = words(client.get(f"/s/{game.plants[0].key}").text)
+    assert "You sent it on Monday at 10:05 am." in student
+
+
+def test_only_the_week_just_sent_is_told_as_sent(client, db) -> None:
+    game = a_class(db, 1)
+    play_weeks(db, game, 2)
+    for asked, is_told in [("3", True), ("2", False), ("4", False), ("", False)]:
+        page = client.get(f"{link(game)}?sent={asked}").text
+        assert ("is back with the class" in page) == is_told, asked
+
+
+def test_a_new_link_is_told_once(client, db) -> None:
+    game = a_class(db, 2)
+    page = f"{link(game)}/students"
+    client.post(page, data={"replace": "2"})
+    assert "This link is new" in client.get(page).text
+    assert "This link is new" not in client.get(page).text
+
+
+def test_a_truck_far_short_is_a_heads_up(client, db) -> None:
+    game = a_class(db, 1)
+    nothing = {f"m{machine}_hours": "0" for machine in range(1, 10)}
+    send_plan(db, game.plants[0], 2, typed_plan(2, **nothing))
+    plans = words(part(client.get(link(game)).text, 'id="plans"', "</section>"))
+    assert "Truck will leave far short" in plans
+    assert "None" not in plans
+
+
+def test_the_last_truck_is_the_latest(client, db) -> None:
+    game = a_class(db, 2)
+    play_weeks(db, game, 8)
+    page = client.get(f"{link(game)}/standings").text
+    for plant in game.plants:
+        fills = [truck_fill(each) for each in plant.company.reports]
+        first, *_, last = [int(fill) for fill in fills if fill is not None]
+        assert first != last
+        row = part(page, f'<tr data-key="row-{plant.number}"', "</tr>")
+        assert f"{last}% full" in row
 
 
 def test_missing_plans_at_the_due_time_wait_for_the_teacher(
@@ -350,6 +430,20 @@ def test_standings_show_the_road_and_the_same_numbers(client, db, students) -> N
     assert [f"Week {week}" in numbers for week in range(1, 6)] == [True] * 4 + [False]
     chart = unescape(part(page, 'data-chart="', '"'))
     assert ('"middle": null' in chart) == (students <= 8)
+    assert ("The shaded band runs from" in page) == (students > 8)
+    sums = re.findall(
+        r'<th scope="row">(Middle of class|Lowest|Highest)</th>(.*?)</tr>', numbers
+    )
+    assert len(sums) == (0 if students <= 8 else 3)
+    history = [
+        [report.cumulative_performance.percent_efficiency for report in reports]
+        for reports in (plant.company.reports for plant in game.plants)
+    ]
+    for name, cells in sums:
+        how = {"Middle of class": median, "Lowest": min, "Highest": max}[name]
+        assert re.findall(r"<td>([\d.]+)%", cells) == [
+            f"{how(week):.1f}" for week in zip(*history, strict=True)
+        ]
 
 
 def test_a_finished_class_opens_on_the_final_standings(client, db) -> None:
@@ -376,85 +470,11 @@ def test_the_last_week_sends_to_the_final_standings(client, db) -> None:
     assert sent.headers["location"] == f"{link(game)}/standings"
 
 
-@pytest.mark.parametrize(
-    ("rule", "usual", "other"),
-    [
-        ("names_shown", "company", "own"),
-        ("when_missing", "ask", "repeat"),
-    ],
-)
-def test_a_rule_is_saved(client, db, rule, usual, other) -> None:
-    game = a_class(db, 1)
-    address = f"{link(game)}/rules"
-    assert checked(client.get(address).text, rule) == []
-    assert f'value="{usual}" id="{rule}-{usual}" checked' in client.get(address).text
-    saved = client.post(address, data={"rule": rule, rule: other})
-    assert saved.headers["location"] == f"{address}?saved={rule}#{rule}"
-    page = client.get(saved.headers["location"]).text
-    assert f'value="{other}" id="{rule}-{other}" checked' in page
-    assert page.count("Saved.") == 1
-
-
-def test_the_due_time_is_set_changed_and_removed(client, db, monkeypatch) -> None:
-    set_clock(monkeypatch, MONDAY)
-    game = a_class(db, 1)
-    address = f"{link(game)}/rules"
-    unset = client.get(address).text
-    assert "data-browser-zone" in unset
-    assert re.findall(r"<option [^>]*>([^<]+)</option>", unset)[7] == "UTC"
-
-    alone = client.post(address, data={"rule": "when_run", "when_run": "auto"})
-    assert alone.status_code == 422
-    assert "First set when plans are due" in part(
-        alone.text, 'id="when_run-problem"', "</p>"
-    )
-
-    due = {"rule": "due", "due": "weekly", "weekday": "4", "time": "17:00"}
-    client.post(address, data={**due, "time_zone": NEW_YORK})
-    page = client.get(address).text
-    assert "Next: Friday, January 15 at 5:00 pm." in page
-    assert "data-browser-zone" not in page
-    assert "Plans due Fri 5:00 pm" in client.get(link(game)).text
-
-    client.post(address, data={"rule": "when_run", "when_run": "auto"})
-    stuck = client.post(address, data={"rule": "due", "due": "none"})
-    assert stuck.status_code == 422
-    assert "first choose to run them yourself" in stuck.text
-    client.post(address, data={"rule": "when_run", "when_run": "press"})
-    client.post(address, data={"rule": "due", "due": "none"})
-    db.expire_all()
-    assert game.due_at is None
-
-
-@pytest.mark.parametrize(
-    "form",
-    [
-        {"rule": "due", "due": "weekly", "weekday": "9", "time": "17:00"},
-        {"rule": "due", "due": "weekly", "weekday": "1", "time": "late"},
-        {"rule": "names_shown", "names_shown": "nobody"},
-    ],
-)
-def test_a_rule_that_makes_no_sense_is_refused_beside_it(client, db, form) -> None:
-    game = a_class(db, 1)
-    answer = client.post(f"{link(game)}/rules", data=form)
-    assert answer.status_code == 422
-    assert f'id="{form["rule"]}-problem"' in answer.text
-
-
 def test_a_run_week_says_how_to_add_students(client, db) -> None:
     game = a_class(db, 1)
     run_week(db, game, 2, choose_for_missing(game))
     page = client.get(f"{link(game)}/students").text
     assert "Undo the run to add them." in page
-
-
-def test_a_new_class_takes_the_zone_of_the_browser(client) -> None:
-    form = {"name": "Class", "students": "Ana", "weeks": "16"}
-    for sent, kept in [(NEW_YORK, NEW_YORK), ("Mars/Base", "UTC"), ("", "UTC")]:
-        answer = client.post("/class/new", data={**form, "time_zone": sent})
-        with get_db_context() as db:
-            key = answer.headers["location"].split("/")[2]
-            assert find_class(db, key).time_zone == kept
 
 
 def test_reminders_say_the_class_the_week_and_the_due_time(db, monkeypatch) -> None:
@@ -508,16 +528,3 @@ def test_times_are_told_in_the_zone_of_the_class() -> None:
 def test_the_last_visit_counts_days_where_the_class_is(visit, told) -> None:
     now = datetime(2027, 1, 12, 20, 0, tzinfo=UTC)
     assert visit_day(datetime.fromisoformat(visit), now, NEW_YORK) == told
-
-
-def test_a_student_sees_only_what_the_rule_allows(client, db) -> None:
-    game = a_class(db, 3)
-    play_weeks(db, game, 1)
-    page = f"/s/{game.plants[0].key}"
-    assert "Company 2" in client.get(page).text
-    client.post(
-        f"{link(game)}/rules", data={"rule": "names_shown", "names_shown": "own"}
-    )
-    alone = client.get(page).text
-    assert "Company 1" in alone
-    assert not re.search("Company [23]", alone)

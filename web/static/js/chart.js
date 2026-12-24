@@ -1,19 +1,36 @@
 const NARROW = 460;
 const LABEL_GAP = 20;
+const LABEL_AT = 22;
+const NEAR_ENOUGH = 3;
 const STEP = 5;
 const SVG = "http://www.w3.org/2000/svg";
 
-function spreadLabels(lines, bottom) {
-  const downwards = [...lines].sort((a, b) => a.endY - b.endY);
-  let above = -Infinity;
-  for (const line of downwards) {
-    line.labelY = Math.max(line.endY, above + LABEL_GAP);
-    above = line.labelY;
+const middleOf = (group) =>
+  group.reduce((sum, line) => sum + line.endY, 0) / group.length;
+
+function firstLabel(group, top, bottom) {
+  const height = (group.length - 1) * LABEL_GAP;
+  const wanted = middleOf(group) - height / 2;
+  return Math.max(top, Math.min(wanted, bottom - height));
+}
+
+function spreadLabels(lines, top, bottom) {
+  const groups = [];
+  for (const line of [...lines].sort((a, b) => a.endY - b.endY)) {
+    let group = [line];
+    while (groups.length) {
+      const above = groups.at(-1);
+      const free = firstLabel(above, top, bottom) + above.length * LABEL_GAP;
+      if (firstLabel(group, top, bottom) >= free) break;
+      group = [...groups.pop(), ...group];
+    }
+    groups.push(group);
   }
-  let below = bottom + LABEL_GAP;
-  for (const line of downwards.reverse()) {
-    line.labelY = Math.min(line.labelY, below - LABEL_GAP);
-    below = line.labelY;
+  for (const group of groups) {
+    const first = firstLabel(group, top, bottom);
+    group.forEach((line, index) => {
+      line.labelY = first + index * LABEL_GAP;
+    });
   }
 }
 
@@ -59,7 +76,7 @@ export function plotChart(data, width) {
     line.points = points(line.values);
     line.endY = line.points.at(-1)[1];
   }
-  spreadLabels(lines, bottom);
+  spreadLabels(lines, top, bottom);
   const stride = isNarrow ? Math.ceil(weeks.length / 8) : 1;
   const levels = Array.from(
     { length: (high - low) / STEP + 1 },
@@ -93,7 +110,14 @@ function drawLine(svg, line, right) {
   const group = add(svg, "g", { class: line.kind });
   add(group, "polyline", { points: joined(line.points) });
   add(group, "circle", { cx: right, cy: line.endY, r: 4 });
-  add(group, "text", { x: right + 10, y: line.labelY + 5 }, line.name);
+  if (Math.abs(line.labelY - line.endY) > NEAR_ENOUGH) {
+    const ends = [
+      [right + 6, line.endY],
+      [right + LABEL_AT - 4, line.labelY],
+    ];
+    add(group, "polyline", { class: "lead", points: joined(ends) });
+  }
+  add(group, "text", { x: right + LABEL_AT, y: line.labelY + 5 }, line.name);
 }
 
 function shorten(text, room) {
@@ -147,11 +171,16 @@ function fillTip(tip, data, plot, index) {
   tip.replaceChildren(title, ...rows);
 }
 
-export function drawChart(figure) {
+const drawn = new WeakMap();
+
+export function drawChart(figure, isAnew = false) {
   const style = getComputedStyle(figure);
   const padding =
     parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
   const width = Math.max(260, figure.clientWidth - padding);
+  const looks = `${width} ${figure.dataset.chart}`;
+  if (!isAnew && drawn.get(figure) === looks) return;
+  drawn.set(figure, looks);
   const data = JSON.parse(figure.dataset.chart);
   const plot = plotChart(data, width);
   const svg = drawSvg(
@@ -163,7 +192,7 @@ export function drawChart(figure) {
   tip.ariaHidden = "true";
   figure.replaceChildren(svg, tip);
   for (const text of svg.querySelectorAll("g text")) {
-    shorten(text, width - plot.right - 10);
+    shorten(text, width - plot.right - LABEL_AT);
   }
   figure.onpointermove = (event) => {
     const across = event.clientX - svg.getBoundingClientRect().left;

@@ -63,20 +63,22 @@ def test_sending_a_plan_runs_the_week_and_opens_the_report(client) -> None:
     assert re.findall(r"/reports/(\d+)", page) == ["3", "2", "1"]
 
 
-def test_the_standings_show_place_company_and_efficiency_only(client) -> None:
+def test_the_standings_show_place_company_efficiency_and_movement_only(client) -> None:
     link = new_solo(client, rivals=ALL_RIVALS)
     page = client.get(link).text
     assert [row[0] for row in rows(page, "Standings")] == ["1"] * 4
     assert rows(page, "Standings")[0][1] == "Harbor Works (you)"
 
-    send(client, link, 2)
+    for week in [2, 3]:
+        send(client, link, week)
     page = client.get(link).text
     with get_db_context() as db:
         plants = find_plant(db, link.removeprefix("/s/")).game.plants
         companies = {plant.shown_name: plant.company for plant in plants}
     table = rows(page, "Standings")
-    assert {len(row) for row in table} == {3}
-    for _, name, efficiency in table:
+    assert {len(row) for row in table} == {4}
+    for _, name, efficiency, moved in table:
+        assert re.fullmatch(r"(Up|Down) [123]|No change", moved)
         company = companies.pop(name.removesuffix(" (you)"))
         report = company.latest_report
         shown = report.cumulative_performance.percent_efficiency
@@ -162,7 +164,6 @@ def test_a_refused_plan_comes_back_as_typed(client, changes, message) -> None:
             **changes,
         },
     )
-    before = every_row()["plans"]
 
     refused = client.post(f"{link}/plan", data=typed)
 
@@ -170,7 +171,9 @@ def test_a_refused_plan_comes_back_as_typed(client, changes, message) -> None:
     assert refused.status_code == 422
     problem = page.split('id="plan-problem"')[1].split("</div>")[0]
     assert message in words(problem)
-    assert page.index('<form method="post" action="/s/') < page.index("plan-problem")
+    assert page.index(f'<form method="post" action="{link}/plan"') < page.index(
+        "plan-problem"
+    )
     for name, value in typed.items():
         if name.endswith("_training"):
             continue
@@ -179,7 +182,10 @@ def test_a_refused_plan_comes_back_as_typed(client, changes, message) -> None:
         assert unescape(read(page, name)) == value
     assert trained(page) == ["m6_training"]
     assert "Week 2 of 8" in client.get(link).text
-    assert every_row()["plans"] == before
+    with get_db_context() as db:
+        [plan] = find_plant(db, link.removeprefix("/s/")).plans
+        assert (plan.decisions, plan.sent_at) == (None, None)
+        assert changes.items() <= plan.work.items()
 
 
 def machines_set_up_for(page: str) -> list[str]:
@@ -287,25 +293,20 @@ def test_the_pages_say_nothing_about_a_workers_real_speed(client) -> None:
             assert speed not in workers_part, (address, speed)
 
 
-def test_a_class_plant_opens_with_week_1_and_takes_no_plans(client) -> None:
+def test_a_class_plant_opens_with_a_name_and_week_1(client) -> None:
     ana = student_links(client, new_class(client))[0]
-    unnamed = client.get(f"{ana}/reports/1")
-    assert (unnamed.status_code, unnamed.headers["location"]) == (303, ana)
+    for page in ["/reports/1", "/plan"]:
+        unnamed = client.get(ana + page)
+        assert (unnamed.status_code, unnamed.headers["location"]) == (303, ana)
+    before = every_row()["plans"]
+    assert send(client, ana, 2).headers["location"] == ana
+    assert every_row()["plans"] == before
     client.post(ana, data={"company_name": "Acme"})
 
     page = client.get(ana).text
     assert "Week 2 of 16" in page
-    assert f"{ana}/plan" not in page
     assert [row[1] for row in rows(page, "Standings")] == ["Acme (you)", "Ben", "Chi"]
     assert "[Performance Measures]" in client.get(f"{ana}/reports/1").text
-    form = client.get(f"{ana}/plan")
-    assert (form.status_code, form.headers["location"]) == (303, ana)
-
-    before = every_row()
-    refused = send(client, ana, 2)
-    assert refused.status_code == 409
-    assert "Plans can't be sent for a class yet." in unescape(refused.text)
-    assert every_row() == before
 
 
 @pytest.mark.parametrize("week", ["2", "0", "99", "abc", "9" * 5000])
