@@ -678,6 +678,16 @@ The spreadsheet references an external file `Nelson.xls` for DGET/DSUM database 
 - Row 6: Headers (`op`, `base`, `days_wo`, `days_with`, `op`)
 - Rows 7-15: Operator data keyed by operator number in column E
 
+**What the rebuilt file holds** (`archive/spreadsheets/Nelson.xls`, `Sheet1`; the original is lost, see Discoveries #2 and #10):
+
+| Rows | Columns | Headers | Contents |
+|---|---|---|---|
+| 2-30 | A-B | `op`, `base` | One row for each of the 28 workers |
+| 34-62 | A-D | `op`, `week`, `not_trained`, `total` | Training history |
+| 34-62 | G-H | `op`, `trained` | Weeks trained |
+
+`ProsimTable.xls` looks for the file at `C:\Operators\Nelson.xls`. If it is somewhere else, change the link in Excel under Data → Edit Links.
+
 ### Operators Tab Structure
 
 The Operators tab contains the **Training Matrix** (verified source for `prosim/config/defaults.py`):
