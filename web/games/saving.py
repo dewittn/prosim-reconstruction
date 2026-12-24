@@ -18,12 +18,12 @@ def all_or_nothing(db: Session) -> Iterator[None]:
 
 
 def claim(
-    db: Session, game: Game, *only_if: ColumnElement[bool], weeks_to_add: int = 0
+    db: Session, game: Game, *only_if: ColumnElement[bool], **changes: object
 ) -> bool:
     claimed = db.scalar(
         update(Game)
         .where(Game.id == game.id, *only_if)
-        .values(week=Game.week + weeks_to_add)
+        .values(**(changes or {"week": Game.week}))
         .returning(Game.id)
         .execution_options(synchronize_session=False)
     )

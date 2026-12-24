@@ -1,0 +1,132 @@
+from dataclasses import dataclass
+
+from prosim.config.schema import get_default_config
+from prosim.models.company import Company
+from prosim.models.report import WeeklyReport
+from web.games.classes import FIRST_WEEK
+from web.games.models import Game
+from web.games.standings import MOST_SHOWN_WHOLE, Standing, rank
+
+PRODUCTS = ("X", "Y", "Z")
+MOST_WATCHED = 3
+
+
+@dataclass(frozen=True)
+class Result:
+    standing: Standing
+    truck_fill: float | None
+    fines: float
+    spent: float
+    nobody_trained: bool
+
+
+@dataclass(frozen=True)
+class Note:
+    number: int
+    text: str
+
+
+def week_results(game: Game) -> list[Result]:
+    companies = {
+        plant.number: plant.next_company or plant.company for plant in game.plants
+    }
+    return [
+        _result(standing, companies[standing.number])
+        for standing in rank(game, companies, with_students=True)
+    ]
+
+
+def notes(results: list[Result]) -> list[Note]:
+    facts = [
+        *_truck_and_training_facts(results),
+        *_movement_facts(results),
+        *_lead_facts(results),
+    ]
+    by_company: dict[int, list[str]] = {}
+    for number, fact in facts:
+        by_company.setdefault(number, []).append(fact)
+    return [Note(number, " ".join(texts)) for number, texts in by_company.items()]
+
+
+def _result(standing: Standing, company: Company) -> Result:
+    report = company.reports[-1]
+    return Result(
+        standing=standing,
+        truck_fill=_truck_fill(report),
+        fines=_fines(report),
+        spent=report.weekly_costs.total_costs,
+        nobody_trained=not any(
+            each.weekly_costs.overhead.training_cost
+            for each in company.reports
+            if each.week >= FIRST_WEEK
+        ),
+    )
+
+
+def _truck_fill(report: WeeklyReport) -> float | None:
+    if get_default_config().simulation.next_shipping_week(report.week) != report.week:
+        return None
+    ordered = sum(report.get_demand(product).total_demand for product in PRODUCTS)
+    shipped = sum(
+        report.inventory.get_products(product).demand_this_week for product in PRODUCTS
+    )
+    return shipped / ordered * 100 if ordered else 100.0
+
+
+def _fines(report: WeeklyReport) -> float:
+    return sum(
+        report.weekly_costs.get_product_costs(product).demand_penalty
+        for product in PRODUCTS
+    )
+
+
+def _truck_and_training_facts(results: list[Result]) -> list[tuple[int, str]]:
+    weakest_first = sorted(
+        results,
+        key=lambda each: (
+            each.standing.efficiency if each.truck_fill is None else each.truck_fill,
+            each.standing.number,
+        ),
+    )
+    is_small = len(results) <= MOST_SHOWN_WHOLE
+    facts = []
+    for each in results if is_small else weakest_first[:MOST_WATCHED]:
+        number = each.standing.number
+        if each.truck_fill is not None and (is_small or each.fines):
+            facts.append((number, _truck_fact(each.truck_fill, each.fines)))
+        if each.nobody_trained:
+            facts.append((number, "Nobody has been trained since week 1."))
+    return facts
+
+
+def _truck_fact(fill: float, fines: float) -> str:
+    if not fines:
+        return "The truck left full."
+    return f"The truck left {int(fill)}% full, with ${fines:,.0f} in fines."
+
+
+def _movement_facts(results: list[Result]) -> list[tuple[int, str]]:
+    moves = {each.standing.number: each.standing.movement or 0 for each in results}
+    climb, drop = max(moves.values()), min(moves.values())
+    facts = []
+    for number, places in moves.items():
+        if places == drop < 0:
+            facts.append((number, f"Down {_places(-drop)}, the biggest drop."))
+        if places == climb > 0:
+            facts.append((number, f"Up {_places(climb)}, the biggest climb."))
+    return facts
+
+
+def _places(count: int) -> str:
+    return "1 place" if count == 1 else f"{count} places"
+
+
+def _lead_facts(results: list[Result]) -> list[tuple[int, str]]:
+    first = [each.standing for each in results if each.standing.place == 1]
+    behind = [each.standing for each in results if each.standing.place > 1]
+    if not behind:
+        return []
+    if len(first) > 1:
+        return [(each.number, "Level in first place.") for each in first]
+    lead = first[0].efficiency - behind[0].efficiency
+    return [(first[0].number, f"In front by {lead:.1f} points.")]

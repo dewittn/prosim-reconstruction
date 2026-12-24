@@ -44,6 +44,7 @@ web = [
     "jinja2>=3.0",
     "python-multipart>=0.0.6",
     "sqlalchemy>=2.0",
+    "tzdata>=2024.1",
 ]
 
 [dependency-groups]

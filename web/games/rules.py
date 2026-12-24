@@ -1,0 +1,107 @@
+from datetime import timedelta
+from enum import StrEnum
+from typing import TypeVar
+
+from sqlalchemy import or_, true
+from sqlalchemy.orm import Session
+
+from web.games import clock
+from web.games.due import (
+    CLOCK_TIME,
+    DAYS_IN_A_WEEK,
+    USUAL_ZONE,
+    first_due,
+    read_clock_time,
+    time_zones,
+)
+from web.games.models import Game, NamesShown, WhenMissing, WhenRun
+from web.games.problems import FieldProblem
+from web.games.running import settle
+from web.games.saving import all_or_nothing, claim
+
+JUST_AFTER = timedelta(microseconds=1)
+Rule = TypeVar("Rule", bound=StrEnum)
+
+
+def choose_names_shown(db: Session, game: Game, choice: str) -> None:
+    names_shown = _read(NamesShown, "names_shown", choice)
+    settle(db, game)
+    with all_or_nothing(db):
+        claim(db, game, names_shown=names_shown)
+
+
+def choose_when_missing(db: Session, game: Game, choice: str) -> None:
+    when_missing = _read(WhenMissing, "when_missing", choice)
+    settle(db, game)
+    with all_or_nothing(db):
+        claim(db, game, when_missing=when_missing)
+
+
+def choose_when_run(db: Session, game: Game, choice: str) -> None:
+    when_run = _read(WhenRun, "when_run", choice)
+    by_itself = when_run == WhenRun.BY_ITSELF
+    is_possible = Game.due_time.is_not(None) if by_itself else true()
+    settle(db, game)
+    with all_or_nothing(db):
+        if not claim(db, game, is_possible, when_run=when_run):
+            raise FieldProblem(
+                "when_run", "First set when plans are due. The week runs at that time."
+            )
+
+
+def choose_due_time(
+    db: Session, game: Game, weekday: int, at: str, zone: str = USUAL_ZONE
+) -> None:
+    if not 0 <= weekday < DAYS_IN_A_WEEK:
+        raise FieldProblem("due", "Pick a day of the week.")
+    if zone not in time_zones():
+        raise FieldProblem("due", "Pick a time zone from the list.")
+    try:
+        clock_time = read_clock_time(at)
+    except ValueError:
+        raise FieldProblem("due", "Enter a time, such as 17:00.") from None
+    due_time = clock_time.strftime(CLOCK_TIME)
+    settle(db, game)
+    is_new = or_(
+        Game.due_weekday.is_distinct_from(weekday),
+        Game.due_time.is_distinct_from(due_time),
+        Game.time_zone.is_distinct_from(zone),
+    )
+    with all_or_nothing(db):
+        claim(
+            db,
+            game,
+            is_new,
+            due_weekday=weekday,
+            due_time=due_time,
+            time_zone=zone,
+            due_at=first_due(weekday, clock_time, zone, clock.now() + JUST_AFTER),
+            waiting=None,
+        )
+
+
+def remove_due_time(db: Session, game: Game) -> None:
+    settle(db, game)
+    with all_or_nothing(db):
+        removed = claim(
+            db,
+            game,
+            Game.when_run == WhenRun.PRESS,
+            due_weekday=None,
+            due_time=None,
+            due_at=None,
+            waiting=None,
+        )
+        if not removed:
+            raise FieldProblem(
+                "due",
+                "Weeks run by themselves at the due time. To remove it, first choose"
+                " to run them yourself.",
+            )
+
+
+def _read(rule: type[Rule], field: str, choice: str) -> Rule:
+    try:
+        return rule(choice)
+    except ValueError:
+        raise FieldProblem(field, "Pick one of the choices.") from None

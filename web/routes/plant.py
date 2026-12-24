@@ -15,6 +15,7 @@ from web.games.classes import name_company
 from web.games.links import find_plant, record_visit
 from web.games.models import Kind, Plant
 from web.games.plan_form import read_plan, starting_values, worker_choices
+from web.games.plans import last_plan
 from web.games.problems import (
     ClassPlansNotOpen,
     CompanyAlreadyNamed,
@@ -25,14 +26,16 @@ from web.games.problems import (
     WeekAlreadyRun,
     WeekNotOpen,
 )
+from web.games.running import settle
 from web.games.solo import check_week_is_open, play_week
-from web.games.standings import standings
+from web.games.standings import student_standings
 
 router = APIRouter()
 
 
 def _plant_of(key: str, request: Request, db: Database) -> Plant:
     plant = find_plant(db, key)
+    settle(db, plant.game)
     if request.method == "GET":
         record_visit(db, plant)
     return plant
@@ -66,9 +69,9 @@ def choose_company_name(
 def plan_form(request: Request, plant: OwnPlant) -> Response:
     if not _can_plan(plant):
         return _back_to_plant(plant)
-    last_plan = plant.plans[-1].decisions if plant.plans else None
     company = plant.company
-    return _plan_page(request, plant, company, starting_values(company, last_plan))
+    values = starting_values(company, last_plan(plant))
+    return _plan_page(request, plant, company, values)
 
 
 @router.post("/s/{key}/plan")
@@ -144,7 +147,7 @@ def _dashboard(
             "plant": plant,
             "game": plant.game,
             "company": company,
-            "standings": standings(plant.game),
+            "standings": student_standings(plant).rows,
             "orders": _customer_orders(company, plant.game.weeks),
             "weeks_to_truck": _weeks_to_truck(plant.game.week),
             "can_plan": _can_plan(plant),

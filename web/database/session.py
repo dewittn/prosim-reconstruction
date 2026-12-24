@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from sqlite3 import Connection
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from web.config import get_settings
@@ -21,6 +21,17 @@ _engine = None
 _SessionLocal = None
 
 SECONDS_TO_WAIT = 30
+TABLES_VERSION = 3
+
+
+class WrongTables(RuntimeError):
+    def __init__(self, file: Path) -> None:
+        super().__init__(
+            f"The classes in {file} were saved by a different version of PROSIM, so"
+            " this version can't open them. The file wasn't changed. Move it"
+            " somewhere else to start with no classes, or go back to the version"
+            " that made it."
+        )
 
 
 def _enforce_foreign_keys(connection: Connection, _record: object) -> None:
@@ -65,7 +76,22 @@ def get_session_factory() -> sessionmaker:
 
 
 def init_db() -> None:
-    Base.metadata.create_all(bind=get_engine())
+    engine = get_engine()
+    check_tables(engine)
+    if engine.dialect.name == "sqlite":
+        with engine.begin() as connection:
+            connection.execute(text(f"PRAGMA user_version = {TABLES_VERSION}"))
+    Base.metadata.create_all(bind=engine)
+
+
+def check_tables(engine: Engine) -> None:
+    if engine.dialect.name != "sqlite":
+        return
+    has_tables = bool(inspect(engine).get_table_names())
+    with engine.connect() as connection:
+        version = connection.execute(text("PRAGMA user_version")).scalar()
+    if has_tables and version != TABLES_VERSION:
+        raise WrongTables(Path(engine.url.database or "").resolve())
 
 
 def get_db() -> Generator[Session, None, None]:

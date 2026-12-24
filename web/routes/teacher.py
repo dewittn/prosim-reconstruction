@@ -10,6 +10,7 @@ from web.games.classes import add_students, is_open_to_new_students
 from web.games.links import find_class, replace_link
 from web.games.models import Game
 from web.games.problems import ClassHasStarted, FieldProblem, StudentNotFound
+from web.games.running import settle
 
 router = APIRouter()
 
@@ -18,7 +19,9 @@ SECONDS_TO_SHOW_IT = 60
 
 
 def _class_of(key: str, db: Database) -> Game:
-    return find_class(db, key)
+    game = find_class(db, key)
+    settle(db, game)
+    return game
 
 
 OwnClass = Annotated[Game, Depends(_class_of)]

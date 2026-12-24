@@ -38,12 +38,17 @@ def start_class(
 
 
 def is_open_to_new_students(game: Game) -> bool:
-    return game.kind == Kind.CLASS and game.week == FIRST_WEEK
+    return game.kind == Kind.CLASS and game.week == FIRST_WEEK and not game.is_run
 
 
 def add_students(db: Session, game: Game, student_list: str) -> list[Plant]:
     with all_or_nothing(db):
-        if not claim(db, game, Game.kind == Kind.CLASS, Game.week == FIRST_WEEK):
+        can_join = (
+            Game.kind == Kind.CLASS,
+            Game.week == FIRST_WEEK,
+            Game.run_at.is_(None),
+        )
+        if not claim(db, game, *can_join):
             raise ClassHasStarted
         return _add_plants(game, _read_students(student_list, game.plants))
 
@@ -55,7 +60,10 @@ def name_company(db: Session, plant: Plant, name: str) -> None:
             raise CompanyAlreadyNamed(plant.company_name)
         others = [other for other in plant.game.plants if other.id != plant.id]
         plant.company_name = read_company_name(name, _names_used(others))
-        plant.company = plant.company.model_copy(update={"name": plant.company_name})
+        named = {"name": plant.company_name}
+        plant.company = plant.company.model_copy(update=named)
+        if waiting_to_be_sent := plant.next_company:
+            plant.next_company = waiting_to_be_sent.model_copy(update=named)
 
 
 def read_company_name(text: str, used: list[str | None]) -> str:

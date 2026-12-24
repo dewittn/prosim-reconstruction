@@ -1,0 +1,128 @@
+from collections.abc import Mapping
+from enum import StrEnum
+
+from sqlalchemy import ColumnElement
+from sqlalchemy.orm import Session
+
+from prosim.config.schema import ProsimConfig
+from prosim.engine.validation import validate_decisions
+from prosim.models.decisions import Decisions
+from web.games.models import Game, Plan, Plant
+from web.games.plan_form import AMOUNTS
+from web.games.problems import (
+    GameOver,
+    PlanProblem,
+    Problem,
+    WeekAlreadyRun,
+    WeekBeingRun,
+    WeekNotOpen,
+)
+from web.games.saving import claim
+
+LARGEST_AMOUNT = 1_000_000_000
+MACHINES = 9
+MACHINE_FIELDS = ("operator", "training", "part_type", "hours")
+PLAN_FIELDS = (
+    *AMOUNTS,
+    *(
+        f"m{machine}_{field}"
+        for machine in range(1, MACHINES + 1)
+        for field in MACHINE_FIELDS
+    ),
+)
+MOST_TYPED_IN_ONE_BOX = 100
+
+
+class Progress(StrEnum):
+    NOT_OPENED = "not opened"
+    OPENED = "opened"
+    STARTED = "started"
+    SENT = "sent"
+
+
+def claim_week(
+    db: Session,
+    game: Game,
+    open_week: int,
+    *only_if: ColumnElement[bool],
+    **changes: object,
+) -> bool:
+    is_a_week = 0 < open_week <= game.weeks
+    return is_a_week and claim(db, game, Game.week == open_week, *only_if, **changes)
+
+
+def why_not_open(game: Game, week: int) -> Problem:
+    if week < game.week:
+        return WeekAlreadyRun(week)
+    if game.is_over:
+        return GameOver(game.weeks)
+    if week > game.week:
+        return WeekNotOpen(week, game.week)
+    return WeekBeingRun(week)
+
+
+def is_in(plant: Plant) -> bool:
+    plan = plant.plan_for(plant.game.week)
+    return plan is not None and plan.sent_at is not None
+
+
+def plants_missing(game: Game) -> list[Plant]:
+    return [plant for plant in game.plants if not is_in(plant)]
+
+
+def progress(plant: Plant) -> Progress:
+    if is_in(plant):
+        return Progress.SENT
+    plan = plant.plan_for(plant.game.week)
+    if plan and plan.work is not None:
+        return Progress.STARTED
+    if plant.last_visit and plant.last_visit >= plant.game.opened_at:
+        return Progress.OPENED
+    return Progress.NOT_OPENED
+
+
+def last_plan(plant: Plant) -> Decisions | None:
+    past = [plan for plan in plant.plans if plan.week < plant.game.week]
+    return next((plan.decisions for plan in reversed(past) if plan.decisions), None)
+
+
+def never_sent_work(plant: Plant) -> dict[str, str] | None:
+    plan = plant.plan_for(plant.game.week - 1)
+    return plan.work if plan and plan.filled_in else None
+
+
+def start_row(plant: Plant, week: int) -> Plan:
+    plan = plant.plan_for(week)
+    if plan is None:
+        plan = Plan(week=week)
+        plant.plans.append(plan)
+    return plan
+
+
+def read_work(typed: Mapping[str, str]) -> dict[str, str]:
+    work = {field: typed[field] for field in PLAN_FIELDS if field in typed}
+    if any(len(value) > MOST_TYPED_IN_ONE_BOX for value in work.values()):
+        raise PlanProblem(
+            [f"One box can hold at most {MOST_TYPED_IN_ONE_BOX} characters"]
+        )
+    return work
+
+
+def check_plan(decisions: Decisions, plant: Plant, config: ProsimConfig) -> Decisions:
+    plan = decisions.model_copy(update={"company_id": plant.number})
+    problems = [
+        f"{error.field.split('.')[0].replace('_', ' ').capitalize()}: {error.message}"
+        for error in validate_decisions(plan, plant.company, config=config).errors
+    ]
+    amounts = [
+        plan.quality_budget,
+        plan.maintenance_budget,
+        plan.raw_materials_regular,
+        plan.raw_materials_expedited,
+        *plan.part_orders.model_dump().values(),
+    ]
+    if max(amounts) > LARGEST_AMOUNT:
+        problems.append(f"{LARGEST_AMOUNT:,} is the most for one budget or order")
+    if problems:
+        raise PlanProblem(problems)
+    return plan

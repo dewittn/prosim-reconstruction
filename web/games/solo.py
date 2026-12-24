@@ -10,17 +10,14 @@ from prosim.luck import new_seed
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
 from prosim.models.report import WeeklyReport
+from web.games import clock
 from web.games.classes import FIRST_WEEK, check_length, read_company_name
 from web.games.links import new_key
-from web.games.models import Game, Kind, Plan, Plant
+from web.games.models import Game, Kind, Plant
+from web.games.plans import check_plan, start_row, why_not_open
 from web.games.problems import (
     ClassPlansNotOpen,
     FieldProblem,
-    GameOver,
-    PlanProblem,
-    Problem,
-    WeekAlreadyRun,
-    WeekNotOpen,
 )
 from web.games.saving import all_or_nothing, claim
 
@@ -30,7 +27,6 @@ RIVAL_COMPANIES = {
     "balanced": "Midway Mfg.",
     "aggressive": "Overtime Inc.",
 }
-LARGEST_AMOUNT = 1_000_000_000
 
 
 def start_solo(
@@ -62,7 +58,7 @@ def start_solo(
 
 def check_week_is_open(game: Game, week: int) -> None:
     if week != game.week or game.is_over:
-        raise _why_not_played(game, week)
+        raise why_not_open(game, week)
 
 
 def play_week(db: Session, plant: Plant, decisions: Decisions) -> WeeklyReport:
@@ -70,14 +66,14 @@ def play_week(db: Session, plant: Plant, decisions: Decisions) -> WeeklyReport:
     if game.kind != Kind.SOLO:
         raise ClassPlansNotOpen
     if week > game.weeks:
-        raise _why_not_played(game, week)
+        raise why_not_open(game, week)
     config = get_default_config()
     with all_or_nothing(db):
-        if not claim(db, game, Game.week == week, weeks_to_add=1):
-            raise _why_not_played(game, week)
+        if not claim(db, game, Game.week == week, week=Game.week + 1):
+            raise why_not_open(game, week)
         for each in game.plants:
             plan = (
-                _check_plan(decisions, each, config)
+                check_plan(decisions, each, config)
                 if each.id == plant.id
                 else _rival_plan(each, game, config)
             )
@@ -106,34 +102,6 @@ def _check_rivals(styles: Sequence[str]) -> None:
         raise FieldProblem("rivals", "Pick each rival from the list, once.")
 
 
-def _why_not_played(game: Game, week: int) -> Problem:
-    if week < game.week:
-        return WeekAlreadyRun(week)
-    if game.is_over:
-        return GameOver(game.weeks)
-    return WeekNotOpen(week, game.week)
-
-
-def _check_plan(decisions: Decisions, plant: Plant, config: ProsimConfig) -> Decisions:
-    plan = decisions.model_copy(update={"company_id": plant.number})
-    problems = [
-        f"{error.field.split('.')[0].replace('_', ' ').capitalize()}: {error.message}"
-        for error in validate_decisions(plan, plant.company, config=config).errors
-    ]
-    amounts = [
-        plan.quality_budget,
-        plan.maintenance_budget,
-        plan.raw_materials_regular,
-        plan.raw_materials_expedited,
-        *plan.part_orders.model_dump().values(),
-    ]
-    if max(amounts) > LARGEST_AMOUNT:
-        problems.append(f"{LARGEST_AMOUNT:,} is the most for one budget or order")
-    if problems:
-        raise PlanProblem(problems)
-    return plan
-
-
 def _rival_plan(rival: Plant, game: Game, config: ProsimConfig) -> Decisions:
     company = rival.company
     player = create_ai_player(rival.rival_style or "", company, game.weeks, config)
@@ -148,4 +116,6 @@ def _finish_week(
 ) -> None:
     result = Simulation(config, seed).process_week(plant.company, plan)
     plant.company = result.updated_company
-    plant.plans.append(Plan(week=plan.week, decisions_json=plan.model_dump_json()))
+    row = start_row(plant, plan.week)
+    row.decisions = plan
+    row.sent_at = clock.now()
