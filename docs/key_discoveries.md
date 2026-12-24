@@ -1549,6 +1549,57 @@ There were 28 numbered workers. Every company started with 1 to 9 and could hire
 
 ---
 
+## 29. Running Short of Material Cut Everyone's Hours by the Same Share
+
+**Date Discovered**: December 2026
+
+**Category**: Core Mechanic
+
+> **Engine status**: NOT applied. The engine makes products even when there is no material for them, and prints hours x pace as "productive hours".
+
+### The Discovery
+
+"Productive hours" on the report are clock hours worked. They fall below scheduled hours for three reasons, in this order:
+
+1. **Setup**: 2 hours for X, 3 for Y, 4 for Z (#27).
+2. **A breakdown**: 10% of the machine's scheduled hours. One case only.
+3. **Not enough material**: every machine that needs the missing item is cut by the same share.
+
+Assembly can use opening stock, parts received, and **80% of the good parts made that week**. The parts department can use all raw material on hand.
+
+### Evidence
+
+Hours predicted from each report's stock, orders, pace and schedule, against the hours printed on it. Every assembly machine that ran in week 2:
+
+| Company | Short of | Scheduled less setup | Predicted | Printed |
+|---|---|---|---|---|
+| 12 | X' | 48, 50, 47, 48 | 43.1, 44.9, 42.2, 43.1 | 43.1, 44.9, 42.2, 43.1 |
+| 13 | Y' (X is unaffected) | 33, 60, 60 | 21.2, 38.5, 38.5 | 21.2, 38.5, 38.5 |
+| 14 | Y' (X is unaffected) | 50, 47, 17 | 34.2, 32.1, 11.6 | 34.2, 32.1, 11.6 |
+
+With all of the week's parts available instead of 80%, none of the three fits.
+
+In `week1.txt` the parts department ran out of raw material (stock ends at 0). Taking 10% off worker 2's machine, whose product was charged the $400 repair, gives one share for all four machines, 92.5%, and hours of 37.0, 33.3, 37.0 and 37.0. The report prints exactly those.
+
+Company 13 also shows the order: with Z and Y already cut for Y', there was enough X' for everyone, and its X machines ran full hours.
+
+### Implications
+
+1. Output is limited by the scarcest part, and one short part slows every product that uses it.
+2. The reject rates on the three reports are 10.6% at $1,000, 13.0% at $850 and 15.1% at $750. The logarithmic curve (#3) gives 11.9% and 13.7% for the first two. The curve has not been changed.
+
+### Still Open
+
+- Whether a breakdown always costs 10%, or that was one week's luck.
+- What happens when two different parts run short together.
+
+### References
+
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
+- `prosim/engine/production.py`, `prosim/engine/inventory.py`
+
+---
+
 ## Future Discoveries Needed
 
 ### High Priority
@@ -1593,6 +1644,7 @@ There were 28 numbered workers. Every company started with 1 to 9 and could hire
 | Dec 2026 | Added #20-#23, found while preparing gameplay prototypes: nested bill of materials, $200 training while working, $20/$40 equipment rates, part-trained starting operators. Engine NOT changed; status rows in `forensic_verification_status.md` corrected. |
 | Dec 2026 | Added #27: 2004 price list found in `ProsimTable.xls`, 33 of 33 checked lines match. Engine NOT changed. |
 | Dec 2026 | Added #25 (efficiency score rule, matches all four reports) and #26 (REPT12/13/14 are companies 12, 13 and 14 in week 2; corrects #1 and #19). Engine and parsers NOT changed. |
+| Dec 2026 | Added #29: hours worked follow from setup, breakdowns and material on hand. Predicts every machine's hours in all four reports. Engine NOT changed. |
 | Dec 2026 | Added #28: workforce rules from the instructor's slides and three reports. 28 numbered workers, the same in every company, hired by writing their number. Engine NOT changed. |
 | Dec 2026 | Added #24: operator efficiency was calculated by students, not reported (instructor slide formula, 2004 spreadsheets). |
 
