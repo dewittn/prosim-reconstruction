@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from playwright.sync_api import Locator, Route, expect
 
@@ -19,6 +21,11 @@ from web.games.links import find_class
 from web.games.running import run_week, send_results
 from web.games.sending import take_back
 
+STAND_STILL = """addEventListener('DOMContentLoaded', () => {
+  const still = document.createElement('style');
+  still.textContent = '* { animation-play-state: paused !important }';
+  document.head.append(still);
+})"""
 MOST_ANNOUNCED = """() => {
   window.announced = [];
   for (const live of document.querySelectorAll('[role="status"], [role="alert"]')) {
@@ -70,12 +77,13 @@ def test_a_teacher_runs_a_week(open_browser) -> None:
     asked_again = page.get_by_role("dialog", name="2 students haven't sent a plan")
     expect(asked_again).to_contain_text("The list changed")
     expect(page.locator("dialog:modal")).to_be_visible()
+    page.add_init_script(STAND_STILL)
     asked_again.get_by_role("button", name="Run week 2 anyway").click()
 
     expect(page.locator("#running")).to_be_visible()
     page.emulate_media(reduced_motion="reduce")
     expect(page.get_by_role("button", name="Undo this run")).to_be_visible()
-    assert "just" not in page.url
+    expect(page).not_to_have_url(re.compile("just"))
     page.get_by_role("button", name="Undo this run").click()
     page.locator("#run").click()
     page.get_by_role("button", name="Run week 2 anyway").click()
@@ -203,8 +211,7 @@ def test_a_site_out_of_reach_is_told_once_until_it_is_back(
     page.route("**/t/**", lambda route: route.abort())
     page.evaluate(MOST_ANNOUNCED)
     for _ in range(5):
-        with page.expect_event("requestfailed"):
-            page.clock.run_for(A_LOOK)
+        let_it_look(page)
     expect(said).to_contain_text("The site can't be reached")
     assert len(page.evaluate("announced")) == 1
     page.get_by_role("button", name="Run it without any plans").click()
@@ -214,8 +221,7 @@ def test_a_site_out_of_reach_is_told_once_until_it_is_back(
     send(key)
     page.route("**/t/**", lambda route: route.abort())
     for _ in range(3):
-        with page.expect_event("requestfailed"):
-            page.clock.run_for(A_LOOK)
+        let_it_look(page)
     expect(said).to_contain_text("The site can't be reached")
     page.unroute("**/t/**")
     let_it_look(page)

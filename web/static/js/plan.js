@@ -22,6 +22,7 @@ let waitsForPress = "waits" in form.dataset;
 let saving = null;
 let pause;
 let isSending = false;
+let presses = Promise.resolve();
 let nextPage = null;
 
 function tell(text) {
@@ -123,10 +124,11 @@ addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
 });
 
-async function saveNow() {
-  const isPressedAgain = waitsForPress || typed() === refused;
+const isRefused = () => waitsForPress || typed() === refused;
+
+async function saveNow(isPressedAgain) {
   const isSaved = await saving;
-  if (isSaved === false && !isPressedAgain) return false;
+  if (!isPressedAgain && (isSaved === false || isRefused())) return false;
   waitsForPress = false;
   refused = null;
   unanswered ??= typed();
@@ -143,9 +145,9 @@ function sendTheOldWay() {
   choice.remove();
 }
 
-async function send() {
+async function send(isPressedAgain) {
   if (!nextPage) {
-    if (!(await saveNow())) return;
+    if (!(await saveNow(isPressedAgain))) return;
     try {
       const { address } = await post(typed(), "send");
       if (address === form.action) {
@@ -161,14 +163,18 @@ async function send() {
   location.assign(nextPage);
 }
 
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (isSending) return;
-  isSending = true;
-  try {
-    await (event.submitter?.value === "send" ? send() : saveNow());
-  } finally {
-    isSending = false;
+  const isPressedAgain = isRefused();
+  if (event.submitter?.value !== "send") {
+    presses = presses.then(() => saveNow(isPressedAgain));
+  } else if (!isSending) {
+    isSending = true;
+    presses = presses
+      .then(() => send(isPressedAgain))
+      .finally(() => {
+        isSending = false;
+      });
   }
 });
 

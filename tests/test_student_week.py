@@ -282,11 +282,17 @@ def test_the_news_changes_when_the_page_would(client, db) -> None:
     note(is_new=True)
     run_week(db, game, 2, choose_for_missing(game))
     note(is_new=True)
+    choose_names_shown(db, game, NamesShown.STUDENT)
+    note(is_new=True)
     send_results(db, game, 2)
     note(is_new=True)
     assert "Week 2 is over." in news(client, ana)["plan"]
     assert news(client, ana, week=3)["plan"] == ""
     choose_names_shown(db, game, NamesShown.OWN_PLACE)
+    note(is_new=True)
+    finish(db, game)
+    note(is_new=True)
+    choose_names_shown(db, game, NamesShown.COMPANY)
     note(is_new=True)
 
 

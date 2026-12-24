@@ -55,7 +55,7 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
     ana.get_by_role("button", name="Send the week 2 plan").click()
     expect(ana.get_by_text("Your week 2 plan is in.")).to_be_visible()
     send_plan(ben, 2, "700")
-    ana.clock.run_for(4100)
+    let_it_look(ana)
     expect(ana.get_by_text("2 of 3 companies are in.")).to_be_visible()
     let_it_look(teacher)
     expect(teacher.get_by_text("Chi Park isn't in yet.")).to_be_visible()
@@ -69,19 +69,19 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
         return ready.inner_text()
 
     first = run_week_2()
-    ana.clock.run_for(4100)
+    let_it_look(ana)
     expect(ana.get_by_text("Week 2 is being run.")).to_be_visible()
     expect(ana.get_by_role("button", name="Take it back")).to_have_count(0)
     expect(ana.get_by_role("link", name="Week 2 report")).to_have_count(0)
     teacher.get_by_role("button", name="Undo this run").click()
     expect(teacher.locator("#rack-in")).to_contain_text("Acme")
-    ana.clock.run_for(4100)
+    let_it_look(ana)
     expect(ana.get_by_role("button", name="Take it back")).to_be_visible()
     assert run_week_2() == first
     teacher.get_by_role("button", name="Send results to students").click()
     expect(teacher.get_by_text("Week 2 is back with the class.")).to_be_visible()
 
-    ana.clock.run_for(4100)
+    let_it_look(ana)
     expect(ana.get_by_text("You haven't sent your week 3 plan yet.")).to_be_visible()
     ana.get_by_role("link", name="Week 2 report").click()
     expect(ana.locator("pre")).to_contain_text("[Performance Measures]")
@@ -94,7 +94,7 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
 
     for student, budget in [(ana, "900"), (chi, "650")]:
         send_plan(student, 3, budget)
-    ben.clock.run_for(4100)
+    let_it_look(ben)
     send_plan(ben, 3, "750")
     let_it_look(teacher)
     expect(teacher.get_by_text("Everyone is in.")).to_be_visible()
@@ -103,7 +103,7 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
     teacher.get_by_role("link", name="See standings").click()
     theirs = teacher.locator("#road tbody").inner_html()
     for student in [ana, ben, chi]:
-        student.clock.run_for(4100)
+        let_it_look(student)
         expect(student.get_by_role("link", name="Week 3 report")).to_be_visible()
         expect(student.locator("#chart svg .chosen text")).to_be_visible()
         own = student.locator("#standings table").first.inner_html()

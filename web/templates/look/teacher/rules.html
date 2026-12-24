@@ -5,7 +5,7 @@
 {{ fields.error(problem, rule) }}
 {% endmacro %}
 {% macro choices(rule, legend, options, chosen) %}
-<form class="field" method="post" action="{{ address }}/rules" id="{{ rule }}" data-saves>
+<form class="field" method="post" action="{{ address }}/rules" id="{{ rule }}" autocomplete="off" data-saves>
   <input type="hidden" name="rule" value="{{ rule }}">
   <fieldset {% if problem and problem.field == rule %}aria-describedby="{{ rule }}-problem"{% endif %}>
     <legend>{{ legend }}</legend>
@@ -26,7 +26,7 @@
     <p>These change how the class plays. The simulation stays the same.</p>
     <div class="rules">
       {{ choices("names_shown", "Who sees the standings", names_shown, game.names_shown) }}
-      <form class="field" method="post" action="{{ address }}/rules" id="due" data-saves>
+      <form class="field" method="post" action="{{ address }}/rules" id="due" autocomplete="off" data-saves>
         <input type="hidden" name="rule" value="due">
         <fieldset {% if problem and problem.field == "due" %}aria-describedby="due-problem"{% endif %}>
           <legend>When plans are due</legend>

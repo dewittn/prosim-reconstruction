@@ -100,3 +100,17 @@ def test_a_student_sees_only_what_the_rule_allows(client, db) -> None:
     alone = client.get(page).text
     assert "Company 1" in alone
     assert not re.search("Company [23]", alone)
+
+
+def test_the_browser_never_fills_in_a_form_that_saves_itself(client, db) -> None:
+    game = a_class(db, 1)
+    kinds = ["data-saves", "data-plan", 'action="/theme"']
+    found = dict.fromkeys(kinds, 0)
+    plan = f"/s/{game.plants[0].key}/plan"
+    for address in [f"{link(game)}/rules", plan, "/help"]:
+        for form in re.findall(r"<form [^>]*>", client.get(address).text):
+            for kind in kinds:
+                if kind in form:
+                    assert 'autocomplete="off"' in form, form
+                    found[kind] += 1
+    assert found == {"data-saves": 4, "data-plan": 1, 'action="/theme"': 2}

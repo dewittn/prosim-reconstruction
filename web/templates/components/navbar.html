@@ -6,7 +6,7 @@
             <li><a href="/">Front page</a></li>
             <li><a href="/help">Help</a></li>
             <li class="theme-switcher">
-                <form method="post" action="/theme">
+                <form method="post" action="/theme" autocomplete="off">
                     <input type="hidden" name="back" value="{{ request.url.path }}">
                     <select id="theme-select" name="theme" aria-label="Look">
                         {% for theme, label in {"win95": "Windows 95", "industrial": "Industrial", "academic": "Academic"}.items() %}

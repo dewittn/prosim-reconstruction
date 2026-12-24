@@ -1,9 +1,9 @@
 import time
 
 import pytest
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Page, Request, Route, expect
 
-from tests.browser.pages import A_LOOK, HIDE, open_page
+from tests.browser.pages import HIDE, let_it_look, open_page
 from tests.rounds import a_class, choose_for_missing
 from tests.site import typed_plan
 from web.database.session import get_db_context
@@ -28,6 +28,13 @@ def saved_budget(key: str) -> str:
     with get_db_context() as db:
         [plan] = find_plant(db, key).plans
         return plan.work["quality_budget"]
+
+
+def wait_for_budget(key: str, amount: str) -> None:
+    give_up = time.monotonic() + 5
+    while not has_work(key) or saved_budget(key) != amount:
+        assert time.monotonic() < give_up, "Never saved"
+        time.sleep(0.02)
 
 
 def has_work(key: str) -> bool:
@@ -83,6 +90,8 @@ def test_a_plan_saves_itself_and_says_so_only_then(open_browser) -> None:
 
     replace_budget(page, "613")
     page.get_by_role("button", name="Back to your plant").click()
+    wait_for_budget(key, "613")
+    let_it_look(page)
     expect(page.get_by_text("saved, but not sent yet")).to_be_visible()
     assert saved_budget(key) == "613"
     page.get_by_role("button", name="Plan week 2").click()
@@ -133,7 +142,7 @@ def test_typing_before_the_script_is_ready_is_saved(open_browser, field, value) 
 def test_an_untouched_plan_is_not_saved(open_browser) -> None:
     key = new_plant()
     page = open_plan(open_browser, key)
-    page.clock.run_for(A_LOOK * 2)
+    let_it_look(page)
     says_nothing(page)
     with get_db_context() as db:
         assert find_plant(db, key).plans == []
@@ -144,11 +153,7 @@ def test_leaving_the_page_saves_what_was_typed(open_browser) -> None:
     page = open_plan(open_browser, key)
     replace_budget(page, "700")
     page.goto("/help")
-    give_up = time.monotonic() + 5
-    while not has_work(key):
-        assert time.monotonic() < give_up, "Never saved"
-        time.sleep(0.02)
-    assert saved_budget(key) == "700"
+    wait_for_budget(key, "700")
     page.goto(f"/s/{key}/plan")
     expect(page.get_by_label("Quality budget")).to_have_value("700")
 
@@ -169,6 +174,8 @@ def test_going_back_never_shows_an_older_plan(open_browser) -> None:
     page = open_plan(open_browser, key)
     replace_budget(page, "710")
     page.get_by_role("button", name="Back to your plant").click()
+    wait_for_budget(key, "710")
+    let_it_look(page)
     expect(page.get_by_text("saved, but not sent yet")).to_be_visible()
     with get_db_context() as db:
         save_work(db, find_plant(db, key), 2, typed_plan(2, quality_budget="711"))
@@ -218,6 +225,79 @@ def test_presses_work_again_after_a_send_that_was_stopped(
     trouble.clear()
 
 
+def is_a_post(request: Request) -> bool:
+    return request.method == "POST"
+
+
+def hold_the_next_save(page: Page) -> list[Route]:
+    page.evaluate(f"() => {{ {HELD_REQUESTS_CAN_GO_ON} }}")
+    held: list[Route] = []
+    page.route("**/plan", held.append, times=1)
+    return held
+
+
+def test_a_send_pressed_during_a_save_is_sent_once_after_it(open_browser) -> None:
+    key = new_plant()
+    page = open_plan(open_browser, key)
+    replace_budget(page, "730")
+    page.clock.run_for(A_PAUSE)
+    says(page, "Saved.")
+    held = hold_the_next_save(page)
+    with page.expect_request(is_a_post):
+        page.get_by_role("button", name="Save for later").click()
+    sends: list[str] = []
+    page.on(
+        "request",
+        lambda asked: sends.extend(
+            ["send"] if "do=send" in (asked.post_data or "") else []
+        ),
+    )
+    page.get_by_role("button", name="Send the week 2 plan").dblclick()
+    assert not is_sent(key)
+    held.pop().continue_()
+    expect(page.get_by_text("Your week 2 plan is in.")).to_be_visible()
+    assert saved_budget(key) == "730"
+    assert sends == ["send"]
+
+
+def test_a_send_pressed_before_a_save_is_refused_is_not_a_second_yes(
+    open_browser, trouble
+) -> None:
+    key = new_plant()
+    page = open_plan(open_browser, key)
+    with get_db_context() as db:
+        save_work(db, find_plant(db, key), 2, typed_plan(2, quality_budget="900"))
+    held = hold_the_next_save(page)
+    with page.expect_request(is_a_post):
+        page.get_by_role("button", name="Save for later").click()
+    page.get_by_role("button", name="Send the week 2 plan").click()
+    held.pop().continue_()
+    says(page, "changed in another window")
+    let_it_look(page)
+    says(page, "changed in another window")
+    assert (saved_budget(key), is_sent(key)) == ("900", False)
+    trouble.clear()
+
+
+def test_a_refused_plan_shows_its_mistake_and_can_be_corrected(
+    open_browser, trouble
+) -> None:
+    key = new_plant()
+    page = open_plan(open_browser, key)
+    hours = page.get_by_label("Machine 3 hours")
+    hours.fill("7")
+    page.get_by_role("button", name="Send the week 2 plan").click()
+    mistake = page.locator("#plan-problem")
+    expect(mistake).to_contain_text("This plan wasn't sent")
+    expect(hours).to_have_value("7")
+    assert not is_sent(key)
+    hours.fill("40")
+    page.get_by_role("button", name="Send the week 2 plan").click()
+    expect(page.get_by_text("Your week 2 plan is in.")).to_be_visible()
+    assert is_sent(key)
+    trouble.clear()
+
+
 def test_two_windows_do_not_undo_each_other(open_browser, trouble) -> None:
     key = new_plant()
     older, newer = open_plan(open_browser, key), open_plan(open_browser, key)
@@ -229,7 +309,7 @@ def test_two_windows_do_not_undo_each_other(open_browser, trouble) -> None:
     older.clock.run_for(A_PAUSE)
     says(older, "changed in another window")
     replace_budget(older, "101")
-    older.clock.run_for(A_LOOK)
+    let_it_look(older)
     says(older, "changed in another window")
     assert saved_budget(key) == "200"
     older.get_by_role("button", name="Save for later").click()
@@ -243,10 +323,10 @@ def test_two_windows_do_not_undo_each_other(open_browser, trouble) -> None:
     assert not is_sent(key)
     newer.get_by_role("button", name="Send the week 2 plan").click()
     expect(newer.get_by_text("Your week 2 plan is in.")).to_be_visible()
-    older.clock.run_for(A_LOOK)
+    let_it_look(older)
     says(older, "has been sent")
     replace_budget(older, "102")
-    older.clock.run_for(A_LOOK)
+    let_it_look(older)
     says(older, "has been sent")
     assert saved_budget(key) == "201"
     trouble.clear()
@@ -267,7 +347,7 @@ def test_an_untouched_old_window_never_covers_newer_work(
     with older.expect_response(lambda answer: answer.status == 409):
         older.get_by_role("button", name=press).click()
     says(older, "changed in another window")
-    older.clock.run_for(A_LOOK * 2)
+    let_it_look(older)
     says(older, "changed in another window")
     assert (saved_budget(key), is_sent(key)) == ("900", False)
 
@@ -302,7 +382,7 @@ def test_a_save_without_an_answer_is_tried_again(
         page.get_by_role("button", name="Send the week 2 plan").click()
     says(page, "Not saved yet. The site can't be reached")
     page.unroute("**/s/**")
-    page.clock.run_for(A_LOOK)
+    let_it_look(page)
     says(page, "Saved.")
     assert saved_budget(key) == "301"
     assert not is_sent(key)
@@ -318,17 +398,17 @@ def test_an_open_plan_is_told_when_the_week_is_run(open_browser, trouble) -> Non
     with get_db_context() as db:
         game = find_plant(db, key).game
         run_week(db, game, 2, choose_for_missing(game))
-    page.clock.run_for(A_LOOK)
+    let_it_look(page)
     says(page, "Week 2 is being run")
     replace_budget(page, "401")
-    page.clock.run_for(A_LOOK)
+    let_it_look(page)
     says(page, "Week 2 is being run")
     page.get_by_role("button", name="Send the week 2 plan").click()
     expect(page.get_by_label("Quality budget")).to_have_value("401")
     assert saved_budget(key) == "400"
     with get_db_context() as db:
         undo_run(db, find_plant(db, key).game, 2)
-    page.clock.run_for(A_LOOK)
+    let_it_look(page)
     says(page, "Saved.")
     assert saved_budget(key) == "401"
 
