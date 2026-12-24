@@ -14,8 +14,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from web.config import get_settings
-from web.database.models import Base
-from web.games.models import Base as GamesBase
+from web.games.models import Base
 
 # Engine and session factory (initialized lazily)
 _engine = None
@@ -66,20 +65,10 @@ def get_session_factory() -> sessionmaker:
 
 
 def init_db() -> None:
-    """Initialize the database by creating all tables."""
-    engine = get_engine()
-    Base.metadata.create_all(bind=engine)
-    GamesBase.metadata.create_all(bind=engine)
+    Base.metadata.create_all(bind=get_engine())
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency that provides a database session.
-
-    Usage in routes:
-        @router.get("/")
-        async def index(db: Session = Depends(get_db)):
-            ...
-    """
     SessionLocal = get_session_factory()
     db = SessionLocal()
     try:
@@ -90,12 +79,6 @@ def get_db() -> Generator[Session, None, None]:
 
 @contextmanager
 def get_db_context() -> Generator[Session, None, None]:
-    """Context manager for database sessions outside of FastAPI.
-
-    Usage:
-        with get_db_context() as db:
-            games = db.query(GameSession).all()
-    """
     SessionLocal = get_session_factory()
     db = SessionLocal()
     try:

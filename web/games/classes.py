@@ -96,7 +96,7 @@ def _add_plants(game: Game, students: list[str]) -> list[Plant]:
 
 def _read_students(text: str, already_there: list[Plant] | None = None) -> list[str]:
     in_class = already_there or []
-    students = read_name_list(text)
+    students = read_name_list(text, "students")
     if not students:
         raise _students_problem("Enter at least one student, one name on each line.")
     if len(in_class) + len(students) > MOST_STUDENTS:

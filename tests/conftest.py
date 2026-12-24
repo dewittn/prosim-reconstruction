@@ -5,6 +5,10 @@ Pytest configuration and fixtures for PROSIM tests.
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
+
+from tests.saved_games import use_new_database
+from web.app import app
 
 # Path to archive data for validation tests
 ARCHIVE_PATH = Path(__file__).parent.parent / "archive"
@@ -39,3 +43,10 @@ def sample_rept_file(data_path: Path) -> Path:
 def human_readable_report(data_path: Path) -> Path:
     """Return path to human-readable report (week1.txt)."""
     return data_path / "week1.txt"
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    use_new_database(tmp_path, monkeypatch)
+    with TestClient(app, follow_redirects=False) as client:
+        yield client

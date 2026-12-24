@@ -1,236 +1,128 @@
-"""
-Teacher mode routes for PROSIM web interface.
+from typing import Annotated
 
-Handles auto-advance, AI competitor management, and comparison views.
-All routes use HTMX for dynamic updates.
-"""
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse, Response
 
-from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse
-from sqlalchemy.orm import Session
+from prosim.config.schema import get_default_config
+from web.dependencies import Database, get_templates
+from web.forms import Form, text, whole_number
+from web.games.classes import add_students, is_open_to_new_students
+from web.games.links import find_class, replace_link
+from web.games.models import Game
+from web.games.problems import ClassHasStarted, FieldProblem, StudentNotFound
 
-from web.database.models import GameSession
-from web.database.session import get_db
-from web.dependencies import get_templates
-from web.services.teacher_service import (
-    DIFFICULTY_STRATEGIES,
-    get_teacher_service,
-)
+router = APIRouter()
 
-router = APIRouter(prefix="/game/{session_id}/teacher", tags=["teacher"])
+JUST_REPLACED = "just_replaced"
+SECONDS_TO_SHOW_IT = 60
 
 
-def _get_game(session_id: str, db: Session) -> GameSession | None:
-    """Look up a game session by session_id."""
-    return db.query(GameSession).filter(GameSession.session_id == session_id).first()
+def _class_of(key: str, db: Database) -> Game:
+    return find_class(db, key)
 
 
-@router.get("", response_class=HTMLResponse)
-async def teacher_panel(
+OwnClass = Annotated[Game, Depends(_class_of)]
+
+
+@router.api_route("/t/{key}", methods=["GET", "HEAD"])
+def teacher_page(request: Request, game: OwnClass) -> Response:
+    replaced = whole_number(request.cookies.get(JUST_REPLACED, ""))
+    page = _class_page(request, game, replaced=replaced)
+    if replaced and request.method == "GET":
+        page.delete_cookie(JUST_REPLACED, path=_address(game))
+    return page
+
+
+@router.post("/t/{key}")
+def change_class(
+    request: Request, game: OwnClass, db: Database, form: Form
+) -> Response:
+    if "replace" in form:
+        return _replace_link(game, db, whole_number(text(form, "replace")))
+
+    typed = text(form, "students")
+    try:
+        added = add_students(db, game, typed)
+    except ClassHasStarted:
+        return _class_page(request, game, status_code=409)
+    except FieldProblem as problem:
+        return _class_page(request, game, problem, typed, status_code=422)
+    return _back_to_student(game, added[0].number)
+
+
+def _replace_link(game: Game, db: Database, number: int) -> Response:
+    try:
+        plant = replace_link(db, game, number)
+    except StudentNotFound:
+        return RedirectResponse(_address(game), status_code=303)
+    answer = _back_to_student(game, plant.number)
+    answer.set_cookie(
+        JUST_REPLACED,
+        str(plant.number),
+        max_age=SECONDS_TO_SHOW_IT,
+        path=_address(game),
+        httponly=True,
+        samesite="lax",
+    )
+    return answer
+
+
+def _address(game: Game) -> str:
+    return f"/t/{game.teacher_key}"
+
+
+def _back_to_student(game: Game, number: int) -> Response:
+    return RedirectResponse(f"{_address(game)}#student-{number}", status_code=303)
+
+
+def _class_page(
     request: Request,
-    session_id: str,
-    db: Session = Depends(get_db),
-):
-    """Render the teacher mode panel page."""
-    templates = get_templates(request)
-    db_game = _get_game(session_id, db)
-
-    if not db_game:
-        return templates.TemplateResponse(
-            request,
-            "pages/not_found.html",
-            {"message": "Game not found"},
-            status_code=404,
-        )
-
-    teacher_service = get_teacher_service()
-    standings = teacher_service.get_standings(db, db_game)
-
-    return templates.TemplateResponse(
+    game: Game,
+    problem: FieldProblem | None = None,
+    typed: str = "",
+    replaced: int = 0,
+    status_code: int = 200,
+) -> Response:
+    return get_templates(request).TemplateResponse(
         request,
-        "pages/teacher.html",
+        "look/class.html",
         {
-            "game": db_game,
-            "standings": standings,
-            "strategies": list(DIFFICULTY_STRATEGIES.keys()),
+            "game": game,
+            "site": str(request.base_url).rstrip("/"),
+            "when": _when(game),
+            "calendar": _calendar(game),
+            "can_add": is_open_to_new_students(game),
+            "students": typed,
+            "problem": problem,
+            "replaced": replaced,
         },
+        status_code=status_code,
     )
 
 
-@router.post("/auto-advance", response_class=HTMLResponse)
-async def auto_advance(
-    request: Request,
-    session_id: str,
-    num_weeks: int = Form(default=1),
-    strategy: str = Form(default="balanced"),
-    db: Session = Depends(get_db),
-):
-    """Auto-process N weeks using AI decisions. Returns HTMX fragment."""
-    templates = get_templates(request)
-    db_game = _get_game(session_id, db)
+def _truck_week(week: int) -> int:
+    return get_default_config().simulation.next_shipping_week(week)
 
-    if not db_game:
-        return HTMLResponse("<p>Game not found</p>", status_code=404)
 
-    if not db_game.is_active:
-        return HTMLResponse("<p>Game is complete.</p>")
-
-    # Validate strategy against known values
-    allowed_strategies = {"conservative", "balanced", "aggressive"}
-    if strategy not in allowed_strategies:
-        strategy = "balanced"
-
-    teacher_service = get_teacher_service()
-
-    # Clamp weeks
-    num_weeks = max(1, min(num_weeks, db_game.max_weeks - db_game.current_week + 1))
-
-    result = teacher_service.auto_advance(
-        db=db,
-        db_game=db_game,
-        num_weeks=num_weeks,
-        strategy=strategy,
+def _when(game: Game) -> str:
+    if game.is_over:
+        return f"Finished after {game.weeks} weeks"
+    weeks_left = _truck_week(game.week) - game.week
+    truck = {0: "truck leaves this week", 1: "truck in 1 week"}.get(
+        weeks_left, f"truck in {weeks_left} weeks"
     )
+    return f"Week {game.week} of {game.weeks}, {truck}"
 
-    standings = teacher_service.get_standings(db, db_game)
 
-    # Refresh db_game after save
-    db.refresh(db_game)
-
-    return templates.TemplateResponse(
-        request,
-        "components/teacher_status.html",
+def _calendar(game: Game) -> list[dict[str, str | bool]]:
+    return [
         {
-            "game": db_game,
-            "standings": standings,
-            "advance_result": {
-                "weeks_processed": result.weeks_processed,
-                "final_week": result.final_week,
-                "total_costs": result.total_costs,
-            },
-        },
-    )
-
-
-@router.post("/competitors", response_class=HTMLResponse)
-async def add_competitor(
-    request: Request,
-    session_id: str,
-    company_name: str = Form(...),
-    difficulty: str = Form(default="medium"),
-    db: Session = Depends(get_db),
-):
-    """Add an AI competitor. Returns HTMX fragment."""
-    templates = get_templates(request)
-    db_game = _get_game(session_id, db)
-
-    if not db_game:
-        return HTMLResponse("<p>Game not found</p>", status_code=404)
-
-    # Validate difficulty against allowed values
-    if difficulty not in DIFFICULTY_STRATEGIES:
-        difficulty = "medium"
-    strategy = DIFFICULTY_STRATEGIES[difficulty]
-
-    teacher_service = get_teacher_service()
-    teacher_service.create_ai_competitor(
-        db=db,
-        db_game=db_game,
-        strategy=strategy,
-        company_name=company_name,
-    )
-
-    standings = teacher_service.get_standings(db, db_game)
-
-    return templates.TemplateResponse(
-        request,
-        "components/competitor_list.html",
-        {
-            "game": db_game,
-            "standings": standings,
-        },
-    )
-
-
-@router.get("/competitors", response_class=HTMLResponse)
-async def list_competitors(
-    request: Request,
-    session_id: str,
-    db: Session = Depends(get_db),
-):
-    """View competitors' status. Returns HTMX fragment."""
-    templates = get_templates(request)
-    db_game = _get_game(session_id, db)
-
-    if not db_game:
-        return HTMLResponse("<p>Game not found</p>", status_code=404)
-
-    teacher_service = get_teacher_service()
-    standings = teacher_service.get_standings(db, db_game)
-
-    return templates.TemplateResponse(
-        request,
-        "components/competitor_list.html",
-        {
-            "game": db_game,
-            "standings": standings,
-        },
-    )
-
-
-@router.delete("/competitors/{competitor_id}", response_class=HTMLResponse)
-async def remove_competitor(
-    request: Request,
-    session_id: str,
-    competitor_id: str,
-    db: Session = Depends(get_db),
-):
-    """Remove an AI competitor. Returns empty for HTMX swap."""
-    db_game = _get_game(session_id, db)
-
-    if not db_game:
-        return HTMLResponse("", status_code=404)
-
-    teacher_service = get_teacher_service()
-    teacher_service.delete_competitor(db, db_game, competitor_id)
-
-    templates = get_templates(request)
-    standings = teacher_service.get_standings(db, db_game)
-
-    return templates.TemplateResponse(
-        request,
-        "components/competitor_list.html",
-        {
-            "game": db_game,
-            "standings": standings,
-        },
-    )
-
-
-@router.post("/competitors/process", response_class=HTMLResponse)
-async def process_competitors(
-    request: Request,
-    session_id: str,
-    db: Session = Depends(get_db),
-):
-    """Process the current week for all AI competitors."""
-    templates = get_templates(request)
-    db_game = _get_game(session_id, db)
-
-    if not db_game:
-        return HTMLResponse("<p>Game not found</p>", status_code=404)
-
-    teacher_service = get_teacher_service()
-    teacher_service.advance_competitors(db, db_game)
-    db.commit()
-
-    standings = teacher_service.get_standings(db, db_game)
-
-    return templates.TemplateResponse(
-        request,
-        "components/competitor_list.html",
-        {
-            "game": db_game,
-            "standings": standings,
-        },
-    )
+            "look": "past"
+            if week < game.week
+            else "now"
+            if week == game.week
+            else "later",
+            "has_truck": _truck_week(week) == week,
+        }
+        for week in range(1, game.weeks + 1)
+    ]

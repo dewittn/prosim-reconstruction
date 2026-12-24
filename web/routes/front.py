@@ -1,28 +1,18 @@
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy.orm import Session
 
 from prosim.config.schema import get_default_config
-from web.database.session import get_db
-from web.dependencies import get_templates
+from web.dependencies import Database, get_templates
 from web.forms import Form, text, texts, whole_number
-from web.games.classes import USUAL_CLASS_LENGTH, start_class
+from web.games.classes import CLASS_LENGTHS, USUAL_CLASS_LENGTH, start_class
 from web.games.problems import FieldProblem
-from web.games.solo import RIVAL_COMPANIES, start_solo
+from web.games.solo import RIVAL_COMPANIES, SOLO_LENGTHS, start_solo
 
 router = APIRouter()
 
-Database = Annotated[Session, Depends(get_db)]
-
-CLASS_CHOICES = {
-    12: "12 weeks, three trucks",
-    16: "16 weeks, four trucks (usual)",
-    20: "20 weeks, five trucks",
-    24: "24 weeks, six trucks",
-}
-SOLO_CHOICES = {8: "8 weeks, two trucks", 16: "16 weeks, a full course"}
+TRUCKS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
 GROUPS = {1: "one worker", 2: "two workers"}
 
 
@@ -67,6 +57,27 @@ def create_solo(request: Request, db: Database, form: Form) -> Response:
     return RedirectResponse(f"/s/{plant.key}", status_code=303)
 
 
+def class_choices() -> dict[int, str]:
+    return {
+        weeks: _length(weeks) + (" (usual)" if weeks == USUAL_CLASS_LENGTH else "")
+        for weeks in CLASS_LENGTHS
+    }
+
+
+def solo_choices() -> dict[int, str]:
+    return {
+        weeks: f"{weeks} weeks, a full course"
+        if weeks == USUAL_CLASS_LENGTH
+        else _length(weeks)
+        for weeks in SOLO_LENGTHS
+    }
+
+
+def _length(weeks: int) -> str:
+    trucks = weeks // get_default_config().simulation.shipping_frequency
+    return f"{weeks} weeks, {TRUCKS.get(trucks, trucks)} trucks"
+
+
 def rival_habits(style: str) -> str:
     plan = get_default_config().rivals[style]
     trained = GROUPS.get(plan.trainees_per_week, "the whole crew")
@@ -83,7 +94,7 @@ def _class_form(
     return get_templates(request).TemplateResponse(
         request,
         "look/new_class.html",
-        {**page, "lengths": CLASS_CHOICES, "problem": problem},
+        {**page, "lengths": class_choices(), "problem": problem},
         status_code=422 if problem else 200,
     )
 
@@ -91,7 +102,12 @@ def _class_form(
 def _solo_form(
     request: Request, problem: FieldProblem | None = None, **typed: Any
 ) -> Response:
-    page = {"company_name": "", "weeks": 8, "chosen": list(RIVAL_COMPANIES), **typed}
+    page = {
+        "company_name": "",
+        "weeks": SOLO_LENGTHS[0],
+        "chosen": list(RIVAL_COMPANIES),
+        **typed,
+    }
     rivals = [
         {"style": style, "company": company, "habits": rival_habits(style)}
         for style, company in RIVAL_COMPANIES.items()
@@ -99,6 +115,6 @@ def _solo_form(
     return get_templates(request).TemplateResponse(
         request,
         "look/new_solo.html",
-        {**page, "lengths": SOLO_CHOICES, "rivals": rivals, "problem": problem},
+        {**page, "lengths": solo_choices(), "rivals": rivals, "problem": problem},
         status_code=422 if problem else 200,
     )

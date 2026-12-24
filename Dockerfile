@@ -40,10 +40,7 @@ RUN mkdir -p /app/data && chown prosim:prosim /app/data
 USER prosim
 
 # Environment variables (override at runtime for production)
-# Note: PROSIM_SECRET_KEY is intentionally not set here — provide at runtime
 ENV PROSIM_DATABASE_URL=sqlite:///./data/classes.db \
-    PROSIM_HOST=0.0.0.0 \
-    PROSIM_PORT=8000 \
     PROSIM_DEBUG=false \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

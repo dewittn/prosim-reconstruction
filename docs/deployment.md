@@ -34,17 +34,10 @@ All configuration is via environment variables. Defaults are suitable for develo
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `PROSIM_SECRET_KEY` | `dev-secret-key-change-in-production` | Session signing key. **Set in production.** |
 | `PROSIM_DATABASE_URL` | `sqlite:///./data/classes.db` | SQLAlchemy database URL |
-| `PROSIM_HOST` | `127.0.0.1` | Bind address (`0.0.0.0` in Docker) |
-| `PROSIM_PORT` | `8000` | Listen port |
 | `PROSIM_DEBUG` | `false` | Enable debug mode (SQL logging, etc.) |
 
-### Generating a Secret Key
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(32))"
-```
+The address and port are options of `uvicorn` (`--host`, `--port`). In Docker, `PROSIM_PORT` picks the port on your computer.
 
 ## Docker Details
 
@@ -74,13 +67,15 @@ The `prosim_data` Docker volume is mounted at `/app/data` to persist data across
 ```bash
 # Back up the database
 docker compose exec prosim cp /app/data/classes.db /app/data/classes.db.bak
-docker compose cp prosim:/app/data/classes.db.bak ./prosim-backup.db
+docker compose cp prosim:/app/data/classes.db.bak ~/prosim-backup.db
 
 # View volume location
 docker volume inspect prosim_data
 ```
 
-Versions before this one kept their games in `prosim.db` in the same folder. That file is left where it is, and is no longer used.
+A backup holds every private link, so keep it outside the project folder and don't share it.
+
+Versions before this one kept their games in `prosim.db` in the same folder. Those games are not carried over. The file is left where it is, never opened and never deleted.
 
 ### Finding a Lost Teacher Link
 
@@ -121,17 +116,20 @@ docker compose down
 docker compose down -v
 ```
 
-### Custom Port or Secret Key
+### Custom Port
 
 ```bash
 # Via environment variables
-PROSIM_SECRET_KEY=my-secret-key PROSIM_PORT=3000 docker compose up -d
+PROSIM_PORT=3000 docker compose up -d
 
 # Or via .env file (create in project root)
-echo 'PROSIM_SECRET_KEY=my-secret-key' > .env
 echo 'PROSIM_PORT=3000' >> .env
 docker compose up -d
 ```
+
+## Who Can Reach It
+
+Docker Compose makes the site available to everyone on the same network, so a teacher can run it on a laptop for a classroom. The address is plain `http`, which isn't encrypted: others on that network can read the private links as they are used, and open the plants and the class they belong to. On a network you don't trust, or on the internet, use `https` as described next.
 
 ## Reverse Proxy
 
@@ -168,7 +166,9 @@ server {
 ## Architecture Notes
 
 - **FastAPI** serves the web interface with Jinja2 templates
-- **SQLite** stores game sessions and decision history as JSON blobs
+- **SQLite** stores classes, plants and plans in three tables. A plant's state and a plan's choices are JSON
+- **Private links** are the only way in: there are no accounts. A link's key is stored as it is, so that it can be copied again. Anyone who can read the database file or the server's access log can read the links
+- **Nothing is loaded from other hosts.** Fonts, scripts and styles come from the site itself. `web/static/vendor` holds the files copied from other projects, with their licences
 - **No external services** required (no Redis, Postgres, etc.)
 - **Single process** is sufficient -- SQLite handles concurrent reads well, and game state writes are infrequent
 - The `/health` endpoint returns `{"status": "healthy"}` for monitoring

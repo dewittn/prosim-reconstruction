@@ -53,6 +53,7 @@ body {
   background: var(--steel-dark);
   color: var(--cream);
   font: var(--read);
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   cursor: var(--cursor, default);
@@ -171,7 +172,6 @@ h1.logo {
 .bar :is(h1, h2) {
   font: var(--sign);
   text-shadow: 2px 2px 0 var(--brick-dark);
-  overflow-wrap: anywhere;
 }
 .bar span {
   color: #ffd9c4;
@@ -179,6 +179,7 @@ h1.logo {
 }
 .in {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 12px;
 }
@@ -204,7 +205,6 @@ h1.logo {
 }
 .problem {
   color: var(--bad);
-  overflow-wrap: anywhere;
 }
 .face {
   width: 56px;

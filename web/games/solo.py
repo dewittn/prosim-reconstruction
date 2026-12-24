@@ -60,6 +60,11 @@ def start_solo(
     return player
 
 
+def check_week_is_open(game: Game, week: int) -> None:
+    if week != game.week or game.is_over:
+        raise _why_not_played(game, week)
+
+
 def play_week(db: Session, plant: Plant, decisions: Decisions) -> WeeklyReport:
     game, week = plant.game, decisions.week
     if game.kind != Kind.SOLO:

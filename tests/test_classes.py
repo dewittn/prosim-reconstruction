@@ -1,3 +1,4 @@
+import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
@@ -12,6 +13,7 @@ from web.database.session import get_db_context
 from web.games.classes import FIRST_WEEK, add_students, name_company, start_class
 from web.games.links import find_class, find_plant
 from web.games.problems import ClassHasStarted, CompanyAlreadyNamed, FieldProblem
+from web.games.solo import start_solo
 
 TWENTY_FIVE_NAMES = "\n".join(f"Student {number}" for number in range(1, 26))
 
@@ -163,6 +165,37 @@ def test_mistakes_in_a_new_class_are_explained(
     assert problem.value.field == field
     assert message in problem.value.message
     assert not any(every_row().values())
+
+
+SLOW_TO_TIDY = "a" + "\u0315\u0300\u05ae\u0301" * 25_000
+
+
+def test_a_huge_name_or_list_is_refused_at_once(db) -> None:
+    [plant] = start_class(db, "Class", "Ana").plants
+    before = every_row()
+    started = time.perf_counter()
+
+    for field, limit, refused in [
+        ("name", "at most 80", lambda: start_class(db, SLOW_TO_TIDY, "Ana")),
+        ("students", "at most 10,000", lambda: start_class(db, "C", SLOW_TO_TIDY)),
+        (
+            "students",
+            "at most 10,000",
+            lambda: add_students(db, plant.game, SLOW_TO_TIDY),
+        ),
+        ("company_name", "at most 40", lambda: name_company(db, plant, SLOW_TO_TIDY)),
+        (
+            "company_name",
+            "at most 40",
+            lambda: start_solo(db, SLOW_TO_TIDY, 8, ["balanced"]),
+        ),
+    ]:
+        with pytest.raises(FieldProblem, match=limit) as problem:
+            refused()
+        assert problem.value.field == field
+
+    assert time.perf_counter() - started < 0.5
+    assert every_row() == before
 
 
 def test_the_longest_names_and_list_are_allowed(db) -> None:

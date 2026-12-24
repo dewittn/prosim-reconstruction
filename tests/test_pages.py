@@ -7,6 +7,14 @@ from sqlalchemy import select
 
 from prosim.config.schema import get_default_config
 from tests.saved_games import every_row, use_new_database
+from tests.site import (
+    CLASS_FORM,
+    SOLO_FORM,
+    checked,
+    new_class,
+    student_links,
+    words,
+)
 from web.app import app
 from web.database.session import get_db_context
 from web.games.classes import FIRST_WEEK
@@ -14,35 +22,6 @@ from web.games.links import find_class, find_plant
 from web.games.models import Game
 from web.games.solo import RIVAL_COMPANIES
 from web.routes.front import rival_habits
-
-CLASS_FORM = {"name": "Monday class", "weeks": "16", "students": "Ana\nBen\nChi"}
-SOLO_FORM = {"company_name": "Harbor Works", "weeks": "8", "rivals": ["balanced"]}
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    use_new_database(tmp_path, monkeypatch)
-    with TestClient(app, follow_redirects=False) as client:
-        yield client
-
-
-def new_class(client: TestClient, **changes: str) -> str:
-    response = client.post("/class/new", data={**CLASS_FORM, **changes})
-    assert response.status_code == 303
-    return response.headers["location"]
-
-
-def student_links(client: TestClient, teacher_link: str) -> list[str]:
-    page = client.get(teacher_link).text
-    return re.findall(r'data-link="(/s/[^"]+)"', page)
-
-
-def words(page: str) -> str:
-    return " ".join(unescape(re.sub(r"<[^>]*>", " ", page)).split())
-
-
-def checked(page: str, name: str) -> list[str]:
-    return re.findall(rf'name="{name}" value="([^"]*)" checked', page)
 
 
 def test_the_front_page_offers_two_choices_and_no_games(client) -> None:
@@ -56,14 +35,14 @@ def test_the_front_page_offers_two_choices_and_no_games(client) -> None:
     assert "Use the link from your teacher" in page
 
 
-@pytest.mark.parametrize("address", ["/new", "/games"])
-def test_the_old_front_page_is_gone(client, address) -> None:
-    assert client.get(address).status_code == 404
-    assert client.post(address).status_code == 404
-
-
-def test_old_games_cannot_be_deleted(client) -> None:
-    assert client.delete("/game/any").status_code == 405
+@pytest.mark.parametrize(
+    "address",
+    ["/new", "/games", "/game/any", "/game/any/teacher", "/docs", "/redoc"]
+    + ["/openapi.json", "/docs/oauth2-redirect"],
+)
+def test_old_pages_and_the_page_of_addresses_are_gone(client, address) -> None:
+    for method in ["GET", "POST", "DELETE"]:
+        assert client.request(method, address).status_code == 404
 
 
 def test_starting_a_class_opens_the_teachers_page(client) -> None:
@@ -166,9 +145,12 @@ def test_a_replaced_link_stops_working_at_once(client) -> None:
     ana, ben, chi = student_links(client, teacher_link)
 
     replaced = client.post(teacher_link, data={"replace": "2"})
-    assert replaced.headers["location"] == f"{teacher_link}?replaced=2#student-2"
-    page = client.get(replaced.headers["location"]).text
+    assert replaced.headers["location"] == f"{teacher_link}#student-2"
+    page = client.get(teacher_link).text
+    row = page.split('id="student-2"')[1].split("</tr>")[0]
+    assert "This link is new" in row
     assert page.count("This link is new") == 1
+    assert "This link is new" not in client.get(teacher_link).text
 
     now = student_links(client, teacher_link)
     assert [now[0], now[2]] == [ana, chi]
@@ -275,7 +257,10 @@ def test_every_link_that_does_not_work_looks_the_same(client) -> None:
         "/t/made-up",
         "/s/made-up/",
         "/s/made-up/reports/1",
-        f"{new_ana}/reports/1",
+        "/s/made-up/plan",
+        "/s/made-up/plan/",
+        f"{new_ana}/other",
+        f"{teacher_link}/plan",
         "/t/a%2Fb",
         "/s/%00%F0%9F",
         "/s/",
@@ -307,8 +292,14 @@ def test_every_link_that_does_not_work_looks_the_same(client) -> None:
 def test_private_pages_are_not_kept_or_passed_on(client) -> None:
     teacher_link = new_class(client)
     ana = student_links(client, teacher_link)[0]
+    solo = client.post("/solo/new", data=SOLO_FORM).headers["location"]
     answers = [
         client.get(teacher_link),
+        client.get(solo),
+        client.get(f"{solo}/plan"),
+        client.post(f"{solo}/plan", data={}),
+        client.get(f"{solo}/reports/1"),
+        client.get(f"{solo}/reports/9"),
         client.get(ana),
         client.head(ana),
         client.post(ana, data={"company_name": ""}),
@@ -343,19 +334,40 @@ def test_a_teachers_page_holds_only_that_class(client) -> None:
     assert zoe not in client.get(monday).text
 
 
-def test_the_pages_load_nothing_from_other_sites(client) -> None:
-    teacher_link = new_class(client)
-    pages = ["/", "/class/new", "/solo/new", "/s/none", teacher_link]
-    pages.append(student_links(client, teacher_link)[0])
-    for address in pages:
+def test_names_are_shown_as_typed_and_never_run(client) -> None:
+    sneaky = "<script>alert(1)</script>"
+    quoted = 'O\'Neil "Ace" & <b>Co</b>'
+    teacher_link = new_class(client, name=sneaky, students=f"{sneaky}\n{quoted}")
+    first, second = student_links(client, teacher_link)
+    client.post(first, data={"company_name": "<img src=x onerror=alert(1)>"})
+
+    for address in [teacher_link, first, second, f"{first}/reports/1"]:
         page = client.get(address).text
-        loaded = re.findall(r'<(?:link|script|img)[^>]*(?:href|src)="([^"]*)"', page)
-        assert {each for each in loaded if each != "data:,"}
-        for each in loaded:
-            assert each == "data:," or client.get(each).status_code == 200
-            assert each.startswith(("/static/", "data:,"))
-    styles = client.get("/static/css/game.css").text
-    assert set(re.findall(r'url\("([^"]*)"\)', styles)) == {
-        "../fonts/BarlowSemiCondensed-600.woff2",
-        "../fonts/Jersey15.woff2",
-    }
+        for raw in [sneaky, "<img src=x", "<b>Co", 'data-student="O\'Neil "']:
+            assert raw not in page, (address, raw)
+    names = re.findall(r'data-student="([^"]*)"', client.get(teacher_link).text)
+    assert [unescape(name) for name in names] == [sneaky, quoted]
+
+
+def fails(*_: object) -> None:
+    raise RuntimeError("planted")
+
+
+@pytest.mark.parametrize("area", ["s", "t"])
+def test_a_server_error_keeps_its_headers_and_the_look(
+    tmp_path, monkeypatch, area
+) -> None:
+    use_new_database(tmp_path, monkeypatch)
+    monkeypatch.setattr("web.routes.plant.find_plant", fails)
+    monkeypatch.setattr("web.routes.teacher.find_class", fails)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        for method in ["GET", "POST"]:
+            answer = client.request(method, f"/{area}/any-key")
+            assert answer.status_code == 500
+            assert answer.headers["referrer-policy"] == "no-referrer"
+            assert answer.headers["cache-control"] == "no-store"
+            assert answer.headers["x-robots-tag"] == "noindex"
+            assert "Something went wrong" in words(answer.text)
+            assert "/static/css/game.css" in answer.text
+            assert "planted" not in answer.text
+            assert "any-key" not in answer.text
