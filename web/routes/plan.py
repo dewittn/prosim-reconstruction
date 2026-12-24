@@ -1,55 +1,65 @@
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from web.dependencies import Database, get_templates
+from web.dependencies import Database
 from web.forms import Form, text, whole_number
-from web.games.models import Kind, Plant
+from web.games.filled_in import fill_in_plan
+from web.games.models import FillIn, Kind, Plant
 from web.games.plan_form import (
+    AMOUNTS,
+    find_mistakes,
     read_plan,
-    starting_values,
+    values_from_plan,
     values_from_work,
-    worker_choices,
 )
-from web.games.plans import PLAN_FIELDS, last_plan, mark_of, never_sent_work
+from web.games.plans import MOST_TYPED_IN_ONE_BOX, PLAN_FIELDS, mark_of, never_sent_work
 from web.games.problems import PlanChangedElsewhere, PlanProblem, Problem
 from web.games.sending import save_work, send_plan, take_back
 from web.games.solo import play_week
 from web.routes.plant import (
     OwnPlant,
     back_to_plant,
-    customer_orders,
-    show_plant,
-    weeks_to_truck,
+    show_classic,
+    show_naming_page,
+    show_standings,
 )
-from web.student_week import view_student_week
+from web.student_week import (
+    view_student_week,
+    what_was_filled_in,
+    why_plan_is_closed,
+)
 
 router = APIRouter()
 
 
+@dataclass(frozen=True)
+class Sheet:
+    values: Mapping[str, str]
+    is_saved: bool = False
+    offers_unsent: bool = False
+    was_changed: bool = False
+    mistakes: Mapping[str, str] = field(default_factory=dict)
+
+    def has_mistake_on(self, machine: int) -> bool:
+        return any(name.startswith(f"m{machine}_") for name in self.mistakes)
+
+
+@router.api_route("/s/{key}", methods=["GET", "HEAD"])
+def plan_page(request: Request, plant: OwnPlant, db: Database) -> Response:
+    if plant.company_name is None:
+        return show_naming_page(request, plant)
+    if plant.game.is_over:
+        return RedirectResponse(f"/s/{plant.key}/standings", status_code=303)
+    return _show_plan(request, plant, db, _sheet_of(request, plant))
+
+
 @router.api_route("/s/{key}/plan", methods=["GET", "HEAD"])
-def plan_form(request: Request, plant: OwnPlant, db: Database) -> Response:
-    is_open = view_student_week(db, plant).can_plan
-    if not is_open or plant.company_name is None:
-        return back_to_plant(plant)
-    row = plant.plan_for(plant.game.week)
-    own_work, unsent = row.work if row else None, never_sent_work(plant)
-    if own_work is not None:
-        unsent = None
-    starts_from_unsent = unsent and request.query_params.get("start") == "unsent"
-    work = unsent if starts_from_unsent else own_work
-    values = starting_values(plant.company, last_plan(plant))
-    if work is not None:
-        values = values_from_work(work, values)
-    return _show_plan(
-        request,
-        plant,
-        values,
-        is_saved=work is not None and not starts_from_unsent,
-        offers_unsent=bool(unsent) and not starts_from_unsent,
-    )
+def old_plan_page(plant: OwnPlant) -> Response:
+    return back_to_plant(plant)
 
 
 @router.post("/s/{key}/plan")
@@ -61,12 +71,18 @@ def change_plan(
     typed = {field: text(form, field) for field in form}
     try:
         next_page = _change_plan(db, plant, typed)
-    except (PlanProblem, PlanChangedElsewhere) as problem:
-        return _show_plan(
-            request, plant, typed, _is_saved(plant, typed), problem=problem
-        )
+    except PlanProblem as problem:
+        if not _is_saved(plant, typed):
+            sheet = Sheet(_shown(plant, typed), mistakes=problem.mistakes)
+            return _show_plan(request, plant, db, sheet, problem)
+        next_page = "?check=1"
+    except PlanChangedElsewhere as problem:
+        sheet = Sheet(_shown(plant, typed), was_changed=True)
+        return _show_plan(request, plant, db, sheet, problem)
     except Problem as problem:
-        return show_plant(request, plant, db, problem)
+        if plant.game.is_over:
+            return show_standings(request, plant, db, problem)
+        return _show_plan(request, plant, db, _sheet_of(request, plant), problem)
     return RedirectResponse(f"/s/{plant.key}{next_page}", status_code=303)
 
 
@@ -75,18 +91,15 @@ def _change_plan(db: Session, plant: Plant, typed: Mapping[str, str]) -> str:
     based_on = typed.get("based_on")
     if what == "take back":
         take_back(db, plant, week)
-        return "/plan"
-    if what == "save":
+    elif what == "save":
         save_work(db, plant, week, typed, based_on)
-        return "/plan"
-    if what != "send":
-        return ""
-    if plant.game.kind == Kind.CLASS:
+    elif what == "send" and plant.game.kind == Kind.CLASS:
         send_plan(db, plant, week, typed, based_on)
-        return ""
-    save_work(db, plant, week, typed, based_on)
-    report = play_week(db, plant, read_plan(typed, week, plant.company))
-    return f"/reports/{report.week}"
+    elif what == "send":
+        save_work(db, plant, week, typed, based_on)
+        report = play_week(db, plant, read_plan(typed, week, plant.company))
+        return f"/reports/{report.week}"
+    return ""
 
 
 def _is_saved(plant: Plant, typed: Mapping[str, str]) -> bool:
@@ -95,33 +108,53 @@ def _is_saved(plant: Plant, typed: Mapping[str, str]) -> bool:
     return row is not None and row.work == work
 
 
+def _shown(plant: Plant, work: Mapping[str, str] | None) -> dict[str, str]:
+    usual = values_from_plan(fill_in_plan(plant, plant.game.week, FillIn.REPEAT))
+    return usual if work is None else values_from_work(work, usual)
+
+
+def _sheet_of(request: Request, plant: Plant) -> Sheet:
+    row = plant.plan_for(plant.game.week)
+    work = row.work if row else None
+    if work is not None:
+        week, company = plant.game.week, plant.company
+        is_open = not why_plan_is_closed(plant, week)
+        is_checked = is_open and "check" in request.query_params
+        return Sheet(
+            values=_shown(plant, work),
+            is_saved=True,
+            mistakes=find_mistakes(work, week, company) if is_checked else {},
+        )
+    unsent = never_sent_work(plant)
+    if unsent is not None and request.query_params.get("start") == "unsent":
+        return Sheet(_shown(plant, unsent))
+    return Sheet(_shown(plant, None), offers_unsent=unsent is not None)
+
+
 def _show_plan(
     request: Request,
     plant: Plant,
-    values: Mapping[str, str],
-    is_saved: bool,
-    offers_unsent: bool = False,
-    problem: PlanProblem | PlanChangedElsewhere | None = None,
+    db: Database,
+    sheet: Sheet,
+    problem: Problem | None = None,
 ) -> Response:
-    game, company = plant.game, plant.company
-    row = plant.plan_for(game.week)
-    was_changed = isinstance(problem, PlanChangedElsewhere)
-    return get_templates(request).TemplateResponse(
+    this_week = view_student_week(db, plant)
+    status = 200
+    if problem:
+        status = 422 if isinstance(problem, PlanProblem) else 409
+    return show_classic(
         request,
-        "pages/plan.html",
+        "plan",
+        plant,
+        this_week,
         {
-            "plant": plant,
-            "game": game,
-            "company": company,
-            "orders": customer_orders(company, game.weeks),
-            "weeks_to_truck": weeks_to_truck(game.week),
-            "values": values,
-            "workers": worker_choices(company.workforce),
-            "based_on": mark_of(row),
-            "is_saved": is_saved,
-            "offers_unsent": offers_unsent,
-            "was_changed": was_changed,
+            "sheet": sheet,
+            "missed_last_week": bool(what_was_filled_in(plant, plant.game.week - 1)),
+            "amounts": AMOUNTS,
+            "longest": MOST_TYPED_IN_ONE_BOX,
+            "is_open": this_week.can_plan,
+            "based_on": mark_of(plant.plan_for(plant.game.week)),
             "problem": problem,
         },
-        status_code=409 if was_changed else 422 if problem else 200,
+        status_code=status,
     )

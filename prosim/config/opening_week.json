@@ -286,6 +286,7 @@
     },
     "weekly_performance": {
       "total_standard_costs": 28909.37,
+      "printed_standard_costs": 28913,
       "total_actual_costs": 44693.14,
       "percent_efficiency": 64.6841327326744,
       "variance_per_unit": -4.40764311644792,
@@ -293,6 +294,7 @@
     },
     "cumulative_performance": {
       "total_standard_costs": 28909.37,
+      "printed_standard_costs": 28913,
       "total_actual_costs": 44693.14,
       "percent_efficiency": 64.6841327326744,
       "variance_per_unit": -4.40764311644792,

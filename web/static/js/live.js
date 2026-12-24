@@ -9,7 +9,9 @@ const LONGEST_PRESS = 30000;
 const LOOKS_BEFORE_SAYING = 3;
 const OUT_OF_REACH =
   "The site can't be reached, so this page may be out of date. It will catch up by itself.";
-const PARTS = [".hud", "main"].filter((part) => document.querySelector(part));
+const PARTS = [".hud", ".s-head", "main"].filter((part) =>
+  document.querySelector(part),
+);
 const readers = [];
 const followers = [];
 let work = Promise.resolve();

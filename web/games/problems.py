@@ -59,9 +59,9 @@ class GameOver(Problem):
 
 
 class PlanProblem(Problem):
-    def __init__(self, details: list[str]) -> None:
-        super().__init__(" ".join(f"{detail}." for detail in details))
-        self.details = details
+    def __init__(self, mistakes: dict[str, str]) -> None:
+        super().__init__(" ".join(f"{field}: {mistakes[field]}." for field in mistakes))
+        self.mistakes = mistakes
 
 
 class WeekBeingRun(Problem):
@@ -84,8 +84,8 @@ class PlanChangedElsewhere(Problem):
     def __init__(self) -> None:
         super().__init__(
             "Nothing was saved, because this plan was changed in another window after"
-            " you opened this page. Reload the page to see the newer plan, or press"
-            " Save or Send again to keep this one instead."
+            " you opened this page. Press the same button again to keep this one"
+            " instead."
         )
 
 

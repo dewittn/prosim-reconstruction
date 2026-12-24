@@ -216,17 +216,17 @@ def test_a_week_that_is_not_open_is_refused(db, week) -> None:
 
 def test_a_plan_with_mistakes_is_explained(db) -> None:
     player = start_solo(db, "Harbor Works", 8, ["balanced"])
-    plan = a_plan(2, quality_budget=1e308)
+    plan = a_plan(2)
     plan.machine_decisions[2].scheduled_hours = 61
+    plan.machine_decisions[7].scheduled_hours = 7
     before = every_row()
 
     with pytest.raises(PlanProblem) as problem:
         play_week(db, player, plan)
 
-    assert problem.value.details == [
-        "Machine 3: 60 is the most hours for one machine",
-        "1,000,000,000 is the most for one budget or order",
-    ]
+    assert len(problem.value.mistakes) == 2
+    assert "60 is the most hours for one machine" in str(problem.value)
+    assert "20 is the least" in str(problem.value)
     assert every_row() == before
 
 

@@ -58,7 +58,7 @@ def tries(client, key: str, week: int = 3) -> list:
     queries = [
         "",
         "?plant=2&number=2&student=Ben&company_id=2&replaced=2&card=2&company=2"
-        "&sort=spent&plans=all&standings=all&start=unsent&week=3",
+        "&sort=spent&plans=all&show=all&start=unsent&check=1&week=3",
     ]
     answers = []
     for address in addresses(key):

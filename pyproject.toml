@@ -52,6 +52,7 @@ web = [
 dev = [
     "playwright>=1.50",
     "prosim[web,dev]",
+    "pypdf>=7.4",
 ]
 analysis = ["xlrd>=2.0"]
 

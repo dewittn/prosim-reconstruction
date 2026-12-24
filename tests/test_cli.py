@@ -6,7 +6,7 @@ from click.testing import CliRunner
 
 from prosim.cli.main import cli
 from prosim.config.schema import get_default_config
-from prosim.io import load_autosave, load_game, save_game
+from prosim.io import load_autosave, load_game, printed_report, save_game
 from prosim.models.company import GameState
 
 ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
@@ -238,6 +238,25 @@ def test_process_saves_without_waiting_for_anyone(saved_game) -> None:
     assert result.exit_code == 0, result.output
     assert "Week 2 Report" in result.output
     assert load_game(1).game_state.current_week == 3
+
+
+def test_the_terminal_and_the_file_show_the_same_printed_report(
+    saved_game, tmp_path
+) -> None:
+    decs = str(ARCHIVE_DATA / "DECS14.DAT")
+    shown = CliRunner().invoke(cli, ["process", "--decs", decs, "--slot", "1"]).output
+    report = load_game(1).game_state.companies[1].latest_report
+    assert report is not None
+    printed = printed_report(report).splitlines()
+
+    save_game(saved_game, 1)
+    written = tmp_path / "report.txt"
+    process_again = ["process", "--decs", decs, "--slot", "1", "--output", str(written)]
+    assert CliRunner().invoke(cli, process_again).exit_code == 0
+
+    assert written.read_text().splitlines() == printed
+    in_panel = [line[2:-1].rstrip() for line in shown.splitlines() if line[:1] == "│"]
+    assert in_panel == [*printed, ""]
 
 
 def test_process_saves_before_it_writes_the_report(saved_game, tmp_path) -> None:

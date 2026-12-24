@@ -54,9 +54,9 @@ def class_with_secrets(client) -> TwoStudents:
         "plan": str(SECRET_BUDGET),
         "plan with a comma": f"{SECRET_BUDGET:,}",
         "worker": SECRET_WORKER,
-        "report": f"{costs:.1f}",
+        "report": f"{round(costs)}.0",
         "report with a comma": f"{costs:,.0f}",
-        "spent": f"{spent:.1f}",
+        "spent": f"{round(spent)}.0",
     }
     return TwoStudents(ana, ben, teacher_link, secrets)
 
@@ -97,8 +97,9 @@ def test_the_secrets_do_show_where_they_should(client, class_with_secrets) -> No
         everything_said(client.get(address))
         for address in [ben, f"{ben}/reports/2", class_with_secrets.teacher]
     )
-    for kind in ["link", "teacher link", "plan", "worker", "report"]:
+    for kind in ["link", "teacher link", "plan", "report"]:
         assert class_with_secrets.secrets[kind] in shown, kind
+    assert SECRET_WORKER not in shown
 
 
 def test_a_students_link_does_not_open_the_teachers_page(

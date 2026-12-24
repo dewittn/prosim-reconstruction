@@ -182,7 +182,7 @@ def test_a_students_first_visit_names_their_company(client) -> None:
     assert named.headers["location"] == ana
     plant = client.get(ana).text
     assert "Acme &lt;Works&gt;" in plant
-    assert "Week 2 of 16" in plant
+    assert "Ana, week 2 of 16, the truck leaves in 2 weeks" in plant
 
     again = client.post(ana, data={"company_name": "Other"})
     assert again.status_code == 303
@@ -205,7 +205,7 @@ def test_playing_alone_starts_with_every_rival_ticked(client) -> None:
     link = client.post("/solo/new", data=SOLO_FORM).headers["location"]
     page = client.get(link).text
     assert "Harbor Works" in page
-    assert "Week 2 of 8" in page
+    assert "Single player, week 2 of 8, the truck leaves in 2 weeks" in page
 
 
 @pytest.mark.parametrize(

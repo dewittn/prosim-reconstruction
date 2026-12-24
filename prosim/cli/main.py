@@ -8,6 +8,7 @@ Supports single-player mode with save/load functionality.
 import math
 import sys
 import uuid
+from pathlib import Path
 
 import click
 from rich.console import Console
@@ -33,9 +34,9 @@ from prosim.io import (
     load_autosave,
     load_game,
     parse_decs,
+    printed_report,
     save_game,
     write_rept,
-    write_rept_human_readable,
 )
 from prosim.models.company import Company, GameState
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
@@ -215,7 +216,7 @@ def process(
             console.print(f"[yellow]Warning: Failed to save: {e}[/yellow]")
 
     if output:
-        write_rept_human_readable(result.weekly_report, output)
+        _write_printed(result.weekly_report, output)
         console.print(f"[green]Report written to {output}[/green]")
     else:
         _display_report(result.weekly_report)
@@ -630,6 +631,10 @@ def _show_ranking(game_state: GameState) -> None:
     console.print(table)
 
 
+def _write_printed(report: WeeklyReport, destination: str | Path) -> None:
+    Path(destination).write_text(printed_report(report), encoding="utf-8")
+
+
 def _display_report(report: WeeklyReport, use_authentic_format: bool = True) -> None:
     """Display a weekly report.
 
@@ -644,11 +649,7 @@ def _display_report(report: WeeklyReport, use_authentic_format: bool = True) -> 
     if use_authentic_format:
         # Use the authentic PROSIM format (verified against week1.txt and report.doc)
         # This is the exact format students received in the original simulation
-        import io
-
-        output = io.StringIO()
-        write_rept_human_readable(report, output)
-        report_text = output.getvalue()
+        report_text = printed_report(report)
 
         # Display in a panel with monospace formatting preserved
         console.print(
@@ -1113,7 +1114,7 @@ def _export_files_interactive(company: Company) -> None:
             if choice == "1":
                 write_rept(report, filename)
             else:
-                write_rept_human_readable(report, filename)
+                _write_printed(report, filename)
 
             console.print(f"[green]Exported to {filename}[/green]")
 
@@ -1133,8 +1134,6 @@ def _export_files_interactive(company: Company) -> None:
 
             output_dir = Prompt.ask("Output directory", default=".")
 
-            from pathlib import Path
-
             output_path = Path(output_dir)
             output_path.mkdir(parents=True, exist_ok=True)
 
@@ -1145,7 +1144,7 @@ def _export_files_interactive(company: Company) -> None:
                     write_rept(report, filepath)
                 else:
                     filepath = output_path / _export_name(report, "txt")
-                    write_rept_human_readable(report, filepath)
+                    _write_printed(report, filepath)
                 exported += 1
 
             console.print(

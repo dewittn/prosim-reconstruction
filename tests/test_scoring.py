@@ -8,11 +8,8 @@ from prosim.config.schema import get_default_config
 from prosim.engine.demand import DemandManager
 from prosim.engine.scoring import rank_companies, score_since_week_1, score_week
 from prosim.engine.simulation import Simulation
-from prosim.io.rept_parser import (
-    parse_rept,
-    write_rept,
-    write_rept_human_readable,
-)
+from prosim.io.printed_report import printed_report
+from prosim.io.rept_parser import parse_rept, write_rept
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision
 from prosim.models.inventory import AllProductsInventory, ProductsInventory
@@ -222,11 +219,10 @@ def test_nothing_on_time_prints_as_zero_not_na() -> None:
     company = Company.at_opening_week(company_id=1)
     for _ in range(3):
         company, week_4 = ship(company, 0.0)
-    human, machine = io.StringIO(), io.StringIO()
-    write_rept_human_readable(week_4, human)
+    machine = io.StringIO()
     write_rept(week_4, machine)
 
-    measures = human.getvalue().split("[Performance Measures]")[1]
+    measures = printed_report(week_4).split("[Performance Measures]")[1]
     figures = [line.split() for line in measures.splitlines() if "." in line]
     assert [row[-1] for row in figures if len(row) == 5] == ["0.0", "0.0"]
     assert [line.split()[-1] for line in machine.getvalue().splitlines()[-2:]] == [

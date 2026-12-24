@@ -10,7 +10,6 @@ from prosim.io.rept_parser import (
     REPTParser,
     parse_rept,
     write_rept,
-    write_rept_human_readable,
 )
 
 
@@ -180,29 +179,6 @@ class TestWriteRept:
             == original.inventory.raw_materials.ending_inventory
         )
 
-    def test_write_human_readable(self) -> None:
-        """Test human-readable output format."""
-        path = Path("archive/data/REPT14.DAT")
-        if not path.exists():
-            pytest.skip("REPT14.DAT not found")
-
-        report = parse_rept(path)
-
-        f = io.StringIO()
-        write_rept_human_readable(report, f)
-        content = f.getvalue()
-
-        # Check for expected sections
-        assert "[Cost Information]" in content
-        assert "[Production Information]" in content
-        assert "[Inventory Information]" in content
-        assert "[Demand Information]" in content
-        assert "[Performance Measures]" in content
-
-        # Check for some specific values
-        assert "Labor" in content
-        assert "Machine Set-Up" in content
-
 
 ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
 ORIGINAL_REPORTS = ["REPT12.DAT", "REPT13.DAT", "REPT14.DAT"]
@@ -269,16 +245,6 @@ def test_broken_machine_row_names_its_line(row, problem) -> None:
 
     with pytest.raises(REPTParseError, match=f"Line 15: {problem}"):
         parse_rept(io.StringIO("\n".join(lines)))
-
-
-def test_human_readable_numbers_machines_within_each_department() -> None:
-    written = io.StringIO()
-    write_rept_human_readable(parse_rept(ARCHIVE_DATA / "REPT14.DAT"), written)
-
-    rows = [line.split() for line in written.getvalue().splitlines()]
-    assert ["1", "3", "X'", "40.0", "40.0", "2550.", "455."] in rows
-    assert ["1", "4", "X", "50.0", "48.0", "1101.", "196."] in rows
-    assert ["5", "18", "Y", "20.0", "11.6", "200.", "36."] in rows
 
 
 class TestREPTParser:

@@ -1,4 +1,3 @@
-import io
 from statistics import fmean, pstdev
 
 import pytest
@@ -6,7 +5,7 @@ import pytest
 from prosim.config.schema import get_default_config
 from prosim.engine.demand import DemandManager
 from prosim.engine.simulation import Simulation
-from prosim.io.rept_parser import write_rept_human_readable
+from prosim.io.printed_report import printed_report
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision
 from prosim.models.report import WeeklyReport
@@ -157,9 +156,8 @@ def test_the_real_order_is_hidden_until_the_truck_leaves() -> None:
         company = play_week(company)
         week = company.current_week - 1
         seen = numbers_in(company.model_dump(mode="json"))
-        text = io.StringIO()
-        write_rept_human_readable(company.latest_report, text)
+        text = printed_report(company.latest_report)
         for truck in (4, 8, 12, 16):
             for units in real_orders(truck).values():
                 assert (units in seen) == (truck <= week)
-                assert (f"{units:.0f}." in text.getvalue().split()) == (truck == week)
+                assert (f"{units:.0f}." in text.split()) == (truck == week)

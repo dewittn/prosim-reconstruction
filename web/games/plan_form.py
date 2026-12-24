@@ -1,60 +1,44 @@
 import math
 from collections.abc import Mapping
 
+from prosim.config.schema import get_default_config
+from prosim.engine.validation import describe_hours_problem
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
-from prosim.models.machines import CODES_BY_PRODUCT, Machine, product_for
-from prosim.models.operators import Workforce
 from web.games.problems import PlanProblem
 
 AMOUNTS = {
-    "quality_budget": "Quality budget",
-    "maintenance_budget": "Maintenance budget",
-    "raw_materials_regular": "Regular raw materials",
-    "raw_materials_expedited": "Expedited raw materials",
-    "part_orders_x": "X' parts",
-    "part_orders_y": "Y' parts",
-    "part_orders_z": "Z' parts",
+    "quality_budget": "Quality Planning",
+    "maintenance_budget": "Plant Maintenance",
+    "raw_materials_regular": "Raw Materials (Reg)",
+    "raw_materials_expedited": "Raw Materials (Exp)",
+    "part_orders_x": "Finished Part X'",
+    "part_orders_y": "Finished Part Y'",
+    "part_orders_z": "Finished Part Z'",
 }
 KINDS = ("1", "2", "3")
-LONGEST_WORKER_NUMBER = 2
+LARGEST_AMOUNT = 1_000_000_000
 
 
-def worker_choices(workforce: Workforce) -> dict[str, str]:
-    on_payroll = {
-        str(number): worker.display_name
-        for number, worker in sorted(workforce.operators.items())
-    }
-    can_be_hired = {
-        str(number): f"Operator {number} (new hire)" for number in workforce.hireable
-    }
-    return {"0": "Nobody", **on_payroll, **can_be_hired}
-
-
-def starting_values(company: Company, last_plan: Decisions | None) -> dict[str, str]:
-    workers = {
-        f"m{machine}_operator": str(worker)
-        for machine, worker in company.usual_workers.items()
-    }
-    if last_plan is None:
-        return {**_first_plan(company), **workers}
+def values_from_plan(plan: Decisions) -> dict[str, str]:
     amounts = (
-        last_plan.quality_budget,
-        last_plan.maintenance_budget,
-        last_plan.raw_materials_regular,
-        last_plan.raw_materials_expedited,
-        last_plan.part_orders.x_prime,
-        last_plan.part_orders.y_prime,
-        last_plan.part_orders.z_prime,
+        plan.quality_budget,
+        plan.maintenance_budget,
+        plan.raw_materials_regular,
+        plan.raw_materials_expedited,
+        plan.part_orders.x_prime,
+        plan.part_orders.y_prime,
+        plan.part_orders.z_prime,
     )
     values = {
         field: _plain(amount) for field, amount in zip(AMOUNTS, amounts, strict=True)
     }
-    for machine, row in enumerate(last_plan.machine_decisions, start=1):
+    for machine, row in enumerate(plan.machine_decisions, start=1):
+        values[f"m{machine}_operator"] = str(row.operator_id)
         values[f"m{machine}_training"] = "1" if row.send_for_training else "0"
         values[f"m{machine}_part_type"] = str(row.part_type)
         values[f"m{machine}_hours"] = _plain(row.scheduled_hours)
-    return {**values, **workers}
+    return values
 
 
 def values_from_work(
@@ -64,17 +48,24 @@ def values_from_work(
     return {**usual, **nobody_trains, **work}
 
 
+def find_mistakes(
+    form: Mapping[str, str], week: int, company: Company
+) -> dict[str, str]:
+    try:
+        read_plan(form, week, company)
+    except PlanProblem as problem:
+        return problem.mistakes
+    return {}
+
+
 def read_plan(form: Mapping[str, str], week: int, company: Company) -> Decisions:
-    problems: list[str] = []
-    amounts = {
-        field: _amount(form.get(field, ""), label, problems)
-        for field, label in AMOUNTS.items()
-    }
+    mistakes: dict[str, str] = {}
+    amounts = {field: _read_amount(form, field, mistakes) for field in AMOUNTS}
     rows = [
-        _machine_row(form, machine, problems) for machine in company.machines.machines
+        _read_machine(form, machine, mistakes) for machine in company.machines.machines
     ]
-    if problems:
-        raise PlanProblem(problems)
+    if mistakes:
+        raise PlanProblem(mistakes)
     return Decisions(
         week=week,
         company_id=company.company_id,
@@ -91,50 +82,60 @@ def read_plan(form: Mapping[str, str], week: int, company: Company) -> Decisions
     )
 
 
-def _first_plan(company: Company) -> dict[str, str]:
-    values = dict.fromkeys(AMOUNTS, "0")
-    values |= {"quality_budget": "500", "maintenance_budget": "500"}
-    for machine in company.machines.machines.values():
-        values[f"m{machine.machine_id}_part_type"] = _kind_set_up(machine)
-        values[f"m{machine.machine_id}_hours"] = "40"
-    return values
-
-
-def _kind_set_up(machine: Machine) -> str:
-    if machine.last_part_type is None:
-        return KINDS[0]
-    return str(CODES_BY_PRODUCT[product_for(machine.last_part_type)])
-
-
-def _machine_row(
-    form: Mapping[str, str], machine: int, problems: list[str]
+def _read_machine(
+    form: Mapping[str, str], machine: int, mistakes: dict[str, str]
 ) -> MachineDecision:
-    def read(field: str) -> str:
-        return form.get(f"m{machine}_{field}", "")
-
-    worker, kind = read("operator"), read("part_type")
-    is_number = worker.isdecimal() and len(worker) <= LONGEST_WORKER_NUMBER
-    if not is_number:
-        problems.append(f"Machine {machine}: pick a worker from the list")
+    kind = form.get(f"m{machine}_part_type", "")
     if kind not in KINDS:
-        problems.append(f"Machine {machine}: pick what it makes from the list")
+        mistakes[f"m{machine}_part_type"] = "Pick one from the list"
     return MachineDecision(
-        operator_id=int(worker) if is_number else 0,
-        send_for_training=read("training") == "1",
+        operator_id=_read_worker(form, f"m{machine}_operator", mistakes),
+        send_for_training=form.get(f"m{machine}_training") == "1",
         part_type=int(kind) if kind in KINDS else 1,
-        scheduled_hours=_amount(read("hours"), f"Machine {machine} hours", problems),
+        scheduled_hours=_read_hours(form, f"m{machine}_hours", mistakes),
     )
 
 
-def _amount(typed: str, label: str, problems: list[str]) -> float:
+def _read_worker(form: Mapping[str, str], field: str, mistakes: dict[str, str]) -> int:
+    typed = form.get(field, "").strip()
     try:
-        amount = float(typed)
+        if typed.isdecimal():
+            return int(typed)
     except ValueError:
-        amount = math.nan
-    if math.isfinite(amount) and amount >= 0:
-        return amount
-    problems.append(f"{label}: enter a number, 0 or more")
+        pass
+    mistakes[field] = "Enter a whole number, or 0 for nobody"
+    return 0
+
+
+def _read_hours(form: Mapping[str, str], field: str, mistakes: dict[str, str]) -> float:
+    limits = get_default_config().simulation
+    hours = _number(form.get(field, ""))
+    if hours is not None and describe_hours_problem(hours, limits) is None:
+        return hours
+    least, most = limits.min_scheduled_hours, limits.max_scheduled_hours
+    mistakes[field] = f"Enter 0, or {least:g} to {most:g}"
     return 0.0
+
+
+def _read_amount(
+    form: Mapping[str, str], field: str, mistakes: dict[str, str]
+) -> float:
+    amount = _number(form.get(field, ""))
+    if amount is None:
+        mistakes[field] = "Enter a number, 0 or more, like 10000"
+    elif amount > LARGEST_AMOUNT:
+        mistakes[field] = f"Enter {LARGEST_AMOUNT} or less"
+    else:
+        return amount
+    return 0.0
+
+
+def _number(typed: str) -> float | None:
+    try:
+        number = float(typed)
+    except ValueError:
+        return None
+    return number if math.isfinite(number) and number >= 0 else None
 
 
 def _plain(amount: float) -> str:

@@ -1,21 +1,27 @@
 import re
 from html import unescape
+from pathlib import Path
 
 import pytest
 
 from prosim.config.schema import get_default_config
+from prosim.io.printed_report import printed_report
 from tests.saved_games import every_row
 from tests.site import (
     new_class,
     new_solo,
     rows,
+    sheet_mistakes,
+    sheet_values,
     student_links,
     typed_plan,
     words,
 )
 from web.database.session import get_db_context
 from web.games.links import find_plant
+from web.games.plan_form import AMOUNTS
 
+ARCHIVE = Path(__file__).parent.parent / "archive" / "data"
 ALL_RIVALS = ["conservative", "balanced", "aggressive"]
 SPEED_WORDS = ["proficiency", "tier", "training level", "untrained", "fully trained"]
 
@@ -24,67 +30,99 @@ def send(client, link: str, week: int, **changes: str):
     return client.post(f"{link}/plan", data=typed_plan(week, **changes))
 
 
-def field_value(page: str, name: str) -> str:
-    match = re.search(rf'<input[^>]*name="{name}"[^>]*value="([^"]*)"', page)
-    assert match, name
-    return match[1]
+def tabs(page: str) -> dict[str, str]:
+    part = page.split('class="tabs"')[1].split("</nav>")[0]
+    return {
+        words(name): link
+        for link, name in re.findall(r'href="(.*?)"[^>]*>(.*?)</a>', part)
+    }
 
 
-def menu(page: str, name: str) -> str:
-    match = re.search(rf'<select name="{name}"[^>]*>(.*?)</select>', page, re.DOTALL)
-    assert match, name
-    return match[1]
+def open_tab(page: str) -> str:
+    [name] = re.findall(r'aria-current="page">(.*?)</a>', page)
+    return name
 
 
-def chosen(page: str, name: str) -> str:
-    [value] = re.findall(r'<option value="([^"]*)" selected>', menu(page, name))
-    return value
-
-
-def trained(page: str) -> list[str]:
-    return re.findall(r'name="(m\d_training)"[^>]*checked', page)
-
-
-def test_sending_a_plan_runs_the_week_and_opens_the_report(client) -> None:
+def test_running_a_week_opens_its_report(client) -> None:
     link = new_solo(client, rivals=ALL_RIVALS)
 
     for week in [2, 3]:
-        assert f"Week {week} Plan" in client.get(f"{link}/plan").text
+        page = client.get(link).text
+        assert open_tab(page) == f"Week {week} plan"
+        assert f">Run week {week}</button>" in page
         sent = send(client, link, week)
         assert sent.status_code == 303
         assert sent.headers["location"] == f"{link}/reports/{week}"
         report = client.get(sent.headers["location"])
         assert report.status_code == 200
-        assert f"Week {week} Report" in report.text
+        assert open_tab(report.text) == f"Week {week} report"
         assert "[Performance Measures]" in report.text
 
-    page = client.get(link).text
-    assert "Week 4 of 8" in page
-    assert re.findall(r"/reports/(\d+)", page) == ["3", "2", "1"]
+    assert tabs(client.get(link).text) == {
+        "Week 4 plan": link,
+        "Week 3 report": f"{link}/reports/3",
+        "Standings": f"{link}/standings",
+    }
 
 
-def test_the_standings_show_place_company_efficiency_and_movement_only(client) -> None:
-    link = new_solo(client, rivals=ALL_RIVALS)
-    page = client.get(link).text
-    assert [row[0] for row in rows(page, "Standings")] == ["1"] * 4
-    assert rows(page, "Standings")[0][1] == "Harbor Works (you)"
+def test_the_report_page_shows_the_printed_report_and_every_week(client) -> None:
+    link = new_solo(client)
+    first = client.get(f"{link}/reports").headers["location"]
+    assert first == f"{link}/reports/1"
+    page = client.get(first).text
+    original = (ARCHIVE / "week1.txt").read_text()
+    [shown] = re.findall(r"<pre[^>]*>(.*?)</pre>", page, re.DOTALL)
+    assert [line.rstrip() for line in unescape(shown).strip().splitlines()] == [
+        line.rstrip() for line in original.strip().splitlines()
+    ]
+    assert "Look back at week" not in page
 
     for week in [2, 3]:
         send(client, link, week)
-    page = client.get(link).text
+    assert client.get(f"{link}/reports").headers["location"] == f"{link}/reports/3"
+    with get_db_context() as db:
+        reports = find_plant(db, link.removeprefix("/s/")).company.reports
+        printed = {str(report.week): printed_report(report) for report in reports}
+    assert len(set(printed.values())) == 3
+    for week in ["1", "2", "3"]:
+        chosen = client.get(f"{link}/reports", params={"week": week})
+        assert chosen.headers["location"] == f"{link}/reports/{week}"
+        page = client.get(chosen.headers["location"]).text
+        [shown] = re.findall(r"<pre[^>]*>(.*?)</pre>", page, re.DOTALL)
+        same = [each for each in printed if printed[each] == unescape(shown)]
+        assert same == [week]
+        assert re.findall(r"<option (selected)?>(\d)</option>", page) == [
+            ("selected" if each == week else "", each) for each in "123"
+        ]
+
+
+def test_the_standings_show_place_company_efficiency_and_change_only(client) -> None:
+    link = new_solo(client, rivals=ALL_RIVALS)
+    page = client.get(f"{link}/standings").text
+    assert rows(page, "After week 1")[0][:2] == ["1", "Harbor Works (you)"]
+    assert {(row[0], len(row)) for row in rows(page, "After week 1")} == {("1", 3)}
+    assert "Efficiency by week" not in page
+
+    for week in [2, 3]:
+        send(client, link, week)
+    page = client.get(f"{link}/standings").text
+    assert "Efficiency by week" in page
     with get_db_context() as db:
         plants = find_plant(db, link.removeprefix("/s/")).game.plants
         companies = {plant.shown_name: plant.company for plant in plants}
-    table = rows(page, "Standings")
+    table = rows(page, "After week 3")
     assert {len(row) for row in table} == {4}
-    for _, name, efficiency, moved in table:
-        assert re.fullmatch(r"(Up|Down) [123]|No change", moved)
+    for place, name, efficiency, change in table:
+        assert re.fullmatch(r"[1-4]( (up|down) [123])?", place)
         company = companies.pop(name.removesuffix(" (you)"))
-        report = company.latest_report
-        shown = report.cumulative_performance.percent_efficiency
-        assert efficiency == f"{shown:.1f}%"
+        before, now = (
+            each.cumulative_performance.percent_efficiency
+            for each in company.reports[-2:]
+        )
+        assert efficiency == f"{now:.1f}%"
+        assert float(change.replace("−", "-")) == pytest.approx(now - before, abs=0.11)
         if company.company_id != 1:
-            assert f"{report.weekly_costs.total_costs:,.0f}" not in page
+            assert f"{company.reports[-1].weekly_costs.total_costs:,.0f}" not in page
     assert not companies
 
 
@@ -103,10 +141,17 @@ def test_after_the_last_week_only_the_plan_form_is_gone(client, weeks) -> None:
     for week in range(2, last + 1):
         assert send(client, link, week).status_code == 303
 
-    page = client.get(link).text
-    assert f"Finished after {weeks} weeks" in page
+    home = client.get(link)
+    assert (home.status_code, home.headers["location"]) == (303, f"{link}/standings")
+    page = client.get(f"{link}/standings").text
+    assert f"Single player, finished after {weeks} weeks" in page
+    assert tabs(page) == {
+        "Reports": f"{link}/reports/{weeks}",
+        "Final standings": f"{link}/standings",
+    }
+    assert "Keep this page's link." in page
     assert f"{link}/plan" not in page
-    assert len(rows(page, "Standings")) == 4
+    assert len(rows(page, "Final standings")) == 4
     form = client.get(f"{link}/plan")
     assert (form.status_code, form.headers["location"]) == (303, link)
     for week in range(1, last + 1):
@@ -137,137 +182,118 @@ def test_a_plan_sent_twice_changes_nothing(client) -> None:
     assert every_row() == before
 
 
-@pytest.mark.parametrize(
-    ("changes", "message"),
-    [
-        ({"m2_hours": "10"}, "Machine 2: 20 is the least hours"),
-        ({"m2_hours": "61"}, "Machine 2: 60 is the most hours"),
-        ({"quality_budget": "-5"}, "Quality budget: enter a number, 0 or more."),
-        ({"quality_budget": "nan"}, "Quality budget: enter a number, 0 or more."),
-        ({"part_orders_x": "inf"}, "X' parts: enter a number, 0 or more."),
-        ({"raw_materials_regular": "lots"}, "Regular raw materials: enter a number"),
-        ({"raw_materials_regular": "2e9"}, "1,000,000,000 is the most"),
-        ({"m3_operator": "bob"}, "Machine 3: pick a worker from the list."),
-        ({"m3_operator": '"><b>'}, "Machine 3: pick a worker from the list."),
-    ],
-)
-def test_a_refused_plan_comes_back_as_typed(client, changes, message) -> None:
+def test_a_refused_plan_shows_every_mistake_and_keeps_what_was_typed(client) -> None:
     link = new_solo(client)
+    amount = "Enter a number, 0 or more, like 10000."
+    wrong = {
+        "quality_budget": ("lots", amount),
+        "raw_materials_regular": ("10,000", amount),
+        "part_orders_z": ("2e9", "Enter 1000000000 or less."),
+        "m3_operator": ('"><b>', "Operator: Enter a whole number, or 0 for nobody."),
+        "m3_hours": ("7", "Hours: Enter 0, or 20 to 60."),
+        "m9_hours": ("61", "Hours: Enter 0, or 20 to 60."),
+    }
     typed = typed_plan(
         2,
-        **{
-            "maintenance_budget": "0",
-            "m1_operator": "26",
-            "m4_operator": "82",
-            "m5_part_type": "3",
-            "m6_training": "1",
-            **changes,
-        },
+        maintenance_budget="0",
+        m1_operator="26",
+        m4_operator="82",
+        m6_training="1",
+        **{field: value for field, (value, _) in wrong.items()},
     )
 
     refused = client.post(f"{link}/plan", data=typed)
 
-    page = refused.text
-    assert refused.status_code == 422
-    problem = page.split('id="plan-problem"')[1].split("</div>")[0]
-    assert message in words(problem)
-    assert page.index(f'<form method="post" action="{link}/plan"') < page.index(
-        "plan-problem"
-    )
-    for name, value in typed.items():
-        if name.endswith("_training"):
-            continue
-        is_menu = name.endswith(("_operator", "_part_type"))
-        read = chosen if is_menu else field_value
-        assert unescape(read(page, name)) == value
-    assert trained(page) == ["m6_training"]
-    assert "Week 2 of 8" in client.get(link).text
+    assert refused.headers["location"] == f"{link}?check=1"
+    page = client.get(refused.headers["location"])
+    assert page.status_code == 200
+    assert sheet_mistakes(page.text) == {
+        field: told for field, (_, told) in wrong.items()
+    }
+    nobody_else_trains = {f"m{machine}_training": "0" for machine in range(1, 10)}
+    assert sheet_values(page.text) == {**nobody_else_trains, **typed}
+    [alert] = re.findall(r'role="alert".*?</p>', page.text)
+    assert "Week 2 wasn't run." in alert
+    assert "6 boxes need a change. Each is marked below." in alert
+    assert sheet_mistakes(client.get(link).text) == {}
     with get_db_context() as db:
         [plan] = find_plant(db, link.removeprefix("/s/")).plans
         assert (plan.decisions, plan.sent_at) == (None, None)
-        assert changes.items() <= plan.work.items()
+
+    client.post(f"{link}/plan", data={**typed_plan(2), "do": "save"})
+    corrected = client.get(f"{link}?check=1").text
+    assert 'role="alert"' not in corrected
+    assert sheet_mistakes(corrected) == {}
 
 
-def machines_set_up_for(page: str) -> list[str]:
-    parts, assembly = (
-        rows(page, heading) for heading in ["Parts Department", "Assembly Department"]
+def test_the_sheet_has_the_boxes_of_the_original_in_its_order(client) -> None:
+    page = client.get(new_solo(client)).text
+    machines = [
+        f"m{machine}_{column}"
+        for machine in range(1, 10)
+        for column in ["operator", "training", "part_type", "hours"]
+    ]
+    assert list(sheet_values(page)) == ["week", *AMOUNTS, *machines]
+    labels = re.findall(r'<th scope="row"><label for="(.*?)">(.*?)</label>', page)
+    assert [(field, unescape(label)) for field, label in labels] == list(
+        AMOUNTS.items()
     )
-    return [row[1] for row in parts + assembly]
+    for told in [
+        "Part Department",
+        "Assembly Department",
+        "Operator",
+        "Work/<wbr>Train",
+    ]:
+        assert told in page
 
 
-def test_the_plan_form_shows_what_each_machine_is_set_up_for(client) -> None:
+def test_week_2_starts_from_the_original_week_1_with_no_orders(client) -> None:
+    page = client.get(new_solo(client)).text
+    values = sheet_values(page)
+    original = (ARCHIVE / "week1.txt").read_text()
+    made = original.split("[Production Information]")[1].split("[Inventory")[0]
+    lines = [line.split() for line in made.splitlines() if re.match(r"\s+\d", line)]
+    codes = {"X": "1", "Y": "2", "Z": "3"}
+    assert len(lines) == 9
+    for machine, (_, worker, part, hours, *_) in enumerate(lines, start=1):
+        assert values[f"m{machine}_operator"] == worker
+        assert values[f"m{machine}_part_type"] == codes[part[0]]
+        assert float(values[f"m{machine}_hours"]) == float(hours)
+    trained = [n for n in range(1, 10) if values[f"m{n}_training"] == "1"]
+    assert len(trained) * 200 == 1000
+    amounts = [values[field] for field in AMOUNTS]
+    assert amounts == ["750", "500", "0", "0", "0", "0", "0"]
+
+
+def test_a_week_starts_from_the_last_plan_exactly_as_it_stood(client) -> None:
     link = new_solo(client)
-    week_1 = ["X'", "Y'", "Z'", "X'", "Z", "Y", "X", "Z", "Z"]
-    page = client.get(f"{link}/plan").text
-    assert machines_set_up_for(page) == week_1
-    codes = [chosen(page, f"m{machine}_part_type") for machine in range(1, 10)]
-    assert codes == ["1", "2", "3", "1", "3", "2", "1", "3", "3"]
+    odd = {
+        "m3_operator": "0",
+        "m4_operator": "26",
+        "m5_operator": "4",
+        "m2_hours": "0",
+        "m6_training": "1",
+        "quality_budget": "0",
+        "raw_materials_expedited": "500",
+    }
+    sent = send(client, link, 2, **odd)
+    report = unescape(client.get(sent.headers["location"]).text)
+    assert re.findall(r"Hiring Cost +(\S+)", report)[0] == "300.0"
+    assert re.search(r"^ +4 +26 +X' +40\.0 ", report, re.MULTILINE)
 
-    changed = {"m1_part_type": "3", "m2_hours": "0", "m2_part_type": "1"}
-    refused = client.post(f"{link}/plan", data=typed_plan(2, **changed, m3_hours="1"))
-    assert machines_set_up_for(refused.text) == week_1
-
-    send(client, link, 2, **changed)
-    assert machines_set_up_for(client.get(f"{link}/plan").text)[:2] == ["Z'", "Y'"]
-
-
-def test_a_new_hire_works_and_stays_on_the_machine(client) -> None:
-    link = new_solo(client)
-    sent = send(client, link, 2, m4_operator="26", m2_hours="0", quality_budget="0")
-
-    report = client.get(sent.headers["location"]).text
-    assert re.search(r"Hiring Cost\s+300", report)
-    page = client.get(f"{link}/plan").text
-    assert chosen(page, "m4_operator") == "26"
-    assert "26 (new hire)" not in page
-    assert field_value(page, "m2_hours") == "0"
-    assert field_value(page, "quality_budget") == "0"
+    nobody_else_trains = {f"m{machine}_training": "0" for machine in range(1, 10)}
+    expected = {**nobody_else_trains, **typed_plan(3, **odd)}
+    expected |= {field: "0" for field in AMOUNTS if not field.endswith("_budget")}
+    assert sheet_values(client.get(link).text) == expected
 
 
-def test_a_worker_who_left_is_not_replaced_by_someone_else(client) -> None:
+def test_the_plan_page_works_nothing_out(client) -> None:
     link = new_solo(client)
     for week in [2, 3]:
-        send(client, link, week, m3_operator="0")
-
-    page = client.get(f"{link}/plan").text
-
-    assert chosen(page, "m3_operator") == "0"
-    offered = re.findall(r'<option value="(\d+)"', menu(page, "m3_operator"))
-    assert "3" not in offered
-
-
-def test_orders_are_estimated_until_the_truck_has_left(client) -> None:
-    link = new_solo(client)
-    seen = {}
-    for week in range(2, 6):
-        dashboard = client.get(link).text
-        assert rows(dashboard, "Customer Orders") == rows(
-            client.get(f"{link}/plan").text, "Customer Orders"
-        )
-        seen[week] = rows(dashboard, "Customer Orders")
-        assert ("The truck leaves this week" in dashboard) == (week == 4)
-        with get_db_context() as db:
-            plant = find_plant(db, link.removeprefix("/s/"))
-            forecasts = plant.company.demand.forecasts
         send(client, link, week)
-
-    for week in [2, 3, 4]:
-        assert [row[:2] for row in seen[week]] == [["Week 4", each] for each in "XYZ"]
-        assert all(row[2].endswith("(estimated)") for row in seen[week])
-    real = [each for each in forecasts if each.shipping_week == 4]
-    assert [row[2] for row in seen[5][:3]] == [
-        f"{order.actual_demand:,.0f} (real order)" for order in real
-    ]
-    assert [row[0] for row in seen[5][3:]] == ["Week 8"] * 3
-    assert all(row[2].endswith("(estimated)") for row in seen[5][3:])
-
-
-def test_no_orders_are_shown_for_a_truck_after_the_last_week(client) -> None:
-    link = new_solo(client)
-    for week in range(2, 9):
-        assert "Week 12" not in client.get(link).text
-        send(client, link, week)
-    assert "Week 12" not in client.get(link).text
+    page = words(client.get(link).text)
+    for told in ["Stock", "Demand", "Estimated", "Due", "Set up", "Set-Up", "$", "%"]:
+        assert told.lower() not in page.lower().replace("work/ train", ""), told
 
 
 def test_the_pages_say_nothing_about_a_workers_real_speed(client) -> None:
@@ -284,18 +310,18 @@ def test_the_pages_say_nothing_about_a_workers_real_speed(client) -> None:
             for style in (".0%", ".1%")
         }
 
-    for address in [link, f"{link}/plan", "/help"]:
+    for address in [link, f"{link}/reports/3", f"{link}/standings", "/help"]:
         page = client.get(address).text
         workers_part = page.split("<h2>Workers</h2>")[-1]
         for secret in SPEED_WORDS:
             assert secret not in page.lower(), (address, secret)
-        for speed in speeds:
+        for speed in speeds if not address.endswith("standings") else ():
             assert speed not in workers_part, (address, speed)
 
 
 def test_a_class_plant_opens_with_a_name_and_week_1(client) -> None:
     ana = student_links(client, new_class(client))[0]
-    for page in ["/reports/1", "/plan"]:
+    for page in ["/reports/1", "/reports", "/standings", "/plan"]:
         unnamed = client.get(ana + page)
         assert (unnamed.status_code, unnamed.headers["location"]) == (303, ana)
     before = every_row()["plans"]
@@ -303,9 +329,9 @@ def test_a_class_plant_opens_with_a_name_and_week_1(client) -> None:
     assert every_row()["plans"] == before
     client.post(ana, data={"company_name": "Acme"})
 
-    page = client.get(ana).text
-    assert "Week 2 of 16" in page
-    assert [row[1] for row in rows(page, "Standings")] == ["Acme (you)", "Ben", "Chi"]
+    assert "Ana, week 2 of 16, the truck leaves in 2 weeks" in client.get(ana).text
+    table = rows(client.get(f"{ana}/standings").text, "After week 1")
+    assert [row[1] for row in table] == ["Acme (you)", "Ben", "Chi"]
     assert "[Performance Measures]" in client.get(f"{ana}/reports/1").text
 
 
@@ -319,12 +345,10 @@ def test_a_report_that_does_not_exist_says_so(client, week) -> None:
 
 
 def test_the_look_can_be_changed_without_scripts(client) -> None:
-    link = new_solo(client)
-    page = client.get(f"{link}/plan").text
-    assert f'name="back" value="{link}/plan"' in page
-    changed = client.post("/theme", data={"theme": "academic", "back": f"{link}/plan"})
-    assert changed.headers["location"] == f"{link}/plan"
-    assert "theme-academic.css" in client.get(link).text
+    assert 'name="back" value="/help"' in client.get("/help").text
+    changed = client.post("/theme", data={"theme": "academic", "back": "/help"})
+    assert changed.headers["location"] == "/help"
+    assert "theme-academic.css" in client.get("/help").text
 
 
 @pytest.mark.parametrize(
@@ -353,7 +377,22 @@ def test_the_help_page_shows_the_prices_in_the_settings(client) -> None:
         assert fact in page, fact
 
 
-def test_the_truck_comes_as_often_as_the_settings_say(client) -> None:
-    frequency = get_default_config().simulation.shipping_frequency
-    page = words(client.get(new_solo(client)).text)
-    assert f"The next truck leaves in {frequency - 2} weeks." in page
+def test_the_head_counts_the_weeks_to_the_truck(client) -> None:
+    assert get_default_config().simulation.shipping_frequency == 4
+    link = new_solo(client)
+    for week, told in [
+        (2, ", the truck leaves in 2 weeks"),
+        (3, ", the truck leaves in 1 week"),
+        (4, ", the truck leaves this week"),
+        (5, ", the truck leaves in 3 weeks"),
+    ]:
+        assert f"<p>Single player, week {week} of 8{told}</p>" in client.get(link).text
+        send(client, link, week)
+
+
+def test_no_truck_is_told_after_the_last_one(client) -> None:
+    link = new_solo(client)
+    with get_db_context() as db:
+        find_plant(db, link.removeprefix("/s/")).game.weeks = 3
+        db.commit()
+    assert "<p>Single player, week 2 of 3</p>" in client.get(link).text

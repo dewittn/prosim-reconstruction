@@ -1,0 +1,19 @@
+{% extends "classic/layout.html" %}
+{% block title %}{% if report %}Week {{ shown_week }} report{% else %}No report{% endif %} - {{ plant.shown_name }}{% endblock %}
+{% block tab %}report{% endblock %}
+{% block content %}
+{% if not report %}
+<p class="note"><b>There's no report for that week.</b> <a href="{{ home }}">Back to your plant</a></p>
+{% endif %}
+{% if weeks_played | length > 1 or not report %}
+<form class="note" action="{{ home }}/reports" autocomplete="off" data-look-back>
+  <label for="week">Look back at week</label>
+  <select class="c" id="week" name="week">{% if not report %}<option value="" selected>Pick a week</option>{% endif %}{% for week in weeks_played %}<option {% if week == shown_week %}selected{% endif %}>{{ week }}</option>{% endfor %}</select>
+  <noscript><button class="btn tiny">Show</button></noscript>
+</form>
+{% endif %}
+{% if filled_in %}<p class="note" id="filled-in">{{ filled_in }}</p>{% endif %}
+{% if report %}
+<div class="paper"><pre class="sheet print" tabindex="0" aria-label="Week {{ shown_week }} report">{{ report }}</pre></div>
+{% endif %}
+{% endblock %}

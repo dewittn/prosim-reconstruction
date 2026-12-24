@@ -268,6 +268,11 @@ class PerformanceMetrics(BaseModel):
     units_on_time: float = Field(
         default=0.0, ge=0, description="Ordered products that shipped on time"
     )
+    printed_standard_costs: float | None = Field(
+        default=None,
+        ge=0,
+        description="Standard costs as the original printed them, where they differ",
+    )
 
     @property
     def efficiency_ratio(self) -> float:

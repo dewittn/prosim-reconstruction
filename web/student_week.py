@@ -6,10 +6,10 @@ from sqlalchemy.orm import Session
 
 from web.games import clock
 from web.games.models import FillIn, Game, Kind, Plant
-from web.games.plans import count_plans_in
+from web.games.plans import count_plans_in, mark_of
 from web.games.running import is_past_due
 from web.week_view import zone_of
-from web.when import full_date, full_time
+from web.when import full_date, short_time
 
 WHAT_A_FILLED_IN_PLANT_DID = {
     FillIn.REPEAT: (
@@ -24,7 +24,6 @@ WHAT_A_FILLED_IN_PLANT_DID = {
 
 class Stage(StrEnum):
     OPEN = "open"
-    STARTED = "started"
     SENT = "sent"
     BEING_RUN = "being run"
     OVER = "over"
@@ -39,10 +38,11 @@ class StudentWeek:
     plans_in: int = 0
     companies: int = 0
     names_shown: str = ""
+    version: str = ""
 
     @property
     def can_plan(self) -> bool:
-        return self.stage in (Stage.OPEN, Stage.STARTED)
+        return self.stage == Stage.OPEN
 
     @property
     def mark(self) -> str:
@@ -53,18 +53,22 @@ def view_student_week(db: Session, plant: Plant) -> StudentWeek:
     game = plant.game
     stage = _stage(plant)
     names_shown = game.names_shown
-    if stage in (Stage.OVER, Stage.BEING_RUN):
+    if stage == Stage.OVER:
         return StudentWeek(game.week, stage, names_shown=names_shown)
     plan = plant.plan_for(game.week)
-    if stage == Stage.SENT and plan and plan.sent_at:
+    sent = short_time(plan.sent_at, zone_of(game)) if plan and plan.sent_at else ""
+    if stage == Stage.BEING_RUN:
+        return StudentWeek(game.week, stage, sent=sent, names_shown=names_shown)
+    if stage == Stage.SENT:
         return StudentWeek(
             game.week,
             stage,
             due=_due(game),
-            sent=full_time(plan.sent_at, zone_of(game)),
+            sent=sent,
             plans_in=count_plans_in(db, game),
             companies=len(game.plants),
             names_shown=names_shown,
+            version=mark_of(plan),
         )
     return StudentWeek(game.week, stage, due=_due(game), names_shown=names_shown)
 
@@ -72,15 +76,12 @@ def view_student_week(db: Session, plant: Plant) -> StudentWeek:
 def why_plan_is_closed(plant: Plant, week: int) -> str:
     game = plant.game
     if week < game.week:
-        return f"Week {week} is over. Go back to your plant to see how it went."
+        return f"Week {week} is over."
     stage = _stage(plant)
     if stage == Stage.BEING_RUN:
         return f"Week {week} is being run, so this plan can't be changed or sent now."
     if stage == Stage.SENT:
-        return (
-            f"Your week {week} plan has been sent. Go back to your plant to take it"
-            " back."
-        )
+        return f"Your week {week} plan has been sent from another window."
     return ""
 
 
@@ -104,7 +105,7 @@ def _stage(plant: Plant) -> Stage:
     plan = plant.plan_for(game.week)
     if plan and plan.sent_at:
         return Stage.SENT
-    return Stage.STARTED if plan and plan.work_json else Stage.OPEN
+    return Stage.OPEN
 
 
 def _due(game: Game) -> str:

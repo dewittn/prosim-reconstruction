@@ -1,11 +1,8 @@
-import pytest
 from playwright.sync_api import Page, expect
 
-from tests.browser.pages import OUT_OF_SIGHT, let_it_look, new_game, open_page, send
+from tests.browser.pages import let_it_look, open_page
 from tests.browser.test_play import copied
 from tests.site import words
-from web.database.session import get_db_context
-from web.games.links import find_class
 
 
 def open_class(open_browser) -> tuple[Page, dict[str, str]]:
@@ -30,9 +27,8 @@ def open_plant(open_browser, link: str, company: str) -> Page:
 
 
 def send_plan(student: Page, week: int, budget: str) -> None:
-    student.get_by_role("button", name=f"Plan week {week}").click()
-    student.get_by_label("Quality budget").fill(budget)
-    student.get_by_role("button", name=f"Send the week {week} plan").click()
+    student.get_by_label("Quality Planning").fill(budget)
+    student.get_by_role("button", name=f"Send week {week} plan").click()
     expect(student.get_by_text(f"Your week {week} plan is in.")).to_be_visible()
 
 
@@ -48,11 +44,11 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
     send_plan(ana, 2, "800")
     expect(ana.get_by_text("1 of 3 companies are in.")).to_be_visible()
     ana.get_by_role("button", name="Take it back").click()
-    expect(ana.get_by_label("Quality budget")).to_have_value("800")
+    expect(ana.get_by_label("Quality Planning")).to_have_value("800")
     let_it_look(teacher)
     expect(teacher.locator("#rack-out")).to_contain_text("Plan started, not sent")
-    ana.get_by_label("Quality budget").fill("850")
-    ana.get_by_role("button", name="Send the week 2 plan").click()
+    ana.get_by_label("Quality Planning").fill("850")
+    ana.get_by_role("button", name="Send week 2 plan").click()
     expect(ana.get_by_text("Your week 2 plan is in.")).to_be_visible()
     send_plan(ben, 2, "700")
     let_it_look(ana)
@@ -86,11 +82,11 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
     ana.get_by_role("link", name="Week 2 report").click()
     expect(ana.locator("pre")).to_contain_text("[Performance Measures]")
     expect(ana.locator("#filled-in")).to_have_count(0)
-    ana.get_by_role("link", name="Back to your plant").click()
+    ana.get_by_role("link", name="Week 3 plan").click()
     chi = open_plant(open_browser, links["Chi Park"], "Chimera")
     chi.get_by_role("link", name="Week 2 report").click()
     expect(chi.locator("#filled-in")).to_contain_text("repeat the week before")
-    chi.get_by_role("link", name="Back to your plant").click()
+    chi.get_by_role("link", name="Week 3 plan").click()
 
     for student, budget in [(ana, "900"), (chi, "650")]:
         send_plan(student, 3, budget)
@@ -104,23 +100,9 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
     theirs = teacher.locator("#road tbody").inner_html()
     for student in [ana, ben, chi]:
         let_it_look(student)
-        expect(student.get_by_role("link", name="Week 3 report")).to_be_visible()
+        student.get_by_role("link", name="Week 3 report").click()
+        expect(student.locator("pre")).to_contain_text("[Performance Measures]")
+        student.get_by_role("link", name="Standings").click()
         expect(student.locator("#chart svg .chosen text")).to_be_visible()
         own = student.locator("#standings table").first.inner_html()
         assert efficiencies(own) == efficiencies(theirs)
-
-
-@pytest.mark.parametrize("width", [375, 768, 1440])
-def test_a_plant_in_a_full_class_fits_the_page(open_browser, width) -> None:
-    key = new_game(25, weeks=2)
-    send(key, but=(2,))
-    with get_db_context() as db:
-        ana, ben = [f"/s/{plant.key}" for plant in find_class(db, key).plants[:2]]
-    page = open_page(open_browser, ana, width=width, height=900)
-    wide = "document.documentElement.scrollWidth - document.documentElement.clientWidth"
-    assert page.evaluate(wide) <= 0
-    page.get_by_role("link", name="Show all 25 companies").click()
-    expect(page.locator("#standings table").first.locator("tbody tr")).to_have_count(25)
-    page.goto(f"{ben}/plan")
-    assert page.evaluate(wide) <= 0
-    assert page.evaluate(OUT_OF_SIGHT) == []

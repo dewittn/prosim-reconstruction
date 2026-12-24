@@ -1,11 +1,9 @@
-import io
 import tomllib
 from pathlib import Path
 
 import pytest
 
 from prosim.config.defaults import BOM
-from prosim.io.rept_parser import write_rept_human_readable
 from prosim.models.company import Company, GameState
 from prosim.models.opening import OPENING_WEEK_FILE
 from prosim.models.operators import Workforce
@@ -14,36 +12,11 @@ from prosim.models.orders import OrderType
 REPO = Path(__file__).parent.parent
 PACKAGE = REPO / "prosim"
 WEEK_1 = REPO / "archive" / "data" / "week1.txt"
-PRINTED_STANDARD_COSTS = "28913.0"
-STANDARD_COSTS_FROM_THE_PRODUCTS_MADE = "28909.4"
-
-
-def words_and_numbers(report: str) -> tuple[list[str], list[float]]:
-    words, numbers = [], []
-    for word in report.split():
-        try:
-            numbers.append(float(word))
-        except ValueError:
-            words.append(word)
-    return words, numbers
 
 
 @pytest.fixture
 def company() -> Company:
     return Company.at_opening_week(company_id=7, name="Seven")
-
-
-def test_the_first_report_reads_like_the_original(company) -> None:
-    written = io.StringIO()
-    write_rept_human_readable(company.reports[0], written)
-    original = WEEK_1.read_text().replace(
-        PRINTED_STANDARD_COSTS, STANDARD_COSTS_FROM_THE_PRODUCTS_MADE
-    )
-
-    our_words, our_numbers = words_and_numbers(written.getvalue())
-    words, numbers = words_and_numbers(original)
-    assert our_words == words
-    assert our_numbers == pytest.approx(numbers, abs=0.5)
 
 
 def test_parts_used_follow_from_the_products_made() -> None:

@@ -6,7 +6,7 @@ import pytest
 
 from tests.rounds import a_class, choose_for_missing, play_weeks, send_all, set_clock
 from tests.saved_games import every_row
-from tests.site import new_solo, rows, typed_plan, words
+from tests.site import new_solo, rows, sheet_mistakes, typed_plan, words
 from tests.visits import tries
 from web.database.session import get_db_context
 from web.games.links import find_plant
@@ -36,7 +36,16 @@ def link(plant: Plant) -> str:
 
 def this_week(client, plant: Plant) -> str:
     page = client.get(link(plant)).text
-    return words(page.split('<section id="this-week">')[1].split("</section>")[0])
+    return words(page.split("<div data-status>")[1].split('<div class="paper">')[0])
+
+
+def is_locked(page: str) -> bool:
+    boxes = re.findall(r"<(?:input|select) class=\"c\"[^>]*>", page)
+    disabled = [" disabled" in box for box in boxes]
+    assert len(boxes) == 43
+    assert len(set(disabled)) == 1
+    assert ("data-plan" in page) != disabled[0]
+    return disabled[0]
 
 
 def change(client, plant: Plant, do: str, week: int = 2, **changes: str):
@@ -67,17 +76,16 @@ def news(client, plant: Plant, week: int = 2) -> dict[str, str]:
 def test_a_plan_is_saved_sent_taken_back_and_sent_again(client, db) -> None:
     game = a_class(db, 3)
     ana, ben, _ = game.plants
-    assert this_week(client, ana).startswith(
-        "Week 2 You haven't sent your week 2 plan yet. Plan week 2"
-    )
-    assert not says_saved(client.get(f"{link(ana)}/plan").text)
+    assert this_week(client, ana).startswith("You haven't sent your week 2 plan yet.")
+    assert not says_saved(client.get(link(ana)).text)
 
     saved = change(client, ana, "save", quality_budget="612")
-    assert saved.headers["location"] == f"{link(ana)}/plan"
-    form = client.get(f"{link(ana)}/plan").text
+    assert saved.headers["location"] == link(ana)
+    form = client.get(link(ana)).text
     assert says_saved(form)
     assert budget(form) == "612"
-    assert "saved, but not sent yet" in this_week(client, ana)
+    assert not is_locked(form)
+    assert "You haven't sent your week 2 plan yet." in this_week(client, ana)
 
     assert change(client, ana, "send").headers["location"] == link(ana)
     told = this_week(client, ana)
@@ -86,11 +94,14 @@ def test_a_plan_is_saved_sent_taken_back_and_sent_again(client, db) -> None:
     for name in ["Ben", "Student", "Company"]:
         assert name not in told
     assert client.get(f"{link(ana)}/plan").headers["location"] == link(ana)
+    page = client.get(link(ana)).text
+    assert is_locked(page)
+    assert budget(page) == "750"
     assert "companies are in" not in this_week(client, ben)
 
     back = change(client, ana, "take back")
-    assert back.headers["location"] == f"{link(ana)}/plan"
-    assert budget(client.get(f"{link(ana)}/plan").text) == "750"
+    assert back.headers["location"] == link(ana)
+    assert budget(client.get(link(ana)).text) == "750"
     change(client, ana, "send", quality_budget="800")
     db.expire_all()
     [plan] = ana.plans
@@ -101,13 +112,20 @@ def test_a_plan_is_saved_sent_taken_back_and_sent_again(client, db) -> None:
 def test_a_plan_with_mistakes_is_saved_but_not_sent(client, db) -> None:
     ana = a_class(db, 1).plants[0]
     refused = change(client, ana, "send", m3_hours="7", quality_budget="431")
-    assert refused.status_code == 422
-    assert "This plan wasn't sent" in refused.text
-    assert says_saved(refused.text)
-    assert budget(refused.text) == "431"
+    assert refused.headers["location"] == f"{link(ana)}?check=1"
+    page = client.get(refused.headers["location"]).text
+    assert "Your week 2 plan wasn't sent.</b> 1 box needs a change." in page
+    assert sheet_mistakes(page) == {"m3_hours": "Hours: Enter 0, or 20 to 60."}
+    assert says_saved(page)
+    assert budget(page) == "431"
+    assert not is_locked(page)
     too_long = change(client, ana, "save", quality_budget="4" * 101)
     assert too_long.status_code == 422
-    assert "This plan wasn't saved or sent" in too_long.text
+    assert "Your week 2 plan wasn't saved or sent.</b> 1 box" in too_long.text
+    assert sheet_mistakes(too_long.text) == {
+        "quality_budget": "Enter at most 100 characters."
+    }
+    assert budget(too_long.text) == "4" * 101
     assert not says_saved(too_long.text)
 
 
@@ -119,7 +137,7 @@ def test_an_older_page_never_covers_newer_work(client, db, do, is_solo) -> None:
         if is_solo
         else a_class(db, 1).plants[0]
     )
-    opened = based_on(client.get(f"{link(ana)}/plan").text)
+    opened = based_on(client.get(link(ana)).text)
     change(client, ana, "save", quality_budget="200", based_on=opened)
     before = every_row()["plans"]
 
@@ -146,7 +164,8 @@ def test_a_sent_plan_is_not_covered_by_an_older_page(client, db) -> None:
         late = change(client, ana, do, quality_budget="1", based_on="")
         assert late.status_code == 409
         assert "has already been sent. Take it back to change it" in late.text
-        assert "Take it back</button>" in late.text
+        assert "Take it back and edit</button>" in late.text
+        assert is_locked(late.text)
     assert every_row()["plans"] == before
 
 
@@ -157,19 +176,29 @@ def test_an_unknown_press_changes_nothing(client, db) -> None:
     assert every_row()["plans"] == before
 
 
-def test_while_a_week_is_run_every_student_is_told_the_same(client, db) -> None:
+def test_while_a_week_is_run_each_student_is_told_whether_their_plan_is_in(
+    client, db
+) -> None:
     game = a_class(db, 3)
     sent, started, idle = game.plants
     assert change(client, sent, "send").status_code == 303
-    change(client, started, "save", quality_budget="431")
+    change(client, started, "save", quality_budget="431", m3_hours="7")
     run_week(db, game, 2, choose_for_missing(game))
 
     for plant in game.plants:
         assert what_was_filled_in(plant, 2) == ""
-        assert this_week(client, plant) == (
-            "Week 2 Week 2 is being run. Your report will be here when your teacher"
-            " sends the results."
-        )
+        told = this_week(client, plant)
+        own = "Week 2 is being run. Plans are locked."
+        none = "You didn't send a week 2 plan. The week is being run without it."
+        end = "Results arrive when your teacher sends them."
+        draft = "This is the plan you started. It wasn't sent."
+        if plant is sent:
+            assert told.startswith("In, ")
+            assert told.endswith(f"{own} {end}")
+        else:
+            assert told == f"{none} {end}{f' {draft}' if plant is started else ''}"
+        assert is_locked(client.get(link(plant)).text)
+        assert "Take it back" not in told
         assert client.get(f"{link(plant)}/plan").headers["location"] == link(plant)
         assert client.get(f"{link(plant)}/reports/2").status_code == 404
         assert news(client, plant)["plan"].startswith("Week 2 is being run")
@@ -179,20 +208,23 @@ def test_while_a_week_is_run_every_student_is_told_the_same(client, db) -> None:
             assert "Week 2 is being run, so its plans can't be changed" in unescape(
                 late.text
             )
-    everything = [
-        client.get(link(plant)).text.replace(plant.key, "").replace(name, "")
-        for plant in (started, idle)
-        for name in [f"Company {plant.number} <strong>(you)</strong>"]
-    ]
+    assert budget(client.get(link(started)).text) == "431"
+    assert budget(client.get(link(idle)).text) == "750"
+    checked = client.get(f"{link(started)}?check=1").text
+    assert is_locked(checked)
+    assert sheet_mistakes(checked) == {}
+    everything = [client.get(link(plant)).text for plant in (started, idle)]
     marks = [re.findall(r'data-mark="(\w+)"', page) for page in everything]
     assert marks[0] == marks[1]
     for page in everything:
-        assert "didn't send" not in unescape(page)
         assert "repeat" not in page
+        assert "idle" not in page
 
     undo_run(db, game, 2)
     assert "Your week 2 plan is in." in this_week(client, sent)
-    assert "saved, but not sent yet" in this_week(client, started)
+    started_page = client.get(link(started)).text
+    assert budget(started_page) == "431"
+    assert not is_locked(started_page)
     assert "haven't sent your week 2 plan" in this_week(client, idle)
 
 
@@ -221,28 +253,29 @@ def test_unsent_work_can_be_the_start_of_the_next_plan(client, db) -> None:
     ana, ben = game.plants
     change(client, ana, "save", quality_budget="431")
     run_week(db, game, 2, choose_for_missing(game))
-    assert "week 2 plan and didn't send" not in client.get(f"{link(ana)}/plan").text
+    assert "week 2 plan and didn't send" not in client.get(link(ana)).text
     send_results(db, game, 2)
 
-    usual = client.get(f"{link(ana)}/plan").text
+    usual = client.get(link(ana)).text
     assert "You started a week 2 plan and didn't send it." in unescape(usual)
     assert budget(usual) == "750"
-    assert "checked" in usual
+    assert 'value="1" selected>Train' in usual
     before = every_row()["plans"]
-    unsent = client.get(f"{link(ana)}/plan?start=unsent").text
+    unsent = client.get(f"{link(ana)}?start=unsent").text
     assert budget(unsent) == "431"
-    assert "checked" not in unsent
+    assert 'value="1" selected>Train' not in unsent
     assert not says_saved(unsent)
     assert "You started a week 2 plan" not in unsent
     assert every_row()["plans"] == before
     change(client, ana, "save", week=3, quality_budget="555")
-    for page in ["/plan", "/plan?start=unsent"]:
+    for page in ["", "?start=unsent"]:
         own = client.get(link(ana) + page).text
         assert budget(own) == "555"
         assert says_saved(own)
         assert "You started a week 2 plan" not in own
-    bens = client.get(f"{link(ben)}/plan?start=unsent").text
+    bens = client.get(f"{link(ben)}?start=unsent").text
     assert "You started" not in bens
+    assert "You didn't send a week 2 plan. Your teacher ran the week" in unescape(bens)
     assert budget(bens) == "750"
 
 
@@ -270,7 +303,8 @@ def test_the_news_changes_when_the_page_would(client, db) -> None:
     def note(*, is_new: bool) -> None:
         now = news(client, ana)["plant"]
         assert (now not in seen) == is_new
-        assert f'data-mark="{now}"' in client.get(link(ana)).text
+        for page in ["/standings", "/reports/1"]:
+            assert f'data-mark="{now}"' in client.get(link(ana) + page).text
         seen.append(now)
 
     change(client, ben, "send")
@@ -317,26 +351,21 @@ def test_a_small_class_sees_what_the_rule_allows(client, db, names) -> None:
     play_weeks(db, game, 2)
     choose_names_shown(db, game, names)
     ana = game.plants[0]
-    page = client.get(link(ana)).text
-    table = rows(page, "Standings")
+    page = client.get(f"{link(ana)}/standings").text
+    table = rows(page, "After week 3")
     everyone = class_standings(take_snapshot(db, game)).rows
     shown = [
         row for row in everyone if names != NamesShown.OWN_PLACE or row.number == 1
     ]
 
-    assert [(int(row[0]), row[2]) for row in table] == [
+    assert [(int(row[0].split()[0]), row[2]) for row in table] == [
         (row.place, f"{row.efficiency:.1f}%") for row in shown
     ]
     moves = {row.number: row.movement for row in everyone}
     for cells, row in zip(table, shown, strict=True):
         places = moves[row.number]
-        assert cells[3] == (
-            f"Up {places}"
-            if places > 0
-            else f"Down {-places}"
-            if places
-            else "No change"
-        )
+        moved = f" up {places}" if places > 0 else f" down {-places}" if places else ""
+        assert cells[0] == f"{row.place}{moved}"
     assert ("Student 2" in page) == (names == NamesShown.STUDENT)
     assert ("Company 2" in page) == (names != NamesShown.OWN_PLACE)
     mine = next(row for row in everyone if row.number == 1)
@@ -351,12 +380,12 @@ def test_a_full_class_shows_the_top_and_the_nearest(client, db) -> None:
     play_weeks(db, game, 2)
     order = [row.number for row in class_standings(take_snapshot(db, game)).rows]
     mine = game.plants[order[7] - 1]
-    page = client.get(link(mine)).text
+    page = client.get(f"{link(mine)}/standings").text
     keys = re.findall(r'data-key="place-(\d+)"', page)
     assert [int(key) for key in keys] == [*order[:3], *order[6:9]]
     assert "Show all 12 companies" in page
     assert "The shaded band runs from" in page
-    whole = client.get(f"{link(mine)}?standings=all").text
+    whole = client.get(f"{link(mine)}/standings?show=all").text
     keys = re.findall(r'data-key="place-(\d+)"', whole)
     assert [int(key) for key in keys] == order
     assert [line["number"] for line in chart_on(page)["lines"]] == [order[0], order[7]]
@@ -375,21 +404,24 @@ def test_a_finished_class_takes_no_plans(client, db) -> None:
     play_weeks(db, game, 1)
     finish(db, game)
     ana = game.plants[0]
-    page = client.get(link(ana)).text
-    assert "Finished after 2 weeks" in page
-    assert 'id="this-week"' not in page
+    assert client.get(link(ana)).headers["location"] == f"{link(ana)}/standings"
+    page = client.get(f"{link(ana)}/standings").text
+    assert "Student 1, finished after 2 weeks" in page
+    assert "Final standings" in page
     assert client.get(f"{link(ana)}/plan").headers["location"] == link(ana)
     assert change(client, ana, "send", week=3).status_code == 409
     with pytest.raises(GameOver, match="ended after week 2"):
         save_work(db, ana, 3, {})
 
 
+@pytest.mark.parametrize("has_work", [True, False])
 def test_before_results_are_sent_nothing_tells_how_a_plan_was_filled_in(
-    client, db
+    client, db, has_work
 ) -> None:
     game = a_class(db, 2)
     ana = game.plants[0]
-    change(client, ana, "save", quality_budget="431")
+    if has_work:
+        change(client, ana, "save", quality_budget="431")
 
     def everything_told(how: FillIn) -> list[tuple]:
         run_week(db, game, 2, choose_for_missing(game, how))
@@ -417,6 +449,7 @@ def test_a_box_too_long_gets_the_usual_answer_when_the_week_is_closed(
     def answer(week: int = 2) -> str:
         late = change(client, ana, do, week=week, quality_budget=too_long)
         assert late.status_code == 409
+        assert "data-closed" in late.text
         assert "data-plan" not in late.text
         return unescape(late.text)
 

@@ -1,5 +1,6 @@
 import { ask, pageFrom } from "./asking.js";
 import { sentIn, typedIn } from "./form-values.js";
+import { merge } from "./merge.js";
 
 const PAUSE_WHILE_TYPING = 1000;
 const MILLISECONDS_BETWEEN_LOOKS = 4000;
@@ -7,7 +8,10 @@ const LONGEST_WAIT = 15000;
 const OUT_OF_REACH =
   "Not saved yet. The site can't be reached, so keep this page open. It tries again by itself.";
 const NO_ANSWER =
-  "The site didn't answer, so this plan may not be sent yet. Press Send again.";
+  "The site didn't answer, so this plan may not be sent yet. Press the button again.";
+const CLOSED = "This week can't be changed from here any more.";
+const SEE_IT_NOW = "See this page as it is now";
+const AROUND_THE_SHEET = [".s-head", "[data-status]"];
 const form = document.querySelector("[data-plan]");
 const state = document.querySelector("[data-save-state]");
 
@@ -25,14 +29,29 @@ let isSending = false;
 let presses = Promise.resolve();
 let nextPage = null;
 
-function tell(text) {
-  if (state.textContent !== text) state.textContent = text;
+function tell(text, link = "") {
+  if (state.textContent === [text, link].filter(Boolean).join(" ")) return;
+  state.replaceChildren(text);
+  if (!link) return;
+  const toThePlan = document.createElement("a");
+  toThePlan.href = form.dataset.homePage;
+  toThePlan.textContent = link;
+  state.append(" ", toThePlan);
 }
 
-const problemOn = (page) =>
-  page.querySelector("[role=alert]")?.textContent.replace(/\s+/g, " ").trim();
+const tellClosed = () => tell(closed, SEE_IT_NOW);
+
+function problemOn(page) {
+  const alert = page.querySelector("[role=alert]");
+  if (!alert) return null;
+  const link = alert.querySelector("a");
+  link?.remove();
+  const text = alert.textContent.replace(/\s+/g, " ").trim();
+  return { text, link: link?.textContent };
+}
 
 const isUnsaved = () => unanswered !== null || typed() !== saved;
+const hasOwnWork = () => isUnsaved() || waitsForPress;
 const canSave = () => !closed && !waitsForPress && typed() !== refused;
 
 function post(work, what) {
@@ -49,16 +68,24 @@ function post(work, what) {
 function readAnswer(page, work) {
   const next = page.querySelector("[data-plan]");
   const problem = problemOn(page);
+  if (page.querySelector("[data-closed]")) {
+    unanswered = null;
+    closed = problem.text;
+    return;
+  }
+  const isOpen = next?.elements.week.value === form.elements.week.value;
+  if (page.querySelector("[data-locked]") || (next && !isOpen)) {
+    unanswered = null;
+    saved = work;
+    closed = CLOSED;
+    return;
+  }
   if (!next && !problem) throw new Error("Another page");
   unanswered = null;
   if (page.querySelector("[data-too-much]")) {
     refused = work;
     saved = null;
-    tell(problem);
-    return;
-  }
-  if (!next) {
-    closed = problem;
+    tell(problem.text, problem.link);
     return;
   }
   form.elements.based_on.value = next.elements.based_on.value;
@@ -71,7 +98,7 @@ function readAnswer(page, work) {
     refused = work;
     saved = null;
   }
-  if (problem) tell(problem);
+  if (problem) tell(problem.text, problem.link);
 }
 
 async function saveAll() {
@@ -85,7 +112,7 @@ async function saveAll() {
       return false;
     }
   }
-  if (closed) tell(closed);
+  if (closed) tellClosed();
   else if (isKept && !isUnsaved()) tell("Saved.");
   return !isUnsaved();
 }
@@ -98,14 +125,30 @@ function save() {
   return saving;
 }
 
+async function catchUp() {
+  const { text } = await ask(form.dataset.homePage, LONGEST_WAIT);
+  const page = pageFrom(text);
+  const next = page.querySelector("[data-plan]");
+  if (!next) return;
+  for (const part of AROUND_THE_SHEET) {
+    merge(document.querySelector(part), page.querySelector(part));
+  }
+  form.dataset.mark = next.dataset.mark;
+}
+
 async function look() {
   if (document.visibilityState !== "visible" || isSending) return;
   try {
     const { text } = await ask(form.dataset.news, LONGEST_WAIT);
-    const { plan } = JSON.parse(text);
+    const { plan, plant } = JSON.parse(text);
     if (closed && !plan) tell("");
     closed = plan;
-    if (closed) tell(closed);
+    if (closed && !hasOwnWork()) {
+      location.replace(form.dataset.homePage);
+      return;
+    }
+    if (closed) tellClosed();
+    else if (plant !== form.dataset.mark) await catchUp();
   } catch (problem) {
     console.debug("The week couldn't be checked.", problem);
   }
@@ -135,23 +178,19 @@ async function saveNow(isPressedAgain) {
   return save();
 }
 
-function sendTheOldWay() {
-  const choice = document.createElement("input");
-  choice.type = "hidden";
-  choice.name = "do";
-  choice.value = "send";
-  form.append(choice);
-  form.submit();
-  choice.remove();
-}
-
 async function send(isPressedAgain) {
   if (!nextPage) {
     if (!(await saveNow(isPressedAgain))) return;
     try {
-      const { address } = await post(typed(), "send");
+      const work = typed();
+      const { address, text } = await post(work, "send");
       if (address === form.action) {
-        sendTheOldWay();
+        readAnswer(pageFrom(text), work);
+        if (closed) tellClosed();
+        return;
+      }
+      if (new URL(address).searchParams.has("check")) {
+        location.assign(address);
         return;
       }
       nextPage = address;

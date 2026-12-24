@@ -92,7 +92,7 @@ def test_a_new_class_takes_the_zone_of_the_browser(client) -> None:
 def test_a_student_sees_only_what_the_rule_allows(client, db) -> None:
     game = a_class(db, 3)
     play_weeks(db, game, 1)
-    page = f"/s/{game.plants[0].key}"
+    page = f"/s/{game.plants[0].key}/standings"
     assert "Company 2" in client.get(page).text
     client.post(
         f"{link(game)}/rules", data={"rule": "names_shown", "names_shown": "own"}
@@ -106,11 +106,11 @@ def test_the_browser_never_fills_in_a_form_that_saves_itself(client, db) -> None
     game = a_class(db, 1)
     kinds = ["data-saves", "data-plan", 'action="/theme"']
     found = dict.fromkeys(kinds, 0)
-    plan = f"/s/{game.plants[0].key}/plan"
+    plan = f"/s/{game.plants[0].key}"
     for address in [f"{link(game)}/rules", plan, "/help"]:
         for form in re.findall(r"<form [^>]*>", client.get(address).text):
             for kind in kinds:
                 if kind in form:
                     assert 'autocomplete="off"' in form, form
                     found[kind] += 1
-    assert found == {"data-saves": 4, "data-plan": 1, 'action="/theme"': 2}
+    assert found == {"data-saves": 4, "data-plan": 1, 'action="/theme"': 1}

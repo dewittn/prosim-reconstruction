@@ -8,10 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- A plant's pages look and work like the 1996 original: the decision sheet with its boxes in the original order, the printed report, and the standings, each on its own tab. A sheet starts from the last plan as it stood, with nothing ordered. Any whole number can be written in as a worker
+- A plan with mistakes shows all of them at once, each beside its box, and going back or reloading works as usual
+- Reports have the exact columns of the original, on the web and in the terminal. The finished week 1 equals `week1.txt` line for line (Discovery #31). A report prints on its own, on A4 or Letter paper
 - The website has a new front page with two choices, start a class or play alone. It lists nobody's games
 - A plant is opened by its private link. Its page, plan form and reports all sit under that link
-- The plant's page shows orders as estimated until the truck has left, then the real order
-- Standings show place, company, efficiency and places won or lost since last week, with a chart by week. Companies that are level share a place
+- Standings show place, company, efficiency, and the places and points won or lost since last week, with a chart by week. Companies that are level share a place
 - The website no longer shows how fast a worker really is. The reports show what each one made
 - Web games are kept in a new file, `data/classes.db`. Games saved in `data/prosim.db` are not carried over, and that file is left alone
 - The plant runs by the original 1996 rules and prices: recipes, hiring by number, training while working, no-shows, 20 to 60 hours on a machine, setup, ordering, bought parts, storage and late products (Discoveries #20 to #23, #27, #28)
@@ -26,7 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The game manual and help page list the rules and prices, without playing advice. The checks on a plan no longer give any
 - Rivals know the last week of the game and order nothing that would arrive too late
 - The reject rate comes only from the quality budget. The separate `reject_rate` setting did nothing and is gone
-- The first plan on the web offers what week 1 left on each machine, and the plan form shows what each machine is set up for
 - The settings `PROSIM_SECRET_KEY` and `PROSIM_HOST` did nothing and are gone. `PROSIM_PORT` only picks the port Docker opens on your computer
 
 ### Added

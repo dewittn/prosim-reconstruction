@@ -13,12 +13,12 @@ from prosim.io.decs_parser import (
     parse_decs,
     write_decs,
 )
+from prosim.io.printed_report import printed_report
 from prosim.io.rept_parser import (
     REPTParseError,
     REPTParser,
     parse_rept,
     write_rept,
-    write_rept_human_readable,
 )
 from prosim.io.state_io import (
     LoadError,
@@ -53,7 +53,7 @@ __all__ = [
     "REPTParser",
     "parse_rept",
     "write_rept",
-    "write_rept_human_readable",
+    "printed_report",
     # State I/O
     "SaveError",
     "LoadError",

@@ -1,0 +1,61 @@
+{% extends "classic/layout.html" %}
+{% import "classic/parts.html" as parts %}
+{% block title %}Standings - {{ plant.shown_name }}{% endblock %}
+{% block extras %}<link rel="stylesheet" href="/static/css/chart.css">{% endblock %}
+{% block tab %}standings{% endblock %}
+
+{% macro moved(places) -%}
+{% if places %}<span class="mv {{ "up" if places > 0 else "dn" }}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="{{ "M5 1l4 7H1z" if places > 0 else "M5 9L1 2h8z" }}"/></svg>{{ "up" if places > 0 else "down" }} {{ places | abs }}</span>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+{% set chart = standings.chart %}
+{% set has_moved = chart.weeks | length > 1 %}
+{{ parts.told(problem) }}
+<section class="stand" id="standings">
+  <h2>{% if game.is_over %}Final standings{% else %}After week {{ chart.weeks[-1] }}{% endif %}</h2>
+  {% if game.names_shown == "own" %}<p>You are in place <b>{{ standings.mine.place }}</b> of {{ standings.companies }}.</p>{% endif %}
+  <table class="ranks">
+    <thead><tr><th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if has_moved %}<th scope="col">Since last week</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for each in standings_shown %}
+      {% set is_mine = each.number == plant.number %}
+      <tr data-key="place-{{ each.number }}"{% if is_mine %} class="me"{% endif %}>
+        <td>{{ each.place }}{{ moved(each.movement) }}</td>
+        <td class="name">{{ each.name }}{% if is_mine %} (you){% endif %}{% if each.student %}<small>{{ each.student }}</small>{% endif %}</td>
+        <td>{{ "%.1f"|format(each.efficiency) }}%</td>
+        {% if has_moved %}<td>{{ "%+.1f"|format(each.change)|replace("-", "−") }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if standings.nearest | length < standings.rows | length %}
+  <p>{% if standings_shown | length < standings.rows | length %}<a href="{{ home }}/standings?show=all">Show all {{ standings.companies }} companies</a>{% else %}<a href="{{ home }}/standings">Show only the top and the companies near you</a>{% endif %}</p>
+  {% endif %}
+  {% if has_moved %}
+  <h3>Efficiency by week</h3>
+  <figure class="chart" id="chart" data-scripted data-chart="{{ chart_data | tojson | forceescape }}"></figure>
+  {% if chart.lowest %}<p class="fine" data-scripted>The shaded band runs from the lowest to the highest in the class.</p>{% endif %}
+  <details class="fine" id="numbers">
+    <summary>Show these numbers in a table</summary>
+    <div class="scroll" tabindex="0" role="region" aria-label="Efficiency by week">
+      <table class="ranks">
+        <thead><tr><th scope="col">Company</th>{% for week in chart.weeks %}<th scope="col">Week {{ week }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for line in chart.lines %}
+          <tr data-key="numbers-{{ line.number }}"><td class="name">{{ line.name }}</td>{% for value in line.efficiency %}<td>{{ "%.1f"|format(value) }}%</td>{% endfor %}</tr>
+          {% endfor %}
+          {% if chart.lowest %}
+          {% for words, values in [("Middle of class", chart.middle), ("Lowest", chart.lowest), ("Highest", chart.highest)] %}
+          <tr data-key="{{ words }}"><td class="name">{{ words }}</td>{% for value in values %}<td>{{ "%.1f"|format(value) }}%</td>{% endfor %}</tr>
+          {% endfor %}
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+  <p class="fine">Efficiency is what your output should have cost, divided by what it did cost, since week 1.</p>
+</section>
+{% if game.is_over %}{{ parts.keep_link(game) }}{% endif %}
+{% endblock %}

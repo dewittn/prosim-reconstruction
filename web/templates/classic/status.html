@@ -1,0 +1,26 @@
+{% set week = this_week.week %}
+{% if this_week.stage == "being run" %}
+<div class="note sent">
+  {% if this_week.sent %}
+  <span class="stamp">In, {{ this_week.sent }}</span>
+  <p><b>Week {{ week }} is being run.</b> Plans are locked. Results arrive when your teacher sends them.</p>
+  {% else %}
+  <p><b>You didn't send a week {{ week }} plan.</b> The week is being run without it. Results arrive when your teacher sends them.</p>
+  {% endif %}
+</div>
+{% elif this_week.stage == "sent" %}
+<div class="note sent">
+  <span class="stamp">In, {{ this_week.sent }}</span>
+  <p><b>Your week {{ week }} plan is in.</b>
+    {% if this_week.companies == 1 %}Your teacher can run the week now.
+    {% elif this_week.plans_in == this_week.companies %}All {{ this_week.companies }} companies are in. Your teacher can run the week now.
+    {% else %}{{ this_week.plans_in }} of {{ this_week.companies }} companies are in. Your teacher runs the week once everyone is ready.{% endif %}
+    {{ this_week.due }}</p>
+  <form method="post" action="{{ home }}/plan">
+    <input type="hidden" name="week" value="{{ week }}">
+    <button class="btn quiet" name="do" value="take back" id="take-back">Take it back and edit</button>
+  </form>
+</div>
+{% elif game.kind == "class" %}
+<p class="note"><b>{{ this_week.due or "You haven't sent your week %d plan yet."|format(week) }}</b> <span data-scripted>Changes save as you go.</span> Nobody else can see this page except your teacher.</p>
+{% endif %}
