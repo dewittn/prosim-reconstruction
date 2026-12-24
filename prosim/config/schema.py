@@ -265,6 +265,11 @@ class DemandConfig(BaseModel):
         default=DEMAND["base_demand"],
         description="Demand for each product in a shipping period",
     )
+    order_std_dev: float = Field(
+        default=DEMAND["order_std_dev"],
+        ge=0,
+        description="Standard deviation of the real order around the base demand",
+    )
     forecast_std_dev_weeks_out: dict[int, int] = Field(
         default=DEMAND["forecast_std_dev_weeks_out"],
         description="Standard deviation of demand forecast by weeks until shipping",

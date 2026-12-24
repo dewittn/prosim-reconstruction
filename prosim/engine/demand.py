@@ -18,17 +18,22 @@ class DemandManager:
         self.random_seed = new_seed() if seed is None else seed
 
     def get_forecast_std_dev(self, weeks_until_shipping: int) -> float:
-        """Get forecast standard deviation based on weeks until shipping.
-
-        Args:
-            weeks_until_shipping: Number of weeks until shipping period
-
-        Returns:
-            Standard deviation for forecast uncertainty
-        """
         std_devs = self.config.demand.forecast_std_dev_weeks_out
-        # Use configured value or default to 0 if beyond known range
-        return float(std_devs.get(weeks_until_shipping, 0))
+        return float(std_devs[min(weeks_until_shipping, max(std_devs))])
+
+    def real_order(self, product_type: str, shipping_week: int) -> float:
+        luck = luck_for(self.random_seed, "order", shipping_week, product_type)
+        variation = luck.gauss(0, self.config.demand.order_std_dev)
+        return _whole_units(self.base_demand[product_type] + variation)
+
+    def estimate(
+        self, product_type: str, shipping_week: int, current_week: int
+    ) -> float:
+        luck = luck_for(
+            self.random_seed, "demand", current_week, shipping_week, product_type
+        )
+        error = luck.gauss(0, self.get_forecast_std_dev(shipping_week - current_week))
+        return _whole_units(self.real_order(product_type, shipping_week) + error)
 
     def generate_forecast(
         self,
@@ -37,29 +42,28 @@ class DemandManager:
         current_week: int,
         carryover: float = 0.0,
     ) -> DemandForecast:
-        base = self.base_demand.get(product_type, 0.0)
-        weeks_out = shipping_week - current_week
-
-        # Get standard deviation for this many weeks out
-        std_dev = self.get_forecast_std_dev(weeks_out)
-
-        # Generate estimated demand with uncertainty
-        if std_dev > 0:
-            # Use normal distribution for forecast uncertainty
-            luck = luck_for(
-                self.random_seed, "demand", current_week, shipping_week, product_type
-            )
-            variation = luck.gauss(0, std_dev)
-            estimated = max(0.0, base + variation)  # Demand can't be negative
-        else:
-            estimated = base
-
         return DemandForecast(
             product_type=product_type,
             shipping_week=shipping_week,
-            estimated_demand=estimated,
-            actual_demand=None,
+            estimated_demand=self.estimate(product_type, shipping_week, current_week),
             carryover=carryover,
+        )
+
+    def redraw_estimates(
+        self, schedule: DemandSchedule, current_week: int
+    ) -> DemandSchedule:
+        return DemandSchedule(
+            forecasts=[
+                self.generate_forecast(
+                    forecast.product_type,
+                    forecast.shipping_week,
+                    current_week,
+                    forecast.carryover,
+                )
+                if forecast.shipping_week > current_week
+                else forecast
+                for forecast in schedule.forecasts
+            ]
         )
 
     def is_shipping_week(self, week: int) -> bool:
@@ -161,17 +165,6 @@ class DemandManager:
         schedule: DemandSchedule,
         week: int,
     ) -> dict[str, float] | None:
-        """Get demand amounts for a shipping week.
-
-        Returns actual demand if available, otherwise estimated demand.
-
-        Args:
-            schedule: Current demand schedule
-            week: Week to get demand for
-
-        Returns:
-            Demand by product type, or None if not a shipping week
-        """
         if not self.is_shipping_week(week):
             return None
 
@@ -179,14 +172,12 @@ class DemandManager:
         if not forecasts:
             return None
 
-        demand = {}
-        for forecast in forecasts:
-            # Use actual if available, else estimated
-            base_demand = (
-                forecast.actual_demand
-                if forecast.actual_demand is not None
-                else forecast.estimated_demand
-            )
-            demand[forecast.product_type] = base_demand + forecast.carryover
+        return {
+            forecast.product_type: self.real_order(forecast.product_type, week)
+            + forecast.carryover
+            for forecast in forecasts
+        }
 
-        return demand
+
+def _whole_units(units: float) -> float:
+    return float(max(0, round(units)))

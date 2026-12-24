@@ -160,7 +160,7 @@ The reconstruction is based on detailed analysis of preserved game files. Key fi
 - **Quality budget impact**: Higher quality budget reduces reject rate (15.14% at $750)
 - **Workers**: 28 numbered people, the same in every company; training raises a worker's pace while they keep working
 - **Score**: Efficiency is the standard cost of the good products made, divided by what the company spent
-- **Demand**: The original's estimate moved every week and closed in on the real order. This version draws it once, four weeks ahead, and ships that number (Discovery #30)
+- **Demand**: The estimate is redrawn every week and closes in on the real order as the truck approaches (Discovery #30)
 - **Cost structures**: Labor ($10/hr), overtime (1.5x), various overhead categories
 
 For complete technical details, see the [Technical Documentation](docs/algorithms.md).

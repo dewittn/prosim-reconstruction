@@ -102,36 +102,13 @@ class TestForecastGeneration:
         # At shipping week (0 weeks out), std_dev should be 0
         assert manager.get_forecast_std_dev(0) == 0
 
-    def test_forecast_zero_uncertainty_at_shipping_week(self):
-        """Test that there's no uncertainty at shipping week itself."""
+    def test_nothing_is_uncertain_in_the_shipping_week(self):
         manager = DemandManager(random_seed=42)
 
-        # When current_week == shipping_week (0 weeks out)
-        forecast = manager.generate_forecast(
-            product_type="X",
-            shipping_week=4,
-            current_week=4,
-        )
-
-        # With 0 std dev, should be exactly base demand
-        assert forecast.estimated_demand == 8467.0
-
-    def test_forecast_all_product_types(self):
-        """Test forecast generation for all product types."""
-        manager = DemandManager(random_seed=42)
-
-        for product_type, expected_base in [
-            ("X", 8467.0),
-            ("Y", 6973.0),
-            ("Z", 5475.0),
-        ]:
-            forecast = manager.generate_forecast(
-                product_type=product_type,
-                shipping_week=4,
-                current_week=4,  # At shipping week, no uncertainty
-            )
-            assert forecast.product_type == product_type
-            assert forecast.estimated_demand == expected_base
+        for product in "XYZ":
+            forecast = manager.generate_forecast(product, 4, 4)
+            assert forecast.product_type == product
+            assert forecast.estimated_demand == manager.real_order(product, 4)
 
 
 class TestShippingWeekHelpers:
@@ -259,12 +236,16 @@ class TestGetDemandForWeek:
         demand = manager.get_demand_for_week(schedule, week=3)
         assert demand is None
 
-    def test_get_demand_uses_actual_if_available(self):
-        manager = DemandManager()
-        schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=2)
-        schedule = schedule.update_forecast("X", 4, actual_demand=8000.0)
+    def test_a_truck_takes_the_real_order_and_what_is_late(self):
+        manager = DemandManager(random_seed=42)
+        schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=1)
+        schedule = schedule.update_forecast("X", 4, carryover=50.0)
 
-        assert manager.get_demand_for_week(schedule, week=4)["X"] == 8000.0
+        assert manager.get_demand_for_week(schedule, week=4) == {
+            "X": manager.real_order("X", 4) + 50.0,
+            "Y": manager.real_order("Y", 4),
+            "Z": manager.real_order("Z", 4),
+        }
 
 
 class TestReproducibility:

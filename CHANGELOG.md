@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The plant runs by the original 1996 rules and prices: recipes, hiring by number, training while working, no-shows, 20 to 60 hours on a machine, setup, ordering, bought parts, storage and late products (Discoveries #20 to #23, #27, #28)
 - Productive hours are the hours a machine really ran. Missing material cuts the hours of every machine that needs it, and nothing is made without material (Discovery #29)
+- The estimate of what customers will order is redrawn every week and closes in on the real order as the truck approaches. The truck takes the real order, which stays hidden until then (Discovery #30)
 - Companies are scored by efficiency: the standard cost of the good products they made, divided by what they spent, for the week and since week 1 (Discovery #25)
 - A new game starts from the original week 1, so the first plan is for week 2
 - Games saved before this version aren't supported: their running scores were kept by the old rule

@@ -380,6 +380,7 @@ HIGHER_PRICED_ASSEMBLY_MACHINE_COST_PER_HOUR: float = 40.0
 
 DEMAND: dict[str, Any] = {
     "base_demand": {"X": 8467.0, "Y": 6973.0, "Z": 5475.0},
+    "order_std_dev": 300,
     "forecast_std_dev_weeks_out": {
         4: 300,  # 4+ weeks out
         3: 300,

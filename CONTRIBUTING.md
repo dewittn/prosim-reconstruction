@@ -70,7 +70,7 @@ uv run pytest
 
 - **Python Version**: 3.11+
 - **Type Hints**: Required for all public functions
-- **Docstrings**: Required for all public modules, classes, and functions
+- **Comments and docstrings**: None in the code, except docstrings on CLI commands. Quirks and evidence go in `docs/`
 - **Formatting**: `ruff format`
 - **Linting**: Ruff with project configuration
 - **Testing**: Pytest with 80%+ coverage target
@@ -83,19 +83,6 @@ def calculate_production(
     efficiency: float,
     production_rate: float,
 ) -> float:
-    """Calculate net production for a machine.
-
-    Args:
-        scheduled_hours: Hours scheduled for production
-        efficiency: Operator efficiency (0.0-1.0)
-        production_rate: Units per hour at 100% efficiency
-
-    Returns:
-        Net units produced after efficiency applied
-
-    Raises:
-        ValueError: If efficiency is not between 0 and 1
-    """
     if not 0.0 <= efficiency <= 1.0:
         raise ValueError(f"Efficiency must be between 0 and 1, got {efficiency}")
 

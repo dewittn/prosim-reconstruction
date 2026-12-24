@@ -243,22 +243,26 @@ Amazon listings exist but no sellers typically have copies available.
 
 The `archive/` directory contains preserved materials from actual PROSIM gameplay:
 
-```
-archive/
-├── data/
-│   ├── DECS12.txt      # Decision file (company 12, week 1)
-│   ├── DECS14.DAT      # Decision file (company 14, week 2)
-│   ├── REPT12.DAT      # Report file (company 12, week 2)
-│   ├── REPT13.DAT      # Report file (company 13, week 2)
-│   ├── REPT14.DAT      # Report file (company 14, week 2)
-│   └── week1.txt       # Human-readable report (Rosetta Stone)
-├── docs/
-│   ├── 475ProSim.ppt   # Course introduction
-│   └── ProSim_intro.ppt # Simulation mechanics
-└── spreadsheets/
-    ├── ProsimTable.xls # Reverse-engineered model
-    └── Prosim Template.xls # Planning template
-```
+| File | What it is | Came from |
+|------|------------|-----------|
+| `data/DECS12.txt` | Decisions, company 12, week 1 | Not certain. Company 12 was Andy's |
+| `data/DECS14_Aroot.DAT` | Decisions, company 14, week 1 | Project owner |
+| `data/DECS14.DAT` | Decisions, company 14, week 2 | Project owner |
+| `data/DECS14_week3.DAT` | Decisions, company 14, week 3 | Project owner |
+| `data/REPT12.DAT` | Report, company 12 (Andy), week 2 | Instructor |
+| `data/REPT13.DAT` | Report, company 13 (Shorty), week 2 | Instructor |
+| `data/REPT14.DAT` | Report, company 14 (Nelson), week 2 | Instructor |
+| `data/week1.txt` | Printed report for week 1, the week before all three | Original game |
+| `data/prosim.xtc`, `data/prosim1.xtc` | Saved games, weeks 9 and 13 | Original game, given by the instructor in 2005 |
+| `docs/475ProSim.ppt` | Course introduction | Instructor |
+| `docs/ProSim_intro.ppt` | Simulation mechanics | Instructor |
+| `docs/prosim_forecasting.htm` | Forecasting lab, based on chapter 4 of the PROSIM book | Not recorded |
+| `spreadsheets/ProsimTable.xls` | Reverse-engineered model, with two earlier versions beside it | Project owner |
+| `spreadsheets/Nelson.xls` | Data file that `ProsimTable.xls` links to | Rebuilt in December 2025, the original is lost |
+| `spreadsheets/Prosim spreadsheet.xls` | Earlier calculations, May 2004 | Not recorded |
+| `spreadsheets/Prosim Template.xls` | Planning template | Not recorded |
+
+The project owner has more files from 2004 that aren't in this repository. They include the tabs of `ProsimTable.xls` as CSV (`ProsimTable CVS Export/`), more decision and report files (`A/`), and `report.doc`, the printed version of `REPT14.DAT`.
 
 ---
 

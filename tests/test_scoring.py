@@ -5,6 +5,7 @@ import pytest
 
 from prosim.config.defaults import STANDARD_COSTS
 from prosim.config.schema import get_default_config
+from prosim.engine.demand import DemandManager
 from prosim.engine.scoring import rank_companies, score_since_week_1, score_week
 from prosim.engine.simulation import Simulation
 from prosim.io.rept_parser import (
@@ -18,6 +19,7 @@ from prosim.models.inventory import AllProductsInventory, ProductsInventory
 from prosim.models.machines import product_for
 from prosim.models.report import PerformanceMetrics, WeeklyReport
 
+SEED = 1
 ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
 WEEK_1 = score_week(STANDARD_COSTS, {"X": 1407, "Y": 927, "Z": 1247}, 44693.0)
 
@@ -143,10 +145,15 @@ def ship(company: Company, products: float) -> tuple[Company, WeeklyReport]:
             for number in range(1, 10)
         ],
     )
-    result = Simulation(random_seed=1).process_week(
+    result = Simulation(random_seed=SEED).process_week(
         company.model_copy(update={"inventory": inventory}), idle_plan
     )
     return result.updated_company, result.weekly_report
+
+
+def real_orders(week: int) -> dict[str, float]:
+    manager = DemandManager(random_seed=SEED)
+    return {product: manager.real_order(product, week) for product in "XYZ"}
 
 
 def test_on_time_counts_each_unit_ordered_once() -> None:
@@ -161,7 +168,8 @@ def test_on_time_counts_each_unit_ordered_once() -> None:
     assert week_2.cumulative_performance.on_time_delivery is None
     assert week_3.cumulative_performance.on_time_delivery is None
 
-    first_order = 8467 + 6973 + 5475
+    first_orders = real_orders(week=4)
+    first_order = sum(first_orders.values())
     assert week_4.weekly_performance.on_time_delivery == pytest.approx(
         9000 / first_order * 100
     )
@@ -169,7 +177,7 @@ def test_on_time_counts_each_unit_ordered_once() -> None:
         9000 / first_order * 100
     )
 
-    late = {"X": 5467.0, "Y": 3973.0, "Z": 2475.0}
+    late = {product: units - 3000 for product, units in first_orders.items()}
     on_time = sum(7000 - units for units in late.values())
     second_order = sum(week_8.get_demand(p).estimated_demand for p in "XYZ")
     assert [week_8.get_demand(p).carryover for p in "XYZ"] == list(late.values())
@@ -183,7 +191,7 @@ def test_on_time_counts_each_unit_ordered_once() -> None:
 
 def test_late_products_are_charged_for_each_unit_short() -> None:
     company = Company.at_opening_week(company_id=1)
-    ordered = {f.product_type: f.estimated_demand for f in company.demand.forecasts}
+    ordered = real_orders(week=4)
     prices = get_default_config().costs.late_products
     reports = []
     for _ in range(3):

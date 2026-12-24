@@ -107,7 +107,7 @@ def build_demand_report(
         if forecast.product_type == product_type:
             return DemandReport(
                 product_type=product_type,
-                estimated_demand=forecast.total_demand - forecast.carryover,
+                estimated_demand=forecast.latest_demand,
                 carryover=forecast.carryover,
                 total_demand=forecast.total_demand,
             )
