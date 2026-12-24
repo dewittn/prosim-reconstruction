@@ -29,7 +29,7 @@ Lines 3-11: [OperatorID] [TrainFlag] [ProductType] [Hours]
 ```
 Line 1:     [Company] [Week] [?] [PartsMachines] [AssemblyMachines]
 Lines 2-14: Cost data arrays
-Lines 15-23: Operator data: [OpID] [Dept] [SchedHrs] [ProdHrs] [Output] [Rejects]
+Lines 15-23: Machine data: [OpID] [Part] [SchedHrs] [ProdHrs] [Output] [Rejects]
 Line 24+:   Inventory, orders, demand, performance metrics
 ```
 
@@ -187,60 +187,27 @@ For verification, original file sizes:
 | week1.txt | 6,111 | May 19, 2004 |
 | ProsimTable.xls | 179,712 | Jul 13, 2004 |
 
-### 5. Verify Two-Component Efficiency Model
+### 5. Verify Worker Pace
 
-**Source:** `archive/data/week1.txt` (human-readable Week 1 report)
+> **Corrected Dec 2026 per Discovery #29**: this section used to read productive ÷ scheduled hours as a worker's "time efficiency". Those hours are lost to setup, breakdowns and missing material.
 
-The game tracks TWO hidden stats per operator:
-- **Time Efficiency**: Affects productive hours (from training)
-- **Proficiency**: Affects output per hour (fixed quality tier)
+**Source:** `archive/data/week1.txt` and the three week 2 reports
 
-**Procedure:**
-```python
-# Parse week1.txt operator data
-week1_operators = [
-    # (Machine, Operator, Part, SchedHrs, ProdHrs, Production, Rejects)
-    (1, 1, "X'", 40.0, 37.0, 1556, 278),
-    (2, 2, "Y'", 40.0, 33.3, 998, 178),
-    (3, 3, "Z'", 40.0, 37.0, 1535, 274),
-    # ... etc
-]
+**Formula:** `pace = (production + rejects) / (productive hours × standard rate)`
 
-PARTS_RATES = {"X'": 60, "Y'": 50, "Z'": 40}
+**Expected results:**
 
-for m, op, part, sched, prod_hrs, output, rejects in week1_operators:
-    rate = PARTS_RATES[part]
+| Worker | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Week 1 | 83% | 71% | 122% | 67% | 65% | 91% | 104% | 61% | 64% |
 
-    # Time Efficiency = Productive Hours / Scheduled Hours
-    time_eff = prod_hrs / sched
+In week 2 each worker's pace is the same in all three companies, within 0.4 points (Discovery #28).
 
-    # Proficiency = Actual Output / (Productive Hours × Rate)
-    proficiency = output / (prod_hrs * rate)
+### 5a. Verify Hours Worked
 
-    # Combined should match training matrix
-    combined = time_eff * proficiency
+**Source:** the four original reports
 
-    # Reject rate verification
-    reject_rate = rejects / output
-
-    print(f"Op {op}: Time={time_eff:.1%}, Prof={proficiency:.1%}, "
-          f"Combined={combined:.1%}, Rejects={reject_rate:.1%}")
-```
-
-**Expected Results:**
-| Operator | Time Eff | Proficiency | Combined | Rejects |
-|----------|----------|-------------|----------|---------|
-| Op 1 | 92.5% | 70.1% | 64.8% | 17.9% |
-| Op 2 | 83.2% | 59.9% | 49.9% | 17.8% |
-| Op 3 | 92.5% | 103.7% | 95.9% | 17.9% |
-| Op 5 | 100.0% | 55.2% | 55.2% | 17.9% |
-
-**Key Observations:**
-- Proficiency range (51-70%) matches XTC proficiency floats (55-68%)
-- Operator 3 is an "expert" with >100% proficiency
-- Reject rates consistently ~17.8% of NET output (`rejects / output` above) — equivalent
-  to 15.14% of GROSS output, the value the quality-budget formula actually predicts.
-  Corrected Jul 2026 per Discovery #19; see Section 1's note above.
+Work through Discovery #29: scheduled hours less setup, less 10% for a breakdown, then the same share off every machine that needs a missing item. `tests/test_week2_replays.py` and `tests/test_plant_rules.py` check the results.
 
 ### 6. Verify Reject Rate Formula (Logarithmic)
 
@@ -280,17 +247,13 @@ calculate_reject_rate(2000)  # = 0.0396 (3.96%)
 calculate_reject_rate(2500)  # = 0.015 (1.5%)  floor (formula gives 1.41%, clamped)
 ```
 
-**Key Insight:** Each dollar of quality budget provides diminishing returns. The first $250 (750→1000) reduces rejects by ~3.3 points, but the next $1000 (1000→2000) only reduces by ~7.9 points.
-
 ### 7. Verify Game Efficiency Formula
 
 **Formula:** `Efficiency = (Standard Costs / Actual Costs) × 100%`
 
 This is the game's performance metric, distinct from operator efficiency.
 
-**Interpretation:**
-- Efficiency > 100%: Performing better than standard (lower actual costs)
-- Efficiency < 100%: Performing worse than standard (higher actual costs)
+**Standard costs** for each good finished product: X $3.22, Y $7.56, Z $13.93 (Discovery #25). The figure since week 1 is total standard cost over total actual cost. All four reports match within 0.05 points.
 
 **Note:** This differs from operator efficiency which measures production output.
 
@@ -314,12 +277,15 @@ This error indicates endgame state - no more production weeks to plan for. The p
 | Reject rate formula | DECS14 + REPT14 | Direct comparison | **Exact match** |
 | Reject rate floor ~1.5% | Week 16 spreadsheet | High budget observation | **Confirmed** |
 | Training matrix | Spreadsheet + XTC | Float extraction | **0.2% avg error** |
-| Two-component efficiency | week1.txt | Output calculation | **Confirmed** |
-| Game efficiency formula | Spreadsheet analysis | Cost ratio calculation | **Confirmed** |
-| 9 starting operators | XTC header | Byte extraction | **Exact** |
+| Worker pace | Four reports | Output calculation | **Confirmed** (Discovery #28) |
+| Hours worked | Four reports | Stock, orders and schedule | **Within 0.1 hours** (Discovery #29) |
+| Recipes | Four reports | Parts used | **Within 1 unit** (Discovery #20) |
+| 2004 price list | Four reports | Cost lines | **Within $1** (Discovery #27) |
+| Game efficiency formula | Four reports | Cost ratio calculation | **Within 0.05 points** (Discovery #25) |
+| 9 starting operators | Slides and week1.txt | Hiring charge ($2,700 = 9 × $300) | **Exact** |
 | 24-week simulation | XTC header | Byte extraction | **Exact** |
 | Expert operators >100% | XTC + week1.txt | Both show 103%+ | **Confirmed** |
-| Fixed operator profiles | Cross-game XTC analysis | Consistent ceilings | **Confirmed** |
+| A number is the same worker everywhere | Three week 2 reports | Pace comparison | **Confirmed** (Discovery #28) |
 
 ## Tools Required
 

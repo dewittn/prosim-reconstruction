@@ -12,10 +12,10 @@ from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
-from prosim.config.schema import ProsimConfig
 from prosim.engine.ai_player import create_ai_player
-from prosim.engine.simulation import Simulation
+from prosim.engine.simulation import SimulationWeekResult
 from prosim.models.company import Company
+from prosim.models.decisions import Decisions
 from prosim.models.report import WeeklyReport
 from web.database.models import AICompetitor, GameSession
 from web.services.game_service import get_game_service
@@ -64,74 +64,30 @@ class TeacherService:
         num_weeks: int = 1,
         strategy: str = "balanced",
     ) -> AutoAdvanceResult:
-        """Process N weeks using AI-generated decisions.
-
-        Args:
-            db: Database session.
-            db_game: Game session to advance.
-            num_weeks: Number of weeks to process.
-            strategy: AI strategy for generating decisions.
-
-        Returns:
-            AutoAdvanceResult with processed reports.
-        """
         game_service = get_game_service()
-        sim_service = get_simulation_service()
-
         game_state = game_service.get_game_state(db_game)
-        company = game_state.get_company(1)
-        config = game_service.get_config(db_game)
-
+        company = game_state.companies[1]
         reports: list[WeeklyReport] = []
-        weeks_done = 0
 
-        for _ in range(num_weeks):
-            if not game_state.is_active or company.current_week > db_game.max_weeks:
-                break
-
-            # Generate AI decisions for the player's company
-            ai = create_ai_player(strategy, company, config)
-            decisions = ai.generate_decisions(company.current_week)
-
-            # Process the week
-            result = sim_service.process_week(
-                company=company,
-                decisions=decisions,
-                random_seed=game_state.random_seed,
+        while (
+            len(reports) < num_weeks
+            and game_state.is_active
+            and company.current_week <= db_game.max_weeks
+        ):
+            decisions, result = _play_week(
+                company, strategy, game_state.random_seed, db_game.max_weeks
             )
-
-            # Save decision record
-            game_service.save_decision(
-                db=db,
-                db_game=db_game,
-                decisions_json=decisions.model_dump_json(),
-                week=company.current_week,
-                report=result.weekly_report,
-            )
-
-            # Update game state
+            game_service.record_decision(db, db_game, decisions, result.weekly_report)
             company = result.updated_company
-            game_state = game_state.update_company(company)
-            if company.current_week > db_game.max_weeks:
-                game_state = game_state.model_copy(
-                    update={"current_week": company.current_week, "is_active": False}
-                )
-            else:
-                game_state = game_state.model_copy(
-                    update={"current_week": company.current_week}
-                )
-
+            game_state = game_state.finish_week(company)
             reports.append(result.weekly_report)
-            weeks_done += 1
 
-        # Persist final state
-        game_service.save_game_state(db, db_game, game_state)
-
-        # Also process competitors for these weeks
-        self._process_competitors_for_weeks(db, db_game, weeks_done, config)
+        game_service.update_game(db_game, game_state)
+        self.advance_competitors(db, db_game)
+        db.commit()
 
         return AutoAdvanceResult(
-            weeks_processed=weeks_done,
+            weeks_processed=len(reports),
             reports=reports,
             final_week=company.current_week,
             total_costs=company.total_costs,
@@ -179,13 +135,9 @@ class TeacherService:
             current_week=company.current_week,
             total_costs=company.total_costs,
         )
-
+        self._advance_competitor(db_game, db_competitor)
         db.add(db_competitor)
         db.commit()
-        db.refresh(db_competitor)
-
-        # Advance the competitor to match the player's current week
-        self._catch_up_competitor(db, db_game, db_competitor)
 
         return competitor_id
 
@@ -247,22 +199,7 @@ class TeacherService:
         db.commit()
         return True
 
-    def process_competitors_week(
-        self,
-        db: Session,
-        db_game: GameSession,
-        target_week: int,
-    ) -> None:
-        """Process the current week for all AI competitors.
-
-        Advances all competitors to match target_week.
-
-        Args:
-            db: Database session.
-            db_game: Parent game session.
-            target_week: Week to advance to.
-        """
-        config = get_game_service().get_config(db_game)
+    def advance_competitors(self, db: Session, db_game: GameSession) -> None:
         competitors = (
             db.query(AICompetitor)
             .filter(
@@ -271,78 +208,39 @@ class TeacherService:
             )
             .all()
         )
-
-        seed = get_game_service().get_game_state(db_game).random_seed
         for competitor in competitors:
-            self._advance_competitor_to(db, competitor, target_week, config, seed)
+            self._advance_competitor(db_game, competitor)
 
-    # ------------------------------------------------------------------
-    # Internal helpers
-    # ------------------------------------------------------------------
-
-    def _catch_up_competitor(
-        self,
-        db: Session,
-        db_game: GameSession,
-        db_competitor: "AICompetitor",
-    ) -> None:
-        """Advance a new competitor to match the player's current week."""
-        config = get_game_service().get_config(db_game)
-        target_week = db_game.current_week
-        seed = get_game_service().get_game_state(db_game).random_seed
-        self._advance_competitor_to(db, db_competitor, target_week, config, seed)
-
-    def _advance_competitor_to(
-        self,
-        db: Session,
-        db_competitor: "AICompetitor",
-        target_week: int,
-        config: ProsimConfig,
-        random_seed: int,
+    def _advance_competitor(
+        self, db_game: GameSession, db_competitor: AICompetitor
     ) -> None:
         company = Company.model_validate_json(db_competitor.company_state_json)
-        sim = Simulation(config=config, random_seed=random_seed)
+        seed = get_game_service().get_game_state(db_game).random_seed
 
-        while company.current_week < target_week:
-            if company.current_week > 16:  # Safety limit
-                break
-
-            ai = create_ai_player(db_competitor.strategy, company, config)
-            decisions = ai.generate_decisions(company.current_week)
-
-            result = sim.process_week(company, decisions)
+        while company.current_week < db_game.current_week:
+            _, result = _play_week(
+                company, db_competitor.strategy, seed, db_game.max_weeks
+            )
             company = result.updated_company
 
-        # Save updated state
         db_competitor.company_state_json = company.model_dump_json()
         db_competitor.current_week = company.current_week
         db_competitor.total_costs = company.total_costs
-        if company.current_week > 16:
-            db_competitor.is_active = False
+        db_competitor.is_active = company.current_week <= db_game.max_weeks
 
-        db.commit()
 
-    def _process_competitors_for_weeks(
-        self,
-        db: Session,
-        db_game: GameSession,
-        num_weeks: int,
-        config: ProsimConfig,
-    ) -> None:
-        """Process all competitors for the given number of weeks."""
-        target_week = db_game.current_week
-        competitors = (
-            db.query(AICompetitor)
-            .filter(
-                AICompetitor.game_session_id == db_game.id,
-                AICompetitor.is_active.is_(True),
-            )
-            .all()
-        )
-
-        seed = get_game_service().get_game_state(db_game).random_seed
-        for competitor in competitors:
-            self._advance_competitor_to(db, competitor, target_week, config, seed)
+def _play_week(
+    company: Company, strategy: str, random_seed: int, last_week: int
+) -> tuple[Decisions, SimulationWeekResult]:
+    simulation = get_simulation_service()
+    decisions = create_ai_player(
+        strategy, company, last_week, simulation.config
+    ).generate_decisions(company.current_week)
+    validation = simulation.validate_decisions(decisions, company)
+    if not validation.valid:
+        problems = "; ".join(str(error) for error in validation.errors)
+        raise ValueError(f"The {strategy} plan was refused: {problems}")
+    return decisions, simulation.process_week(company, decisions, random_seed)
 
 
 # Global service instance

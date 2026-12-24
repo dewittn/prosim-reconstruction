@@ -40,7 +40,6 @@ from prosim.config.defaults import (
     MACHINE_REPAIR,
     PARTS_PRODUCTION_RATES,
     WORKFORCE_COSTS,
-    calculate_reject_rate,
 )
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.report import MachineProduction, WeeklyReport
@@ -226,34 +225,6 @@ def derive_carrying_cost_rates(
         else 0.0
     )
     return parts_rate, products_rate
-
-
-def create_calibrated_config(
-    base_config: ProsimConfig | None = None,
-    quality_budget: float = 750.0,
-    use_dynamic_reject_rate: bool = True,
-) -> ProsimConfig:
-    """Create a calibrated configuration based on analysis.
-
-    Args:
-        base_config: Base configuration to modify
-        quality_budget: Expected quality budget for reject rate calculation
-        use_dynamic_reject_rate: If True, adjust reject rate for quality budget
-
-    Returns:
-        Calibrated ProsimConfig
-    """
-    config = base_config or get_default_config()
-
-    # Apply calibrated values based on analysis
-    updates = {}
-
-    if use_dynamic_reject_rate:
-        updates["production"] = {"reject_rate": calculate_reject_rate(quality_budget)}
-
-    if updates:
-        return config.merge(updates)
-    return config
 
 
 # Known calibration values from original data analysis

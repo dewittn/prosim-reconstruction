@@ -76,7 +76,9 @@ def create_app() -> FastAPI:
     # Set up templates
     templates_path = Path(__file__).parent / "templates"
     templates = Jinja2Templates(directory=str(templates_path))
-    templates.env.globals["limits"] = get_simulation_service().config.simulation
+    rules = get_simulation_service().config
+    templates.env.globals["rules"] = rules
+    templates.env.globals["limits"] = rules.simulation
 
     # Store templates in app state for access in routes
     app.state.templates = templates

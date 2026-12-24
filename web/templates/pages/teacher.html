@@ -42,9 +42,9 @@
             <div>
                 <label for="strategy">AI Strategy:</label>
                 <select name="strategy" id="strategy">
-                    <option value="conservative">Conservative (stable, moderate)</option>
-                    <option value="balanced" selected>Balanced (demand-responsive)</option>
-                    <option value="aggressive">Aggressive (max output)</option>
+                    <option value="conservative">Conservative (at most {{ "%g"|format(rules.rivals.conservative.most_hours) }} hours a machine)</option>
+                    <option value="balanced" selected>Balanced (at most {{ "%g"|format(rules.rivals.balanced.most_hours) }} hours a machine)</option>
+                    <option value="aggressive">Aggressive (at most {{ "%g"|format(rules.rivals.aggressive.most_hours) }} hours a machine)</option>
                 </select>
             </div>
         </div>

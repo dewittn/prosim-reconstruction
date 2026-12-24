@@ -24,7 +24,6 @@ Thank you for your interest in contributing to the PROSIM Reconstruction Project
 
 ### Non-Code Contributions
 - **DECS/REPT Files**: Historical simulation data for validation
-- **Translations**: Help make PROSIM accessible in more languages
 - **Documentation**: Improve guides, fix typos, add examples
 - **Testing**: Report bugs, test on different platforms
 - **Historical Information**: Documentation about the original PROSIM
@@ -134,66 +133,9 @@ Fixes #123
 
 ---
 
-## Adding Translations
+## Translations
 
-PROSIM uses JSON files for internationalization. To add a new language:
-
-### 1. Create the Locale File
-
-Copy the English locale as a template:
-
-```bash
-cp prosim/i18n/locales/en.json prosim/i18n/locales/XX.json
-```
-
-Replace `XX` with the [ISO 639-1 language code](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes) (e.g., `fr`, `de`, `ja`).
-
-### 2. Translate the Strings
-
-Edit the new file and translate all values:
-
-```json
-{
-  "app": {
-    "name": "PROSIM",
-    "tagline": "Production Management Simulation"  // Translate this
-  },
-  "menu": {
-    "new_game": "New Game",      // Translate this
-    "load_game": "Load Game",    // Translate this
-    ...
-  }
-}
-```
-
-**Important:**
-- Keep JSON keys unchanged
-- Translate only the string values
-- Preserve any placeholders like `{week}` or `{version}`
-- Test your translation by running the CLI with `--lang XX`
-
-### 3. Test the Translation
-
-```bash
-# Run CLI in your language
-prosim --lang XX new --name "Test"
-
-# Verify all strings appear correctly
-```
-
-### 4. Submit a Pull Request
-
-Include in your PR:
-- The new locale file
-- Any updates to documentation
-- Note your language/translation background if relevant
-
-### Currently Available Languages
-
-| Code | Language | Status |
-|------|----------|--------|
-| `en` | English | Complete |
-| `es` | Spanish | Complete |
+The game is in English. `prosim/i18n/locales/` holds an English and a Spanish word list, but nothing in the game reads them yet.
 
 ---
 

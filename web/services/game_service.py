@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.company import Company, GameState
+from prosim.models.decisions import Decisions
 from prosim.models.report import WeeklyReport
 from web.database.models import GameSession, WeeklyDecision
 
@@ -113,70 +114,37 @@ class GameService:
             return ProsimConfig.model_validate_json(db_game.config_json)
         return get_default_config()
 
-    def save_game_state(
-        self,
-        db: Session,
-        db_game: GameSession,
-        game_state: GameState,
-    ) -> None:
-        """Save updated game state to database.
-
-        Args:
-            db: Database session.
-            db_game: Database game session record.
-            game_state: Updated GameState to save.
-        """
+    def update_game(self, db_game: GameSession, game_state: GameState) -> None:
         db_game.game_state_json = game_state.model_dump_json()
         db_game.current_week = game_state.current_week
         db_game.is_active = game_state.is_active
         db_game.updated_at = datetime.utcnow()
         db_game.last_played = datetime.utcnow()
 
-        # Update denormalized fields
         company = game_state.get_company(1)
         if company:
             db_game.total_costs = company.total_costs
 
-        # Check if game is complete
         if game_state.current_week > db_game.max_weeks:
             db_game.is_complete = True
             db_game.is_active = False
 
-        db.commit()
-
-    def save_decision(
+    def record_decision(
         self,
         db: Session,
         db_game: GameSession,
-        decisions_json: str,
-        week: int,
-        report: WeeklyReport | None = None,
-    ) -> WeeklyDecision:
-        """Save a decision record for audit/history.
-
-        Args:
-            db: Database session.
-            db_game: Database game session record.
-            decisions_json: JSON-serialized Decisions.
-            week: Week number.
-            report: Optional resulting report.
-
-        Returns:
-            The created WeeklyDecision record.
-        """
-        decision = WeeklyDecision(
-            game_session_id=db_game.id,
-            week=week,
-            decisions_json=decisions_json,
-            was_processed=report is not None,
-            report_json=report.model_dump_json() if report else None,
+        decisions: Decisions,
+        report: WeeklyReport,
+    ) -> None:
+        db.add(
+            WeeklyDecision(
+                game_session_id=db_game.id,
+                week=decisions.week,
+                decisions_json=decisions.model_dump_json(),
+                was_processed=True,
+                report_json=report.model_dump_json(),
+            )
         )
-
-        db.add(decision)
-        db.commit()
-        db.refresh(decision)
-
-        return decision
 
     def get_decisions_history(
         self,

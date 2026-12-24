@@ -1,45 +1,9 @@
-"""
-Demand generation and management for PROSIM simulation.
-
-This module handles:
-- Demand forecasting with uncertainty that decreases as shipping approaches
-- Actual demand generation at shipping weeks
-- Carryover/backlog tracking from unfulfilled demand
-- Shipping period coordination
-
-The demand system uses:
-- Base demand per product (configurable, defaults from ProSim_intro.ppt: X=8467, Y=6973, Z=5475)
-- Forecast uncertainty based on weeks until shipping (std dev: 4w=300, 3w=300, 2w=200, 1w=100, 0w=0)
-- Shipping every N weeks (default: 4 weeks = monthly)
-"""
-
-from dataclasses import dataclass
-
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.luck import luck_for, new_seed
 from prosim.models.orders import DemandForecast, DemandSchedule
 
 
-@dataclass
-class ForecastUpdateResult:
-    """Result of updating forecasts for a week."""
-
-    week: int
-    forecasts_updated: list[DemandForecast]
-    new_forecasts_created: list[DemandForecast]
-
-
 class DemandManager:
-    """Manages demand generation, forecasting, and carryover tracking.
-
-    The demand system follows these principles:
-    1. Demand is generated for each shipping period (every N weeks)
-    2. Forecasts have uncertainty that decreases as shipping approaches
-    3. At shipping week, actual demand is revealed (no uncertainty)
-    4. Unfulfilled demand carries over to the next shipping period
-    5. Random variation is applied using configurable standard deviations
-    """
-
     def __init__(
         self,
         config: ProsimConfig | None = None,
@@ -73,19 +37,6 @@ class DemandManager:
         current_week: int,
         carryover: float = 0.0,
     ) -> DemandForecast:
-        """Generate a demand forecast for a product.
-
-        The forecast includes uncertainty based on how far out the shipping week is.
-
-        Args:
-            product_type: Product type (X, Y, or Z)
-            shipping_week: Week when shipping will occur
-            current_week: Current simulation week
-            carryover: Unfulfilled demand from previous period
-
-        Returns:
-            DemandForecast with estimated demand
-        """
         base = self.base_demand.get(product_type, 0.0)
         weeks_out = shipping_week - current_week
 
@@ -107,7 +58,7 @@ class DemandManager:
             product_type=product_type,
             shipping_week=shipping_week,
             estimated_demand=estimated,
-            actual_demand=None,  # Not known until shipping week
+            actual_demand=None,
             carryover=carryover,
         )
 
@@ -175,64 +126,6 @@ class DemandManager:
                 schedule = schedule.add_forecast(forecast)
 
         return schedule
-
-    def update_forecasts_for_week(
-        self,
-        schedule: DemandSchedule,
-        current_week: int,
-    ) -> tuple[DemandSchedule, ForecastUpdateResult]:
-        """Update forecasts based on current week.
-
-        As weeks pass, forecast uncertainty decreases. This method updates
-        the estimated demand for all forecasts based on the new weeks-out value.
-
-        Args:
-            schedule: Current demand schedule
-            current_week: Current simulation week
-
-        Returns:
-            Tuple of (updated schedule, result with details)
-        """
-        updated_forecasts: list[DemandForecast] = []
-        new_forecasts: list[DemandForecast] = []
-        new_schedule = schedule
-
-        # Get all forecasts for future shipping weeks
-        for forecast in schedule.forecasts:
-            if forecast.shipping_week >= current_week:
-                # Regenerate forecast with updated uncertainty
-                new_forecast = self.generate_forecast(
-                    product_type=forecast.product_type,
-                    shipping_week=forecast.shipping_week,
-                    current_week=current_week,
-                    carryover=forecast.carryover,
-                )
-
-                # Keep actual_demand if already set
-                if forecast.actual_demand is not None:
-                    new_forecast = DemandForecast(
-                        product_type=new_forecast.product_type,
-                        shipping_week=new_forecast.shipping_week,
-                        estimated_demand=new_forecast.estimated_demand,
-                        actual_demand=forecast.actual_demand,
-                        carryover=new_forecast.carryover,
-                    )
-
-                new_schedule = new_schedule.update_forecast(
-                    product_type=forecast.product_type,
-                    shipping_week=forecast.shipping_week,
-                    actual_demand=new_forecast.actual_demand,
-                    carryover=new_forecast.carryover,
-                )
-                updated_forecasts.append(new_forecast)
-
-        result = ForecastUpdateResult(
-            week=current_week,
-            forecasts_updated=updated_forecasts,
-            new_forecasts_created=new_forecasts,
-        )
-
-        return new_schedule, result
 
     def add_next_period_forecasts(
         self,

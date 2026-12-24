@@ -158,6 +158,14 @@ class Workforce(BaseModel):
             and operator_id not in self.let_go
         )
 
+    @property
+    def hireable(self) -> list[int]:
+        return [
+            number
+            for number in WORKERS
+            if number not in self.operators and self.will_show_up(number)
+        ]
+
     def with_operator(self, operator: Operator) -> "Workforce":
         operators = {**self.operators, operator.operator_id: operator}
         return self.model_copy(update={"operators": operators})

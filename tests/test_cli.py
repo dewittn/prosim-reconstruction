@@ -5,6 +5,9 @@ import pytest
 from click.testing import CliRunner
 
 from prosim.cli.main import cli
+from prosim.config.schema import get_default_config
+from prosim.io import load_autosave, load_game, save_game
+from prosim.models.company import GameState
 
 ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
 
@@ -38,15 +41,18 @@ def test_process_refuses_hours_out_of_range(tmp_path, hours, limit) -> None:
 
 
 BUDGETS_AND_ORDERS = [""] * 7
-MACHINE_AT_DEFAULTS = ["", ""]
+WORKER_AT_DEFAULT = ""
+MACHINE_AT_DEFAULTS = [WORKER_AT_DEFAULT, "", ""]
 QUIT_WITHOUT_SAVING = ["q", "n"]
 
 
-def play(tmp_path: Path, monkeypatch, answers: list[str]):
+def play(tmp_path: Path, monkeypatch, answers: list[str], *options: str):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "saves"))
     monkeypatch.chdir(tmp_path)
     return CliRunner().invoke(
-        cli, ["new", "--name", "Test", "--seed", "1"], input="\n".join(answers) + "\n"
+        cli,
+        ["new", "--name", "Test", "--seed", "1", *options],
+        input="\n".join(answers) + "\n",
     )
 
 
@@ -76,7 +82,7 @@ def week_of_play(first_machine: list[str]) -> list[str]:
     ],
 )
 def test_bad_hours_are_asked_for_again(tmp_path, monkeypatch, hours, limit) -> None:
-    answers = week_of_play([hours, "40", "1"]) + QUIT_WITHOUT_SAVING
+    answers = week_of_play([WORKER_AT_DEFAULT, hours, "40", "1"]) + QUIT_WITHOUT_SAVING
     result = play(tmp_path, monkeypatch, answers)
 
     assert result.exit_code == 0, result.output
@@ -86,7 +92,9 @@ def test_bad_hours_are_asked_for_again(tmp_path, monkeypatch, hours, limit) -> N
 
 @pytest.mark.parametrize("part_type", ["0", "4", "-1", "x"])
 def test_bad_part_types_are_asked_for_again(tmp_path, monkeypatch, part_type) -> None:
-    answers = week_of_play(["40", part_type, "2"]) + QUIT_WITHOUT_SAVING
+    answers = (
+        week_of_play([WORKER_AT_DEFAULT, "40", part_type, "2"]) + QUIT_WITHOUT_SAVING
+    )
     result = play(tmp_path, monkeypatch, answers)
 
     assert result.exit_code == 0, result.output
@@ -98,9 +106,8 @@ def test_a_machine_can_be_off_or_training(tmp_path, monkeypatch) -> None:
     answers = [
         "1",
         *BUDGETS_AND_ORDERS,
-        "0",
-        "40t",
-        "1",
+        *[WORKER_AT_DEFAULT, "0"],
+        *[WORKER_AT_DEFAULT, "40t", "1"],
         *MACHINE_AT_DEFAULTS * 7,
         "y",
         "",
@@ -126,8 +133,128 @@ def test_a_machine_can_be_off_or_training(tmp_path, monkeypatch) -> None:
 def test_exports_name_the_company_and_the_week(
     tmp_path, monkeypatch, export, expected
 ) -> None:
-    answers = week_of_play(["40", "1"]) + export + QUIT_WITHOUT_SAVING
+    answers = week_of_play(MACHINE_AT_DEFAULTS) + export + QUIT_WITHOUT_SAVING
     result = play(tmp_path, monkeypatch, answers)
 
     assert result.exit_code == 0, result.output
     assert sorted(path.name for path in tmp_path.glob("REPT*")) == expected
+
+
+@pytest.mark.parametrize("question", range(7))
+@pytest.mark.parametrize("amount", ["-5", "nan", "inf", "lots"])
+def test_bad_budgets_and_orders_are_asked_for_again(
+    tmp_path, monkeypatch, question, amount
+) -> None:
+    amounts = [""] * question + [amount, "600"] + [""] * (6 - question)
+    answers = ["1", *amounts, *MACHINE_AT_DEFAULTS * 9, "y", "", *QUIT_WITHOUT_SAVING]
+    result = play(tmp_path, monkeypatch, answers)
+
+    assert result.exit_code == 0, result.output
+    assert result.output.count("Enter a number, 0 or more") == 1
+    assert "Week 2 Report" in result.output
+
+
+def test_the_order_questions_give_the_waits_in_the_settings(
+    tmp_path, monkeypatch
+) -> None:
+    waits = {
+        "raw_materials_regular": 5,
+        "raw_materials_expedited": 2,
+        "purchased_parts": 4,
+    }
+    config = get_default_config().merge({"logistics": {"lead_times": waits}})
+    monkeypatch.setattr("prosim.cli.main.get_default_config", lambda: config)
+    result = play(
+        tmp_path, monkeypatch, week_of_play(MACHINE_AT_DEFAULTS) + QUIT_WITHOUT_SAVING
+    )
+
+    assert "Regular order (5-week lead)" in result.output
+    assert "Expedited order (2-week lead)" in result.output
+    assert "Purchased Parts Orders (4-week lead)" in result.output
+
+
+@pytest.mark.parametrize("worker", ["-1", "2.5", "bob"])
+def test_bad_worker_numbers_are_asked_for_again(tmp_path, monkeypatch, worker) -> None:
+    answers = week_of_play([worker, "7", "40", "1"]) + QUIT_WITHOUT_SAVING
+    result = play(tmp_path, monkeypatch, answers)
+
+    assert result.exit_code == 0, result.output
+    assert result.output.count("Enter a worker's number") == 1
+
+
+def test_any_worker_can_go_on_any_machine(tmp_path, monkeypatch) -> None:
+    swapped = [
+        *["26", "", ""],
+        *["9", "", ""],
+        *MACHINE_AT_DEFAULTS * 6,
+        *["2", "", ""],
+    ]
+    answers = ["1", *BUDGETS_AND_ORDERS, *swapped, "y", "", *QUIT_WITHOUT_SAVING]
+    result = play(tmp_path, monkeypatch, answers)
+
+    assert result.exit_code == 0, result.output
+    assert re.search(r"Hiring Cost +300", result.output)
+    report = load_autosave().game_state.companies[1].latest_report
+    workers = [row.operator_id for row in report.production.all_machines]
+    assert workers == [26, 9, 3, 4, 5, 6, 7, 8, 2]
+
+
+def test_each_machine_offers_its_worker_from_last_week(tmp_path, monkeypatch) -> None:
+    first = ["1", *BUDGETS_AND_ORDERS, "9", "", "", *MACHINE_AT_DEFAULTS * 7]
+    second = ["1", *BUDGETS_AND_ORDERS, *MACHINE_AT_DEFAULTS * 9, "y", ""]
+    answers = [*first, "1", "", "", "y", "", *second, *QUIT_WITHOUT_SAVING]
+    result = play(tmp_path, monkeypatch, answers)
+
+    assert result.exit_code == 0, result.output
+    report = load_autosave().game_state.companies[1].latest_report
+    assert report.week == 3
+    workers = [row.operator_id for row in report.production.all_machines]
+    assert workers == [9, 2, 3, 4, 5, 6, 7, 8, 1]
+
+
+def test_the_game_stops_after_its_last_week(tmp_path, monkeypatch) -> None:
+    answers = week_of_play(MACHINE_AT_DEFAULTS) * 2
+    result = play(tmp_path, monkeypatch, answers, "--weeks", "3")
+
+    assert result.exit_code == 0, result.output
+    assert "Game Complete" in result.output
+    saved = load_autosave().game_state
+    assert saved.current_week == 4
+    assert not saved.is_active
+
+
+@pytest.fixture
+def saved_game(tmp_path, monkeypatch) -> GameState:
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "saves"))
+    game = GameState.create_single_player(game_id="test", max_weeks=2, random_seed=1)
+    save_game(game, 1)
+    return game
+
+
+def test_process_saves_without_waiting_for_anyone(saved_game) -> None:
+    decs = str(ARCHIVE_DATA / "DECS14.DAT")
+    result = CliRunner().invoke(cli, ["process", "--decs", decs, "--slot", "1"])
+
+    assert result.exit_code == 0, result.output
+    assert "Week 2 Report" in result.output
+    assert load_game(1).game_state.current_week == 3
+
+
+def test_process_saves_before_it_writes_the_report(saved_game, tmp_path) -> None:
+    decs = str(ARCHIVE_DATA / "DECS14.DAT")
+    nowhere = str(tmp_path / "missing" / "report.txt")
+    result = CliRunner().invoke(
+        cli, ["process", "--decs", decs, "--slot", "1", "--output", nowhere]
+    )
+
+    assert result.exit_code != 0
+    assert load_game(1).game_state.current_week == 3
+
+
+def test_process_refuses_a_game_that_is_over(saved_game) -> None:
+    decs = str(ARCHIVE_DATA / "DECS14.DAT")
+    CliRunner().invoke(cli, ["process", "--decs", decs, "--slot", "1"])
+    result = CliRunner().invoke(cli, ["process", "--decs", decs, "--slot", "1"])
+
+    assert result.exit_code == 1
+    assert "ended in week 2" in result.output

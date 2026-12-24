@@ -25,12 +25,9 @@
     <p>
         <strong>Final Total Costs:</strong> ${{ "{:,.2f}".format(game.total_costs) }}
     </p>
-    {% if company %}
+    {% if company and company.latest_report %}
     <p>
-        <strong>Final Revenue:</strong> ${{ "{:,.2f}".format(company.total_revenue) }}
-    </p>
-    <p>
-        <strong>Final Profit:</strong> ${{ "{:,.2f}".format(company.profit) }}
+        Efficiency since week 1: <strong>{{ "%.1f%%"|format(company.latest_report.cumulative_performance.percent_efficiency) }}</strong>
     </p>
     {% endif %}
     <p>
@@ -50,60 +47,28 @@
                     <td>Total Costs (Cumulative)</td>
                     <td><strong>${{ "{:,.2f}".format(game.total_costs) }}</strong></td>
                 </tr>
-                {% if company %}
+                {% if company and company.latest_report %}
                 <tr>
-                    <td>Total Revenue</td>
-                    <td>${{ "{:,.2f}".format(company.total_revenue) }}</td>
+                    <td>Efficiency Since Week 1</td>
+                    <td><strong>{{ "%.1f%%"|format(company.latest_report.cumulative_performance.percent_efficiency) }}</strong></td>
                 </tr>
-                <tr>
-                    <td>Profit</td>
-                    <td>${{ "{:,.2f}".format(company.profit) }}</td>
-                </tr>
-                {% if company.latest_report %}
                 <tr>
                     <td>Last Week Costs</td>
                     <td>${{ "{:,.2f}".format(company.latest_report.weekly_costs.total_costs) }}</td>
                 </tr>
-                {% endif %}
                 {% endif %}
             </table>
         </div>
 
         <div>
             <h3>Shipping Schedule</h3>
-            {% set weeks_until_shipping = (4 - ((game.current_week - 1) % 4)) %}
-            {% if weeks_until_shipping == 4 %}
+            {% set weeks_until_shipping = (0 - game.current_week) % limits.shipping_frequency %}
+            {% if weeks_until_shipping == 0 %}
             <p><strong>This is a shipping week!</strong></p>
             {% else %}
             <p>Next shipping: {{ weeks_until_shipping }} week(s)</p>
             {% endif %}
-            <small>Shipping occurs every 4 weeks (weeks 4, 8, 12, ...)</small>
-
-            {% if company %}
-            <h3>Units Shipped (Cumulative)</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Product</th>
-                        <th>Shipped</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>Product X</td>
-                        <td>{{ "{:,.0f}".format(company.total_units_shipped.get("X", 0)) }}</td>
-                    </tr>
-                    <tr>
-                        <td>Product Y</td>
-                        <td>{{ "{:,.0f}".format(company.total_units_shipped.get("Y", 0)) }}</td>
-                    </tr>
-                    <tr>
-                        <td>Product Z</td>
-                        <td>{{ "{:,.0f}".format(company.total_units_shipped.get("Z", 0)) }}</td>
-                    </tr>
-                </tbody>
-            </table>
-            {% endif %}
+            <small>Shipping occurs every {{ limits.shipping_frequency }} weeks</small>
         </div>
     </div>
 </section>

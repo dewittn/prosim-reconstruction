@@ -1172,7 +1172,7 @@ The project's first end-to-end replay was run: Nelson's week-13 state was **full
 | Carrying costs | WRONG — value-scaled per type (parts 0.05/0.09/0.13; products 0.10/0.23/0.42), engine flat |
 | Setup costs | Unreconstructable without week-13 assignments (state gap, not engine bug) |
 
-### Ranked engine fixes (by match improvement; NOT yet applied — verified-mechanics rule requires explicit approval)
+### Ranked engine fixes (by match improvement; all applied in July 2026; 2 and 4 replaced in December 2026, feature 001)
 
 1. Reject rate → 15.14% @ $750 applied to gross
 2. Add availability/productive-hours model (distinct from scheduled × efficiency)
@@ -1202,7 +1202,7 @@ The project's first end-to-end replay was run: Nelson's week-13 state was **full
 
 **Category**: Formula Correction
 
-> **Engine status**: NOT applied. `BOM` in `prosim/config/defaults.py` is still 1:1.
+> **Engine status**: Applied in December 2026 (feature 001). The "engine" described below is the one before the change.
 
 ### The Discovery
 
@@ -1240,7 +1240,7 @@ The nested recipe is exact to within 1 unit (report rounding). The instructor de
 
 **Category**: Formula Correction
 
-> **Engine status**: NOT applied. The engine charges $1,000 per operator and sets their hours to 0.
+> **Engine status**: Applied in December 2026 (feature 001). Before that, the engine charged $1,000 per operator and set their hours to 0.
 
 ### The Discovery
 
@@ -1276,7 +1276,7 @@ A training flag of 1 in the DECS file costs $200 for the week. The flagged opera
 
 **Category**: Formula Correction
 
-> **Engine status**: NOT applied. The engine uses a blended ~$21.05 per scheduled hour.
+> **Engine status**: Applied in December 2026 (feature 001). Before that, the engine used a blended ~$21.05 per scheduled hour.
 
 ### The Discovery
 
@@ -1311,7 +1311,7 @@ Exact in every column. REPT12 ran only four assembly machines, so it cannot tell
 
 **Category**: Core Mechanic
 
-> **Engine status**: NOT applied. `Company.create_new()` starts all nine operators at training level 0.
+> **Engine status**: Applied in December 2026 (feature 001). Before that, all nine operators started at training level 0, the "engine" figures below. Their starting levels are estimates.
 
 ### The Discovery
 
@@ -1379,6 +1379,8 @@ Figure 2.4 is in the PROSIM III textbook, which has not been obtained. It could 
 
 **Category**: Scoring
 
+> **Engine status**: Applied in December 2026 (feature 001).
+
 ### The Discovery
 
 The score that ranked the class is `standard cost / actual cost`. Standard cost is a fixed amount for each good finished product made that week: **X $3.22, Y $7.56, Z $13.93**.
@@ -1402,7 +1404,7 @@ The project owner confirms that the 2004 class was ranked on efficiency.
 
 ### Implications
 
-1. The engine does not do this. `calculate_performance_metrics` in `prosim/engine/simulation.py` uses a placeholder of $10 per unit, and the cumulative score repeats the current week's. Rankings from the current engine are not meaningful. NOT changed yet.
+1. The engine did not do this: it used a placeholder of $10 per unit, and its cumulative score repeated the current week's.
 2. The surviving cumulative columns cover two weeks only (see #26), so they can't show whether the total ever resets.
 
 ### References
@@ -1416,6 +1418,8 @@ The project owner confirms that the 2004 class was ranked on efficiency.
 **Date Discovered**: December 2026
 
 **Category**: Data Integrity (corrects #1 and #19)
+
+> **Engine status**: Applied in December 2026 (feature 001).
 
 ### The Discovery
 
@@ -1437,7 +1441,7 @@ The first number in a REPT or DECS file is the **company** and the second is the
 1. **#1**: the reports are three students in the same week of the same class, not different games at weeks 12 to 14. That is why cumulative costs fall from file to file.
 2. **#19, point 4**: the shared starting state is the end of `week1.txt`. **Point 5** is wrong: the columns total weeks 1 and 2, not a two-week accounting period, and the "week 13" recovered there is week 1. The arithmetic and the exact replay still hold.
 3. `week1.txt` is the shared opening week, so three separate week 1 to week 2 transitions can now be checked.
-4. The parsers, some tests and several documents still use the old labels. NOT changed yet.
+4. The parsers, some tests and several documents used the old labels.
 
 ### References
 
@@ -1451,13 +1455,13 @@ The first number in a REPT or DECS file is the **company** and the second is the
 
 **Category**: Formula Correction
 
-> **Engine status**: NOT applied.
+> **Engine status**: Applied in December 2026 (feature 001).
 
 ### The Discovery
 
 The `Cost` tab of `ProsimTable.xls` is a price list for the whole game. Knowing that the REPT files are week 2 (#26) makes week 1 the previous week for all three, so almost every price can be checked.
 
-| Charge | 2004 price | Engine today | Checked on the reports |
+| Charge | 2004 price | Engine before | Checked on the reports |
 |---|---|---|---|
 | Hiring | $300 per worker | $2,700 | Yes. Week 1 is 9 starting workers x $300; week 2 is 2 hires = $600 |
 | Raw material order | $1,200 per order, regular or rush | $100, plus $1,200 if rush | Yes |
@@ -1498,7 +1502,7 @@ The raw material price. All three week 2 reports average $1.1418 per unit. The s
 
 **Category**: Core Mechanic
 
-> **Engine status**: NOT applied. The engine never hires (`operators_to_hire=0`), gives hired workers random abilities, caps hours at 50, and the decision-file reader treats training flag 0 as "train".
+> **Engine status**: Applied in December 2026 (feature 001). Before that, the engine never hired, gave hired workers random abilities, capped hours at 50, and read training flag 0 as "train". The abilities of workers 10 to 28 are estimates.
 
 ### The Discovery
 
@@ -1529,7 +1533,7 @@ There were 28 numbered workers. Every company started with 1 to 9 and could hire
 3. **By number**: the first column of `DECS14.DAT` (3, 5, 2, 7, 4, 6, 1, 26, 18) is the operator column of REPT14, in the same order (first noted in #19).
 4. **28 workers**: the `Operators` tab of `ProsimTable.xls` and `ProsimTable(Week3).xls` lists operators up to 28, with 75% for the unknown ones.
 5. **The slide** "9 operators needed" in `ProSim_intro.ppt` states the layoff, no-show and hours rules.
-6. **Training flag**: in `DECS14.DAT` all nine flags are 1 and REPT14 charges 9 x $200, so 1 means train (#21). `decs_parser.py` reads 0 as train.
+6. **Training flag**: in `DECS14.DAT` all nine flags are 1 and REPT14 charges 9 x $200, so 1 means train (#21). `decs_parser.py` read 0 as train.
 
 ### Implications
 
@@ -1555,7 +1559,7 @@ There were 28 numbered workers. Every company started with 1 to 9 and could hire
 
 **Category**: Core Mechanic
 
-> **Engine status**: NOT applied. The engine makes products even when there is no material for them, and prints hours x pace as "productive hours".
+> **Engine status**: Applied in December 2026 (feature 001). Before that, the engine made products even when there was no material for them, and printed hours x pace as "productive hours".
 
 ### The Discovery
 
@@ -1597,6 +1601,44 @@ Company 13 also shows the order: with Z and Y already cut for Y', there was enou
 
 - `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
 - `prosim/engine/production.py`, `prosim/engine/inventory.py`
+
+---
+
+## 30. The Demand Estimate Moved Every Week
+
+**Date Discovered**: December 2026
+
+**Category**: Core Mechanic
+
+> **Engine status**: NOT applied. The engine draws each estimate once, when the truck before it leaves, and ships against that number.
+
+### The Discovery
+
+The estimated demand on the report was redrawn each week, and closed in on the real order as the truck approached. Every company in a class saw the same estimate.
+
+### Evidence
+
+| Product | `week1.txt`, 3 weeks before the truck | REPT12, 13 and 14, 2 weeks before | Change |
+|---|---|---|---|
+| X | 8,467 | 8,127 | -340 |
+| Y | 6,973 | 6,720 | -253 |
+| Z | 5,475 | 5,147 | -328 |
+
+An instructor's slide on the sales forecast gives the spread: "300, 200 the 100 as you approach shipping day".
+
+### Implications
+
+1. A plan made in the first week of a month aims at a number that will change.
+2. `forecast_std_dev_weeks_out` in the config already holds 300, 200 and 100, but only the first draw uses it.
+
+### Still Open
+
+- What the real order was drawn from. No surviving report covers a shipping week.
+
+### References
+
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
+- `prosim/engine/demand.py`
 
 ---
 
@@ -1644,9 +1686,11 @@ Company 13 also shows the order: with Z and Y already cut for Y', there was enou
 | Dec 2026 | Added #20-#23, found while preparing gameplay prototypes: nested bill of materials, $200 training while working, $20/$40 equipment rates, part-trained starting operators. Engine NOT changed; status rows in `forensic_verification_status.md` corrected. |
 | Dec 2026 | Added #27: 2004 price list found in `ProsimTable.xls`, 33 of 33 checked lines match. Engine NOT changed. |
 | Dec 2026 | Added #25 (efficiency score rule, matches all four reports) and #26 (REPT12/13/14 are companies 12, 13 and 14 in week 2; corrects #1 and #19). Engine and parsers NOT changed. |
+| Dec 2026 | Added #30: the demand estimate moved every week, the same for every company. Engine NOT changed. |
 | Dec 2026 | Added #29: hours worked follow from setup, breakdowns and material on hand. Predicts every machine's hours in all four reports. Engine NOT changed. |
 | Dec 2026 | Added #28: workforce rules from the instructor's slides and three reports. 28 numbered workers, the same in every company, hired by writing their number. Engine NOT changed. |
 | Dec 2026 | Added #24: operator efficiency was calculated by students, not reported (instructor slide formula, 2004 spreadsheets). |
+| Dec 2026 | #20 to #23 and #25 to #29 applied to the engine, parsers and documents (feature 001). |
 
 ---
 

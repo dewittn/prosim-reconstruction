@@ -167,8 +167,9 @@ class TestValidateDecisions:
         # Zero is valid, no errors
         assert len([e for e in result.errors if "part_orders" in e.field]) == 0
 
-    def test_large_parts_order_warning(self, sample_company, valid_decisions):
-        """Test warning for large parts orders."""
+    def test_a_large_parts_order_brings_no_warning(
+        self, sample_company, valid_decisions
+    ):
         large_parts = valid_decisions.model_copy(
             update={
                 "part_orders": PartOrders(x_prime=500.0, y_prime=500.0, z_prime=500.0)
@@ -176,7 +177,7 @@ class TestValidateDecisions:
         )
         result = validate_decisions(large_parts, sample_company)
         assert result.valid is True
-        assert any("part_orders" in w.field for w in result.warnings)
+        assert result.warnings == []
 
     def test_maximum_hours(self, sample_company):
         decisions = Decisions(

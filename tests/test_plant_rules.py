@@ -560,7 +560,9 @@ def test_week_1_ran_out_of_raw_material():
             update={"needs_repair": number == 2}
         )
         pace = (good + rejects) / (hours * RATES[part])
-        production_inputs.append(ProductionInput(machine=machine, pace=pace))
+        production_inputs.append(
+            ProductionInput(machine=machine, reject_rate=0.0, pace=pace)
+        )
 
     result = engine.calculate_production(
         production_inputs, MaterialsOnHand(raw_materials=11099.0, parts={})

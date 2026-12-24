@@ -23,6 +23,8 @@ from prosim.engine.production import (
 from prosim.models.machines import Machine, MachineAssignment, MachineFloor
 from prosim.models.operators import Department
 
+REJECT_RATE = 0.1514
+
 
 def create_parts_machine(
     machine_id: int,
@@ -198,7 +200,9 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "X'", 40.0)
-        production_input = ProductionInput(machine=machine, pace=1.0)
+        production_input = ProductionInput(
+            machine=machine, reject_rate=REJECT_RATE, pace=1.0
+        )
 
         result = engine.calculate_machine_production(production_input)
 
@@ -218,7 +222,9 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "Y'", 50.0)
-        production_input = ProductionInput(machine=machine, pace=0.80)
+        production_input = ProductionInput(
+            machine=machine, reject_rate=REJECT_RATE, pace=0.80
+        )
 
         result = engine.calculate_machine_production(production_input)
 
@@ -230,7 +236,9 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "Y'", 40.0, last_part_type="X'")
-        production_input = ProductionInput(machine=machine, pace=1.0)
+        production_input = ProductionInput(
+            machine=machine, reject_rate=REJECT_RATE, pace=1.0
+        )
 
         result = engine.calculate_machine_production(production_input)
 
@@ -243,7 +251,9 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = create_assembly_machine(5, 1, "X", 40.0)
-        production_input = ProductionInput(machine=machine, pace=1.0)
+        production_input = ProductionInput(
+            machine=machine, reject_rate=REJECT_RATE, pace=1.0
+        )
 
         result = engine.calculate_machine_production(production_input)
 
@@ -256,7 +266,7 @@ class TestMachineProductionCalculations:
         engine = ProductionEngine()
 
         machine = Machine(machine_id=1, department=Department.PARTS)
-        production_input = ProductionInput(machine=machine)
+        production_input = ProductionInput(machine=machine, reject_rate=REJECT_RATE)
 
         result = engine.calculate_machine_production(production_input)
 
@@ -265,17 +275,12 @@ class TestMachineProductionCalculations:
         assert result.gross_production == 0.0
         assert result.net_production == 0.0
 
-    def test_custom_reject_rate(self):
-        """Test production with custom reject rate."""
-        config = ProsimConfig(production=ProductionRatesConfig(reject_rate=0.10))
-        engine = ProductionEngine(config)
-
+    def test_rejects_are_a_share_of_everything_made(self):
         machine = create_parts_machine(1, 1, "X'", 40.0)
-        production_input = ProductionInput(machine=machine, pace=1.0)
+        production_input = ProductionInput(machine=machine, reject_rate=0.10, pace=1.0)
 
-        result = engine.calculate_machine_production(production_input)
+        result = ProductionEngine().calculate_machine_production(production_input)
 
-        # 10% reject rate instead of 17.8%
         assert result.gross_production == 2400.0
         assert result.rejects == 240.0
         assert result.net_production == 2160.0
@@ -384,18 +389,22 @@ class TestFullProduction:
         production_inputs = [
             ProductionInput(
                 machine=create_parts_machine(1, 1, "X'", 40.0),
+                reject_rate=REJECT_RATE,
                 pace=1.0,
             ),
             ProductionInput(
                 machine=create_parts_machine(2, 2, "Y'", 40.0),
+                reject_rate=REJECT_RATE,
                 pace=0.9,
             ),
             ProductionInput(
                 machine=create_assembly_machine(5, 3, "X", 40.0),
+                reject_rate=REJECT_RATE,
                 pace=1.0,
             ),
             ProductionInput(
                 machine=create_assembly_machine(6, 4, "Y", 40.0),
+                reject_rate=REJECT_RATE,
                 pace=0.95,
             ),
         ]
@@ -434,7 +443,9 @@ class TestFullProduction:
         machine3 = machine3.assign(2, "X", 40.0)
         machine_floor = machine_floor.update_machine(machine3)
 
-        result = engine.calculate_from_machine_floor(machine_floor, {1: 1.0, 2: 1.0})
+        result = engine.calculate_from_machine_floor(
+            machine_floor, {1: 1.0, 2: 1.0}, REJECT_RATE
+        )
 
         # Should have production from assigned machines
         assert result.parts_department.total_gross_production > 0
@@ -600,20 +611,6 @@ class TestMachineFloorUpdates:
 class TestIntegration:
     """Integration tests for production engine."""
 
-    def test_verified_reject_rate(self):
-        """Reject rate matches the verified 15.14% of gross (Discovery #19)."""
-        engine = ProductionEngine()
-
-        # Simulate production similar to REPT14.DAT data
-        machine = create_parts_machine(1, 1, "X'", 42.5)
-        production_input = ProductionInput(machine=machine, pace=1.0)
-
-        result = engine.calculate_machine_production(production_input)
-
-        # Verify 15.14% reject fraction of gross (was a 17.8% net-vs-gross artifact)
-        actual_reject_rate = result.rejects / result.gross_production
-        assert actual_reject_rate == pytest.approx(0.1514, rel=0.01)
-
     def test_production_formulas_match_case_study(self):
         """Test that production formulas match the case study documentation."""
         engine = ProductionEngine()
@@ -624,7 +621,9 @@ class TestIntegration:
         # Net Production = Actual Production - Rejects
 
         machine = create_parts_machine(1, 1, "X'", 40.0)
-        production_input = ProductionInput(machine=machine, pace=0.90)
+        production_input = ProductionInput(
+            machine=machine, reject_rate=REJECT_RATE, pace=0.90
+        )
 
         result = engine.calculate_machine_production(production_input)
 

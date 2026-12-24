@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from prosim.config.defaults import BOM
 from prosim.io.rept_parser import write_rept_human_readable
 from prosim.models.company import Company, GameState
 from prosim.models.opening import OPENING_WEEK_FILE
@@ -43,6 +44,28 @@ def test_the_first_report_reads_like_the_original(company) -> None:
     words, numbers = words_and_numbers(original)
     assert our_words == words
     assert our_numbers == pytest.approx(numbers, abs=0.5)
+
+
+def test_parts_used_follow_from_the_products_made() -> None:
+    lines = [line.split() for line in WEEK_1.read_text().splitlines()]
+    assembly = lines.index(["Assembly", "Department:"])
+    made = dict.fromkeys("XYZ", 0.0)
+    for words in lines[assembly:]:
+        if len(words) == 7 and words[2] in made:
+            made[words[2]] += float(words[5]) + float(words[6])
+    printed = {
+        words[0]: float(words[3])
+        for words in lines[assembly:]
+        if words and words[0] in ("X'", "Y'", "Z'")
+    }
+
+    used = dict.fromkeys(printed, 0.0)
+    for product, recipe in BOM.items():
+        for part, each in recipe.items():
+            used[part] += made[product] * each
+
+    assert made == {"X": 1658.0, "Y": 1092.0, "Z": 1470.0}
+    assert used == pytest.approx(printed, abs=1.0)
 
 
 def test_it_is_the_end_of_week_1(company) -> None:

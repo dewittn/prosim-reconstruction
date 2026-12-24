@@ -135,8 +135,6 @@ def calculate_reject_rate(quality_budget: float, use_logarithmic: bool = True) -
     return max(minimum_rate, min(maximum_rate, rate))
 
 
-REJECT_RATE: float = REJECT_RATE_CONFIG["base_rate"]
-
 # =============================================================================
 # BILL OF MATERIALS (verified)
 # =============================================================================
@@ -335,41 +333,6 @@ FIXED_COSTS: dict[str, float] = {
     "fixed_expense_per_week": 1500.0,
 }
 
-# =============================================================================
-# MACHINE REPAIR - MAINTENANCE BUDGET RELATIONSHIP (derived-2025)
-# =============================================================================
-
-# Machine repair is stochastic but influenced by maintenance budget
-# Evidence:
-#   Maint Budget $500, Repair occurred ($400)
-#   Maint Budget $500, No repair
-#   Maint Budget $550, No repair
-MACHINE_REPAIR_CONFIG: dict[str, Any] = {
-    "base_probability": 0.15,  # Base probability per machine per week (~10-15%)
-    "base_maintenance_budget": 500.0,
-    "probability_reduction_per_dollar": 0.0001,  # Higher budget = lower probability
-}
-
-
-def calculate_repair_probability(maintenance_budget: float) -> float:
-    """
-    Calculate machine repair probability based on maintenance budget.
-
-    Hypothesis: Higher maintenance budget reduces repair probability.
-
-    Examples:
-        $500 budget  -> ~10% repair probability
-        $1000 budget -> ~5% repair probability
-        $1500 budget -> ~0% repair probability
-    """
-    base_prob = float(MACHINE_REPAIR_CONFIG["base_probability"])
-    base_budget = float(MACHINE_REPAIR_CONFIG["base_maintenance_budget"])
-    reduction_rate = float(MACHINE_REPAIR_CONFIG["probability_reduction_per_dollar"])
-
-    prob = base_prob - ((maintenance_budget - base_budget) * reduction_rate)
-    return max(0.0, min(1.0, prob))
-
-
 MACHINE_REPAIR: dict[str, float] = {
     "probability_per_machine_per_week": 0.10,
     "cost_per_repair": 400.0,
@@ -424,12 +387,6 @@ DEMAND: dict[str, Any] = {
         1: 100,  # 1 week out
         0: 0,  # shipping week (known)
     },
-    # Trend values for EWMA forecasting (from prosim_forecasting.htm)
-    "trend_values": {
-        "X": 328,
-        "Y": 220,
-        "Z": 169,
-    },
 }
 
 # =============================================================================
@@ -446,6 +403,33 @@ SIMULATION: dict[str, Any] = {
     "shipping_frequency": 4,  # every 4 weeks (monthly)
 }
 
+RIVAL_STYLES: dict[str, dict[str, float]] = {
+    "conservative": {
+        "quality_budget": 875.0,
+        "maintenance_budget": 650.0,
+        "most_hours": 40.0,
+        "trainees_per_week": 1,
+        "last_training_week": 12,
+        "weeks_of_raw_material": 2,
+    },
+    "balanced": {
+        "quality_budget": 1000.0,
+        "maintenance_budget": 700.0,
+        "most_hours": 48.0,
+        "trainees_per_week": 2,
+        "last_training_week": 12,
+        "weeks_of_raw_material": 2,
+    },
+    "aggressive": {
+        "quality_budget": 1200.0,
+        "maintenance_budget": 800.0,
+        "most_hours": 60.0,
+        "trainees_per_week": 9,
+        "last_training_week": 10,
+        "weeks_of_raw_material": 3,
+    },
+}
+
 # =============================================================================
 # AGGREGATE CONFIG
 # =============================================================================
@@ -454,7 +438,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "production": {
         "parts_rates": PARTS_PRODUCTION_RATES,
         "assembly_rates": ASSEMBLY_PRODUCTION_RATES,
-        "reject_rate": REJECT_RATE,
         "reject_rate_config": REJECT_RATE_CONFIG,
         "bom": BOM,
         "raw_materials_per_part": RAW_MATERIALS_PER_PART,
@@ -473,7 +456,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "equipment": {
         "repair": MACHINE_REPAIR,
-        "repair_config": MACHINE_REPAIR_CONFIG,
         "cost_per_hour": EQUIPMENT_COST_PER_HOUR,
         "higher_priced_assembly_machine": HIGHER_PRICED_ASSEMBLY_MACHINE,
         "higher_priced_assembly_machine_cost_per_hour": (
@@ -491,4 +473,5 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "demand": DEMAND,
     "simulation": SIMULATION,
+    "rivals": RIVAL_STYLES,
 }

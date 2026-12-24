@@ -7,7 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The plant runs by the original 1996 rules and prices: recipes, hiring by number, training while working, no-shows, 20 to 60 hours on a machine, setup, ordering, bought parts, storage and late products (Discoveries #20 to #23, #27, #28)
+- Productive hours are the hours a machine really ran. Missing material cuts the hours of every machine that needs it, and nothing is made without material (Discovery #29)
+- Companies are scored by efficiency: the standard cost of the good products they made, divided by what they spent, for the week and since week 1 (Discovery #25)
+- A new game starts from the original week 1, so the first plan is for week 2. Games already under way keep their past scores and use the new rules from their next week
+- Decision and report files are read and written with the company first and the week second (Discovery #26). In decision files, a training flag of 1 means train
+- Luck depends only on the game's seed, so a saved game plays out the same after it is loaded
+- Computer rivals plan with the same rules, prices and checks as students, and from their own reports. They now play each week along with the student
+- The game manual and help page list the rules and prices, without playing advice. The checks on a plan no longer give any
+- Rivals know the last week of the game and order nothing that would arrive too late
+- The reject rate comes only from the quality budget. The separate `reject_rate` setting did nothing and is gone
+
 ### Added
+- Any worker can go on any machine, new hires included, on the command line and on the web
+
+### Fixed
+- Web pages load with the current version of Starlette
+- A refused plan on the web comes back as it was typed
+- Budgets and orders on the command line refuse negative numbers and text, and ask again
+- A game on the command line ends after its last week
+- `prosim process` saves the week before it shows the report, and no longer waits for Enter
+- The shipping week was announced a week late on the web
+- Rivals keep playing in games longer than 16 weeks
+- A student's week and the rivals' weeks are saved together, or not at all
+
+### Removed
+- The `--lang` option, which changed nothing. The game is in English
+
+### Added earlier
 - Initial project structure
 - Implementation plan document
 - Archive of original course materials

@@ -131,7 +131,6 @@ def _validate_budgets(decisions: Decisions) -> ValidationResult:
                 field="quality_budget",
                 message="Quality budget seems unusually high",
                 value=str(decisions.quality_budget),
-                suggestion="Typical budgets are $0-$5,000",
             )
         )
 
@@ -150,7 +149,6 @@ def _validate_budgets(decisions: Decisions) -> ValidationResult:
                 field="maintenance_budget",
                 message="Maintenance budget seems unusually high",
                 value=str(decisions.maintenance_budget),
-                suggestion="Typical budgets are $0-$5,000",
             )
         )
 
@@ -196,18 +194,6 @@ def _validate_orders(decisions: Decisions, company: Company) -> ValidationResult
                 )
             )
 
-    # Warning for buying parts vs manufacturing
-    total_parts_ordered = decisions.total_parts_ordered
-    if total_parts_ordered > 1000:
-        result.add_warning(
-            ValidationError(
-                field="part_orders",
-                message="Buying large quantities of parts may be expensive",
-                value=str(total_parts_ordered),
-                suggestion="Consider manufacturing parts in-house when possible",
-            )
-        )
-
     return result
 
 
@@ -237,7 +223,6 @@ def _validate_machine_assignments(
             ValidationError(
                 field="machine_decisions",
                 message="Parts are being produced but no assembly is scheduled",
-                suggestion="Schedule assembly machines to produce finished products",
             )
         )
 

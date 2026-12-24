@@ -23,6 +23,7 @@ prosim/
 │   ├── decisions.py # Weekly decision input
 │   ├── inventory.py # Inventory tracking
 │   ├── machines.py  # Machine definitions
+│   ├── opening.py   # The end of the original week 1
 │   ├── operators.py # Workforce management
 │   ├── orders.py    # Order tracking
 │   └── report.py    # Weekly reports
@@ -34,6 +35,9 @@ prosim/
 │   ├── demand.py       # Demand generation
 │   ├── inventory.py    # Inventory management
 │   ├── workforce.py    # Operator management
+│   ├── scoring.py      # Efficiency and ranking
+│   ├── report_builder.py # Weekly report
+│   ├── ai_player.py    # Computer rivals
 │   ├── validation.py   # Decision validation
 │   └── calibration.py  # Parameter calibration
 │
@@ -78,72 +82,39 @@ prosim/
 
 The `Simulation.process_week()` method orchestrates all weekly calculations:
 
-```python
-def process_week(company, decisions) -> SimulationWeekResult:
-    # 1. Apply decisions to machine floor
-    machine_floor = apply_decisions(decisions)
+1. Put the planned worker, part and hours on each machine.
+2. Staff the machines: hire new numbers, train, and count who was left off. Machines whose worker doesn't show up stand empty.
+3. Receive the orders due this week, then place the new ones.
+4. Draw breakdowns.
+5. Work out the hours each machine ran and what it made.
+6. Update raw materials, parts and products.
+7. Ship, if it is a shipping week.
+8. Add up the costs and the score.
+9. Build the report and move to the next week.
 
-    # 2. Process workforce (training, scheduling, efficiency)
-    workforce, efficiency_results = process_workforce(decisions)
-
-    # 3. Receive pending orders
-    inventory = receive_orders(company.orders)
-
-    # 4. Calculate production
-    production_result = calculate_production(machine_floor, efficiency_results)
-
-    # 5. Update inventory with production
-    inventory = apply_production(inventory, production_result)
-
-    # 6. Handle shipping (if shipping week)
-    if is_shipping_week(week):
-        inventory, demand_result = process_shipping(inventory, demand)
-
-    # 7. Calculate costs
-    cost_report = calculate_costs(production, inventory, workforce)
-
-    # 8. Generate report
-    return SimulationWeekResult(report, updated_company)
-```
+Everything that carries over from week to week lives in the `Company`, running costs and running score included.
 
 ### 2. Production Algorithm
 
 **Location**: `prosim/engine/production.py`
 
-The production formula calculates net output through several stages:
-
 ```
-Productive Hours = (Scheduled Hours - Setup Time) × Operator Efficiency
-Gross Production = Productive Hours × Production Rate
-Rejects = Gross Production × Reject Rate
-Net Production = Gross Production - Rejects
+Hours worked   = Scheduled hours - Setup - Breakdown - Time lost to missing material
+Gross output   = Hours worked × Production rate × Worker's pace
+Rejects        = Gross output × Reject rate
+Good output    = Gross output - Rejects
 ```
 
-**Implementation details:**
+The report's "Productive Hours" are the hours worked (Discovery #29). They are taken in this order:
 
-```python
-class ProductionEngine:
-    def calculate_machine_production(self, input: ProductionInput) -> MachineProductionResult:
-        # Step 1: Calculate setup time (when part type changes)
-        setup_hours = self.calculate_setup_time(machine, new_part_type)
+1. **Setup**: when a machine changes to another product or its part, X takes 2 hours, Y 3 and Z 4.
+2. **Breakdown**: a machine that breaks down loses 10% of its scheduled hours. This share is inferred from one case.
+3. **Raw material**: if the parts department needs more than there is, all its machines lose the same share of their hours.
+4. **Parts**: assembly can use opening stock, parts received and 80% of the week's good parts. For Z', then Y', then X', if a part is short, every machine whose product needs it loses the same share of its hours.
 
-        # Step 2: Calculate available hours after setup
-        available_hours = max(0.0, scheduled_hours - setup_hours)
+**Recipes** (Discovery #20): X uses one X'. Y uses one X' and one Y'. Z uses one X', one Y' and one Z'. Rejected products use parts too.
 
-        # Step 3: Apply operator efficiency
-        productive_hours = available_hours * operator_efficiency
-
-        # Step 4: Calculate gross production
-        production_rate = self.get_production_rate(part_type, department)
-        gross_production = productive_hours * production_rate
-
-        # Step 5: Apply reject rate
-        reject_rate = self.config.production.reject_rate  # Default: 15.14% of gross (corrected Jul 2026 per Discovery #19; old 17.8% was a net-vs-gross artifact)
-        rejects = gross_production * reject_rate
-        net_production = gross_production - rejects
-
-        return MachineProductionResult(...)
-```
+**Raw material** (Discovery #19): 1 unit for each X', 2 for each Y' and 3 for each Z', rejects included.
 
 **Production Rates:**
 
@@ -156,96 +127,35 @@ class ProductionEngine:
 | Assembly | Y | 30 |
 | Assembly | Z | 20 |
 
-**Setup Time:**
-- Incurred when machine switches to different part type
-- Default: 2 hours (configurable per department)
-- No setup time when continuing same part type
+No setup time is lost when a machine keeps the same part type.
 
 ### 3. Operator Efficiency Algorithm
 
 **Location**: `prosim/engine/workforce.py`, `prosim/config/defaults.py`
 
-#### Verified Two-Component Model (Dec 2025)
-
-Forensic analysis of `week1.txt` and XTC game state files revealed that operator output is determined by **two separate hidden stats**:
+#### Pace
 
 ```
-Output = Scheduled_Hours × Time_Efficiency × Production_Rate × Proficiency × (1 - Reject_Rate)
+Pace = Training matrix [quality tier][training level] × Proficiency
 ```
 
-| Component | Stored In | Meaning | Range |
-|-----------|-----------|---------|-------|
-| **Time Efficiency** | XTC float 1 | Productive Hours ÷ Scheduled Hours | 64-103% |
-| **Proficiency** | XTC float 2 | Output quality multiplier (fixed at hire) | 51-104% |
+Quality tier and proficiency are fixed. The training level goes up by one, to at most 10, for each week of training. A worker in training costs $200 that week and still works their scheduled hours, at the pace they had when the week began.
 
-**Evidence from Week 1 report (`archive/data/week1.txt`):**
-```
-Operator 1: Time Eff 92.5% × Proficiency 70.1% = 64.8% combined
-Operator 3: Time Eff 92.5% × Proficiency 103.7% = 95.9% combined (expert!)
-Operator 5: Time Eff 100.0% × Proficiency 55.2% = 55.2% combined
-```
+An earlier version of this section treated productive ÷ scheduled hours as part of a worker's efficiency. Discovery #29 replaces it: those hours are lost to setup, breakdowns and missing material.
 
-The Training Matrix in `defaults.py` represents the **combined** efficiency (Time × Proficiency) at each training level and quality tier. The matrix was verified against XTC files with 0.2% average error.
+#### The 28 workers (Discovery #28)
 
-#### Operator Efficiency Ceiling (Dec 2025)
+- Every company starts with workers 1 to 9, already part-trained (Discovery #23).
+- Scheduling a number from 10 to 28 hires that worker for $300. They work the same week.
+- A number is the same person in every company.
+- A worker left off the plan costs $200. After two weeks off in a row they leave, for $400, and can't come back.
+- A machine stands empty if its worker has left, doesn't exist, or is on another machine too.
 
-Each operator has a **maximum efficiency ceiling** determined by their Quality Tier (Proficiency). Training improves Time Efficiency, but cannot exceed the ceiling set by Proficiency.
-
-**Cross-game analysis of Operator 3:**
-| Game Run | Proficiency | Notes |
-|----------|-------------|-------|
-| Andy (company 12, week 2) | 111.9% | Expert |
-| Shorty (company 13, week 2) | 108.9% | Expert |
-| Nelson (company 14, week 2) | 106.2% | Expert |
-| week1.txt | 103.7% | Expert |
-
-Operator 3 is consistently an expert across **all** game runs (std dev 3.1%), suggesting starting operators (1-9) have **fixed profiles**:
-
-| Operator | Profile | Ceiling |
-|----------|---------|---------|
-| Op 3 | Expert | ~132% |
-| Op 7 | Strong | ~110% |
-| Op 4 | Low | ~60% |
-| Op 5 | Low | ~55% |
-
-**Hired operators (10+)** appear to have randomized quality tiers.
-
-#### Current Implementation (Two-Component Model)
-
-The implementation uses the verified two-component model where efficiency is calculated from the training matrix and proficiency:
-
-```python
-class Operator:
-    @property
-    def efficiency(self) -> float:
-        """Combined efficiency = time_efficiency × proficiency."""
-        if self.is_in_training_class:
-            return 0.0
-        return self.time_efficiency * self.proficiency
-
-    @property
-    def time_efficiency(self) -> float:
-        """Time efficiency from training matrix lookup."""
-        return TRAINING_MATRIX[self.quality_tier][self.training_level] / 100.0
-```
-
-**Starting operator profiles** (fixed, verified via XTC analysis):
-
-| Op | Quality Tier | Proficiency | Max Efficiency | Notes |
-|----|--------------|-------------|----------------|-------|
-| 1 | 6 | 1.039 | ~119% | Normal |
-| 2 | 5 | 1.097 | ~120% | Normal |
-| 3 | 9 | 1.122 | **~134%** | **EXPERT** |
-| 4 | 5 | 1.093 | ~119% | Normal |
-| 5 | 5 | 1.028 | ~112% | Normal |
-| 6 | 9 | 0.836 | ~100% | High tier, low prof |
-| 7 | 9 | 0.934 | ~112% | Below average |
-| 8 | 2 | 0.850 | ~95% | Low tier |
-| 9 | 2 | 0.900 | ~100% | Low tier |
+Each worker's tier, starting level and proficiency are in `prosim/config/defaults.py:WORKERS`. All are marked as estimates.
 
 #### XTC Game State File Verification (Dec 2025)
 
-Binary analysis of `prosim.xtc` (Week 9) and `prosim1.xtc` (Week 13) validates the two-component model:
+Binary analysis of `prosim.xtc` (Week 9) and `prosim1.xtc` (Week 13) was used to check the training matrix and proficiency:
 
 **XTC Float Format:**
 - Each operator record contains two IEEE 754 floats after a `0x15` delimiter
@@ -281,15 +191,17 @@ Costs are calculated in two categories:
 
 | Category | Formula |
 |----------|---------|
-| Labor | `productive_hours × $10/hr` |
-| Machine Setup | `setup_hours × $40/hr` |
-| Machine Repair | `repair_count × $400` |
-| Raw Materials | `gross_production × RM_cost` |
-| Purchased Parts | `parts_received × part_cost` |
-| Equipment Usage | `productive_hours × equip_rate` |
-| Parts Carrying | `ending_inventory × $0.05/unit` |
-| Products Carrying | `ending_inventory × $0.10/unit` |
-| Demand Penalty | `unfulfilled × $10/unit` |
+| Labor | `scheduled_hours × $10`, time and a half above 40 hours |
+| Machine Setup | `setup_hours × $20` |
+| Machine Repair | `breakdowns × $400` |
+| Raw Materials | `units used × $1.1416` (an average; the original's volume pricing is not solved) |
+| Purchased Parts | `bought parts used × price`: X' $2.55, Y' $4.43, Z' $6.45 |
+| Equipment Usage | `scheduled_hours × $20`, $40 on the fifth assembly machine |
+| Parts Carrying | `ending inventory × rate`: X' $0.05, Y' $0.09, Z' $0.13 |
+| Products Carrying | `ending inventory × rate`: X $0.10, Y $0.23, Z $0.42 |
+| Demand Penalty | `products late × price`: X $0.65, Y $1.50, Z $2.80 |
+
+Bought parts are charged when assembly uses them, not when they arrive. This is inferred (Discovery #27).
 
 #### Overhead Costs
 
@@ -297,87 +209,46 @@ Costs are calculated in two categories:
 |----------|---------|
 | Quality Planning | Decision input |
 | Plant Maintenance | Decision input |
-| Training Cost | `operators_trained × $1,000` |
-| Hiring Cost | `new_hires × $2,700` |
-| Layoff Cost | `weeks_unscheduled × $200` |
-| Termination Cost | `terminated × $400` |
-| RM Carrying | `ending_RM × $0.01/unit` |
-| Ordering Cost | `orders × $100 + expedited × $1,200` |
+| Training Cost | `workers trained × $200` |
+| Hiring Cost | `new hires × $300` |
+| Layoff Cost | `workers left off × $200`, `workers who leave × $400` |
+| RM Carrying | `ending inventory × $0.03` |
+| Ordering Cost | `raw material orders × $1,200 + kinds of part ordered × $400` |
 | Fixed Expense | `$1,500/week` |
 
 ### 5. Game Performance Efficiency (Distinguished from Operator Efficiency)
 
-**Location**: Game-level metric, not directly in code
-
-The game calculates an **overall efficiency metric** to rank company performance:
+**Location**: `prosim/engine/scoring.py`
 
 ```
-Game Efficiency = (Standard Costs / Actual Costs) × 100%
+Efficiency = Standard cost ÷ Actual cost × 100%
 ```
 
-**Important distinction:**
-- **Operator Efficiency**: How well an operator produces output (`Production / Expected`)
-- **Game Efficiency**: How cost-effective the company operates (`Standard / Actual`)
+Each good finished product earns its standard cost in the week it is made: X $3.22, Y $7.56, Z $13.93 (Discovery #25). Actual cost is everything the company spent.
 
-**Interpretation:**
-| Efficiency | Meaning |
-|------------|---------|
-| > 100% | Outperforming standard (lower actual costs) |
-| = 100% | Meeting standard exactly |
-| < 100% | Underperforming (higher actual costs) |
+- **Since week 1**: total standard cost over total actual cost, for every week played. Companies are ranked by this figure.
+- **Variance per unit**: (standard cost - actual cost) ÷ good finished products.
+- **On-time delivery**: units shipped on time ÷ units ordered, over the shipping weeks so far. This is our rule. Every surviving report prints "NA".
+
+This is not the same as a worker's pace, which compares one worker's output with the standard rate.
 
 ### 6. Demand Generation Algorithm
 
 **Location**: `prosim/engine/demand.py`
 
-Demand follows a forecasting model with decreasing uncertainty:
+The first truck takes the numbers on the original's week 1 report (X 8,467, Y 6,973, Z 5,475). For each later truck, the engine draws one estimate for each product in the week the truck before it leaves: the same numbers plus a random amount with a standard deviation of 300. The amount depends on the game's seed, the week and the product, so every company in a game sees the same demand.
 
-```python
-class DemandManager:
-    def generate_forecast(self, product: str, weeks_until_shipping: int) -> DemandForecast:
-        base_demand = self.config.demand.base_demand[product]  # X=8467, Y=6973, Z=5475
-        std_dev = self.config.demand.forecast_std_dev_weeks_out[weeks_until_shipping]
+The estimate doesn't change after that. The truck takes exactly that number, plus anything carried over from the last truck.
 
-        # Generate actual demand (revealed at shipping)
-        actual = max(0, int(random.gauss(base_demand, std_dev)))
-
-        return DemandForecast(
-            product=product,
-            forecast_mean=base_demand,
-            forecast_std_dev=std_dev,
-            actual_demand=actual,  # Only revealed at shipping
-        )
-```
-
-**Uncertainty by weeks until shipping:**
-
-| Weeks Out | Std Dev |
-|-----------|---------|
-| 4 | 300 |
-| 3 | 300 |
-| 2 | 200 |
-| 1 | 100 |
-| 0 (shipping) | 0 (exact) |
+In the original the estimate moved every week and closed in on the real order (Discovery #30). `forecast_std_dev_weeks_out` holds the original's spread for each week, 300, 200 and 100, but the engine uses only the figure for the week of the draw.
 
 ### 7. Machine Repair Algorithm
 
 **Location**: `prosim/engine/simulation.py`
 
-Machine breakdowns are stochastic events:
+Each week every machine has a 10% chance of a breakdown. The draw depends on the game's seed, the company, the week and the machine, so a change of plan never shifts another machine's luck. A machine that isn't running can't break down. A breakdown costs $400, charged to the machine's product, and 10% of its scheduled hours.
 
-```python
-def generate_machine_repairs(self) -> dict[str, int]:
-    repairs = {"X": 0, "Y": 0, "Z": 0}
-    probability = self.config.equipment.repair.probability_per_machine_per_week  # 10%
-
-    for machine in self.machine_floor.machines.values():
-        if random.random() < probability:
-            # Machine broke down - attribute to current product type
-            product_type = machine.assignment.part_type.replace("'", "")
-            repairs[product_type] += 1
-
-    return repairs
-```
+The odds are an estimate. What the maintenance budget does is unknown, so it has no effect on them.
 
 ### 8. Inventory Management Algorithm
 
@@ -410,6 +281,24 @@ class InventoryManager:
         return inventory
 ```
 
+### 9. Computer Rivals
+
+**Location**: `prosim/engine/ai_player.py`
+
+A rival plays by the same rules as a student, and its plan goes through the same checks. It plans from its own reports, stock, orders and forecasts, and the rules in the settings. It works out each worker's pace and its reject share from past reports, and doesn't see training levels, proficiency or the seed.
+
+Each week it:
+
+1. Takes the next shipment, less the products in stock, and spreads it over the weeks left.
+2. Works out the parts needed for this week and next, less the parts in stock.
+3. Shares the machines out by hours of work, and gives the faster workers to assembly.
+4. Shortens the hours if material or parts won't last.
+5. Orders the parts that next week will lack.
+6. Orders raw material for the week it will arrive, counting what is already on the way. Like a student, it knows the last week, and orders nothing that would arrive after it or cover weeks beyond it.
+7. Trains workers in turn.
+
+The three styles differ only in settings (`prosim/config/defaults.py:RIVAL_STYLES`): the two budgets, the most hours on a machine, how many workers are trained and until when, and how many weeks a raw material order covers.
+
 ---
 
 ## API Reference
@@ -434,7 +323,7 @@ result = simulation.process_week(company, decisions)
 result.weekly_report     # WeeklyReport
 result.updated_company   # Company
 result.production_result # ProductionResult
-result.cost_report       # WeeklyCostReport
+result.weekly_cost_report # WeeklyCostReport
 ```
 
 ### Company Model
@@ -446,7 +335,7 @@ from prosim.models.company import Company, GameState
 game_state = GameState.create_single_player(
     game_id="abc123",
     company_name="My Company",
-    max_weeks=15,
+    max_weeks=16,
     random_seed=42,
 )
 
@@ -457,8 +346,8 @@ company = game_state.get_company(company_id=1)
 company.current_week        # int
 company.inventory           # Inventory
 company.workforce           # Workforce
-company.machine_floor       # MachineFloor
-company.order_book          # OrderBook
+company.machines            # MachineFloor
+company.orders              # OrderBook
 company.total_costs         # float
 company.latest_report       # WeeklyReport | None
 ```
@@ -494,8 +383,8 @@ config = get_default_config()
 
 # Create from dictionary
 config = ProsimConfig.from_dict({
-    "production": {"reject_rate": 0.15},
-    "workforce": {"efficiency": {"trained_min": 0.97}},
+    "production": {"share_of_new_parts_usable": 0.7},
+    "workforce": {"costs": {"hiring_cost": 500.0}},
 })
 
 # Load from file
@@ -505,7 +394,7 @@ config = ProsimConfig.from_file("config.json")
 config.to_file("config.yaml")
 
 # Merge overrides
-new_config = config.merge({"production": {"reject_rate": 0.12}})
+new_config = config.merge({"simulation": {"max_scheduled_hours": 50.0}})
 ```
 
 ### File I/O API
@@ -552,41 +441,37 @@ The `ProsimConfig` class contains nested configuration sections:
 production:
   parts_rates: {X': 60, Y': 50, Z': 40}
   assembly_rates: {X: 40, Y: 30, Z: 20}
-  reject_rate: 0.1514  # of GROSS output at $750 quality budget (corrected Jul 2026 per Discovery #19; old 0.178 was a net-vs-gross artifact)
-  bom: {X: {X': 1}, Y: {Y': 1}, Z: {Z': 1}}
+  bom: {X: {X': 1}, Y: {X': 1, Y': 1}, Z: {X': 1, Y': 1, Z': 1}}
   raw_materials_per_part: {X': 1.0, Y': 2.0, Z': 3.0}  # corrected Jul 2026 per Discovery #19 (was uniform 1.0/1.0/1.0)
-  setup_time: {parts_department: 2.0, assembly_department: 2.0}
+  setup_hours: {X: 2.0, Y: 3.0, Z: 4.0}
+  share_of_new_parts_usable: 0.8
+  part_shortage_order: [Z', Y', X']
 
 logistics:
   lead_times:
     raw_materials_regular: 3
     raw_materials_expedited: 1
     purchased_parts: 1
-  expedited_shipping_cost: 1200.0
+  raw_material_order_cost: 1200.0
+  parts_order_cost: 400.0
 
 workforce:
-  efficiency:
-    trained_min: 0.95
-    trained_max: 1.00
-    untrained_min: 0.60
-    untrained_max: 0.90
   costs:
-    hiring_cost: 2700.0
+    hiring_cost: 300.0
     layoff_cost_per_week: 200.0
     termination_cost: 400.0
-    training_cost_per_worker: 1000.0
+    training_cost_per_worker: 200.0
+  weeks_off_before_leaving: 2
 
 equipment:
   repair:
     probability_per_machine_per_week: 0.10
     cost_per_repair: 400.0
-  # Legacy per-productive-hour rates below are SUPERSEDED (corrected Jul 2026 per
-  # Discovery #19): equipment is actually billed per SCHEDULED hour at a blended
-  # rate of ~$21.05/hr (8000/380 in REPT14); these were 3-4x too high. Kept for
-  # reference only — see `EQUIPMENT_USAGE_COST_PER_SCHEDULED_HOUR` in defaults.py.
+    share_of_hours_lost: 0.10
   rates:
-    parts_department: 100.0
-    assembly_department: 80.0
+    per_scheduled_hour: 20.0
+    higher_priced_assembly_machine: 5
+    higher_priced_assembly_machine_per_hour: 40.0
 
 costs:
   fixed:
@@ -594,7 +479,7 @@ costs:
   # Carrying costs are VALUE-SCALED per type, not flat (corrected Jul 2026 per
   # Discovery #19) — verified exactly against REPT14 ending inventories:
   carrying:
-    raw_materials: 0.01  # still UNVERIFIED/estimated; evidence suggests ~0.03
+    raw_materials: 0.03
     parts: {X': 0.05, Y': 0.09, Z': 0.13}
     products: {X: 0.10, Y: 0.23, Z: 0.42}
   labor:
@@ -602,8 +487,13 @@ costs:
     overtime_multiplier: 1.5
     # Basis corrected Jul 2026 per Discovery #19: charged on SCHEDULED hours
     # (not productive/efficiency-adjusted hours), plus 1.5x premium above 40h/week
+  setup_per_hour: 20.0
+  purchased_parts: {X': 2.55, Y': 4.43, Z': 6.45}
+  late_products: {X: 0.65, Y: 1.50, Z: 2.80}
+  standard: {X: 3.22, Y: 7.56, Z: 13.93}
 
 demand:
+  base_demand: {X: 8467, Y: 6973, Z: 5475}
   forecast_std_dev_weeks_out: {4: 300, 3: 300, 2: 200, 1: 100, 0: 0}
 
 simulation:
@@ -614,6 +504,11 @@ simulation:
   regular_hours: 40.0
   shipping_frequency: 4
   random_seed: null
+
+rivals:
+  conservative: {quality_budget: 875, maintenance_budget: 650, most_hours: 40, trainees_per_week: 1, last_training_week: 12, weeks_of_raw_material: 2}
+  balanced: {quality_budget: 1000, maintenance_budget: 700, most_hours: 48, trainees_per_week: 2, last_training_week: 12, weeks_of_raw_material: 2}
+  aggressive: {quality_budget: 1200, maintenance_budget: 800, most_hours: 60, trainees_per_week: 9, last_training_week: 10, weeks_of_raw_material: 3}
 ```
 
 ### Parameter Sources
@@ -626,51 +521,35 @@ Parameters are marked as **verified** or **estimated**:
 | Reject rate formula | Verified | 15.14% of gross at $750, floor ~1.5% at $2,500 (corrected Jul 2026 per Discovery #19; old 17.8% was a net-vs-gross artifact) |
 | Raw materials per part (X'=1, Y'=2, Z'=3) | Verified | REPT14 replay, Discovery #19 |
 | Labor basis (scheduled hrs + overtime >40h @1.5x) | Verified | REPT14 replay exact ($4,000), Discovery #19 |
-| Equipment usage (~$21.05/scheduled hr) | Verified | REPT14 replay exact ($8,000 total), Discovery #19; per-dept split unresolved |
-| Carrying costs (value-scaled: parts 0.05/0.09/0.13, products 0.10/0.23/0.42) | Verified | REPT14 replay exact per-type, Discovery #19; RM carrying rate still estimated |
+| Equipment usage ($20/scheduled hr, fifth assembly machine $40) | Verified | All four reports, Discovery #22 |
+| Recipes (X'; X'+Y'; X'+Y'+Z') | Verified | All four reports, Discovery #20 |
+| Carrying costs (value-scaled: parts 0.05/0.09/0.13, products 0.10/0.23/0.42) | Verified | REPT14 replay exact per-type, Discovery #19 |
+| Raw material storage ($0.03) | Verified | Week 2 reports, Discovery #27 |
 | Lead times | Verified | Course materials |
-| Hiring cost ($2,700) | Verified | week1.txt |
-| Layoff cost ($200) | Verified | week1.txt |
-| Termination cost ($400) | Verified | week1.txt |
+| Hiring cost ($300) | Verified | Four reports, Discovery #27 |
+| Ordering ($1,200 raw material, $400 per kind of part) | Verified | Four reports, Discovery #27 |
+| Bought parts ($2.55, $4.43, $6.45) | Verified | Reports and price list, Discovery #27; charged when used is inferred |
+| Layoff cost ($200) | Verified | Week 2 reports, Discovery #28 |
+| Leaving ($400) | Price list and slides only | Discovery #28 |
+| Late products ($0.65, $1.50, $2.80) | Price list and slides only | Discovery #27 |
+| Standard costs ($3.22, $7.56, $13.93) | Verified | Four reports, Discovery #25 |
 | Fixed expense ($1,500) | Verified | week1.txt |
 | Repair cost ($400) | Verified | week1.txt |
 | Labor rate ($10/hr) | Verified | PPT materials |
-| Setup time (2 hrs) | Estimated | - |
-| Training cost ($1,000) | Estimated | - |
+| Setup (X 2, Y 3, Z 4 hours at $20) | Verified | Week 2 reports, Discovery #27 |
+| Training cost ($200, while working) | Verified | Two decision/report pairs, Discovery #21 |
+| Hours lost to a breakdown (10%) | Inferred from one case | Discovery #29 |
 | Machine repair probability | Estimated | 10-15% |
-| Operator efficiency ranges | Estimated | Observed ranges |
+| Worker profiles (1 to 28) | Estimated | Discoveries #23, #28 |
 
 ### Customizing Configuration
 
-**Example: Creating a difficulty variant**
+**Example: changing a price and the breakdown odds**
 
 ```python
-# Easy mode - lower reject rate, more efficient workers
-easy_config = ProsimConfig.from_dict({
-    "production": {"reject_rate": 0.10},
-    "workforce": {
-        "efficiency": {
-            "trained_min": 0.98,
-            "untrained_min": 0.75,
-        }
-    },
-    "equipment": {
-        "repair": {"probability_per_machine_per_week": 0.05}
-    },
-})
-
-# Hard mode - higher reject rate, less efficient workers
-hard_config = ProsimConfig.from_dict({
-    "production": {"reject_rate": 0.25},
-    "workforce": {
-        "efficiency": {
-            "trained_max": 0.95,
-            "untrained_max": 0.75,
-        }
-    },
-    "equipment": {
-        "repair": {"probability_per_machine_per_week": 0.20}
-    },
+config = ProsimConfig.from_dict({
+    "workforce": {"costs": {"training_cost_per_worker": 250.0}},
+    "equipment": {"repair": {"probability_per_machine_per_week": 0.05}},
 })
 ```
 
@@ -748,7 +627,7 @@ Game state is saved as JSON:
     "game_id": "xyz789",
     "mode": "single_player",
     "current_week": 5,
-    "max_weeks": 15,
+    "max_weeks": 16,
     "random_seed": 42,
     "companies": [
       {
@@ -861,9 +740,8 @@ See [calibration_report.md](calibration_report.md) for detailed calibration find
 Key findings:
 - Production rates match documentation exactly
 - Reject rate (of gross output) varies 1.5% - 15.14% (influenced by quality budget, floor at ~1.5%; corrected Jul 2026 per Discovery #19 — old 17.8% was a net-vs-gross artifact)
-- Operator efficiency ranges: trained 95-120%, untrained 20-67%
 - All verified cost constants match original files
-- Fixed operator profiles: Operators 1-9 have consistent ceilings across game instances
+- A worker's number is the same person, at the same pace, in every company
 
 ---
 

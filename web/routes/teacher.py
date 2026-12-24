@@ -37,8 +37,9 @@ async def teacher_panel(
 
     if not db_game:
         return templates.TemplateResponse(
+            request,
             "pages/not_found.html",
-            {"request": request, "message": "Game not found"},
+            {"message": "Game not found"},
             status_code=404,
         )
 
@@ -46,9 +47,9 @@ async def teacher_panel(
     competitors = teacher_service.get_competitors(db, db_game)
 
     return templates.TemplateResponse(
+        request,
         "pages/teacher.html",
         {
-            "request": request,
             "game": db_game,
             "competitors": competitors,
             "strategies": list(DIFFICULTY_STRATEGIES.keys()),
@@ -98,9 +99,9 @@ async def auto_advance(
     db.refresh(db_game)
 
     return templates.TemplateResponse(
+        request,
         "components/teacher_status.html",
         {
-            "request": request,
             "game": db_game,
             "competitors": competitors,
             "advance_result": {
@@ -144,9 +145,9 @@ async def add_competitor(
     competitors = teacher_service.get_competitors(db, db_game)
 
     return templates.TemplateResponse(
+        request,
         "components/competitor_list.html",
         {
-            "request": request,
             "game": db_game,
             "competitors": competitors,
         },
@@ -170,9 +171,9 @@ async def list_competitors(
     competitors = teacher_service.get_competitors(db, db_game)
 
     return templates.TemplateResponse(
+        request,
         "components/competitor_list.html",
         {
-            "request": request,
             "game": db_game,
             "competitors": competitors,
         },
@@ -200,9 +201,9 @@ async def remove_competitor(
     competitors = teacher_service.get_competitors(db, db_game)
 
     return templates.TemplateResponse(
+        request,
         "components/competitor_list.html",
         {
-            "request": request,
             "game": db_game,
             "competitors": competitors,
         },
@@ -223,18 +224,15 @@ async def process_competitors(
         return HTMLResponse("<p>Game not found</p>", status_code=404)
 
     teacher_service = get_teacher_service()
-    teacher_service.process_competitors_week(
-        db=db,
-        db_game=db_game,
-        target_week=db_game.current_week,
-    )
+    teacher_service.advance_competitors(db, db_game)
+    db.commit()
 
     competitors = teacher_service.get_competitors(db, db_game)
 
     return templates.TemplateResponse(
+        request,
         "components/competitor_list.html",
         {
-            "request": request,
             "game": db_game,
             "competitors": competitors,
         },

@@ -54,9 +54,9 @@ class ProductionResult:
 @dataclass
 class ProductionInput:
     machine: Machine
+    reject_rate: float
     pace: float = 0.0
     hours_worked: float | None = None
-    reject_rate: float | None = None
 
 
 @dataclass
@@ -143,9 +143,6 @@ class ProductionEngine:
         machine = production_input.machine
         assignment = machine.assignment
         part_type = assignment.part_type if assignment else None
-        reject_rate = production_input.reject_rate
-        if reject_rate is None:
-            reject_rate = self.config.production.reject_rate
 
         run = _MachineRun(
             machine=machine,
@@ -156,7 +153,7 @@ class ProductionEngine:
             hours_worked=0.0,
             pace=0.0,
             rate=self.get_production_rate(part_type or "", machine.department),
-            reject_rate=reject_rate,
+            reject_rate=production_input.reject_rate,
         )
         if assignment and assignment.operator_id and machine.is_assigned:
             run.operator_id = assignment.operator_id
@@ -303,8 +300,8 @@ class ProductionEngine:
         self,
         machine_floor: MachineFloor,
         paces: dict[int, float],
+        reject_rate: float,
         materials: MaterialsOnHand | None = None,
-        reject_rate: float | None = None,
     ) -> ProductionResult:
         production_inputs = []
         for machine in machine_floor.machines.values():

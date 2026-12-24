@@ -5,24 +5,33 @@
 {% block content %}
 <h1>How to Play PROSIM</h1>
 
+{% macro money(amount) %}${{ "{:,.0f}".format(amount) if amount == amount|int else "{:,.2f}".format(amount) }}{% endmacro %}
+{% macro price_list(prices) %}{% for item, price in prices.items() %}{{ item }} {{ money(price) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
+{% macro rate_list(rates) %}{% for item, rate in rates.items() %}{{ item }} = {{ rate }}/hr{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
+{% macro weeks(count) %}{{ count }} week{% if count != 1 %}s{% endif %}{% endmacro %}
+{% set making = rules.production %}
+{% set costs = rules.costs %}
+{% set staff = rules.workforce %}
+{% set machines = rules.equipment %}
+{% set waits = rules.logistics.lead_times %}
+
 <nav>
     <strong>Contents:</strong>
     <a href="#objective">Objective</a> |
     <a href="#production">Production</a> |
     <a href="#decisions">Weekly Decisions</a> |
-    <a href="#costs">Costs</a> |
-    <a href="#tips">Strategy Tips</a>
+    <a href="#costs">Costs</a>
 </nav>
 
 <section id="objective">
     <h2>Game Objective</h2>
     <p>
-        You are the production manager of a manufacturing company. Your goal is to
-        <strong>minimize total costs</strong> while meeting customer demand.
+        You are the production manager of a manufacturing company. Companies are ranked by
+        <strong>efficiency since week 1</strong>: the standard cost of the good products they
+        made, divided by everything they spent.
     </p>
     <p>
-        The game runs for a set number of weeks (typically 15). At the end,
-        the company with the lowest total costs wins.
+        Standard costs: {{ price_list(costs.standard) }}. A product counts in the week it is made.
     </p>
 </section>
 
@@ -35,30 +44,41 @@ Raw Materials → Parts Department → Parts (X', Y', Z') → Assembly Departmen
     </pre>
 
     <h3>Departments</h3>
-    <p><strong>Parts Department</strong> (Machines 1-4)</p>
+    <p><strong>Parts Department</strong> (Machines 1-{{ limits.parts_machines }})</p>
     <ul>
         <li>Converts raw materials into parts</li>
-        <li>Production rates: X' = 60/hr, Y' = 50/hr, Z' = 40/hr</li>
+        <li>Standard pace: {{ rate_list(making.parts_rates) }}</li>
     </ul>
 
-    <p><strong>Assembly Department</strong> (Machines 5-9)</p>
+    <p><strong>Assembly Department</strong> (Machines {{ limits.parts_machines + 1 }}-{{ limits.parts_machines + limits.assembly_machines }})</p>
     <ul>
         <li>Converts parts into finished products</li>
-        <li>Production rates: X = 40/hr, Y = 30/hr, Z = 20/hr</li>
-        <li>Each product requires 1 part (X→X', Y→Y', Z→Z')</li>
+        <li>Standard pace: {{ rate_list(making.assembly_rates) }}</li>
+        {% for product, recipe in making.bom.items() %}
+        <li>Each {{ product }} uses {% for part, count in recipe.items() %}{{ count }} {{ part }}{% if not loop.last %} + {% endif %}{% endfor %}</li>
+        {% endfor %}
+        <li>Can use {{ "%.0f%%"|format(making.share_of_new_parts_usable * 100) }} of the good parts made the same week</li>
     </ul>
 
     <h3>Workforce</h3>
     <ul>
-        <li><strong>Untrained operators:</strong> 60-90% efficiency</li>
-        <li><strong>Trained operators:</strong> 95-100% efficiency</li>
-        <li>Training costs $1,000 and takes 1 week</li>
+        <li>Workers differ in pace. The report shows what each one made.</li>
+        <li>A worker in training still works that week</li>
+        <li>Scheduling a new hire's number hires them, and they work that same week</li>
+        <li>A worker left off the plan {{ weeks(staff.weeks_off_before_leaving) }} in a row leaves for good</li>
+        <li>A machine stands empty if its worker has left, doesn't exist, or is on another machine too</li>
     </ul>
 
     <h3>Quality</h3>
     <p>
-        Approximately 17.8% of production is rejected due to quality issues.
-        Higher quality budgets may reduce this rate.
+        Some of what each machine makes is rejected. A higher quality budget lowers the share.
+        Rejected products use parts too.
+    </p>
+
+    <h3>Running Short</h3>
+    <p>
+        When a part or raw material runs short, every machine that needs it loses the same
+        share of its hours.
     </p>
 </section>
 
@@ -67,24 +87,28 @@ Raw Materials → Parts Department → Parts (X', Y', Z') → Assembly Departmen
 
     <h3>Budgets</h3>
     <ul>
-        <li><strong>Quality Budget:</strong> Invest in quality control (suggested: $500-1000)</li>
-        <li><strong>Maintenance Budget:</strong> Invest in equipment maintenance (suggested: $500-1000)</li>
+        <li><strong>Quality Budget</strong></li>
+        <li><strong>Maintenance Budget</strong></li>
     </ul>
 
     <h3>Orders</h3>
     <ul>
-        <li><strong>Regular Raw Materials:</strong> 3-week lead time</li>
-        <li><strong>Expedited Raw Materials:</strong> 1-week lead time (+$1,200)</li>
-        <li><strong>Purchased Parts (X', Y', Z'):</strong> 1-week lead time</li>
+        <li><strong>Regular Raw Materials:</strong> {{ weeks(waits["raw_materials_regular"]) }} lead time</li>
+        <li><strong>Expedited Raw Materials:</strong> {{ weeks(waits["raw_materials_expedited"]) }} lead time</li>
+        <li><strong>Purchased Parts (X', Y', Z'):</strong> {{ weeks(waits["purchased_parts"]) }} lead time</li>
     </ul>
 
     <h3>Machine Assignments</h3>
-    <p>For each of the 9 machines, you decide:</p>
+    <p>For each machine, you decide:</p>
     <ul>
+        <li>Who works on it</li>
         <li>Which part/product type to make (X/Y/Z)</li>
         <li>How many hours to schedule (0 for off, or {{ "%g to %g"|format(limits.min_scheduled_hours, limits.max_scheduled_hours) }})</li>
-        <li>Whether to send the operator for training</li>
+        <li>Whether the worker is trained that week</li>
     </ul>
+
+    <h3>Shipping</h3>
+    <p>Orders ship every {{ weeks(limits.shipping_frequency) }}. What can't ship is carried over to the next shipment.</p>
 </section>
 
 <section id="costs">
@@ -92,61 +116,28 @@ Raw Materials → Parts Department → Parts (X', Y', Z') → Assembly Departmen
 
     <h3>Per-Product Costs</h3>
     <ol>
-        <li>Labor ($10/hour)</li>
-        <li>Machine Set-Up (when changing part types)</li>
-        <li>Machine Repair (random failures, $400)</li>
-        <li>Raw Materials ($5/lb)</li>
-        <li>Purchased Parts (varies by part type)</li>
-        <li>Equipment Usage ($20/hour)</li>
-        <li>Parts Carrying Cost (inventory holding)</li>
-        <li>Products Carrying Cost (inventory holding)</li>
-        <li>Demand Penalty (unfulfilled orders)</li>
+        <li>Labor ({{ money(costs.labor.regular_hourly) }} a scheduled hour, times {{ costs.labor.overtime_multiplier }} above {{ "%g"|format(limits.regular_hours) }} hours)</li>
+        <li>Machine Set-Up ({{ money(costs.setup_per_hour) }} an hour when a machine changes over: {% for item, hours in making.setup_hours.items() %}{{ item }} {{ "%g"|format(hours) }} hours{% if not loop.last %}, {% endif %}{% endfor %})</li>
+        <li>Machine Repair ({{ money(machines.repair.cost_per_repair) }} a breakdown)</li>
+        <li>Raw Materials</li>
+        <li>Purchased Parts ({{ price_list(costs.purchased_parts) }}, charged when used)</li>
+        <li>Equipment Usage ({{ money(machines.rates.per_scheduled_hour) }} a scheduled hour; machine {{ limits.parts_machines + machines.rates.higher_priced_assembly_machine }} is {{ money(machines.rates.higher_priced_assembly_machine_per_hour) }})</li>
+        <li>Parts Carrying Cost ({{ price_list(costs.carrying.parts) }} a week)</li>
+        <li>Products Carrying Cost ({{ price_list(costs.carrying.products) }} a week)</li>
+        <li>Demand Penalty ({{ price_list(costs.late_products) }} for each product that ships late)</li>
     </ol>
 
     <h3>Overhead Costs</h3>
     <ol>
         <li>Quality Planning (your budget)</li>
         <li>Plant Maintenance (your budget)</li>
-        <li>Training Cost ($1,000/operator)</li>
-        <li>Hiring Cost ($2,700/new hire)</li>
-        <li>Layoff Cost ($200/week unscheduled, $400 termination)</li>
-        <li>Raw Materials Carrying Cost</li>
-        <li>Ordering Cost</li>
-        <li>Fixed Expense ($1,500/week)</li>
+        <li>Training Cost ({{ money(staff.costs.training_cost_per_worker) }} a worker each week)</li>
+        <li>Hiring Cost ({{ money(staff.costs.hiring_cost) }} a new hire)</li>
+        <li>Layoff Cost ({{ money(staff.costs.layoff_cost_per_week) }} for a week off the plan, {{ money(staff.costs.termination_cost) }} when a worker leaves)</li>
+        <li>Raw Materials Carrying Cost ({{ money(costs.carrying.raw_materials) }} a unit each week)</li>
+        <li>Ordering Cost ({{ money(rules.logistics.raw_material_order_cost) }} a raw material order, regular or expedited; {{ money(rules.logistics.parts_order_cost) }} for each kind of part)</li>
+        <li>Fixed Expense ({{ money(costs.fixed.fixed_expense_per_week) }} a week)</li>
     </ol>
-</section>
-
-<section id="tips">
-    <h2>Strategy Tips</h2>
-
-    <h3>Early Game (Weeks 1-4)</h3>
-    <ul>
-        <li>Train your operators - efficiency gains pay off quickly</li>
-        <li>Order raw materials early (3-week lead time!)</li>
-        <li>Focus on one or two product types initially</li>
-    </ul>
-
-    <h3>Mid Game (Weeks 5-10)</h3>
-    <ul>
-        <li>Monitor demand forecasts and adjust production</li>
-        <li>Keep safety stock of parts for assembly</li>
-        <li>Balance production across product types based on demand</li>
-    </ul>
-
-    <h3>Late Game (Weeks 11+)</h3>
-    <ul>
-        <li>Reduce raw material orders as game winds down</li>
-        <li>Focus on meeting remaining demand</li>
-        <li>Minimize ending inventory (carrying costs)</li>
-    </ul>
-
-    <h3>General Tips</h3>
-    <ul>
-        <li>Shipping occurs every 4 weeks - plan ahead!</li>
-        <li>Unfulfilled demand carries heavy penalties</li>
-        <li>Consistent scheduling reduces setup costs</li>
-        <li>Quality and maintenance budgets prevent costly problems</li>
-    </ul>
 </section>
 
 <section>

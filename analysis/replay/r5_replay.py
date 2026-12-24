@@ -289,7 +289,8 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
         oracle_op = Operator(operator_id=op, quality_tier=tier,
                              training_level=level, proficiency=prof)
         mr = engine.calculate_machine_production(
-            ProductionInput(machine=machine, pace=oracle_op.efficiency))
+            ProductionInput(machine=machine, reject_rate=REJECT_RATE_TRUE,
+                            pace=oracle_op.efficiency))
         results["oracle_sched"].append(
             {"operator": op, "type": label, "gross": mr.gross_production,
              "net": mr.net_production, "rejects": mr.rejects,
@@ -300,7 +301,8 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
         machine2 = machine2.assign(operator_id=op, part_type=label,
                                    scheduled_hours=r["productive"])
         mr2 = engine.calculate_machine_production(
-            ProductionInput(machine=machine2, pace=oracle_op.efficiency))
+            ProductionInput(machine=machine2, reject_rate=REJECT_RATE_TRUE,
+                            pace=oracle_op.efficiency))
         results["oracle_prodhrs"].append(
             {"operator": op, "type": label, "gross": mr2.gross_production,
              "net": mr2.net_production, "rejects": mr2.rejects,
@@ -311,7 +313,8 @@ def run_engine(decs: dict, rept: dict, eff: dict) -> dict:
         nat_op = Operator(operator_id=op, quality_tier=WORKERS[op].quality_tier,
                           training_level=10, proficiency=WORKERS[op].proficiency)
         mrn = engine.calculate_machine_production(
-            ProductionInput(machine=machine, pace=nat_op.efficiency))
+            ProductionInput(machine=machine, reject_rate=REJECT_RATE_TRUE,
+                            pace=nat_op.efficiency))
         results["native"].append(
             {"operator": op, "type": label, "gross": mrn.gross_production,
              "net": mrn.net_production, "rejects": mrn.rejects,

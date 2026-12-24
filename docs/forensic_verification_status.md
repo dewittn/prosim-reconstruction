@@ -59,11 +59,9 @@ This score is calculated by the benchmark script at `prosim/engine/accuracy_benc
 
 ### Why Production Rates Score Lower
 
-The 77.8% production rate accuracy reflects that REPT files include **proficiency effects** in output:
-- Our formula: `Output = Productive_Hours × Rate`
-- Actual PROSIM: `Output = Productive_Hours × Rate × Proficiency`
+The benchmark compares output with `Productive_Hours × Rate`, but a report's output also depends on the worker: `Productive_Hours × Rate × Pace`. The engine includes pace; the benchmark leaves it out.
 
-The REPT data conflates rate and proficiency. This doesn't mean our rates are wrong (they're verified at 60/50/40 and 40/30/20), but the benchmark can't separate the proficiency component.
+The REPT data conflates rate and pace. This doesn't mean our rates are wrong (they're verified at 60/50/40 and 40/30/20), but the benchmark can't separate the pace component.
 
 ### Data Requirements for True End-to-End Validation
 
@@ -105,9 +103,9 @@ To measure **DECS→REPT accuracy** (not component accuracy) beyond the one repl
 | Assembly production rates (X=40, Y=30, Z=20) | ✅ VERIFIED | 100% | REPT files, spreadsheet |
 | Reject rate = 15.14% of GROSS at $750 (curve anchored on empirical point) | ✅ VERIFIED | 99% | REPT14 exact replay (Discovery #19); old 17.8% was a net-vs-gross artifact |
 | Reject rate floor (~1.5%) | ✅ VERIFIED | 90% | Week 16 spreadsheet |
-| Availability / productive hours (downtime below scheduled) | ⚠️ PARTIAL | 40% | Observed exactly in REPT14 (Discovery #19); no generative model — injectable input only |
-| Setup time (2 hours on part change) | ⚠️ PARTIAL | 70% | Estimated from patterns |
-| Bill of Materials (nested: X=X'; Y=X'+Y'; Z=X'+Y'+Z') | ✅ VERIFIED | 99% | All four archived weeks within 1 unit (Discovery #20). **Engine still uses the wrong 1:1 recipe** |
+| Productive hours (scheduled less setup, breakdowns and missing material) | ✅ VERIFIED | 95% | Predicts every machine's hours in all four reports (Discovery #29). The 10% a breakdown takes is inferred from one case |
+| Setup time (X 2, Y 3, Z 4 hours on part change) | ✅ VERIFIED | 99% | Hours and charges in the week 2 reports (Discoveries #27, #29) |
+| Bill of Materials (nested: X=X'; Y=X'+Y'; Z=X'+Y'+Z') | ✅ VERIFIED | 99% | All four archived weeks within 1 unit (Discovery #20) |
 | Raw materials consumed (gross parts × {X'=1, Y'=2, Z'=3}) | ✅ VERIFIED | 95% | REPT14 replay: 10249 ≈ reported 10247 (Discovery #19) |
 
 ### Operator System
@@ -115,30 +113,33 @@ To measure **DECS→REPT accuracy** (not component accuracy) beyond the one repl
 | Element | Status | Confidence | Source |
 |---------|--------|------------|--------|
 | Training matrix (11×10) | ✅ VERIFIED | 99.8% | XTC files, spreadsheet |
-| Two-component efficiency model | ✅ VERIFIED | 95% | week1.txt analysis |
+| Pace = training matrix × proficiency | ⚠️ PARTIAL | 80% | Each worker's pace is the same in every company (Discovery #28). How it splits into tier, level and proficiency is an estimate |
 | Fixed operator profiles (ops 1-9) | ✅ VERIFIED | 90% | Cross-game REPT analysis + XTC constants (note: both XTC files are the SAME game — see key_discoveries.md #14) |
-| Starting operator assignments | ✅ VERIFIED | 85% | Multiple REPT files |
-| Hired workers (numbers 10 to 28) | ⚠️ PARTIAL | 90% | The same person in every company, hired by number for $300 (Discovery #28). Abilities known for a few only. **Engine never hires and would randomize them** |
+| Starting operator pace (61% to 122% in week 1) | ✅ VERIFIED | 95% | week1.txt (Discovery #23). Starting levels are estimates |
+| Hired workers (numbers 10 to 28) | ⚠️ PARTIAL | 90% | The same person in every company, hired by number for $300 (Discovery #28). First-week pace known for 13, 18 and 26 only; the other abilities are estimates |
 | XTC Float2 component meaning | 🟡 PARTIAL | 60% | Fixed-at-hire efficiency-band coefficient (Jul 2026, see #14); exact formula open |
-| Training progression formula | ⚠️ PARTIAL | 65% | Inferred from matrix |
+| Training progression (one level for each week of training) | ⚠️ PARTIAL | 65% | Inferred from matrix |
 
 ### Cost System
 
 | Element | Status | Confidence | Source |
 |---------|--------|------------|--------|
-| Hiring cost ($300 per worker) | ✅ VERIFIED | 99% | Four reports and the 2004 price list (Discovery #27). **Engine still charges $2,700, the week 1 total for nine workers** |
-| Ordering ($1,200 per raw material order, $400 per part order) | ✅ VERIFIED | 99% | Four reports (Discovery #27). **Engine still uses $100 per order plus $1,200 for rush** |
-| Setup ($20/hour; X 2, Y 3, Z 4 hours) | ✅ VERIFIED | 99% | Exact per product in week 2 for three companies (Discovery #27). **Engine still uses $40/hour** |
-| Layoff cost ($200/week) | ✅ VERIFIED | 100% | week1.txt |
+| Hiring cost ($300 per worker) | ✅ VERIFIED | 99% | Four reports and the 2004 price list (Discovery #27). The $2,700 once listed here was the week 1 total for nine workers |
+| Ordering ($1,200 per raw material order, $400 per part order) | ✅ VERIFIED | 99% | Four reports (Discovery #27) |
+| Setup ($20/hour; X 2, Y 3, Z 4 hours) | ✅ VERIFIED | 99% | Exact per product in week 2 for three companies (Discovery #27) |
+| Layoff cost ($200/week) | ✅ VERIFIED | 100% | Three week 2 reports (Discoveries #27, #28) |
 | Termination cost ($400) | ✅ VERIFIED | 95% | `ProSim_intro.ppt` (Discovery #28). No surviving report charges it |
 | Fixed expense ($1,500/week) | ✅ VERIFIED | 100% | week1.txt |
 | Machine repair cost ($400) | ✅ VERIFIED | 100% | week1.txt |
 | Labor rate ($10/hr) | ✅ VERIFIED | 100% | PPT materials |
 | Labor basis (scheduled hrs × $10 + overtime >40h at 1.5×) | ✅ VERIFIED | 99% | REPT14 replay: exact 4000 (2300/1700/0), Discovery #19 |
 | Raw material cost (units × ~$1.1416 weighted-avg unit price) | ✅ VERIFIED | 90% | REPT14 replay ≈ 11700 (Discovery #19); per-type RM prices unresolved |
-| Equipment usage ($20 per SCHEDULED hour; assembly machine 5 is $40) | ✅ VERIFIED | 99% | Exact per product in all four archived weeks (Discovery #22). **Engine still uses the blended $21.05** |
-| Training cost ($200 per operator per week; operator keeps working) | ✅ VERIFIED | 95% | Two decision/report pairs (Discovery #21). **Engine still charges $1,000 and idles the operator** |
-| Carrying costs (value-scaled per type: parts 0.05/0.09/0.13, products 0.10/0.23/0.42) | ✅ VERIFIED | 95% | REPT14 replay exact per-type (Discovery #19); RM carrying rate still estimated |
+| Equipment usage ($20 per SCHEDULED hour; assembly machine 5 is $40) | ✅ VERIFIED | 99% | Exact per product in all four archived weeks (Discovery #22) |
+| Training cost ($200 per operator per week; operator keeps working) | ✅ VERIFIED | 95% | Two decision/report pairs (Discovery #21) |
+| Carrying costs (value-scaled per type: parts 0.05/0.09/0.13, products 0.10/0.23/0.42) | ✅ VERIFIED | 95% | REPT14 replay exact per-type (Discovery #19) |
+| Raw material storage ($0.03 per unit) | ✅ VERIFIED | 99% | Three week 2 reports (Discovery #27) |
+| Bought parts (X' $2.55, Y' $4.43, Z' $6.45) | ✅ VERIFIED | 95% | week1.txt and REPT13 (Discovery #27). That they are charged when used is inferred |
+| Late products (X $0.65, Y $1.50, Z $2.80) | ⚠️ PARTIAL | 85% | 2004 price list and slides (Discovery #27). No shipping-week report survives |
 
 ### Logistics System
 
@@ -146,7 +147,6 @@ To measure **DECS→REPT accuracy** (not component accuracy) beyond the one repl
 |---------|--------|------------|--------|
 | Regular RM lead time (3 weeks) | ✅ VERIFIED | 100% | Course materials |
 | Expedited RM lead time (1 week) | ✅ VERIFIED | 100% | Course materials |
-| Expedited shipping cost ($1,200) | ✅ VERIFIED | 100% | Course materials |
 | Purchased parts lead time (1 week) | ✅ VERIFIED | 100% | Course materials |
 
 ### Stochastic Elements
@@ -162,7 +162,8 @@ To measure **DECS→REPT accuracy** (not component accuracy) beyond the one repl
 
 | Element | Status | Confidence | Source |
 |---------|--------|------------|--------|
-| Game efficiency formula | ✅ VERIFIED | 95% | Spreadsheet analysis |
+| Game efficiency (standard cost ÷ actual cost; X $3.22, Y $7.56, Z $13.93 for each good product) | ✅ VERIFIED | 99% | All four reports (Discovery #25) |
+| On-time delivery since week 1 | ❓ UNKNOWN | - | Every surviving report prints "NA". The rule in use is ours: units shipped on time ÷ units ordered |
 | Shipping frequency (4 weeks) | ✅ VERIFIED | 100% | Multiple sources |
 | Max simulation weeks (24) | ✅ VERIFIED | 100% | XTC header byte 40 |
 | Default game length (16 weeks) | ✅ VERIFIED | 90% | Course materials |
@@ -183,15 +184,14 @@ ASSEMBLY_RATES = {"X": 40, "Y": 30, "Z": 20}  # units per productive hour
 
 **Verification Method**:
 ```python
-# From any REPT file, verify: Production ≈ Productive_Hours × Rate
-# Example from REPT14.DAT:
-#   Operator on X': 42.5 prod hrs × 60 rate = 2550 units (matches file)
+# From any REPT file:
+# production + rejects = productive_hours × rate × the worker's pace
 ```
 
 **Source Files**:
 - `archive/data/REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT` (production columns)
 - `archive/spreadsheets/ProsimTable.xls` (Results tab)
-- `prosim/config/defaults.py:PRODUCTION_RATES`
+- `prosim/config/defaults.py` (`PARTS_PRODUCTION_RATES`, `ASSEMBLY_PRODUCTION_RATES`)
 
 **Cross-Reference**: `docs/verification_guide.md` Section 1
 
@@ -248,13 +248,13 @@ TRAINING_MATRIX = {
     # tier: [level 0 (untrained), level 1 (A), ..., level 10 (J)]
     0: [20, 61, 79, 89, 96, 100, 103, 106, 108, 109, 109],
     1: [21, 63, 81, 91, 98, 103, 106, 109, 111, 112, 112],
-    2: [20, 64, 82, 92, 99, 104, 107, 110, 112, 113, 114],
-    3: [21, 64, 83, 93, 100, 105, 108, 111, 113, 114, 115],
-    4: [21, 65, 84, 94, 101, 106, 109, 112, 114, 115, 116],
-    5: [22, 66, 85, 95, 102, 107, 110, 113, 115, 117, 118],
-    6: [21, 66, 85, 95, 103, 108, 111, 114, 116, 117, 118],
-    7: [22, 66, 86, 96, 103, 108, 112, 115, 117, 118, 119],
-    8: [22, 67, 86, 97, 104, 109, 112, 115, 117, 119, 120],
+    2: [21, 64, 82, 93, 100, 104, 108, 110, 112, 114, 114],
+    3: [21, 64, 83, 94, 101, 106, 109, 112, 114, 116, 116],
+    4: [21, 65, 84, 95, 102, 107, 110, 113, 115, 117, 117],
+    5: [22, 66, 85, 96, 103, 108, 111, 114, 116, 118, 118],
+    6: [22, 66, 85, 96, 104, 108, 112, 115, 117, 118, 118],
+    7: [22, 66, 86, 97, 104, 109, 112, 115, 117, 119, 119],
+    8: [22, 67, 86, 97, 104, 109, 113, 116, 118, 120, 120],
     9: [22, 67, 87, 98, 105, 110, 113, 116, 118, 120, 120],
 }
 ```
@@ -290,84 +290,35 @@ def extract_xtc_floats(filepath):
 
 ---
 
-### 4. Two-Component Efficiency Model
+### 4. Worker Pace and Hours Worked
 
-**Status**: ✅ VERIFIED (95% confidence)
+**Status**: ✅ VERIFIED for hours (Discovery #29), ⚠️ PARTIAL for what pace is made of
 
 **Model**:
-```python
-# Output = Scheduled_Hours × Time_Efficiency × Rate × Proficiency × (1 - Reject_Rate)
-
-class Operator:
-    time_efficiency: float   # From training matrix lookup (improves with training)
-    proficiency: float       # Fixed at hire (quality ceiling)
-
-    @property
-    def combined_efficiency(self) -> float:
-        return self.time_efficiency * self.proficiency
+```
+Gross output = Productive hours × Rate × Pace
+Pace         = Training matrix [tier][level] × Proficiency
 ```
 
-**Evidence from week1.txt**:
-| Operator | Sched Hrs | Prod Hrs | Output | Time Eff | Proficiency | Combined |
-|----------|-----------|----------|--------|----------|-------------|----------|
-| Op 1 | 40 | 37.0 | 1556 | 92.5% | 70.1% | 64.8% |
-| Op 3 | 40 | 37.0 | 1535 | 92.5% | 103.7% | 95.9% |
-| Op 5 | 40 | 40.0 | 1105 | 100.0% | 55.2% | 55.2% |
+"Productive hours" are clock hours: scheduled hours less setup, breakdowns and time lost to missing material. They say nothing about the worker. An earlier version of this section read productive ÷ scheduled hours as a "time efficiency" that improves with training. Discovery #29 replaces it.
 
-**Key Insight**: Operator 3 has >100% proficiency (expert operator), explaining efficiency values exceeding 100%.
-
-**Verification Method**:
-```python
-# From week1.txt or REPT file:
-time_efficiency = productive_hours / scheduled_hours
-proficiency = actual_output / (productive_hours * standard_rate)
-# Combined should match training matrix value
-```
+**How to check**: pace is (production + rejects) ÷ (productive hours × rate). It comes out the same for a given worker in all three week 2 reports, within 0.4 points (Discovery #28).
 
 **Source Files**:
-- `archive/data/week1.txt` (human-readable Week 1 report)
-- `prosim/models/operators.py` (implementation)
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
+- `prosim/models/operators.py`, `prosim/engine/production.py`
 
 **Cross-Reference**: `docs/algorithms.md` Section 3
 
 ---
 
-### 5. Fixed Operator Profiles (Operators 1-9)
+### 5. The 28 Workers
 
-**Status**: ✅ VERIFIED (90% confidence)
+**Status**: ✅ VERIFIED that a number is the same person in every company (Discovery #28); ⚠️ PARTIAL for their abilities
 
-**Verified Profiles**:
-```python
-STARTING_OPERATOR_PROFILES = {
-    # op_id: (quality_tier, proficiency, notes)
-    1: (6, 1.039, "Normal"),
-    2: (5, 1.097, "Normal"),
-    3: (9, 1.122, "EXPERT - always highest performer"),
-    4: (5, 1.093, "Normal"),
-    5: (5, 1.028, "Normal"),
-    6: (9, 0.836, "High tier, low proficiency"),
-    7: (9, 0.934, "Below average"),
-    8: (2, 0.850, "Low tier"),
-    9: (2, 0.900, "Low tier"),
-}
-```
-
-**Cross-Game Evidence** (Operator 3 proficiency across companies 12, 13 and 14, all in week 2 after the same first week; Discovery #26):
-| Game Run | Week | Proficiency | Notes |
-|----------|------|-------------|-------|
-| Andy (company 12) | 2 | 111.9% | Expert |
-| Shorty (company 13) | 2 | 108.9% | Expert |
-| Nelson (company 14) | 2 | 106.2% | Expert |
-| week1.txt | 1 | 103.7% | Expert |
-
-**Standard Deviation**: 3.1% (consistent across games)
-
-**Implication**: Operators 1-9 have deterministic profiles. Operator 3 is ALWAYS the best starting operator.
-
-**Source Files**:
-- `archive/data/REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
-- `archive/data/week1.txt`
-- `prosim/config/defaults.py:STARTING_OPERATOR_PROFILES`
+- Workers 1 to 9 start part-trained. Their first-week pace is known from `week1.txt` (Discovery #23).
+- Workers 10 to 28 are hired by scheduling their number. Only 13, 18 and 26 have a known first week.
+- Tier, starting level and proficiency can't be separated from the reports, so every profile in `prosim/config/defaults.py:WORKERS` is marked as an estimate.
 
 **Cross-Reference**: `docs/algorithms.md` Section 3
 
@@ -375,30 +326,30 @@ STARTING_OPERATOR_PROFILES = {
 
 ### 6. Cost Constants
 
-**Status**: ✅ VERIFIED (100% confidence for listed items)
+**Status**: ✅ VERIFIED against the 2004 price list and the four reports (Discovery #27)
 
-**Verified from week1.txt**:
-```python
-VERIFIED_COSTS = {
-    "hiring_cost": 2700.0,           # $ per new hire
-    "layoff_cost_per_week": 200.0,   # $ per week unscheduled
-    "termination_cost": 400.0,       # $ after 2 weeks unscheduled
-    "fixed_expense_per_week": 1500.0, # $ weekly overhead
-    "machine_repair_cost": 400.0,    # $ per repair incident
-    "labor_rate_hourly": 10.0,       # $ per productive hour
-    "expedited_shipping": 1200.0,    # $ premium for 1-week RM delivery
-}
-```
+| Charge | Price |
+|---|---|
+| Hiring | $300 per worker |
+| Training | $200 per worker per week |
+| Left off the plan | $200 for the first week |
+| Leaving after two weeks off in a row | $400 (price list and slides; no report charges it) |
+| Raw material order | $1,200, regular or rush |
+| Part order | $400 per kind of part |
+| Bought parts | X' $2.55, Y' $4.43, Z' $6.45 |
+| Setup | $20 per hour: X 2 hours, Y 3, Z 4 |
+| Machines | $20 per scheduled hour, fifth assembly machine $40 |
+| Labor | $10 per scheduled hour, time and a half above 40 |
+| Raw material storage | $0.03 per unit |
+| Late products | X $0.65, Y $1.50, Z $2.80 (no report charges it) |
+| Fixed expense | $1,500 per week |
+| Machine repair | $400 per breakdown |
 
-**Verification Method**:
-```python
-# Parse week1.txt and extract cost values from report sections
-# Cross-reference with PPT course materials
-```
+The raw material price is still open: ~$1.1416 is an average, not the original's volume pricing.
 
 **Source Files**:
-- `archive/data/week1.txt` (lines showing each cost)
-- `archive/475ProSim.ppt`, `ProSim_intro.ppt`
+- `archive/spreadsheets/ProsimTable.xls` (`Cost`), `archive/docs/ProSim_intro.ppt`
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
 - `prosim/config/defaults.py`
 
 ---
@@ -457,8 +408,8 @@ VERIFIED_COSTS = {
 **Implementation**: Currently using configurable probability (default 10%)
 
 **Source Files**:
-- `prosim/config/schema.py:EquipmentRepairConfig`
-- `prosim/engine/simulation.py:generate_machine_repairs()`
+- `prosim/config/schema.py:MachineRepairConfig`
+- `prosim/engine/simulation.py:draw_breakdowns()`
 
 ---
 
@@ -488,7 +439,6 @@ FORECAST_STD_DEV = {
 - Exact random distribution (assumed Gaussian)
 - Whether demand correlates across products
 - Seasonal/trend components (if any)
-- Carryover penalty mechanics
 
 **Source Files**:
 - `archive/ProSim_intro.ppt`
@@ -498,18 +448,19 @@ FORECAST_STD_DEV = {
 
 ## Verification Procedures
 
-### How to Verify Production Calculations
+### How to Verify Worker Pace
 
 ```python
+from prosim.config.defaults import ASSEMBLY_PRODUCTION_RATES, PARTS_PRODUCTION_RATES
 from prosim.io.rept_parser import parse_rept
 
+rates = PARTS_PRODUCTION_RATES | ASSEMBLY_PRODUCTION_RATES
 report = parse_rept("archive/data/REPT14.DAT")
 
-for machine in report.production.machines:
-    expected_output = machine.productive_hours * PRODUCTION_RATES[machine.part_type]
-    actual_output = machine.units_produced
-    error = abs(expected_output - actual_output) / expected_output
-    print(f"Machine {machine.id}: Expected {expected_output}, Got {actual_output}, Error {error:.2%}")
+for row in report.production.all_machines:
+    if row.productive_hours:
+        pace = row.gross_production / (row.productive_hours * rates[row.part_type])
+        print(row.operator_id, f"{pace:.1%}")
 ```
 
 ### How to Verify Operator Efficiency
@@ -535,18 +486,10 @@ def verify_operator_efficiency(xtc_path, training_matrix):
 
 ### How to Verify Cost Calculations
 
-```python
-from prosim.io.rept_parser import parse_rept
+`tests/test_week2_replays.py` starts from the end of `week1.txt`, plays each company's week 2 and checks every cost line against `REPT12`, `REPT13` and `REPT14`.
 
-report = parse_rept("archive/data/week1.txt")
-
-# Check fixed expense
-assert report.costs.overhead.fixed_expense == 1500.0, "Fixed expense mismatch"
-
-# Check hiring cost (if new hires that week)
-if report.costs.overhead.hiring_cost > 0:
-    new_hires = report.costs.overhead.hiring_cost / 2700.0
-    print(f"Detected {new_hires} new hires")
+```bash
+uv run pytest --no-cov tests/test_week2_replays.py
 ```
 
 ---
@@ -605,18 +548,18 @@ uv run pytest tests/validation/test_against_original.py -v -k "reject"
 1. **Machine Repair Probability**: What is the exact formula? Does maintenance budget affect it?
 2. **XTC Float2**: What does this represent? Need XTC from game with training to determine.
 3. ~~**Reject Rate Discrepancy**: Why does REPT14 show 17.8% when formula predicts 14.9% at $750?~~ **RESOLVED (Discovery #19)**: the 17.8% was a net-vs-gross artifact. The report's "Production" column is NET good units; rejects are 15.14% of GROSS (0.1514/(1-0.1514) ≈ 0.178). The curve is now anchored on the empirical $750 → 15.14% point and reproduces all 9 operators exactly.
-4. **Availability / Downtime**: What generative model produces productive hours below scheduled (e.g. op6: 34.2 of 50)? Observed exactly in REPT14 but no formula yet — currently an injectable oracle input.
+4. ~~**Availability / Downtime**: What produces productive hours below scheduled?~~ **RESOLVED (Discovery #29)**: setup, breakdowns and missing material.
 
 ### Medium Priority (Edge Cases)
 
-5. **Hired Operator Stats**: How are quality tiers assigned to operators 10+? Random? Distribution?
+5. **Hired Operator Stats**: Each number from 10 to 28 is a fixed person (Discovery #28). What are the abilities of the 16 with no known first week?
 6. **Training Progression**: Exact formula for advancing training levels (weeks required per level?)
 7. ~~**Equipment Usage per-department split**~~ **RESOLVED (Discovery #22)**: $20 per scheduled hour, $40 on assembly machine 5.
 8. **Raw-material per-type prices**: Only the weighted-average unit price (~$1.1416) is derived; the individual X'/Y'/Z' RM prices remain unresolved.
 
 ### Low Priority (Minor Impact)
 
-7. **Carrying Cost Rates**: Parts ($0.05?) and products ($0.10?) per unit per week
+7. ~~**Carrying Cost Rates**~~ **RESOLVED (Discoveries #19, #27)**
 8. **Demand Correlation**: Do X, Y, Z demands correlate or vary independently?
 9. **Setup Time Edge Cases**: Setup time when machine was idle previous week?
 
@@ -632,7 +575,9 @@ uv run pytest tests/validation/test_against_original.py -v -k "reject"
 > weeks 1 and 2, `cumulative = week 1 + week 2`, which makes the prior state
 > solvable). Replaying DECS14 against that recovered state reproduces the core
 > production identity for all 9 operators exactly (0.00% error); run through the
-> engine's own (now-corrected) pathways, error is 8.90%. **Phase 2 below is
+> engine's own (July 2026) pathways, error was 8.90%. Since December 2026 the engine plays
+> companies 12, 13 and 14 from the end of `week1.txt` and matches every cost line within $1
+> (raw materials within 0.5%). **Phase 2 below is
 > therefore ACHIEVED for company 14, week 2.** What remains open is Phase 3 (sequential
 > multi-week validation) and Phase 4 (original software) — no run
 > longer than two weeks in a row, and no original executable, has surfaced. See `analysis/replay/r5_*`
@@ -725,7 +670,6 @@ closing the loop below for week 2:
 **Affected elements**:
 - Machine repair events (~10-15% probability each)
 - Demand variance (±300/200/100 units depending on forecast horizon)
-- Possibly: hired operator stat generation
 
 **Workaround**: Test only deterministic components, accept wider error bounds
 
@@ -743,7 +687,7 @@ PHASE 2: Single-Week End-to-End [ACHIEVED Jul 2026 — Discovery #19]
 ├── Had: DECS14 + REPT14 confirmed as a matched pair (Discovery #17)
 ├── Had: Starting state (end of week 1) back-derived from REPT14's own cumulative columns
 └── Tested: Single-week accuracy — core production identity exact (0/9 error);
-    engine's own pathways now 8.90% (down from 43.72% pre-fix)
+    engine's own pathways 8.90% in Jul 2026; every cost line within $1 since Dec 2026
 
 PHASE 3: Full Multi-Week End-to-End [STILL BLOCKED - Missing Data]
 ├── Have: Weeks 1 and 2 (week1.txt, then REPT12/13/14)
@@ -800,7 +744,8 @@ For multi-week simulations, errors compound. A 95% accurate model could be 90% a
 | Dec 2025 | Added Path to End-to-End Validation section | Claude Code |
 | Dec 2025 | Created accuracy_benchmark.py | Claude Code |
 | Jul 2026 | Documentation consistency pass per Discovery #19: corrected reject rate (17.8%→15.14% of gross), labor/equipment/carrying cost bases, "different games" framing for REPT12/13/14, and updated Path to End-to-End Validation (Phase 2 now ACHIEVED) | Claude Code |
-| Dec 2026 | Corrected bill of materials, equipment and training cost rows per Discoveries #20-#22 (engine not yet changed) | Claude Code |
+| Dec 2026 | Corrected bill of materials, equipment and training cost rows per Discoveries #20-#22 | Claude Code |
+| Dec 2026 | Feature 001 applied Discoveries #20-#23 and #25-#29 to the engine. Rows, records and procedures they overturn corrected here | Claude Code |
 
 ---
 

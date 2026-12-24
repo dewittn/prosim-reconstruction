@@ -50,9 +50,15 @@ class PartOrders(BaseModel):
     Maps to line 2 of DECS file.
     """
 
-    x_prime: float = Field(default=0.0, ge=0, description="X' parts to order")
-    y_prime: float = Field(default=0.0, ge=0, description="Y' parts to order")
-    z_prime: float = Field(default=0.0, ge=0, description="Z' parts to order")
+    x_prime: float = Field(
+        default=0.0, ge=0, allow_inf_nan=False, description="X' parts to order"
+    )
+    y_prime: float = Field(
+        default=0.0, ge=0, allow_inf_nan=False, description="Y' parts to order"
+    )
+    z_prime: float = Field(
+        default=0.0, ge=0, allow_inf_nan=False, description="Z' parts to order"
+    )
 
     @classmethod
     def from_list(cls, values: list[float]) -> "PartOrders":
@@ -82,14 +88,22 @@ class Decisions(BaseModel):
 
     week: int = Field(ge=1, description="Simulation week number")
     company_id: int = Field(ge=1, description="Company identifier")
-    quality_budget: float = Field(ge=0, description="Budget for quality planning")
-    maintenance_budget: float = Field(ge=0, description="Budget for plant maintenance")
+    quality_budget: float = Field(
+        ge=0, allow_inf_nan=False, description="Budget for quality planning"
+    )
+    maintenance_budget: float = Field(
+        ge=0, allow_inf_nan=False, description="Budget for plant maintenance"
+    )
     raw_materials_regular: float = Field(
-        default=0.0, ge=0, description="Regular raw materials order (3 week lead)"
+        default=0.0,
+        ge=0,
+        allow_inf_nan=False,
+        description="Regular raw materials order (3 week lead)",
     )
     raw_materials_expedited: float = Field(
         default=0.0,
         ge=0,
+        allow_inf_nan=False,
         description="Expedited raw materials order (1 week lead)",
     )
     part_orders: PartOrders = Field(

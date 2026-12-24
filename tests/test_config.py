@@ -10,10 +10,7 @@ from prosim.config import (
     ProsimConfig,
     get_default_config,
 )
-from prosim.config.defaults import (
-    calculate_reject_rate,
-    calculate_repair_probability,
-)
+from prosim.config.defaults import calculate_reject_rate
 
 
 class TestProsimConfig:
@@ -24,7 +21,6 @@ class TestProsimConfig:
         config = ProsimConfig()
 
         # Check production defaults
-        assert config.production.reject_rate == 0.1514
         assert config.production.parts_rates["X'"] == 60
         assert config.production.assembly_rates["X"] == 40
 
@@ -41,20 +37,19 @@ class TestProsimConfig:
         config = get_default_config()
 
         assert isinstance(config, ProsimConfig)
-        assert config.production.reject_rate == 0.1514
 
     def test_from_dict_partial(self) -> None:
         """Create config from partial dictionary."""
         data = {
             "production": {
-                "reject_rate": 0.15,
+                "share_of_new_parts_usable": 0.5,
             }
         }
 
         config = ProsimConfig.from_dict(data)
 
         # Override applied
-        assert config.production.reject_rate == 0.15
+        assert config.production.share_of_new_parts_usable == 0.5
         # Defaults preserved
         assert config.production.parts_rates["X'"] == 60
         assert config.logistics.raw_material_order_cost == 1200.0
@@ -85,42 +80,37 @@ class TestProsimConfig:
         assert "production" in data
         assert "logistics" in data
         assert "simulation" in data
-        assert data["production"]["reject_rate"] == 0.1514
+        assert data["production"]["share_of_new_parts_usable"] == 0.8
 
     def test_merge_overrides(self) -> None:
         """Merge overrides into config."""
         config = ProsimConfig()
         overrides = {
-            "production": {"reject_rate": 0.20},
+            "production": {"share_of_new_parts_usable": 0.6},
             "simulation": {"random_seed": 42},
         }
 
         merged = config.merge(overrides)
 
         # Original unchanged
-        assert config.production.reject_rate == 0.1514
+        assert config.production.share_of_new_parts_usable == 0.8
         assert config.simulation.random_seed is None
 
         # Merged has changes
-        assert merged.production.reject_rate == 0.20
+        assert merged.production.share_of_new_parts_usable == 0.6
         assert merged.simulation.random_seed == 42
 
         # Defaults preserved
         assert merged.production.parts_rates["X'"] == 60
 
-    def test_validation_reject_rate_bounds(self) -> None:
-        """Validate reject rate is between 0 and 1."""
-        # Valid
-        config = ProsimConfig.from_dict({"production": {"reject_rate": 0.5}})
-        assert config.production.reject_rate == 0.5
-
-        # Invalid - too high
+    @pytest.mark.parametrize("share", [-0.1, 1.5])
+    def test_a_share_must_be_between_0_and_1(self, share: float) -> None:
         with pytest.raises(ValueError):
-            ProsimConfig.from_dict({"production": {"reject_rate": 1.5}})
+            ProsimConfig.from_dict({"production": {"share_of_new_parts_usable": share}})
 
-        # Invalid - negative
-        with pytest.raises(ValueError):
-            ProsimConfig.from_dict({"production": {"reject_rate": -0.1}})
+    def test_settings_saved_with_a_reject_rate_still_load(self) -> None:
+        config = ProsimConfig.from_dict({"production": {"reject_rate": 0.1514}})
+        assert config == ProsimConfig()
 
     def test_validation_positive_costs(self) -> None:
         """Validate costs are non-negative."""
@@ -153,7 +143,6 @@ class TestConfigFiles:
         # Load back
         loaded = ProsimConfig.from_file(json_path)
         assert loaded.simulation.random_seed == 12345
-        assert loaded.production.reject_rate == 0.1514
 
     def test_load_nonexistent_file(self) -> None:
         """Raise FileNotFoundError for missing file."""
@@ -185,7 +174,6 @@ class TestLegacyConfig:
 
     def test_default_config_values(self) -> None:
         """Verify key DEFAULT_CONFIG values."""
-        assert DEFAULT_CONFIG["production"]["reject_rate"] == 0.1514
         assert DEFAULT_CONFIG["production"]["parts_rates"]["X'"] == 60
         assert DEFAULT_CONFIG["logistics"]["ordering"]["raw_material_order"] == 1200.0
         assert DEFAULT_CONFIG["workforce"]["costs"]["hiring_cost"] == 300.0
@@ -195,10 +183,6 @@ class TestLegacyConfig:
         pydantic_config = get_default_config()
 
         # Production
-        assert (
-            DEFAULT_CONFIG["production"]["reject_rate"]
-            == pydantic_config.production.reject_rate
-        )
         assert (
             DEFAULT_CONFIG["production"]["parts_rates"]
             == pydantic_config.production.parts_rates
@@ -254,28 +238,6 @@ class TestDerivedCalculations:
     @pytest.mark.parametrize("budget", [0.0, 1.0])
     def test_calculate_reject_rate_maximum(self, budget: float) -> None:
         assert calculate_reject_rate(budget) == 0.5
-
-    def test_calculate_repair_probability_base(self) -> None:
-        """Repair probability at base budget ($500) should be ~15%."""
-        prob = calculate_repair_probability(500.0)
-        assert prob == pytest.approx(0.15, abs=0.01)
-
-    def test_calculate_repair_probability_higher_budget(self) -> None:
-        """Higher maintenance budget should reduce repair probability."""
-        prob_500 = calculate_repair_probability(500.0)
-        prob_1000 = calculate_repair_probability(1000.0)
-
-        assert prob_1000 < prob_500
-
-    def test_calculate_repair_probability_bounds(self) -> None:
-        """Repair probability should stay in [0, 1] range."""
-        # Very low budget - should not exceed 1.0
-        prob_low = calculate_repair_probability(0.0)
-        assert 0.0 <= prob_low <= 1.0
-
-        # Very high budget - should hit floor of 0.0
-        prob_high = calculate_repair_probability(10000.0)
-        assert prob_high == 0.0
 
 
 class TestConfigDocumentation:

@@ -6,13 +6,17 @@ decision entry, and week processing.
 """
 
 import logging
+from collections.abc import Mapping, Sequence
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from starlette.datastructures import FormData
 
+from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
+from prosim.models.operators import Workforce
 from web.database.models import GameSession
 from web.database.session import get_db
 from web.dependencies import (
@@ -21,6 +25,7 @@ from web.dependencies import (
 )
 from web.services.game_service import get_game_service
 from web.services.simulation_service import get_simulation_service
+from web.services.teacher_service import get_teacher_service
 
 logger = logging.getLogger(__name__)
 
@@ -39,9 +44,9 @@ async def index(
     games = game_service.list_games(db)
 
     return templates.TemplateResponse(
+        request,
         "pages/index.html",
         {
-            "request": request,
             "games": games,
         },
     )
@@ -53,10 +58,9 @@ async def new_game_form(request: Request):
     templates = get_templates(request)
 
     return templates.TemplateResponse(
+        request,
         "pages/new_game.html",
-        {
-            "request": request,
-        },
+        {},
     )
 
 
@@ -106,8 +110,9 @@ async def game_view(
 
     if not db_game:
         return templates.TemplateResponse(
+            request,
             "pages/not_found.html",
-            {"request": request, "message": "Game not found"},
+            {"message": "Game not found"},
             status_code=404,
         )
 
@@ -120,9 +125,9 @@ async def game_view(
     decisions = game_service.get_decisions_history(db, db_game)
 
     return templates.TemplateResponse(
+        request,
         "pages/game.html",
         {
-            "request": request,
             "game": db_game,
             "game_state": game_state,
             "company": company,
@@ -173,8 +178,9 @@ async def view_report(
 
     if not db_game:
         return templates.TemplateResponse(
+            request,
             "pages/not_found.html",
-            {"request": request, "message": "Game not found"},
+            {"message": "Game not found"},
             status_code=404,
         )
 
@@ -185,8 +191,9 @@ async def view_report(
     report = company.get_report(week)
     if not report:
         return templates.TemplateResponse(
+            request,
             "pages/not_found.html",
-            {"request": request, "message": f"Report for week {week} not found"},
+            {"message": f"Report for week {week} not found"},
             status_code=404,
         )
 
@@ -196,9 +203,9 @@ async def view_report(
     report_text = output.getvalue()
 
     return templates.TemplateResponse(
+        request,
         "pages/report.html",
         {
-            "request": request,
             "game": db_game,
             "week": week,
             "report_text": report_text,
@@ -206,24 +213,77 @@ async def view_report(
     )
 
 
+def _decisions_page(
+    request: Request,
+    db_game: GameSession,
+    company: Company,
+    values: Mapping[str, str],
+    errors: Sequence[object] = (),
+    warnings: Sequence[object] = (),
+    status_code: int = 200,
+) -> Response:
+    return get_templates(request).TemplateResponse(
+        request,
+        "pages/decisions.html",
+        {
+            "game": db_game,
+            "company": company,
+            "week": company.current_week,
+            "values": values,
+            "worker_choices": _worker_choices(company.workforce),
+            "errors": errors,
+            "warnings": warnings,
+        },
+        status_code=status_code,
+    )
+
+
+def _worker_choices(workforce: Workforce) -> dict[str, str]:
+    on_payroll = {
+        str(number): f"{worker.display_name} ({worker.efficiency:.0%})"
+        for number, worker in sorted(workforce.operators.items())
+    }
+    can_be_hired = {
+        str(number): f"Operator {number} (new hire)" for number in workforce.hireable
+    }
+    return {"0": "Nobody", **on_payroll, **can_be_hired}
+
+
+def _starting_values(company: Company, last_plan: Decisions | None) -> dict[str, str]:
+    values = {
+        f"m{machine}_operator": str(worker)
+        for machine, worker in company.usual_workers.items()
+    }
+    if last_plan is None:
+        return values
+    values |= {
+        "quality_budget": str(last_plan.quality_budget),
+        "maintenance_budget": str(last_plan.maintenance_budget),
+        "raw_materials_regular": str(last_plan.raw_materials_regular),
+        "raw_materials_expedited": str(last_plan.raw_materials_expedited),
+        "part_orders_x": str(last_plan.part_orders.x_prime),
+        "part_orders_y": str(last_plan.part_orders.y_prime),
+        "part_orders_z": str(last_plan.part_orders.z_prime),
+    }
+    for machine, row in enumerate(last_plan.machine_decisions, start=1):
+        values[f"m{machine}_training"] = "1" if row.send_for_training else "0"
+        values[f"m{machine}_part_type"] = str(row.part_type)
+        values[f"m{machine}_hours"] = str(row.scheduled_hours)
+    return values
+
+
 @router.get("/game/{session_id}/decisions", response_class=HTMLResponse)
 async def decisions_form(
     request: Request,
     session_id: str,
     db: Session = Depends(get_db),
-):
-    """Show the decision entry form for the current week."""
-    templates = get_templates(request)
+) -> Response:
     game_service = get_game_service()
 
     db_game = db.query(GameSession).filter(GameSession.session_id == session_id).first()
 
     if not db_game:
-        return templates.TemplateResponse(
-            "pages/not_found.html",
-            {"request": request, "message": "Game not found"},
-            status_code=404,
-        )
+        return _game_not_found(request)
 
     if not db_game.is_active or db_game.is_complete:
         return RedirectResponse(
@@ -231,31 +291,26 @@ async def decisions_form(
             status_code=303,
         )
 
-    game_state = game_service.get_game_state(db_game)
-    company = game_state.get_company(1)
-
-    # Try to get previous week's decisions for pre-fill
-    prev_decisions = None
+    company = game_service.get_game_state(db_game).companies[1]
     history = game_service.get_decisions_history(db, db_game)
-    if history:
-        last = history[-1]
-        if last.decisions_json:
-            try:
-                prev_decisions = Decisions.model_validate_json(last.decisions_json)
-            except Exception:
-                pass
+    last_plan = None
+    if history and history[-1].decisions_json:
+        try:
+            last_plan = Decisions.model_validate_json(history[-1].decisions_json)
+        except ValidationError:
+            logger.warning("Could not read last week's plan for %s", session_id)
 
-    return templates.TemplateResponse(
-        "pages/decisions.html",
-        {
-            "request": request,
-            "game": db_game,
-            "company": company,
-            "week": company.current_week,
-            "prev": prev_decisions,
-            "errors": [],
-            "warnings": [],
-        },
+    return _decisions_page(
+        request, db_game, company, _starting_values(company, last_plan)
+    )
+
+
+def _game_not_found(request: Request) -> Response:
+    return get_templates(request).TemplateResponse(
+        request,
+        "pages/not_found.html",
+        {"message": "Game not found"},
+        status_code=404,
     )
 
 
@@ -264,11 +319,46 @@ def _read_machine_decision(form: FormData, machine_id: int) -> MachineDecision:
         return str(form.get(f"m{machine_id}_{field}", default))
 
     return MachineDecision(
-        operator_id=int(read("operator", machine_id)),
+        operator_id=int(read("operator", 0)),
         send_for_training=read("training", 0) == "1",
         part_type=int(read("part_type", 1)),
         scheduled_hours=float(read("hours", 0)),
     )
+
+
+def _read_plan(form: FormData, week: int, company: Company) -> Decisions:
+    def read(field: str) -> float:
+        return float(str(form.get(field, 0)))
+
+    return Decisions(
+        week=week,
+        company_id=company.company_id,
+        quality_budget=read("quality_budget"),
+        maintenance_budget=read("maintenance_budget"),
+        raw_materials_regular=read("raw_materials_regular"),
+        raw_materials_expedited=read("raw_materials_expedited"),
+        part_orders=PartOrders(
+            x_prime=read("part_orders_x"),
+            y_prime=read("part_orders_y"),
+            z_prime=read("part_orders_z"),
+        ),
+        machine_decisions=[
+            _read_machine_decision(form, machine_id)
+            for machine_id in company.machines.machines
+        ],
+    )
+
+
+def _describe_form_problem(problem: ValueError) -> list[dict[str, str]]:
+    if isinstance(problem, ValidationError):
+        return [
+            {
+                "field": ".".join(str(part) for part in error["loc"]),
+                "message": error["msg"],
+            }
+            for error in problem.errors()
+        ]
+    return [{"field": "form", "message": str(problem)}]
 
 
 @router.post("/game/{session_id}/decisions")
@@ -276,20 +366,14 @@ async def submit_decisions(
     request: Request,
     session_id: str,
     db: Session = Depends(get_db),
-):
-    """Process submitted decisions and advance the game one week."""
-    templates = get_templates(request)
+) -> Response:
     game_service = get_game_service()
     simulation_service = get_simulation_service()
 
     db_game = db.query(GameSession).filter(GameSession.session_id == session_id).first()
 
     if not db_game:
-        return templates.TemplateResponse(
-            "pages/not_found.html",
-            {"request": request, "message": "Game not found"},
-            status_code=404,
-        )
+        return _game_not_found(request)
 
     if not db_game.is_active or db_game.is_complete:
         return RedirectResponse(
@@ -298,131 +382,61 @@ async def submit_decisions(
         )
 
     game_state = game_service.get_game_state(db_game)
-    company = game_state.get_company(1)
+    company = game_state.companies[1]
     week = company.current_week
-
-    # Parse form data
     form = await request.form()
+    submitted = {field: str(value) for field, value in form.items()}
 
     try:
-        quality_budget = float(form.get("quality_budget", 0))
-        maintenance_budget = float(form.get("maintenance_budget", 0))
-        raw_materials_regular = float(form.get("raw_materials_regular", 0))
-        raw_materials_expedited = float(form.get("raw_materials_expedited", 0))
-        part_orders_x = float(form.get("part_orders_x", 0))
-        part_orders_y = float(form.get("part_orders_y", 0))
-        part_orders_z = float(form.get("part_orders_z", 0))
-
-        machine_decisions = [
-            _read_machine_decision(form, machine_id) for machine_id in range(1, 10)
-        ]
-
-        decisions = Decisions(
-            week=week,
-            company_id=company.company_id,
-            quality_budget=quality_budget,
-            maintenance_budget=maintenance_budget,
-            raw_materials_regular=raw_materials_regular,
-            raw_materials_expedited=raw_materials_expedited,
-            part_orders=PartOrders(
-                x_prime=part_orders_x,
-                y_prime=part_orders_y,
-                z_prime=part_orders_z,
-            ),
-            machine_decisions=machine_decisions,
-        )
-    except (ValueError, TypeError) as e:
-        logger.warning("Failed to parse decision form data: %s", e)
-        return templates.TemplateResponse(
-            "pages/decisions.html",
-            {
-                "request": request,
-                "game": db_game,
-                "company": company,
-                "week": week,
-                "prev": None,
-                "errors": [
-                    {
-                        "field": "form",
-                        "message": f"Invalid input: {e}",
-                        "suggestion": None,
-                    }
-                ],
-                "warnings": [],
-            },
+        decisions = _read_plan(form, week, company)
+    except ValueError as problem:
+        return _decisions_page(
+            request,
+            db_game,
+            company,
+            submitted,
+            errors=_describe_form_problem(problem),
             status_code=422,
         )
 
-    # Validate decisions
     validation = simulation_service.validate_decisions(decisions, company)
-
     if not validation.valid:
-        return templates.TemplateResponse(
-            "pages/decisions.html",
-            {
-                "request": request,
-                "game": db_game,
-                "company": company,
-                "week": week,
-                "prev": decisions,
-                "errors": validation.errors,
-                "warnings": validation.warnings,
-            },
+        return _decisions_page(
+            request,
+            db_game,
+            company,
+            submitted,
+            errors=validation.errors,
+            warnings=validation.warnings,
             status_code=422,
         )
 
-    # Process the week
     try:
         result = simulation_service.process_week(
             company=company,
             decisions=decisions,
             random_seed=game_state.random_seed,
         )
+        game_service.record_decision(db, db_game, decisions, result.weekly_report)
+        game_service.update_game(
+            db_game, game_state.finish_week(result.updated_company)
+        )
+        get_teacher_service().advance_competitors(db, db_game)
+        db.commit()
     except Exception as e:
+        db.rollback()
         logger.error(
             "Simulation error for game %s week %d: %s", db_game.game_id, week, e
         )
-        return templates.TemplateResponse(
-            "pages/decisions.html",
-            {
-                "request": request,
-                "game": db_game,
-                "company": company,
-                "week": week,
-                "prev": decisions,
-                "errors": [
-                    {
-                        "field": "simulation",
-                        "message": f"Simulation error: {e}",
-                        "suggestion": None,
-                    }
-                ],
-                "warnings": [],
-            },
+        return _decisions_page(
+            request,
+            db_game,
+            company,
+            submitted,
+            errors=[{"field": "simulation", "message": f"Simulation error: {e}"}],
             status_code=500,
         )
 
-    # Update game state with the result
-    updated_game_state = game_state.update_company(result.updated_company)
-    updated_game_state = updated_game_state.model_copy(
-        update={"current_week": result.updated_company.current_week}
-    )
-
-    # Check if game is complete
-    if updated_game_state.current_week > db_game.max_weeks:
-        updated_game_state = updated_game_state.model_copy(update={"is_active": False})
-
-    # Save decision record and updated game state
-    game_service.save_decision(
-        db=db,
-        db_game=db_game,
-        decisions_json=decisions.model_dump_json(),
-        week=week,
-        report=result.weekly_report,
-    )
-    game_service.save_game_state(db, db_game, updated_game_state)
-
-    # Redirect to report view for the processed week
     return RedirectResponse(
         url=f"/game/{session_id}/reports/{week}",
         status_code=303,
@@ -435,6 +449,6 @@ async def help_page(request: Request):
     templates = get_templates(request)
 
     return templates.TemplateResponse(
+        request,
         "pages/help.html",
-        {"request": request},
     )

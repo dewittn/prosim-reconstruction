@@ -107,6 +107,19 @@ class Company(BaseModel):
             }
         )
 
+    @property
+    def usual_workers(self) -> dict[int, int]:
+        workers = dict.fromkeys(sorted(self.machines.machines), 0)
+        for report in reversed(self.reports):
+            for row in report.production.all_machines:
+                is_free = (
+                    row.operator_id in self.workforce.operators
+                    and row.operator_id not in workers.values()
+                )
+                if is_free and workers.get(row.machine_id) == 0:
+                    workers[row.machine_id] = row.operator_id
+        return workers
+
     @classmethod
     def at_opening_week(cls, company_id: int, name: str = "") -> "Company":
         return cls(company_id=company_id, name=name, **opening_state(company_id))
@@ -200,6 +213,14 @@ class GameState(BaseModel):
     def update_company(self, company: Company) -> "GameState":
         """Update a company in the game."""
         return self.add_company(company)
+
+    def finish_week(self, company: Company) -> "GameState":
+        return self.update_company(company).model_copy(
+            update={
+                "current_week": company.current_week,
+                "is_active": company.current_week <= self.max_weeks,
+            }
+        )
 
     @property
     def is_complete(self) -> bool:

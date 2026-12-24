@@ -202,7 +202,7 @@ def test_rivals_use_the_game_seed_and_their_own_number(database) -> None:
 def test_a_command_line_game_plays_with_its_seed(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     enter_plan = "1"
-    accept_defaults = [""] * 7 + ["", ""] * 9
+    accept_defaults = [""] * 7 + ["", "", ""] * 9
     submit, close_report = "y", ""
     week = [enter_plan, *accept_defaults, submit, close_report]
     result = CliRunner().invoke(

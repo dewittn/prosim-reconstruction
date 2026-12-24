@@ -28,6 +28,7 @@ from pathlib import Path
 
 import pytest
 
+from prosim.config.defaults import calculate_reject_rate
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.engine.production import ProductionEngine, ProductionInput
 from prosim.engine.simulation import Simulation
@@ -458,7 +459,7 @@ class TestProductionRateVerification:
         From case study:
         Productive Hours = Scheduled Hours - Setup Time
         Gross Production = Productive Hours * Production Rate * Pace
-        Rejects = Gross Production * Reject Rate (17.8%)
+        Rejects = Gross Production * Reject Rate
         Net Production = Gross Production - Rejects
         """
         config = get_default_config()
@@ -475,7 +476,10 @@ class TestProductionRateVerification:
             ),
         )
 
-        production_input = ProductionInput(machine=machine, pace=1.0)
+        reject_rate = calculate_reject_rate(750.0)
+        production_input = ProductionInput(
+            machine=machine, reject_rate=reject_rate, pace=1.0
+        )
         result = engine.calculate_machine_production(production_input)
 
         # Verify formula: no setup (first production), full efficiency
@@ -487,7 +491,7 @@ class TestProductionRateVerification:
         expected_gross = expected_productive_hours * 60.0  # X' rate = 60/hr
         assert result.gross_production == pytest.approx(expected_gross, rel=0.01)
 
-        expected_rejects = expected_gross * config.production.reject_rate
+        expected_rejects = expected_gross * reject_rate
         assert result.rejects == pytest.approx(expected_rejects, rel=0.01)
 
         expected_net = expected_gross - expected_rejects
@@ -535,8 +539,8 @@ class TestCostStructureVerification:
         - Equipment Usage total: $8,000
         - Quality Planning: $750
         - Plant Maintenance: $500
-        - Training Cost: $1,000
-        - Hiring Cost: $2,700
+        - Training Cost: $1,000 (5 workers at $200)
+        - Hiring Cost: $2,700 (9 workers at $300)
         - Fixed Expense: $1,500
         - Total Costs: $44,693
         """
@@ -1005,17 +1009,6 @@ class TestConfigurationValidation:
         assert config.production.assembly_rates["Y"] == 30.0
         assert config.production.assembly_rates["Z"] == 20.0
 
-    def test_reject_rate_configurable(self) -> None:
-        config = get_default_config()
-
-        # Default reject fraction of gross at $750 (verified vs REPT14, Discovery #19)
-        assert config.production.reject_rate == 0.1514
-
-        # Should be configurable for calibration
-        custom_config = config.model_copy(deep=True)
-        custom_config.production.reject_rate = 0.12
-        assert custom_config.production.reject_rate == 0.12
-
 
 # ==============================================================================
 # CONSISTENCY WITHIN EACH REPORT
@@ -1108,7 +1101,11 @@ class TestSimulationVsOriginal:
         )
 
         result = engine.calculate_machine_production(
-            ProductionInput(machine=machine, pace=1.0)
+            ProductionInput(
+                machine=machine,
+                reject_rate=calculate_reject_rate(750.0),
+                pace=1.0,
+            )
         )
 
         assert result.productive_hours == pytest.approx(40.0, rel=0.01)

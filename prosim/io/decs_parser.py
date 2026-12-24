@@ -276,7 +276,4 @@ class DECSParser:
         if decisions.quality_budget == 0:
             warnings.append("Quality budget is zero (may increase reject rate)")
 
-        if decisions.maintenance_budget == 0:
-            warnings.append("Maintenance budget is zero (may increase breakdowns)")
-
         return warnings

@@ -30,7 +30,7 @@ from prosim.config.defaults import (
     PURCHASED_PART_PRICES,
     RAW_MATERIALS_PER_PART,
     RAW_MATERIALS_WEIGHTED_AVG_UNIT_PRICE,
-    REJECT_RATE,
+    RIVAL_STYLES,
     SETUP_COST_PER_HOUR,
     SETUP_HOURS,
     SHARE_OF_NEW_PARTS_USABLE,
@@ -51,16 +51,6 @@ class ProductionRatesConfig(BaseModel):
     assembly_rates: dict[str, int] = Field(
         default=ASSEMBLY_PRODUCTION_RATES,
         description="Products per productive hour by product type (verified)",
-    )
-    reject_rate: float = Field(
-        default=REJECT_RATE,
-        ge=0.0,
-        le=1.0,
-        description=(
-            "Fraction of GROSS output rejected at the default $750 budget "
-            "(verified exact vs REPT14, Discovery #19). The old 0.178 was a "
-            "net-vs-gross artifact."
-        ),
     )
     bom: dict[str, dict[str, int]] = Field(
         default=BOM,
@@ -320,6 +310,19 @@ class SimulationConfig(BaseModel):
     )
 
 
+class RivalStyle(BaseModel):
+    quality_budget: float = Field(ge=0.0, description="Quality budget every week")
+    maintenance_budget: float = Field(
+        ge=0.0, description="Maintenance budget every week"
+    )
+    most_hours: float = Field(ge=0.0, description="Most hours planned on a machine")
+    trainees_per_week: int = Field(ge=0, description="Workers trained each week")
+    last_training_week: int = Field(ge=0, description="Last week anyone is trained")
+    weeks_of_raw_material: float = Field(
+        ge=1.0, description="Weeks of use a regular raw material order covers"
+    )
+
+
 class ProsimConfig(BaseModel):
     """Complete PROSIM configuration.
 
@@ -334,6 +337,13 @@ class ProsimConfig(BaseModel):
     costs: CostsConfig = Field(default_factory=CostsConfig)
     demand: DemandConfig = Field(default_factory=DemandConfig)
     simulation: SimulationConfig = Field(default_factory=SimulationConfig)
+    rivals: dict[str, RivalStyle] = Field(
+        default_factory=lambda: {
+            name: RivalStyle.model_validate(style)
+            for name, style in RIVAL_STYLES.items()
+        },
+        description="How each kind of computer rival plans",
+    )
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ProsimConfig":

@@ -76,9 +76,11 @@ Empirical data from 2004:
 - Minimum floor: ~1.5%
 
 **Bill of Materials**:
-- 1 unit of X requires 1 part X'
-- 1 unit of Y requires 1 part Y'
-- 1 unit of Z requires 1 part Z'
+- 1 unit of X requires 1 X'
+- 1 unit of Y requires 1 X' and 1 Y'
+- 1 unit of Z requires 1 X', 1 Y' and 1 Z'
+
+(Corrected per Discovery #20.)
 
 ### Decision Variables (DECS File)
 
@@ -110,11 +112,11 @@ Lines 3-11: [OperatorID] [TrainFlag] [PartType] [ScheduledHours]
 **Overhead Costs**:
 1. Quality Planning (decision input)
 2. Plant Maintenance (decision input)
-3. Training Cost
-4. Hiring Cost ($2,700 per new hire)
+3. Training Cost ($200 per worker per week)
+4. Hiring Cost ($300 per new hire)
 5. Layoff and Firing Cost ($200/week not scheduled, $400 termination)
-6. Raw Materials Carrying Cost
-7. Ordering Cost
+6. Raw Materials Carrying Cost ($0.03 per unit)
+7. Ordering Cost ($1,200 per raw material order, $400 per kind of part)
 8. Fixed Expense ($1,500/week)
 
 ### Lead Times
@@ -122,7 +124,7 @@ Lines 3-11: [OperatorID] [TrainFlag] [PartType] [ScheduledHours]
 | Order Type | Lead Time |
 |------------|-----------|
 | Regular Raw Materials | 3 weeks |
-| Expedited Raw Materials | 1 week (+$1,200) |
+| Expedited Raw Materials | 1 week |
 | Purchased Parts | 1 week |
 
 ### Operator Training System (verified Dec 2025)
@@ -142,55 +144,16 @@ Training matrix discovered in `ProsimTable.xls` and verified against XTC game st
 
 **Note**: Expert operators can exceed 100% efficiency (verified in XTC files: 103.12%)
 
-### Two-Component Efficiency Model (discovered Dec 2025)
-
-Analysis of `week1.txt` (human-readable Week 1 report) revealed that operator efficiency has **two separate hidden components**:
+### Pace and Hours Worked (corrected Dec 2026)
 
 ```
-Output = Scheduled_Hours × Time_Efficiency × Production_Rate × Proficiency
+Gross output = Hours worked × Production rate × Worker's pace
+Pace         = Training matrix [tier][level] × Proficiency
 ```
 
-| Component | Source | Effect | Range |
-|-----------|--------|--------|-------|
-| **Time Efficiency** | Training Level | Productive Hours ÷ Scheduled Hours | 83-100% (Week 1) |
-| **Proficiency** | Quality Tier (fixed) | Output ÷ (Prod Hours × Rate) | 51-104% |
+Hours worked are scheduled hours less setup, breakdowns and time lost to missing material (Discovery #29). An earlier version of this section read them as a "time efficiency" that depends on training.
 
-**Evidence from Week 1 report:**
-| Operator | Time Eff | Proficiency | Combined | Notes |
-|----------|----------|-------------|----------|-------|
-| Op 1 | 92.5% | 70.1% | 64.8% | Matches Tier 2/Level A (64%) |
-| Op 3 | 92.5% | 103.7% | 95.9% | Expert operator! |
-| Op 5 | 100.0% | 55.2% | 55.2% | Low proficiency tier |
-
-**XTC Correlation**: The proficiency values (51-70%) match the XTC "proficiency" floats (55-68%), confirming the game tracks these as separate hidden stats per operator.
-
-This explains why XTC files store TWO floats per operator (efficiency + proficiency) rather than one combined value
-
-### Operator Efficiency Ceiling (discovered Dec 2025)
-
-Analysis of multiple game runs (Andy, Shorty, Nelson) revealed that each operator has a **maximum efficiency ceiling** determined by their Quality Tier:
-
-**Evidence - Operator 3 across ALL game runs:**
-| Run | Week | Proficiency | Notes |
-|-----|------|-------------|-------|
-| Andy (company 12) | 2 | 111.9% | Expert |
-| Shorty (company 13) | 2 | 108.9% | Expert |
-| Nelson (company 14) | 2 | 106.2% | Expert |
-| week1.txt | 1 | 103.7% | Expert |
-
-Operator 3 is **always** an expert (>100%) across different players' games! Standard deviation only 3.1%.
-
-**Implication**: Starting operators (1-9) appear to have **fixed profiles** that are consistent across all game instances:
-- Operator 3: Expert tier (ceiling ~132%)
-- Operator 4: Low tier (ceiling ~60%)
-- Operator 5: Low tier (ceiling ~55%)
-
-**Strategic insight**: No amount of training will make a low-tier operator exceed their ceiling. Players should:
-1. Identify expert operators early (Op 3 is always an expert)
-2. Assign experts to highest-volume products
-3. Accept that some operators will always underperform
-
-**Hired operators (10+)**: Appear to have randomized quality tiers, making hiring a gamble.
+There are 28 numbered workers, the same people in every company. Workers 1 to 9 start part-trained; 10 to 28 are hired by scheduling their number (Discoveries #23, #28).
 
 ### Remaining Estimated Parameters
 
@@ -822,9 +785,6 @@ Implemented demand management module in `prosim/engine/demand.py`:
 
 Key features:
 - `generate_forecast()`: Create demand forecast with uncertainty
-- `reveal_actual_demand()`: Get actual demand at shipping week
-- `process_shipping_week()`: Handle fulfillment and calculate carryover
-- `calculate_demand_penalty_units()`: Calculate shortage for penalties
 - `initialize_demand_schedule()`: Set up initial forecasts
 - `add_next_period_forecasts()`: Add forecasts after shipping period
 
@@ -988,7 +948,7 @@ Implemented complete command-line interface for playable single-player mode:
 **Phase 4.5 - i18n Support:**
 - Enhanced `prosim/i18n/locales/en.json` with CLI and validation strings
 - Created `prosim/i18n/locales/es.json` Spanish translation
-- Locale loading via `--lang` CLI flag
+- Locale loading via `--lang` CLI flag (removed Dec 2026: nothing used the translations)
 
 **Test Results:**
 - 403 tests passing
@@ -1134,7 +1094,7 @@ _Status: Complete_
 
 Forensic analysis of `week1.txt` and cross-game comparison revealed deeper mechanics:
 
-**Two-Component Efficiency Model:**
+**Two-Component Efficiency Model** (replaced by Discovery #29: the hours lost go to setup, breakdowns and missing material, not to the worker):
 - Output is determined by TWO hidden stats per operator:
   - **Time Efficiency**: Productive Hours ÷ Scheduled Hours (from training)
   - **Proficiency**: Output quality multiplier (fixed at hire)
@@ -1144,11 +1104,8 @@ Forensic analysis of `week1.txt` and cross-game comparison revealed deeper mecha
 - Each operator has a maximum efficiency ceiling determined by Quality Tier
 - Training improves Time Efficiency but cannot exceed Proficiency ceiling
 - Cross-game analysis of Operator 3 proved consistent expert status (std dev 3.1%)
-- Starting operators (1-9) have **fixed profiles** across all game instances:
-  - Op 3: Expert (~132% ceiling) - always the best operator
-  - Op 7: Strong (~110% ceiling)
-  - Op 4, 5, 6, 8, 9: Low tier (50-60% ceiling)
-- Hired operators (10+) have randomized quality tiers
+- Starting operators (1-9) have **fixed profiles** across all game instances
+- ~~Hired operators (10+) have randomized quality tiers~~ Corrected Dec 2026: workers 10 to 28 are also the same in every company (Discovery #28)
 
 **Reject Rate Formula Refinement:**
 - Previous: Linear approximation
@@ -1218,7 +1175,8 @@ also localized several engine mechanics that were wrong relative to ground truth
 - Labor cost: scheduled hours × $10 + overtime premium (>40h at 1.5x), not productive hours
 - Raw-material cost: gross parts × per-type factors (X'=1, Y'=2, Z'=3) at a
   weighted-average unit price (~$1.1416), replacing a flat per-part rate
-- Equipment cost: ~$21.05 per SCHEDULED hour (8000/380 in REPT14), replacing
+- Equipment cost: ~$21.05 per SCHEDULED hour (8000/380 in REPT14; since replaced by
+  $20 and $40, Discovery #22), replacing
   ~$100/$80-per-productive-hour department rates that were 3-4x too high
 - Carrying costs: value-scaled per type (parts 0.05/0.09/0.13; products
   0.10/0.23/0.42), replacing a flat rate
@@ -1229,7 +1187,8 @@ also localized several engine mechanics that were wrong relative to ground truth
 After these corrections, run through the engine's own pathways (not the oracle
 production identity), replay error dropped from 43.72% to 8.90%, with the remaining
 gap attributed to the still-unmodeled availability/productive-hours mechanic
-(Discovery #19, "MISSING" in the verified-vs-broken table).
+(Discovery #19, "MISSING" in the verified-vs-broken table). Discovery #29 has since
+solved it.
 
 **Test suite**: 422 tests passing.
 
@@ -1238,6 +1197,21 @@ gap attributed to the still-unmodeled availability/productive-hours mechanic
 `docs/key_discoveries.md` (update banner on #1), and `docs/history.md` to remove the
 now-superseded 17.8%-reject-rate, flat-carrying-cost, and $100/hr-equipment claims and
 the "cannot do end-to-end validation" framing.
+
+### 2026-12 - Original Scoring and Rules (feature 001)
+_Status: Complete_
+
+Brought the plant rules, prices and score in line with the 2004 evidence
+(Discoveries #20 to #23 and #25 to #29):
+
+- Decision and report files are read with the company first and the week second
+- Recipes, prices, hiring by number, training while working, no-shows, hours limits,
+  hours worked and shortages follow the original
+- A new game opens at the end of the original week 1 (`prosim/models/opening.py`)
+- Companies are scored and ranked by efficiency since week 1 (`prosim/engine/scoring.py`)
+- Companies 12, 13 and 14 play from `week1.txt` to their week 2 reports with every
+  cost line within $1, raw materials within 0.5% (`tests/test_week2_replays.py`)
+- Computer rivals plan with the same rules and prices as students
 
 ---
 
@@ -1252,4 +1226,4 @@ the "cannot do end-to-end validation" framing.
 ---
 
 *Plan created: December 2025*
-*Last updated: July 2026*
+*Last updated: December 2026*

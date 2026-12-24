@@ -11,10 +11,7 @@ Tests cover:
 """
 
 from prosim.config.schema import ProsimConfig, SimulationConfig
-from prosim.engine.demand import (
-    DemandManager,
-    ForecastUpdateResult,
-)
+from prosim.engine.demand import DemandManager
 from prosim.models.orders import DemandSchedule
 
 
@@ -212,19 +209,6 @@ class TestDemandScheduleManagement:
         week12_forecasts = schedule.get_forecasts_for_week(12)
         assert len(week8_forecasts) == 3
         assert len(week12_forecasts) == 3
-
-    def test_update_forecasts_for_week(self):
-        """Test updating forecasts as weeks progress."""
-        manager = DemandManager(random_seed=42)
-        schedule = manager.initialize_demand_schedule(start_week=1, periods_ahead=2)
-
-        # Update to week 2
-        updated_schedule, result = manager.update_forecasts_for_week(
-            schedule, current_week=2
-        )
-
-        assert isinstance(result, ForecastUpdateResult)
-        assert result.week == 2
 
     def test_add_next_period_forecasts(self):
         """Test adding forecasts for the next period."""

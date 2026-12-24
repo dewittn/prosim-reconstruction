@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from prosim.config.defaults import calculate_reject_rate
-from prosim.config.schema import get_default_config
 from prosim.engine.calibration import (
     CALIBRATION_DATA,
     ProductionRateAnalysis,
@@ -17,7 +16,6 @@ from prosim.engine.calibration import (
     analyze_production_rates_from_report,
     analyze_reject_rate_from_report,
     calculate_efficiency_statistics,
-    create_calibrated_config,
     derive_carrying_cost_rates,
     derive_cost_rates_from_report,
     derive_equipment_rate_from_costs,
@@ -48,6 +46,12 @@ class TestRejectRateCalibration:
             13: 0.130,
             14: 0.151,
         }
+
+    def test_the_reject_curve_matches_company_14_at_750(self) -> None:
+        report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
+        observed = analyze_reject_rate_from_report(report).reject_rate
+
+        assert calculate_reject_rate(750.0) == pytest.approx(observed, abs=0.0001)
 
 
 # ==============================================================================
@@ -214,56 +218,6 @@ class TestProductionFormulaVerification:
 
         assert result["gross_production"] == 1600.0  # 40 * 40
         assert result["net_production"] == pytest.approx(1315.2, rel=0.01)
-
-
-# ==============================================================================
-# CONFIG CALIBRATION TESTS
-# ==============================================================================
-
-
-class TestConfigCalibration:
-    """Tests for calibrated config creation."""
-
-    def test_create_calibrated_config_default(self) -> None:
-        """Test creating calibrated config with defaults."""
-        config = create_calibrated_config()
-
-        # Should have a reject rate
-        assert config.production.reject_rate > 0
-        assert config.production.reject_rate < 0.30
-
-    @pytest.mark.parametrize("budget", [750.0, 850.0, 1000.0])
-    def test_calibrated_config_follows_the_reject_curve(self, budget) -> None:
-        config = create_calibrated_config(quality_budget=budget)
-
-        assert config.production.reject_rate == calculate_reject_rate(budget)
-
-    def test_calibrated_config_matches_company_14_at_750(self) -> None:
-        report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
-        observed = analyze_reject_rate_from_report(report).reject_rate
-
-        config = create_calibrated_config(quality_budget=750.0)
-
-        assert config.production.reject_rate == pytest.approx(observed, abs=0.0001)
-
-    def test_create_calibrated_config_high_quality_budget(self) -> None:
-        """Test calibrated config with high quality budget."""
-        config = create_calibrated_config(quality_budget=1000.0)
-
-        # Higher quality budget -> lower reject rate
-        default_config = create_calibrated_config(quality_budget=750.0)
-        assert config.production.reject_rate < default_config.production.reject_rate
-
-    def test_create_calibrated_config_no_dynamic_reject(self) -> None:
-        """Test config without dynamic reject rate."""
-        base_config = get_default_config()
-        config = create_calibrated_config(
-            base_config=base_config,
-            use_dynamic_reject_rate=False,
-        )
-
-        # Should use base config's reject rate
-        assert config.production.reject_rate == base_config.production.reject_rate
 
 
 # ==============================================================================

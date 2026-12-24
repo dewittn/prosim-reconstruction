@@ -7,18 +7,24 @@ from starlette.datastructures import FormData
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision
 from web.app import app
-from web.routes.game import _read_machine_decision
+from web.routes.game import (
+    _read_machine_decision,
+    _starting_values,
+    _worker_choices,
+)
 
 
 def render_decisions_page(previous: Decisions | None) -> str:
+    company = Company.at_opening_week(company_id=1, name="Test")
     template = app.state.templates.env.get_template("pages/decisions.html")
     return template.render(
         request=SimpleNamespace(state=SimpleNamespace(theme="academic")),
         url_for=lambda name, path: path,
         game=SimpleNamespace(company_name="Test", max_weeks=16, session_id="test"),
-        company=Company.create_new(company_id=1, name="Test"),
-        week=1,
-        prev=previous,
+        company=company,
+        week=2,
+        values=_starting_values(company, previous),
+        worker_choices=_worker_choices(company.workforce),
         errors=[],
         warnings=[],
     )

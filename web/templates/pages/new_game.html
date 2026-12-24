@@ -42,7 +42,7 @@
                placeholder="Leave blank for random">
         <small>
             Set a specific seed for reproducible results.
-            Useful for comparing strategies or debugging.
+            The same seed gives the same luck.
         </small>
     </fieldset>
 
@@ -62,8 +62,9 @@
         <li><strong>Quality &amp; Maintenance</strong> - Budget for quality control and equipment maintenance</li>
     </ul>
     <p>
-        Your goal is to minimize total costs while meeting demand.
-        Shipping occurs every 4 weeks, and unfulfilled demand carries penalties.
+        Companies are ranked by efficiency since week 1: the standard cost of the good
+        products they made, divided by what they spent. Orders ship every
+        {{ limits.shipping_frequency }} weeks, and products that ship late are charged for.
     </p>
     <p>
         <a href="/help">Read the full game manual &rarr;</a>

@@ -1,308 +1,363 @@
-"""
-AI player decision generation for PROSIM simulation.
-
-Provides three strategy-based AI players that generate Decisions
-objects for computer-controlled competitors in teacher mode.
-
-Strategies:
-- Conservative: Stability-focused, moderate budgets, gradual training
-- Aggressive: Max output, high budgets, heavy ordering, fast training
-- Balanced: Demand-responsive, adapts to inventory and forecasts
-"""
-
-import math
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
+from prosim.models.machines import PRODUCT_TYPE_CODES, Machine, product_for
 
-# Production rates for reference
-_PARTS_RATES = {"X'": 60, "Y'": 50, "Z'": 40}
-_ASSEMBLY_RATES = {"X": 40, "Y": 30, "Z": 20}
+ITEM_CODES = {item.value: code for code, item in PRODUCT_TYPE_CODES.items()}
+NOBODY = 0
+
+
+@dataclass
+class _Run:
+    machine: Machine
+    worker: int
+    pace: float
+    item: str
+    rate: float
+    setup_hours: float
+    hours: float = 0.0
+
+    @property
+    def output(self) -> float:
+        return max(0.0, self.hours - self.setup_hours) * self.rate * self.pace
+
+
+def parts_needed(
+    products: Mapping[str, float],
+    in_stock: Mapping[str, float],
+    recipes: Mapping[str, Mapping[str, int]],
+) -> dict[str, float]:
+    needed: dict[str, float] = {}
+    for product, units in products.items():
+        for part, each in recipes[product].items():
+            needed[part] = needed.get(part, 0.0) + units * each
+    return {
+        part: max(0.0, units - in_stock.get(part, 0.0))
+        for part, units in needed.items()
+    }
 
 
 class AIPlayer:
-    """Generates decisions for an AI-controlled company.
-
-    The AI examines current Company state (inventory, workforce,
-    demand forecasts, pending orders) and produces a Decisions
-    object appropriate for its strategy and the game phase.
-    """
-
     def __init__(
         self,
         strategy: str,
         company: Company,
+        last_week: int,
         config: ProsimConfig | None = None,
     ):
         self.strategy = strategy
         self.company = company
+        self.last_week = last_week
         self.config = config or get_default_config()
+        self.style = self.config.rivals[strategy]
+        self.paces = _paces_seen(company, self.config)
+        self.good_share = 1 - _reject_share_seen(company)
 
     def generate_decisions(self, week: int) -> Decisions:
-        """Generate decisions based on strategy and current state."""
-        if self.strategy == "conservative":
-            return self._conservative(week)
-        elif self.strategy == "aggressive":
-            return self._aggressive(week)
-        else:
-            return self._balanced(week)
+        rules = self.config.production
+        products_now, products_next = self._products_wanted(week)
+        assembly_crew, parts_crew = self._crews()
 
-    # ------------------------------------------------------------------
-    # Strategy implementations
-    # ------------------------------------------------------------------
-
-    def _conservative(self, week: int) -> Decisions:
-        """Stability-focused strategy.
-
-        - Quality budget $850-900 (moderate reject rate)
-        - Maintenance budget $600-700
-        - Balanced production across products
-        - Order raw materials regularly, avoid expedited
-        - Train 1 operator per week
-        - Standard 40-hour work weeks
-        """
-        quality_budget = 875.0
-        maintenance_budget = 650.0
-        hours = 40.0
-
-        # Order raw materials every week (regular only)
-        rm_needed = self._estimate_rm_needed(
-            hours, reject_rate_at_budget=quality_budget
+        stock = self._parts_on_hand(week)
+        products_wanted = {
+            product: units + products_next[product]
+            for product, units in products_now.items()
+        }
+        parts_runs = self._staff(
+            self.company.machines.parts_machines,
+            parts_crew,
+            {
+                part: units / self.good_share
+                for part, units in parts_needed(
+                    products_wanted, stock, rules.bom
+                ).items()
+            },
+            rules.parts_rates,
         )
-        rm_on_hand = self.company.inventory.raw_materials.ending
-        rm_order = max(0.0, rm_needed * 3 - rm_on_hand)  # 3-week buffer
+        use_each_week = _material_for(parts_runs, rules.raw_materials_per_part)
+        self._shorten_to_fit(
+            parts_runs, rules.raw_materials_per_part, self._material_due_by(week)
+        )
+        use_this_week = _material_for(parts_runs, rules.raw_materials_per_part)
+        new_parts = {
+            part: units * self.good_share
+            for part, units in _output_by_item(parts_runs).items()
+        }
 
-        # Machine assignments: balanced across products
-        machine_decisions = self._balanced_machine_assignments(hours, max_training=1)
+        assembly_runs = self._staff(
+            self.company.machines.assembly_machines,
+            assembly_crew,
+            products_now,
+            rules.assembly_rates,
+        )
+        parts_left = self._fit_assembly_to_parts(assembly_runs, stock, new_parts)
+        to_buy = parts_needed(
+            products_next,
+            {
+                part: left + new_parts.get(part, 0.0)
+                for part, left in parts_left.items()
+            },
+            rules.bom,
+        )
+        if self._weeks_in_use(week, "purchased_parts") == 0:
+            to_buy = dict.fromkeys(to_buy, 0.0)
+        rush, regular = self._material_orders(week, use_this_week, use_each_week)
 
         return Decisions(
             week=week,
             company_id=self.company.company_id,
-            quality_budget=quality_budget,
-            maintenance_budget=maintenance_budget,
-            raw_materials_regular=rm_order,
-            raw_materials_expedited=0.0,
-            part_orders=PartOrders(),
-            machine_decisions=machine_decisions,
+            quality_budget=self.style.quality_budget,
+            maintenance_budget=self.style.maintenance_budget,
+            raw_materials_regular=regular,
+            raw_materials_expedited=rush,
+            part_orders=PartOrders.from_list(
+                [float(round(to_buy[part])) for part in rules.parts_rates]
+            ),
+            machine_decisions=self._machine_rows(week, [*parts_runs, *assembly_runs]),
         )
 
-    def _aggressive(self, week: int) -> Decisions:
-        """Max-output strategy.
-
-        - Quality budget $1200+ (low reject rate)
-        - Maintenance budget $800
-        - Max hours (50/week)
-        - Heavy raw material ordering
-        - Train every operator
-        - Purchase parts when inventory is low
-        """
-        quality_budget = 1200.0
-        maintenance_budget = 800.0
-        hours = 50.0
-
-        # Aggressive ordering
-        rm_needed = self._estimate_rm_needed(
-            hours, reject_rate_at_budget=quality_budget
-        )
-        rm_on_hand = self.company.inventory.raw_materials.ending
-        rm_order = max(0.0, rm_needed * 4 - rm_on_hand)
-
-        # Purchase parts if product inventory is low before shipping
-        part_orders = self._calculate_part_orders(hours, shipping_buffer=1.2)
-
-        machine_decisions = self._balanced_machine_assignments(
-            hours,
-            max_training=9,  # Train everyone possible
-        )
-
-        return Decisions(
-            week=week,
-            company_id=self.company.company_id,
-            quality_budget=quality_budget,
-            maintenance_budget=maintenance_budget,
-            raw_materials_regular=rm_order,
-            raw_materials_expedited=0.0,
-            part_orders=part_orders,
-            machine_decisions=machine_decisions,
-        )
-
-    def _balanced(self, week: int) -> Decisions:
-        """Demand-responsive strategy.
-
-        Adapts production to match demand forecasts.
-        - Quality budget $1000 (10% reject rate)
-        - Maintenance budget $700
-        - Adjust hours based on inventory vs demand
-        - Order based on projected shortfall
-        - Train 2 operators per week
-        """
-        quality_budget = 1000.0
-        maintenance_budget = 700.0
-
-        # Determine hours based on game phase
-        shipping_freq = self.config.simulation.shipping_frequency
-        weeks_until_shipping = shipping_freq - ((week - 1) % shipping_freq)
-
-        # Ramp up before shipping, ease off after
-        if weeks_until_shipping <= 2:
-            hours = 48.0  # Push before shipping
-        elif weeks_until_shipping == shipping_freq:
-            hours = 38.0  # Just shipped, ease off
-        else:
-            hours = 42.0  # Normal pace
-
-        # Smart ordering based on inventory
-        rm_needed = self._estimate_rm_needed(
-            hours, reject_rate_at_budget=quality_budget
-        )
-        rm_on_hand = self.company.inventory.raw_materials.ending
-        rm_pending = self._pending_rm_orders()
-        rm_shortfall = rm_needed * 3 - rm_on_hand - rm_pending
-
-        rm_regular = max(0.0, rm_shortfall)
-        rm_expedited = 0.0
-
-        # Use expedited only when critically low before shipping
-        if rm_on_hand < rm_needed and weeks_until_shipping <= 2:
-            rm_expedited = rm_needed - rm_on_hand
-            rm_regular = max(0.0, rm_regular - rm_expedited)
-
-        part_orders = self._calculate_part_orders(hours, shipping_buffer=1.0)
-
-        machine_decisions = self._balanced_machine_assignments(hours, max_training=2)
-
-        return Decisions(
-            week=week,
-            company_id=self.company.company_id,
-            quality_budget=quality_budget,
-            maintenance_budget=maintenance_budget,
-            raw_materials_regular=rm_regular,
-            raw_materials_expedited=rm_expedited,
-            part_orders=part_orders,
-            machine_decisions=machine_decisions,
-        )
-
-    # ------------------------------------------------------------------
-    # Helper methods
-    # ------------------------------------------------------------------
-
-    def _estimate_rm_needed(self, hours: float, reject_rate_at_budget: float) -> float:
-        """Estimate raw materials needed per week for parts production."""
-        reject_rate = self._reject_rate(reject_rate_at_budget)
-        # 4 parts machines, each producing at average rate
-        avg_rate = sum(_PARTS_RATES.values()) / len(_PARTS_RATES)
-        # Rough estimate: 4 machines * hours * avg_rate * (1 + reject overhead)
-        return (
-            4 * hours * avg_rate * (1.0 + reject_rate) * 0.5
-        )  # 0.5 efficiency estimate
-
-    def _reject_rate(self, quality_budget: float) -> float:
-        """Calculate reject rate from quality budget."""
-        if quality_budget <= 0:
-            return 0.20
-        rate = 0.904 - 0.114 * math.log(quality_budget)
-        return max(0.015, rate)
-
-    def _pending_rm_orders(self) -> float:
-        """Sum pending raw material orders."""
-        total = 0.0
-        for order in self.company.orders.orders:
-            if "raw_materials" in order.order_type.value:
-                total += order.amount
-        return total
-
-    def _calculate_part_orders(
-        self, hours: float, shipping_buffer: float
-    ) -> PartOrders:
-        """Calculate purchased parts orders based on assembly needs."""
-        # Only buy parts if we need them soon
-        shipping_freq = self.config.simulation.shipping_frequency
-        week = self.company.current_week
-        weeks_until_shipping = shipping_freq - ((week - 1) % shipping_freq)
-
-        if weeks_until_shipping > 2:
-            return PartOrders()
-
-        # Check if parts inventory is low for upcoming assembly
-        parts_inv = self.company.inventory.parts
-        x_low = parts_inv.x_prime.ending < hours * _ASSEMBLY_RATES["X"] * 0.3
-        y_low = parts_inv.y_prime.ending < hours * _ASSEMBLY_RATES["Y"] * 0.3
-        z_low = parts_inv.z_prime.ending < hours * _ASSEMBLY_RATES["Z"] * 0.3
-
-        return PartOrders(
-            x_prime=hours * _ASSEMBLY_RATES["X"] * shipping_buffer if x_low else 0.0,
-            y_prime=hours * _ASSEMBLY_RATES["Y"] * shipping_buffer if y_low else 0.0,
-            z_prime=hours * _ASSEMBLY_RATES["Z"] * shipping_buffer if z_low else 0.0,
-        )
-
-    def _balanced_machine_assignments(
-        self,
-        hours: float,
-        max_training: int = 1,
-    ) -> list[MachineDecision]:
-        """Create machine assignments balanced across product types.
-
-        Parts machines (1-4): Distribute across X', Y', Z'
-        Assembly machines (5-9): Distribute across X, Y, Z
-
-        Trains up to max_training operators while they work.
-        """
-        decisions = []
-        training_sent = 0
-        workforce = self.company.workforce
-
-        for machine_id in range(1, 10):
-            operator = workforce.get_operator(machine_id)
-
-            # Check if we should train this operator
-            send_training = False
-            if (
-                operator
-                and not operator.is_fully_trained
-                and training_sent < max_training
-            ):
-                send_training = True
-                training_sent += 1
-
-            # Determine part type: cycle through 1, 2, 3
-            if machine_id <= 4:
-                # Parts department: distribute X'(1), Y'(2), Z'(3), X'(1)
-                part_type = ((machine_id - 1) % 3) + 1
-            else:
-                # Assembly department: distribute X(1), Y(2), Z(3), X(1), Y(2)
-                part_type = ((machine_id - 5) % 3) + 1
-
-            decisions.append(
-                MachineDecision(
-                    operator_id=machine_id,
-                    send_for_training=send_training,
-                    part_type=part_type,
-                    scheduled_hours=hours,
-                )
+    def _machine_rows(self, week: int, runs: list[_Run]) -> list[MachineDecision]:
+        trainees = self._trainees(week, [run.worker for run in runs])
+        return [
+            MachineDecision(
+                operator_id=run.worker,
+                send_for_training=run.worker in trainees,
+                part_type=ITEM_CODES[product_for(run.item)],
+                scheduled_hours=run.hours,
             )
+            for run in sorted(runs, key=lambda run: run.machine.machine_id)
+        ]
 
-        return decisions
+    def _fit_assembly_to_parts(
+        self,
+        runs: list[_Run],
+        stock: Mapping[str, float],
+        new_parts: Mapping[str, float],
+    ) -> dict[str, float]:
+        rules = self.config.production
+        usable = {
+            part: units + new_parts.get(part, 0.0) * rules.share_of_new_parts_usable
+            for part, units in stock.items()
+        }
+        for part in rules.part_shortage_order:
+            users = {
+                product: recipe[part]
+                for product, recipe in rules.bom.items()
+                if part in recipe
+            }
+            self._shorten_to_fit(runs, users, usable[part])
+        used = parts_needed(_output_by_item(runs), {}, rules.bom)
+        return {
+            part: max(0.0, units - used.get(part, 0.0))
+            for part, units in usable.items()
+        }
+
+    def _products_wanted(self, week: int) -> tuple[dict[str, float], dict[str, float]]:
+        weeks_between_trucks = self.config.simulation.shipping_frequency
+        demand = self.company.demand
+        truck = demand.next_shipping_week(week)
+        weeks_left = truck - week + 1
+        this_week, next_week = {}, {}
+        for product, usual_order in self.config.demand.base_demand.items():
+            forecast = demand.get_forecast(product, truck)
+            order = forecast.estimated_demand if forecast else usual_order
+            late = forecast.carryover if forecast else 0.0
+            on_hand = self.company.inventory.products.get(product).ending
+            to_finish = max(0.0, order + late - on_hand) / self.good_share
+            this_week[product] = to_finish / weeks_left
+            next_week[product] = (
+                this_week[product]
+                if weeks_left > 1
+                else order / self.good_share / weeks_between_trucks
+            )
+        return this_week, next_week
+
+    def _crews(self) -> tuple[list[int], list[int]]:
+        workforce = self.company.workforce
+        places = len(self.company.machines.machines)
+        crew = [
+            *sorted(workforce.operators),
+            *workforce.hireable,
+            *[NOBODY] * places,
+        ][:places]
+        by_pace = sorted(crew, key=lambda number: (-self._pace(number), number))
+        split = len(self.company.machines.assembly_machines)
+        return by_pace[:split], by_pace[split:]
+
+    def _pace(self, worker: int) -> float:
+        if worker in self.paces:
+            return self.paces[worker]
+        return sum(self.paces.values()) / len(self.paces) if self.paces else 1.0
+
+    def _staff(
+        self,
+        machines: list[Machine],
+        crew: list[int],
+        wanted: Mapping[str, float],
+        rates: Mapping[str, int],
+    ) -> list[_Run]:
+        standard_hours = {item: units / rates[item] for item, units in wanted.items()}
+        average_pace = sum(self._pace(worker) for worker in crew) / len(crew)
+        items = _share_machines(
+            machines, standard_hours, self.style.most_hours * average_pace
+        )
+        runs = [
+            _Run(
+                machine=machine,
+                worker=worker,
+                pace=self._pace(worker),
+                item=items[machine.machine_id],
+                rate=rates[items[machine.machine_id]],
+                setup_hours=self._setup_hours(machine, items[machine.machine_id]),
+            )
+            for machine, worker in zip(machines, crew, strict=False)
+        ]
+        for item, hours in standard_hours.items():
+            users = [run for run in runs if run.item == item]
+            for run in users:
+                run.hours = self._allowed_hours(
+                    hours / sum(user.pace for user in users) + run.setup_hours
+                )
+        return runs
+
+    def _setup_hours(self, machine: Machine, item: str) -> float:
+        if machine.last_part_type in (None, item):
+            return 0.0
+        return self.config.production.setup_hours[product_for(item)]
+
+    def _allowed_hours(self, hours: float) -> float:
+        limits = self.config.simulation
+        most = min(self.style.most_hours, limits.max_scheduled_hours)
+        return float(round(min(most, max(limits.min_scheduled_hours, hours))))
+
+    def _shorten_to_fit(
+        self, runs: list[_Run], units_each: Mapping[str, float], available: float
+    ) -> None:
+        needed = _material_for(runs, units_each)
+        if needed <= available:
+            return
+        for run in runs:
+            if run.item in units_each:
+                worked = (run.hours - run.setup_hours) * available / needed
+                run.hours = self._allowed_hours(worked + run.setup_hours)
+
+    def _parts_on_hand(self, week: int) -> dict[str, float]:
+        due = self.company.orders.total_parts_due_by_type(week)
+        return {
+            part: self.company.inventory.parts.get(part).ending + units
+            for part, units in due.items()
+        }
+
+    def _material_due_by(self, week: int) -> float:
+        return self.company.inventory.raw_materials.ending + sum(
+            order.amount
+            for order in self.company.orders.orders
+            if order.is_raw_materials and order.week_due <= week
+        )
+
+    def _weeks_in_use(self, week: int, order: str) -> int:
+        arrives = week + self.config.logistics.lead_times[order]
+        return max(0, self.last_week - arrives + 1)
+
+    def _material_orders(
+        self, week: int, use_this_week: float, use_each_week: float
+    ) -> tuple[float, float]:
+        waits = self.config.logistics.lead_times
+        rush_wait = waits["raw_materials_expedited"]
+        regular_wait = waits["raw_materials_regular"]
+
+        def short_at(weeks_ahead: int, weeks_covered: float) -> float:
+            used_by_then = use_this_week + (weeks_ahead - 1) * use_each_week
+            left = self._material_due_by(week + weeks_ahead) - used_by_then
+            return max(0.0, weeks_covered * use_each_week - left)
+
+        rush = regular = 0.0
+        if self._weeks_in_use(week, "raw_materials_expedited"):
+            rush = short_at(rush_wait, 1)
+        weeks_covered = min(
+            self.style.weeks_of_raw_material,
+            self._weeks_in_use(week, "raw_materials_regular"),
+        )
+        if weeks_covered and short_at(regular_wait, 1) - rush > 0:
+            regular = short_at(regular_wait, weeks_covered) - rush
+        return float(round(rush)), float(round(regular))
+
+    def _trainees(self, week: int, crew: list[int]) -> set[int]:
+        if week > self.style.last_training_week:
+            return set()
+        in_turn = sorted(crew)
+        first = week * self.style.trainees_per_week
+        return {
+            in_turn[(first + place) % len(in_turn)]
+            for place in range(self.style.trainees_per_week)
+        }
+
+
+def _paces_seen(company: Company, config: ProsimConfig) -> dict[int, float]:
+    rates = {**config.production.parts_rates, **config.production.assembly_rates}
+    paces = {}
+    for report in company.reports:
+        for row in report.production.all_machines:
+            if row.operator_id and row.productive_hours:
+                made = row.production + row.rejects
+                paces[row.operator_id] = made / (
+                    row.productive_hours * rates[row.part_type]
+                )
+    return paces
+
+
+def _reject_share_seen(company: Company) -> float:
+    if not company.latest_report:
+        return 0.0
+    rows = company.latest_report.production.all_machines
+    made = sum(row.production + row.rejects for row in rows)
+    return sum(row.rejects for row in rows) / made if made else 0.0
+
+
+def _share_machines(
+    machines: list[Machine], standard_hours: Mapping[str, float], hours_each: float
+) -> dict[int, str]:
+    hours_left = dict(standard_hours)
+    items = []
+    for _ in machines:
+        item = max(hours_left, key=lambda name: hours_left[name])
+        hours_left[item] -= hours_each
+        items.append(item)
+
+    shared = {}
+    for machine in machines:
+        if machine.last_part_type in items:
+            items.remove(machine.last_part_type)
+            shared[machine.machine_id] = machine.last_part_type
+    for machine in machines:
+        if machine.machine_id not in shared:
+            shared[machine.machine_id] = items.pop(0)
+    return shared
+
+
+def _output_by_item(runs: Iterable[_Run]) -> dict[str, float]:
+    output: dict[str, float] = {}
+    for run in runs:
+        output[run.item] = output.get(run.item, 0.0) + run.output
+    return output
+
+
+def _material_for(runs: Iterable[_Run], units_each: Mapping[str, float]) -> float:
+    return sum(run.output * units_each.get(run.item, 0.0) for run in runs)
 
 
 def create_ai_player(
     strategy: str,
     company: Company,
+    last_week: int,
     config: ProsimConfig | None = None,
 ) -> AIPlayer:
-    """Factory function for creating an AI player.
-
-    Args:
-        strategy: One of "conservative", "aggressive", "balanced"
-        company: Current company state
-        config: Optional game config
-
-    Returns:
-        AIPlayer configured with the given strategy
-    """
-    valid_strategies = ("conservative", "aggressive", "balanced")
-    if strategy not in valid_strategies:
+    config = config or get_default_config()
+    if strategy not in config.rivals:
         raise ValueError(
-            f"Unknown strategy '{strategy}'. Must be one of: {valid_strategies}"
+            f"Unknown strategy '{strategy}'. Must be one of: {tuple(config.rivals)}"
         )
-    return AIPlayer(strategy=strategy, company=company, config=config)
+    return AIPlayer(strategy, company, last_week, config)

@@ -256,15 +256,9 @@ class TestDECSParser:
         assert DECSParser().validate(idle) == []
 
     def test_validate_zero_budgets(self) -> None:
-        """Warn about zero quality and maintenance budgets."""
-        decisions = Decisions.create_default(week=1)
-        # Default decisions have zero budgets
+        warnings = DECSParser().validate(Decisions.create_default(week=1))
 
-        parser = DECSParser()
-        warnings = parser.validate(decisions)
-
-        assert any("Quality budget is zero" in w for w in warnings)
-        assert any("Maintenance budget is zero" in w for w in warnings)
+        assert warnings == ["Quality budget is zero (may increase reject rate)"]
 
     def test_parse_directory(self, tmp_path: Path) -> None:
         """Parse multiple DECS files from a directory."""
