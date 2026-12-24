@@ -36,6 +36,8 @@ def plan_form(request: Request, plant: OwnPlant, db: Database) -> Response:
         return back_to_plant(plant)
     row = plant.plan_for(plant.game.week)
     own_work, unsent = row.work if row else None, never_sent_work(plant)
+    if own_work is not None:
+        unsent = None
     starts_from_unsent = unsent and request.query_params.get("start") == "unsent"
     work = unsent if starts_from_unsent else own_work
     values = starting_values(plant.company, last_plan(plant))
@@ -115,7 +117,7 @@ def _show_plan(
             "weeks_to_truck": weeks_to_truck(game.week),
             "values": values,
             "workers": worker_choices(company.workforce),
-            "based_on": mark_of(row.work_json if row else None),
+            "based_on": mark_of(row),
             "is_saved": is_saved,
             "offers_unsent": offers_unsent,
             "was_changed": was_changed,

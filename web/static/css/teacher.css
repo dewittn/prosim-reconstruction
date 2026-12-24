@@ -147,6 +147,9 @@
     display: none;
   }
 }
+:root:not(.listening) button[data-scripted] {
+  visibility: hidden;
+}
 @media (scripting: none) {
   [data-scripted] {
     display: none;

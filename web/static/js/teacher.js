@@ -1,5 +1,6 @@
 import "./charts.js";
 import { copy } from "./copying.js";
+import { sentIn, typedIn } from "./form-values.js";
 import { fullLink, linkList } from "./links.js";
 import { beforeEachChange, keepCurrent, visit } from "./live.js";
 import { copyReminder, markReminded } from "./reminders.js";
@@ -151,3 +152,7 @@ markReminded(document);
 beforeEachChange(writeFullLinks);
 beforeEachChange(markReminded);
 if (tab !== "rules") keepCurrent();
+for (const form of document.querySelectorAll("[data-saves]")) {
+  if (typedIn(form, "time_zone") !== sentIn(form, "time_zone")) save(form);
+}
+document.documentElement.classList.add("listening");

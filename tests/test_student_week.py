@@ -235,6 +235,12 @@ def test_unsent_work_can_be_the_start_of_the_next_plan(client, db) -> None:
     assert not says_saved(unsent)
     assert "You started a week 2 plan" not in unsent
     assert every_row()["plans"] == before
+    change(client, ana, "save", week=3, quality_budget="555")
+    for page in ["/plan", "/plan?start=unsent"]:
+        own = client.get(link(ana) + page).text
+        assert budget(own) == "555"
+        assert says_saved(own)
+        assert "You started a week 2 plan" not in own
     bens = client.get(f"{link(ben)}/plan?start=unsent").text
     assert "You started" not in bens
     assert budget(bens) == "750"
@@ -280,6 +286,8 @@ def test_the_news_changes_when_the_page_would(client, db) -> None:
     note(is_new=True)
     assert "Week 2 is over." in news(client, ana)["plan"]
     assert news(client, ana, week=3)["plan"] == ""
+    choose_names_shown(db, game, NamesShown.OWN_PLACE)
+    note(is_new=True)
 
 
 def test_a_look_at_the_news_is_not_a_visit(client, db) -> None:
@@ -390,3 +398,26 @@ def test_before_results_are_sent_nothing_tells_how_a_plan_was_filled_in(
     repeated, idle = (everything_told(how) for how in FillIn)
     assert len(repeated) > 50
     assert repeated == idle
+
+
+@pytest.mark.parametrize("do", ["save", "send"])
+def test_a_box_too_long_gets_the_usual_answer_when_the_week_is_closed(
+    client, db, do
+) -> None:
+    game = a_class(db, 1)
+    ana = game.plants[0]
+    too_long = "4" * 101
+
+    def answer(week: int = 2) -> str:
+        late = change(client, ana, do, week=week, quality_budget=too_long)
+        assert late.status_code == 409
+        assert "data-plan" not in late.text
+        return unescape(late.text)
+
+    change(client, ana, "send")
+    assert "has already been sent" in answer()
+    run_week(db, game, 2)
+    assert "is being run" in answer()
+    send_results(db, game, 2)
+    finish(db, game)
+    assert "The game ended after week 2." in answer(week=3)

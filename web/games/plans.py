@@ -1,4 +1,3 @@
-import hashlib
 from collections.abc import Mapping
 from datetime import datetime
 from enum import StrEnum
@@ -112,8 +111,8 @@ def start_row(plant: Plant, week: int) -> Plan:
     return plan
 
 
-def mark_of(work_json: str | None) -> str:
-    return hashlib.sha256(work_json.encode()).hexdigest()[:16] if work_json else ""
+def mark_of(plan: Plan | None) -> str:
+    return str(plan.saves or 0) if plan else "0"
 
 
 def read_work(typed: Mapping[str, str]) -> dict[str, str]:

@@ -31,11 +31,10 @@ def save_work(
     typed: Mapping[str, str],
     based_on: str | None = None,
 ) -> None:
-    work = read_work(typed)
     settle(db, plant.game)
     with all_or_nothing(db):
         _claim_open_week(db, plant.game, week)
-        _keep_work(plant, week, work, based_on)
+        _keep_work(plant, week, typed, based_on)
 
 
 def send_plan(
@@ -45,12 +44,11 @@ def send_plan(
     typed: Mapping[str, str],
     based_on: str | None = None,
 ) -> None:
-    work = read_work(typed)
     settle(db, plant.game)
     mistakes = None
     with all_or_nothing(db):
         _claim_open_week(db, plant.game, week)
-        plan = _keep_work(plant, week, work, based_on)
+        plan = _keep_work(plant, week, typed, based_on)
         try:
             decisions = read_plan(typed, week, plant.company)
             plan.decisions = check_plan(decisions, plant, get_default_config())
@@ -73,15 +71,18 @@ def take_back(db: Session, plant: Plant, week: int) -> None:
 
 
 def _keep_work(
-    plant: Plant, week: int, work: dict[str, str], based_on: str | None
+    plant: Plant, week: int, typed: Mapping[str, str], based_on: str | None
 ) -> Plan:
     plan = start_row(plant, week)
     if plan.sent_at:
         raise PlanAlreadySent(week)
-    is_newer = based_on is not None and mark_of(plan.work_json) != based_on
-    if is_newer and plan.work != work:
+    work = read_work(typed)
+    if plan.work == work:
+        return plan
+    if based_on is not None and mark_of(plan) != based_on:
         raise PlanChangedElsewhere
     plan.work = work
+    plan.saves = (plan.saves or 0) + 1
     return plan
 
 

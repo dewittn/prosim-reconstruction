@@ -2,6 +2,7 @@ import time
 
 import pytest
 
+from prosim.config.schema import get_default_config
 from prosim.engine.simulation import Simulation
 from prosim.engine.validation import validate_decisions
 from tests.rounds import (
@@ -163,6 +164,18 @@ def test_an_idle_plant_pays_only_for_standing_still(db) -> None:
     assert costs.overhead.layoff_firing_cost == 9 * 200
     assert costs.overhead.quality_planning == costs.overhead.plant_maintenance == 0
     assert costs.x_costs.labor + costs.y_costs.labor + costs.z_costs.labor == 0
+
+
+def test_an_idle_plant_pays_the_truck_fines(db) -> None:
+    game = a_class(db, 2)
+    play_weeks(db, game, 2)
+    assert get_default_config().simulation.next_shipping_week(4) == 4
+    run_week(db, game, 4, choose_for_missing(game, FillIn.IDLE))
+    for plant in game.plants:
+        costs = plant.next_company.reports[-1].weekly_costs
+        fines = [costs.get_product_costs(product).demand_penalty for product in "XYZ"]
+        assert sum(fines) > 0
+        assert costs.total_costs > sum(fines)
 
 
 def test_undo_takes_out_only_what_was_filled_in(db) -> None:

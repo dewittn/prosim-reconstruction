@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When plans are missing, the teacher chooses whether those plants repeat the week before or stand idle. The student's report says so, and work they had started is offered as a start for the next plan
 - Class rules: when plans are due, who sees the standings, what a missing plan does, and whether the week runs by itself at the due time
 - A plan saves itself while it is filled in, in a class and in a solo game. An older window never overwrites newer work
+- The website refuses a form that is far too long, and says so in plain words
 - Classes: a teacher pastes a list of names, and every student gets their own plant and private link. A link can be copied, or replaced so that the old one stops working
 - Solo games of 8 or 16 weeks against one to three computer rivals
 - `python -m web.links` finds a lost teacher link

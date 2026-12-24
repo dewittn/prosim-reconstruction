@@ -77,6 +77,13 @@ export function plotChart(data, width) {
     line.endY = line.points.at(-1)[1];
   }
   spreadLabels(lines, top, bottom);
+  for (const line of lines) {
+    const isMoved = Math.abs(line.labelY - line.endY) > NEAR_ENOUGH;
+    line.lead = isMoved && [
+      [right + 6, line.endY],
+      [right + LABEL_AT - 4, line.labelY],
+    ];
+  }
   const stride = isNarrow ? Math.ceil(weeks.length / 8) : 1;
   const levels = Array.from(
     { length: (high - low) / STEP + 1 },
@@ -110,12 +117,8 @@ function drawLine(svg, line, right) {
   const group = add(svg, "g", { class: line.kind });
   add(group, "polyline", { points: joined(line.points) });
   add(group, "circle", { cx: right, cy: line.endY, r: 4 });
-  if (Math.abs(line.labelY - line.endY) > NEAR_ENOUGH) {
-    const ends = [
-      [right + 6, line.endY],
-      [right + LABEL_AT - 4, line.labelY],
-    ];
-    add(group, "polyline", { class: "lead", points: joined(ends) });
+  if (line.lead) {
+    add(group, "polyline", { class: "lead", points: joined(line.lead) });
   }
   add(group, "text", { x: right + LABEL_AT, y: line.labelY + 5 }, line.name);
 }

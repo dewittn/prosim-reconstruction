@@ -3,24 +3,22 @@ from playwright.sync_api import Locator, Route, expect
 
 from tests.browser.pages import (
     A_LOOK,
+    HIDE,
     OUT_OF_SIGHT,
+    in_one_step,
     let_it_look,
     new_game,
+    only_presses,
     open_page,
     send,
 )
-from tests.rounds import choose_for_missing, play_weeks
+from tests.rounds import SAME_LUCK, choose_for_missing, play_weeks
 from web.database.session import get_db_context
 from web.games.classes import name_company, start_class
 from web.games.links import find_class
 from web.games.running import run_week, send_results
 from web.games.sending import take_back
 
-HIDE = (
-    "Object.defineProperty(document, 'visibilityState',"
-    " {{value: '{}', configurable: true}})"
-)
-IS_MODAL = "dialog => dialog.matches(':modal')"
 MOST_ANNOUNCED = """() => {
   window.announced = [];
   for (const live of document.querySelectorAll('[role="status"], [role="alert"]')) {
@@ -71,7 +69,7 @@ def test_a_teacher_runs_a_week(open_browser) -> None:
     question.get_by_role("button", name="Run week 2 anyway").click()
     asked_again = page.get_by_role("dialog", name="2 students haven't sent a plan")
     expect(asked_again).to_contain_text("The list changed")
-    assert asked_again.evaluate(IS_MODAL)
+    expect(page.locator("dialog:modal")).to_be_visible()
     asked_again.get_by_role("button", name="Run week 2 anyway").click()
 
     expect(page.locator("#running")).to_be_visible()
@@ -111,13 +109,6 @@ def test_the_page_keeps_its_place_while_it_changes(open_browser) -> None:
     expect(card).to_have_class("card picked")
 
 
-def only_presses(route: Route) -> None:
-    if route.request.method == "POST":
-        route.continue_()
-    else:
-        route.abort()
-
-
 def test_an_open_question_and_a_notice_outlast_a_look(open_browser, trouble) -> None:
     key = new_game(2)
     send(key, but=(2,))
@@ -131,10 +122,10 @@ def test_an_open_question_and_a_notice_outlast_a_look(open_browser, trouble) -> 
     let_it_look(page)
     expect(page.get_by_text("Everyone is in.")).to_be_visible()
     expect(question).to_be_visible()
+    page.route("**/t/**", only_presses)
     question.get_by_role("button", name="Wait for Student").click()
     expect(page.locator("#missing-plans")).to_have_count(0)
 
-    page.route("**/t/**", only_presses)
     with get_db_context() as db:
         run_week(db, find_class(db, key), 2)
     page.locator("#run").click()
@@ -158,7 +149,7 @@ def test_an_open_question_and_a_notice_outlast_a_look(open_browser, trouble) -> 
 def test_a_finished_class_is_followed_to_the_standings(open_browser) -> None:
     key = new_game(2)
     page = open_page(open_browser, f"/t/{key}")
-    with get_db_context() as db:
+    with get_db_context() as db, in_one_step(db):
         game = find_class(db, key)
         game.weeks = 2
         db.commit()
@@ -352,14 +343,64 @@ def test_everything_works_without_scripts(chromium, site) -> None:
     context.close()
 
 
+def test_a_press_that_does_not_arrive_says_so_until_the_next(
+    open_browser, trouble
+) -> None:
+    page = open_page(open_browser, f"/t/{new_game(9)}")
+    page.evaluate(HIDE.format("hidden"))
+    page.route("**/t/**", lambda route: route.abort())
+    page.locator("#card-7").click()
+    said = page.locator(".toast")
+    expect(said).to_contain_text("The page couldn't be reached")
+    page.clock.run_for(A_LOOK * 3)
+    expect(said).to_contain_text("The page couldn't be reached")
+    page.unroute("**/t/**")
+    page.locator("#card-7").click()
+    expect(page.locator("#about")).to_contain_text("Student 7")
+    expect(said).to_have_text("")
+    trouble.clear()
+
+
+def test_what_needs_a_script_waits_for_it(open_browser) -> None:
+    key = new_game(2)
+    context = open_browser()
+    held: list[Route] = []
+    context.route("**/js/teacher.js", held.append)
+    page = context.new_page()
+    page.goto(f"/t/{key}/students", wait_until="commit")
+    expect(page.get_by_role("heading", name="Students", exact=True)).to_be_visible()
+    expect(page.locator("#copy-every-link")).to_be_hidden()
+    held.pop().continue_()
+    page.locator("#copy-every-link").click()
+    expect(page.locator(".toast")).to_contain_text("Every name and link")
+
+    page.goto(f"/t/{key}/rules", wait_until="commit")
+    page.get_by_label("Repeat last week's plan").check()
+    held.pop().continue_()
+    expect(page.locator("#when_missing")).to_contain_text("Saved.")
+    expect(page.get_by_text("Saved.")).to_have_count(1)
+
+
 def a_class_with_long_names(students: int) -> str:
     with get_db_context() as db:
         names = [f"{number:02}".ljust(60, "w") for number in range(students)]
         game = start_class(db, "Class", "\n".join(names))
+        game.seed = SAME_LUCK
+        db.commit()
         for plant in game.plants:
             name_company(db, plant, f"{plant.number:02}".ljust(40, "m"))
         play_weeks(db, game, 2)
         return game.teacher_key
+
+
+WIDEST_NUMBERS = """() => {
+  for (const row of document.querySelectorAll('#road tbody tr')) {
+    const [place, , , efficiency, change] = row.cells;
+    place.innerHTML = '<b class="place">24</b><em class="moved down">down 24</em>';
+    efficiency.textContent = '100.0%';
+    change.textContent = '\u221244.4';
+  }
+}"""
 
 
 def edges(cells: Locator) -> list[float]:
@@ -379,6 +420,7 @@ def test_nothing_is_wider_than_the_page(open_browser, width, students) -> None:
         page.goto(f"/t/{key}{address}")
         assert page.evaluate(OUT_OF_SIGHT) == [], address
     page.goto(f"/t/{key}/standings")
+    page.evaluate(WIDEST_NUMBERS)
     for heading in ["Efficiency", "Since last week"]:
         at = page.locator("#road thead th").all_text_contents().index(heading) + 1
         cells = page.locator(f"#road tbody tr > :nth-child({at})")

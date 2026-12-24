@@ -62,6 +62,12 @@ def show_link_problem(request: Request, _problem: Exception) -> Response:
     )
 
 
+def show_too_much(request: Request, _problem: Exception) -> Response:
+    return get_templates(request).TemplateResponse(
+        request, "look/too_much.html", status_code=413
+    )
+
+
 def show_server_problem(request: Request, _problem: Exception) -> Response:
     return get_templates(request).TemplateResponse(
         request, "look/server_problem.html", status_code=500

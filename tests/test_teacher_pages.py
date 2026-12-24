@@ -14,6 +14,8 @@ from web.games.results import truck_fill
 from web.games.rules import choose_due_time, choose_when_missing, choose_when_run
 from web.games.running import run_week, settle
 from web.games.sending import save_work, send_plan, take_back
+from web.games.snapshot import take_snapshot
+from web.games.standings import class_standings
 from web.reminders import reminder_for_one, reminder_for_several
 from web.when import full_date, full_time, short_time, visit_day, wall_clock
 
@@ -444,6 +446,19 @@ def test_standings_show_the_road_and_the_same_numbers(client, db, students) -> N
         assert re.findall(r"<td>([\d.]+)%", cells) == [
             f"{how(week):.1f}" for week in zip(*history, strict=True)
         ]
+
+
+def test_up_and_down_are_told_the_right_way_round(client, db) -> None:
+    game = a_class(db, 9)
+    play_weeks(db, game, 3)
+    standings = client.get(f"{link(game)}/standings").text
+    rows = class_standings(take_snapshot(db, game)).rows
+    assert {row.movement > 0 for row in rows if row.movement} == {True, False}
+    for row in rows:
+        cell = part(standings, f'<tr data-key="row-{row.number}"', "</td>")
+        told = re.findall(r'<em class="moved (\w+)">(\w+) (\d+)</em>', cell)
+        way = "up" if row.movement > 0 else "down"
+        assert told == ([(way, way, str(abs(row.movement)))] if row.movement else [])
 
 
 def test_a_finished_class_opens_on_the_final_standings(client, db) -> None:

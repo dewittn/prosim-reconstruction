@@ -102,13 +102,13 @@ def test_the_version_goes_up_when_the_tables_change() -> None:
         for name, table in Base.metadata.tables.items()
     }
     assert (TABLES_VERSION, columns) == (
-        4,
+        5,
         {
             "games": "id kind name weeks week seed teacher_key created_at opened_at"
             " run_at ran_by_itself due_at waiting due_weekday due_time time_zone names_shown"
             " when_missing when_run",
             "plants": "id game_id number student_name company_name key rival_style"
             " company_json next_company_json last_visit",
-            "plans": "id plant_id week work_json decisions_json sent_at filled_in",
+            "plans": "id plant_id week work_json saves decisions_json sent_at filled_in",
         },
     )

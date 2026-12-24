@@ -48,6 +48,14 @@ test("a crowded group spreads around its own middle", () => {
   const { lines } = labels([90, 70, 70, 70, 50]);
   const moved = lines.map(({ labelY, endY }) => Math.round(labelY - endY));
   expect(moved.toSorted((a, b) => a - b)).toEqual([-20, 0, 0, 0, 20]);
+  const joined = lines.filter(({ lead }) => lead);
+  expect(joined.map(({ labelY, endY }) => labelY !== endY)).toEqual([
+    true,
+    true,
+  ]);
+  for (const { lead, labelY, endY } of joined) {
+    expect(lead.map(([, y]) => y)).toEqual([endY, labelY]);
+  }
 });
 
 test("a crowd at the bottom or the top stays inside", () => {

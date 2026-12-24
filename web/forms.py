@@ -2,10 +2,42 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 from starlette.datastructures import FormData
+from starlette.exceptions import HTTPException
+from starlette.types import Message
+
+MOST_BYTES = 262_144
+MOST_IN_ONE_BOX = 131_072
+MOST_BOXES = 200
+
+
+class TooMuchSent(Exception):
+    pass
+
+
+async def _read_body(request: Request) -> bytes:
+    told = request.headers.get("content-length", "")
+    if told.isdecimal() and int(told[:20]) > MOST_BYTES:
+        raise TooMuchSent
+    body = bytearray()
+    async for part in request.stream():
+        body += part
+        if len(body) > MOST_BYTES:
+            raise TooMuchSent
+    return bytes(body)
 
 
 async def _read_form(request: Request) -> FormData:
-    return await request.form()
+    body = await _read_body(request)
+
+    async def read_again() -> Message:
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    try:
+        return await Request(request.scope, read_again).form(
+            max_files=0, max_fields=MOST_BOXES, max_part_size=MOST_IN_ONE_BOX
+        )
+    except HTTPException as problem:
+        raise TooMuchSent from problem
 
 
 Form = Annotated[FormData, Depends(_read_form)]

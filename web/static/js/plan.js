@@ -1,20 +1,19 @@
 import { ask, pageFrom } from "./asking.js";
+import { sentIn, typedIn } from "./form-values.js";
 
 const PAUSE_WHILE_TYPING = 1000;
 const MILLISECONDS_BETWEEN_LOOKS = 4000;
 const LONGEST_WAIT = 15000;
 const OUT_OF_REACH =
   "Not saved yet. The site can't be reached, so keep this page open. It tries again by itself.";
+const NO_ANSWER =
+  "The site didn't answer, so this plan may not be sent yet. Press Send again.";
 const form = document.querySelector("[data-plan]");
 const state = document.querySelector("[data-save-state]");
 
-function typed() {
-  const fields = new URLSearchParams(new FormData(form));
-  fields.delete("based_on");
-  return fields.toString();
-}
+const typed = () => typedIn(form, "based_on");
 
-let saved = typed();
+let saved = sentIn(form, "based_on");
 let isKept = "saved" in form.dataset;
 let unanswered = null;
 let refused = null;
@@ -22,7 +21,8 @@ let closed = "";
 let waitsForPress = "waits" in form.dataset;
 let saving = null;
 let pause;
-let isLeaving = false;
+let isSending = false;
+let nextPage = null;
 
 function tell(text) {
   if (state.textContent !== text) state.textContent = text;
@@ -34,16 +34,15 @@ const problemOn = (page) =>
 const isUnsaved = () => unanswered !== null || typed() !== saved;
 const canSave = () => !closed && !waitsForPress && typed() !== refused;
 
-async function post(work) {
+function post(work, what) {
   const body = new URLSearchParams(work);
   body.set("based_on", form.elements.based_on.value);
-  body.set("do", "save");
-  const { text } = await ask(form.action, LONGEST_WAIT, {
+  body.set("do", what);
+  return ask(form.action, LONGEST_WAIT, {
     method: "POST",
     body,
-    keepalive: true,
+    keepalive: what === "save",
   });
-  return pageFrom(text);
 }
 
 function readAnswer(page, work) {
@@ -51,6 +50,12 @@ function readAnswer(page, work) {
   const problem = problemOn(page);
   if (!next && !problem) throw new Error("Another page");
   unanswered = null;
+  if (page.querySelector("[data-too-much]")) {
+    refused = work;
+    saved = null;
+    tell(problem);
+    return;
+  }
   if (!next) {
     closed = problem;
     return;
@@ -60,8 +65,10 @@ function readAnswer(page, work) {
   if ("saved" in next.dataset) {
     saved = work;
     isKept = true;
+    document.getElementById("plan-problem")?.remove();
   } else {
     refused = work;
+    saved = null;
   }
   if (problem) tell(problem);
 }
@@ -71,7 +78,7 @@ async function saveAll() {
     const work = unanswered ?? typed();
     unanswered = work;
     try {
-      readAnswer(await post(work), work);
+      readAnswer(pageFrom((await post(work, "save")).text), work);
     } catch {
       tell(OUT_OF_REACH);
       return false;
@@ -91,7 +98,7 @@ function save() {
 }
 
 async function look() {
-  if (document.visibilityState !== "visible" || isLeaving) return;
+  if (document.visibilityState !== "visible" || isSending) return;
   try {
     const { text } = await ask(form.dataset.news, LONGEST_WAIT);
     const { plan } = JSON.parse(text);
@@ -116,23 +123,58 @@ addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
 });
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (isLeaving) return;
-  isLeaving = true;
-  const { submitter } = event;
-  const wasWaiting = waitsForPress;
-  const mayGo = wasWaiting || typed() === refused || (await save());
-  if (!mayGo) {
-    isLeaving = false;
-    return;
-  }
+async function saveNow() {
+  const isPressedAgain = waitsForPress || typed() === refused;
+  const isSaved = await saving;
+  if (isSaved === false && !isPressedAgain) return false;
+  waitsForPress = false;
+  refused = null;
+  unanswered ??= typed();
+  return save();
+}
+
+function sendTheOldWay() {
   const choice = document.createElement("input");
   choice.type = "hidden";
-  choice.name = submitter.name;
-  choice.value = submitter.value;
+  choice.name = "do";
+  choice.value = "send";
   form.append(choice);
   form.submit();
+  choice.remove();
+}
+
+async function send() {
+  if (!nextPage) {
+    if (!(await saveNow())) return;
+    try {
+      const { address } = await post(typed(), "send");
+      if (address === form.action) {
+        sendTheOldWay();
+        return;
+      }
+      nextPage = address;
+    } catch {
+      tell(NO_ANSWER);
+      return;
+    }
+  }
+  location.assign(nextPage);
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (isSending) return;
+  isSending = true;
+  try {
+    await (event.submitter?.value === "send" ? send() : saveNow());
+  } finally {
+    isSending = false;
+  }
 });
 
+if (typed() !== saved) {
+  tell("");
+  save();
+}
 setInterval(look, MILLISECONDS_BETWEEN_LOOKS);
+document.documentElement.classList.add("listening");

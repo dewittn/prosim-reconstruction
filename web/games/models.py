@@ -157,6 +157,7 @@ class Plan(Base):
     plant_id: Mapped[int] = mapped_column(ForeignKey("plants.id"))
     week: Mapped[int]
     work_json: Mapped[str | None] = mapped_column(Text)
+    saves: Mapped[int] = mapped_column(default=0)
     decisions_json: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     filled_in: Mapped[str | None] = mapped_column(String(8))

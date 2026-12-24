@@ -21,7 +21,7 @@ _engine = None
 _SessionLocal = None
 
 SECONDS_TO_WAIT = 30
-TABLES_VERSION = 4
+TABLES_VERSION = 5
 
 
 class WrongTables(RuntimeError):

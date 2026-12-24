@@ -290,6 +290,9 @@ details .table :is(td, th) {
   }
 }
 @media (max-width: 1000px) {
+  .road tbody th {
+    min-width: 130px;
+  }
   .road :is(th, td):nth-child(6),
   .road.full small {
     display: none;
