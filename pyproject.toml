@@ -33,7 +33,6 @@ dependencies = [
 dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
-    "black>=23.0",
     "ruff>=0.1.0",
     "mypy>=1.0",
     "hypothesis>=6.0",
@@ -45,6 +44,13 @@ web = [
     "python-multipart>=0.0.6",
     "sqlalchemy>=2.0",
 ]
+
+[dependency-groups]
+dev = ["prosim[web,dev]"]
+analysis = ["xlrd>=2.0"]
+
+[tool.uv.sources]
+prosim = { workspace = true }
 
 [project.scripts]
 prosim = "prosim.cli.main:cli"
@@ -58,27 +64,24 @@ Repository = "https://github.com/yourusername/prosim-reconstruction"
 where = ["."]
 include = ["prosim*", "web*"]
 
-[tool.black]
-line-length = 88
-target-version = ["py311"]
-
 [tool.ruff]
 line-length = 88
 target-version = "py311"
+extend-exclude = ["analysis"]
 
 [tool.ruff.lint]
 select = [
-    "E",   # pycodestyle errors
-    "W",   # pycodestyle warnings
-    "F",   # pyflakes
-    "I",   # isort
-    "B",   # flake8-bugbear
-    "C4",  # flake8-comprehensions
-    "UP",  # pyupgrade
+    "E",
+    "W",
+    "F",
+    "I",
+    "B",
+    "C4",
+    "UP",
 ]
 ignore = [
-    "E501",  # line too long (handled by black)
-    "B008",  # function calls in argument defaults (standard FastAPI pattern)
+    "E501",
+    "B008",
 ]
 
 [tool.mypy]

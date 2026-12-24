@@ -1,0 +1,176 @@
+import argparse
+import ast
+import io
+import json
+import re
+import subprocess
+import sys
+import tokenize
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BASELINE = ROOT / "scripts" / "check_baseline.json"
+CHECKED = ["prosim", "web", "tests", "scripts"]
+TYPED = ["prosim", "web", "scripts"]
+
+BANNER = re.compile(r"^#\s*[-=]{3,}")
+DIRECTIVE = re.compile(r"^#(!|\s*(noqa|type:|pragma:|fmt:|ruff:|mypy:))")
+MYPY_ERROR = re.compile(r"^(?P<file>[^:]+):\d+: error: .*\[(?P<code>[\w-]+)\]$")
+
+NO_COMMENTS = (
+    "Comments and docstrings drift away from the code. Rename or extract until the"
+    " code is clear, and put quirks and evidence in docs/."
+)
+
+
+def run(*command: str) -> tuple[bool, str]:
+    done = subprocess.run(
+        [sys.executable, "-m", *command], cwd=ROOT, capture_output=True, text=True
+    )
+    return done.returncode == 0, done.stdout + done.stderr
+
+
+# ---------- Comments ----------
+
+
+def comment_lines(source: str) -> list[int]:
+    comments = {
+        token.start[0]: token.string
+        for token in tokenize.generate_tokens(io.StringIO(source).readline)
+        if token.type == tokenize.COMMENT
+    }
+    banners = {line for line, text in comments.items() if BANNER.match(text)}
+    return [
+        line
+        for line, text in comments.items()
+        if line not in banners
+        and not DIRECTIVE.match(text)
+        and not {line - 1, line + 1} <= banners
+    ]
+
+
+def is_cli_command(node: ast.AST) -> bool:
+    return any(
+        "command" in ast.unparse(decorator) or "group" in ast.unparse(decorator)
+        for decorator in getattr(node, "decorator_list", [])
+    )
+
+
+def docstring_lines(source: str) -> list[int]:
+    documented = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+    return [
+        node.body[0].lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, documented)
+        and ast.get_docstring(node, clean=False) is not None
+        and not is_cli_command(node)
+    ]
+
+
+def find_comments() -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for path in sorted(p for name in CHECKED for p in (ROOT / name).rglob("*.py")):
+        source = path.read_text(encoding="utf-8")
+        name = path.relative_to(ROOT).as_posix()
+        lines = {"comment": comment_lines(source), "docstring": docstring_lines(source)}
+        for kind, numbers in lines.items():
+            if numbers:
+                found[f"{name} [{kind}]"] = [
+                    f"{name}:{number}: {kind}" for number in sorted(numbers)
+                ]
+    return found
+
+
+# ---------- Types ----------
+
+
+def find_type_errors() -> dict[str, list[str]]:
+    passed, output = run("mypy", *TYPED)
+    found: dict[str, list[str]] = {}
+    for line in output.splitlines():
+        if match := MYPY_ERROR.match(line):
+            found.setdefault(f"{match['file']} [{match['code']}]", []).append(line)
+    if not passed and not found:
+        raise RuntimeError(output)
+    return found
+
+
+# ---------- Baseline ----------
+
+
+def new_violations(found: dict[str, list[str]], allowed: dict[str, int]) -> list[str]:
+    return [
+        f"{key}: {len(lines)} found, {allowed.get(key, 0)} allowed\n  "
+        + "\n  ".join(lines)
+        for key, lines in found.items()
+        if len(lines) > allowed.get(key, 0)
+    ]
+
+
+def has_improved(found: dict[str, list[str]], allowed: dict[str, int]) -> bool:
+    return any(len(found.get(key, [])) < count for key, count in allowed.items())
+
+
+def count(found: dict[str, list[str]]) -> dict[str, int]:
+    return {key: len(lines) for key, lines in sorted(found.items())}
+
+
+def check_against_baseline(
+    found: dict[str, list[str]], allowed: dict[str, int], advice: str
+) -> tuple[bool, str]:
+    problems = new_violations(found, allowed)
+    if problems:
+        return False, "\n".join([*problems, advice])
+    if has_improved(found, allowed):
+        return False, "Fewer than the baseline allows. Run with --update to lock it in."
+    return True, ""
+
+
+# ---------- Command ----------
+
+
+def update_baseline() -> None:
+    found = {"types": find_type_errors(), "comments": find_comments()}
+    BASELINE.write_text(
+        json.dumps({name: count(value) for name, value in found.items()}, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
+    for name, value in found.items():
+        print(f"{name}: {sum(Counter(count(value)).values())} in the baseline")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run every check on the project.")
+    parser.add_argument("--update", action="store_true", help="rewrite the baseline")
+    if parser.parse_args().update:
+        update_baseline()
+        return 0
+
+    allowed = json.loads(BASELINE.read_text(encoding="utf-8"))
+    checks = {
+        "lint": lambda: run("ruff", "check", *CHECKED),
+        "format": lambda: run("ruff", "format", "--check", *CHECKED),
+        "types": lambda: check_against_baseline(
+            find_type_errors(), allowed["types"], "Fix the new type errors."
+        ),
+        "comments": lambda: check_against_baseline(
+            find_comments(), allowed["comments"], NO_COMMENTS
+        ),
+        "tests": lambda: run("pytest", "-q", "--no-header", "--no-cov"),
+    }
+    with ThreadPoolExecutor() as pool:
+        running = {name: pool.submit(check) for name, check in checks.items()}
+        results = {name: future.result() for name, future in running.items()}
+
+    for name, (passed, output) in results.items():
+        print(f"{'pass' if passed else 'FAIL'}  {name}")
+        if not passed:
+            print(output.rstrip(), end="\n\n")
+    return 0 if all(passed for passed, _ in results.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
