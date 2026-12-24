@@ -14,8 +14,11 @@ The target is the commercial line by Greenlaw, Hottenstein and Chu. The academic
 ## Commands
 
 ```bash
-# Every check: lint, format, types, comments, tests. Run before each commit.
+# Every check on the Python, scripts, styles and pages, browser tests included. Run before each commit.
 uv run scripts/check.py
+
+# Once per machine: the checks need Bun 1.5 or later, and this browser
+uv run playwright install --only-shell chromium
 
 # One test file
 uv run pytest --no-cov tests/test_models.py

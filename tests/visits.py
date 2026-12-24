@@ -1,0 +1,58 @@
+from starlette.routing import Mount, Route
+
+from tests.site import every_route, typed_plan
+from web.app import app
+
+METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
+OPEN_TO_ANYONE = {"/", "/class/new", "/solo/new", "/help", "/health", "/theme"}
+OPEN_TO_ANYONE |= {"/static", "/s", "/t"}
+VALUES = {"week": ["1", "2"]}
+
+
+def addresses(key: str) -> list[str]:
+    found = []
+    for route in every_route(app):
+        path = route.path
+        if isinstance(route, Mount):
+            found += [path, f"{path}/{key}", f"{path}/{key}/anything"]
+            continue
+        assert isinstance(route, Route), route
+        names = set(route.param_convertors)
+        assert names <= {"key", *VALUES}, f"Say what {path} should be tried with"
+        assert "key" in names or path in OPEN_TO_ANYONE, (
+            f"{path} takes no key. Is it open to anyone?"
+        )
+        filled = [path.replace("{key}", key)]
+        for name in names - {"key"}:
+            filled = [
+                each.replace(f"{{{name}}}", value)
+                for each in filled
+                for value in VALUES[name]
+            ]
+        found += filled
+    return found
+
+
+def tries(client, key: str) -> list:
+    forms = [
+        {},
+        {"company_name": "Zed"},
+        typed_plan(2),
+        typed_plan(3),
+        {"replace": "2"},
+        {"students": "Zoe"},
+        {"theme": "win95", "back": "/"},
+        {"plant": "2", "number": "2", "student": "Ben", "company_id": "2"},
+    ]
+    queries = ["", "?plant=2&number=2&student=Ben&company_id=2&replaced=2"]
+    answers = []
+    for address in addresses(key):
+        for method in METHODS:
+            for form in forms if method == "POST" else [None]:
+                for query in queries:
+                    answers.append(client.request(method, address + query, data=form))
+    return answers
+
+
+def everything_said(answer) -> str:
+    return answer.text + "\n".join(f"{k}: {v}" for k, v in answer.headers.items())

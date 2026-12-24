@@ -19,8 +19,7 @@ The error is `sqlalche.me/e/20/e3q8` — likely a "table already exists" or fore
 ### Fix Approach
 1. Read the full error from `docker compose logs prosim`
 2. Fix the model definition in `web/database/models.py`
-3. Delete the stale volume: `docker volume rm prosim_data` (fresh DB)
-4. Rebuild: `docker compose up --build -d`
+3. Rebuild: `docker compose up --build -d`
 
 ## Current Docker Setup
 - Context: **orbstack** (local dev)

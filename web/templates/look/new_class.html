@@ -1,0 +1,15 @@
+{% extends "look/base.html" %}
+{% import "look/fields.html" as fields %}
+{% block title %}Start a class - PROSIM{% endblock %}
+{% block window %}
+<section class="win">
+  <header class="bar"><h1>Start a class</h1></header>
+  <form class="in" method="post" action="/class/new">
+    <p>Every student gets their own plant and a private link to it. Everyone starts from the same finished week 1.</p>
+    {{ fields.text("name", "Class name", name, problem) }}
+    {{ fields.lengths(lengths, weeks, problem) }}
+    {{ fields.students(students, problem, 10, "Students") }}
+    <button class="key go">Start the class</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "look/base.html" %}
+{% block logo %}<h1 class="logo">PROSIM</h1>{% endblock %}
+{% block window %}
+<section class="win">
+  <header class="bar"><h2>Run a factory</h2></header>
+  <div class="in">
+    <p>Plan the work week by week, and see how your company does against the others.</p>
+    <nav class="menu" aria-label="Start a game">
+      <a class="key go" href="/class/new"><canvas data-icon="students" width="12" height="12" aria-hidden="true"></canvas><b>Start a class</b><span>For teachers. Every student runs their own plant.</span></a>
+      <a class="key" href="/solo/new"><canvas data-icon="standings" width="12" height="12" aria-hidden="true"></canvas><b>Play alone</b><span>No waiting, up to three computer rivals.</span></a>
+    </nav>
+    <p>Are you a student in a class? Use the link from your teacher.</p>
+  </div>
+</section>
+{% endblock %}

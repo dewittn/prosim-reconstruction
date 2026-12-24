@@ -64,5 +64,7 @@ Thumbs.db
 # Project specific
 *.log
 saves/
+*.db
+*.db.bak
 /data/
 .claude/

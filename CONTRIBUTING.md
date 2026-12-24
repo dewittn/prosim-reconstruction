@@ -36,6 +36,9 @@ Thank you for your interest in contributing to the PROSIM Reconstruction Project
 
 - Python 3.11 or higher
 - Git
+- [uv](https://docs.astral.sh/uv/)
+- [Bun](https://bun.com) 1.5 or later, for the checks on scripts and styles
+- Chromium for the browser tests, installed below
 
 ### Installation
 
@@ -44,19 +47,27 @@ Thank you for your interest in contributing to the PROSIM Reconstruction Project
 git clone https://github.com/yourusername/prosim-reconstruction.git
 cd prosim-reconstruction
 
-# Install everything and run the checks (needs uv: https://docs.astral.sh/uv/)
+# Install the browser for the browser tests, once
+uv run playwright install --only-shell chromium
+
+# Install everything else and run the checks
 uv run scripts/check.py
 ```
 
 ### Development Tools
 
 ```bash
-# Run every check: lint, format, types, comments, tests
+# Run every check: lint, format, types, comments, tests, browser tests, and the checks on scripts and styles
 uv run scripts/check.py
 
 # Fix formatting and import order
 uv run ruff format prosim web tests scripts
 uv run ruff check --fix prosim web tests scripts
+bun lint --no-script --fix web/static/js tests/js
+bun fmt --no-script web/static/js tests/js web/static/css/game.css web/static/css/teacher.css web/static/css/plain.css
+
+# Run only the browser tests
+uv run pytest --no-cov tests/browser
 
 # Run tests with coverage
 uv run pytest
@@ -70,7 +81,8 @@ uv run pytest
 
 - **Python Version**: 3.11+
 - **Type Hints**: Required for all public functions
-- **Comments and docstrings**: None in the code, except docstrings on CLI commands. Quirks and evidence go in `docs/`
+- **Comments and docstrings**: None in the code, styles or templates, except docstrings on CLI commands. Quirks and evidence go in `docs/`
+- **Files from other projects**: In `web/static/vendor`, unchanged and with their licence. The checks skip that folder
 - **Formatting**: `ruff format`
 - **Linting**: Ruff with project configuration
 - **Testing**: Pytest with 80%+ coverage target

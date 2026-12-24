@@ -1,0 +1,31 @@
+{% if orders %}
+<section>
+    <h2>Customer Orders</h2>
+    <p>
+        {% if weeks_to_truck == 0 %}
+        <strong>The truck leaves this week.</strong>
+        {% else %}
+        The next truck leaves in {{ weeks_to_truck }} week{% if weeks_to_truck != 1 %}s{% endif %}.
+        {% endif %}
+        An estimate changes every week. The real order is known once the truck has left.
+    </p>
+    <div class="wide">
+        <table>
+            <thead>
+                <tr><th>Truck</th><th>Product</th><th>Order</th><th>Carried over</th><th>Total</th></tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>Week {{ order.shipping_week }}</td>
+                    <td>{{ order.product_type }}</td>
+                    <td>{{ "{:,.0f}".format(order.latest_demand) }} {% if order.actual_demand is none %}(estimated){% else %}(real order){% endif %}</td>
+                    <td>{{ "{:,.0f}".format(order.carryover) }}</td>
+                    <td>{{ "{:,.0f}".format(order.total_demand) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}

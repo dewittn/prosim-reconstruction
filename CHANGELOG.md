@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- The website has a new front page with two choices, start a class or play alone. It lists nobody's games
+- A plant is opened by its private link. Its page, plan form and reports all sit under that link
+- The plant's page shows orders as estimated until the truck has left, then the real order
+- Standings show place, company and efficiency only. Companies that are level share a place
+- The website no longer shows how fast a worker really is. The reports show what each one made
+- Web games are kept in a new file, `data/classes.db`. Games saved in `data/prosim.db` are not carried over, and that file is left alone
 - The plant runs by the original 1996 rules and prices: recipes, hiring by number, training while working, no-shows, 20 to 60 hours on a machine, setup, ordering, bought parts, storage and late products (Discoveries #20 to #23, #27, #28)
 - Productive hours are the hours a machine really ran. Missing material cuts the hours of every machine that needs it, and nothing is made without material (Discovery #29)
 - The estimate of what customers will order is redrawn every week and closes in on the real order as the truck approaches. The truck takes the real order, which stays hidden until then (Discovery #30)
@@ -20,8 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The game manual and help page list the rules and prices, without playing advice. The checks on a plan no longer give any
 - Rivals know the last week of the game and order nothing that would arrive too late
 - The reject rate comes only from the quality budget. The separate `reject_rate` setting did nothing and is gone
+- The first plan on the web offers what week 1 left on each machine, and the plan form shows what each machine is set up for
+- The settings `PROSIM_SECRET_KEY` and `PROSIM_HOST` did nothing and are gone. `PROSIM_PORT` only picks the port Docker opens on your computer
 
 ### Added
+- Classes: a teacher pastes a list of names, and every student gets their own plant and private link. A link can be copied, or replaced so that the old one stops working
+- Solo games of 8 or 16 weeks against one to three computer rivals
+- `python -m web.links` finds a lost teacher link
+- The checks cover scripts, styles and templates too, and play through the website in a real browser
 - Any worker can go on any machine, new hires included, on the command line and on the web
 - The web and the command line list a game's companies by efficiency since week 1
 
@@ -37,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A student's week and the rivals' weeks are saved together, or not at all
 
 ### Removed
+- The public list of games, and deleting games from it
+- The old teacher page, with its rivals list and automatic weeks
+- Everything the website loaded from other hosts: htmx, web fonts and the hosted copy of Simple.css, now served from the site
 - The `--lang` option, which changed nothing. The game is in English
 
 ### Added earlier

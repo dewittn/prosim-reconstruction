@@ -9,10 +9,7 @@ services:
     volumes:
       - prosim_data:/app/data
     environment:
-      - PROSIM_DATABASE_URL=sqlite:///./data/prosim.db
-      - PROSIM_SECRET_KEY=${PROSIM_SECRET_KEY:-change-me-in-production}
-      - PROSIM_HOST=0.0.0.0
-      - PROSIM_PORT=8000
+      - PROSIM_DATABASE_URL=sqlite:///./data/classes.db
       - PROSIM_DEBUG=${PROSIM_DEBUG:-false}
     restart: unless-stopped
     healthcheck:
@@ -57,10 +54,7 @@ services:
       - ./web:/app/web:ro
       - prosim_dev_data:/app/data
     environment:
-      - PROSIM_DATABASE_URL=sqlite:///./data/prosim.db
-      - PROSIM_SECRET_KEY=dev-secret-key
-      - PROSIM_HOST=0.0.0.0
-      - PROSIM_PORT=8000
+      - PROSIM_DATABASE_URL=sqlite:///./data/classes.db
       - PROSIM_DEBUG=true
     profiles:
       - dev

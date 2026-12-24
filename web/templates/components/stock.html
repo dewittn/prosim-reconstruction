@@ -1,0 +1,16 @@
+<section>
+    <h2>Stock</h2>
+    <div class="wide">
+        <table>
+            <thead>
+                <tr><th>Item</th><th>On hand</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Raw materials</td><td>{{ "{:,.0f}".format(company.inventory.raw_materials.ending) }}</td></tr>
+                {% for name, stock in [("X' parts", company.inventory.parts.x_prime), ("Y' parts", company.inventory.parts.y_prime), ("Z' parts", company.inventory.parts.z_prime), ("X products", company.inventory.products.x), ("Y products", company.inventory.products.y), ("Z products", company.inventory.products.z)] %}
+                <tr><td>{{ name }}</td><td>{{ "{:,.0f}".format(stock.ending) }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>

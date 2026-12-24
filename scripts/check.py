@@ -10,10 +10,20 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from page_comments import style_comments, template_comments
+
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "check_baseline.json"
 CHECKED = ["prosim", "web", "tests", "scripts"]
 TYPED = ["prosim", "web", "scripts"]
+STATIC = ROOT / "web" / "static"
+COPIED_FROM_OTHERS = STATIC / "vendor"
+SCRIPT_ENDINGS = {".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx"}
+STYLE_ENDINGS = {".css", ".scss", ".less"}
+TEMPLATE_ENDINGS = {".html", ".htm", ".jinja", ".jinja2", ".j2", ".svg"}
+OLDEST_BUN = (1, 5)
+PYTEST = ("pytest", "-q", "--no-header", "--no-cov")
+BROWSER_TESTS = "tests/browser"
 
 BANNER = re.compile(r"^#\s*[-=]{3,}")
 DIRECTIVE = re.compile(r"^#(!|\s*(noqa|type:|pragma:|fmt:|ruff:|mypy:))")
@@ -30,6 +40,43 @@ def run(*command: str) -> tuple[bool, str]:
         [sys.executable, "-m", *command], cwd=ROOT, capture_output=True, text=True
     )
     return done.returncode == 0, done.stdout + done.stderr
+
+
+def run_bun(*command: str) -> tuple[bool, str]:
+    missing = "Install Bun 1.5 or later: https://bun.com"
+    try:
+        version = subprocess.run(["bun", "--version"], capture_output=True, text=True)
+        numbers = tuple(int(part) for part in version.stdout.split(".")[:2])
+    except (FileNotFoundError, ValueError):
+        return False, f"Bun isn't installed. {missing}"
+    if numbers < OLDEST_BUN:
+        return False, f"Bun {version.stdout.strip()} is too old. {missing}"
+    done = subprocess.run(["bun", *command], cwd=ROOT, capture_output=True, text=True)
+    return done.returncode == 0, done.stdout + done.stderr
+
+
+# ---------- Files of the site ----------
+
+
+def site_files(endings: set[str], *folders: Path) -> list[str]:
+    return sorted(
+        path.relative_to(ROOT).as_posix()
+        for folder in folders
+        for path in folder.rglob("*")
+        if path.suffix.lower() in endings and COPIED_FROM_OTHERS not in path.parents
+    )
+
+
+def find_scripts() -> list[str]:
+    return site_files(SCRIPT_ENDINGS, STATIC, ROOT / "tests" / "js", ROOT / "lint")
+
+
+def find_styles() -> list[str]:
+    return site_files(STYLE_ENDINGS, STATIC)
+
+
+def find_templates() -> list[str]:
+    return site_files(TEMPLATE_ENDINGS, ROOT / "web")
 
 
 # ---------- Comments ----------
@@ -80,7 +127,42 @@ def find_comments() -> dict[str, list[str]]:
                 found[f"{name} [{kind}]"] = [
                     f"{name}:{number}: {kind}" for number in sorted(numbers)
                 ]
+    return found | find_page_comments()
+
+
+def find_page_comments() -> dict[str, list[str]]:
+    finders = dict.fromkeys(find_styles(), style_comments)
+    finders |= dict.fromkeys(find_templates(), template_comments)
+    found: dict[str, list[str]] = {}
+    for name, find in finders.items():
+        lines = find((ROOT / name).read_text(encoding="utf-8"))
+        if lines:
+            found[f"{name} [comment]"] = [f"{name}:{line}: comment" for line in lines]
     return found
+
+
+# ---------- Script and style format ----------
+
+
+def find_unformatted() -> dict[str, list[str]]:
+    files = [*find_scripts(), *find_styles()]
+    passed, output = run_bun("fmt", "--no-script", "--check", *files)
+    found = {
+        f"{name} [format]": [f"{name}: run bun fmt --no-script {name}"]
+        for name in files
+        if name in output.splitlines()
+    }
+    if not passed and not found:
+        raise RuntimeError(output)
+    return found
+
+
+def check_format(allowed: dict[str, int]) -> tuple[bool, str]:
+    try:
+        found = find_unformatted()
+    except RuntimeError as problem:
+        return False, str(problem)
+    return check_against_baseline(found, allowed, "Format the files listed.")
 
 
 # ---------- Types ----------
@@ -132,7 +214,11 @@ def check_against_baseline(
 
 
 def update_baseline() -> None:
-    found = {"types": find_type_errors(), "comments": find_comments()}
+    found = {
+        "types": find_type_errors(),
+        "comments": find_comments(),
+        "format": find_unformatted(),
+    }
     BASELINE.write_text(
         json.dumps({name: count(value) for name, value in found.items()}, indent=2)
         + "\n",
@@ -159,7 +245,13 @@ def main() -> int:
         "comments": lambda: check_against_baseline(
             find_comments(), allowed["comments"], NO_COMMENTS
         ),
-        "tests": lambda: run("pytest", "-q", "--no-header", "--no-cov"),
+        "tests": lambda: run(*PYTEST, f"--ignore={BROWSER_TESTS}"),
+        "browser tests": lambda: run(*PYTEST, BROWSER_TESTS),
+        "script lint": lambda: run_bun(
+            "lint", "--no-script", "--max-warnings", "0", *find_scripts()
+        ),
+        "script format": lambda: check_format(allowed["format"]),
+        "script tests": lambda: run_bun("test", "tests/js"),
     }
     with ThreadPoolExecutor() as pool:
         running = {name: pool.submit(check) for name, check in checks.items()}

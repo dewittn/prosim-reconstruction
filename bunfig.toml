@@ -1,0 +1,7 @@
+[lint]
+plugins = ["./lint/no-comments.js"]
+
+[lint.rules]
+"house/no-comments" = "error"
+"no-undef" = "error"
+"no-unused-vars" = "error"

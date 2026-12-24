@@ -1,0 +1,66 @@
+.brand {
+  font-weight: bold;
+  text-decoration: none;
+}
+.form-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.form-row > * {
+  flex: 1;
+  min-width: 200px;
+}
+.wide {
+  overflow-x: auto;
+}
+:is(h1, p, li, .name) {
+  overflow-wrap: anywhere;
+}
+.wide td.name,
+body[class] footer small {
+  white-space: normal;
+}
+.wide :is(td.name, select[name$="operator"]) {
+  min-width: 9rem;
+}
+.alert {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid currentcolor;
+  scroll-margin: 1rem;
+}
+.alert ul {
+  margin-bottom: 0;
+}
+.printout {
+  padding: 1rem;
+  border: 1px solid #ddd;
+  background: #f5f5f5;
+  color: #212121;
+  font:
+    12px/1.4 "Courier New",
+    Courier,
+    monospace;
+  overflow-x: auto;
+}
+.theme-switcher form {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+.theme-switcher select {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  vertical-align: middle;
+}
+
+@media (max-width: 600px) {
+  .form-row {
+    flex-direction: column;
+  }
+  .form-row > * {
+    min-width: 100%;
+  }
+}

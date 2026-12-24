@@ -1,21 +1,19 @@
 import subprocess
 import sys
 
-import pytest
 from click.testing import CliRunner
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
 
 from prosim.cli.main import cli
 from prosim.engine.demand import DemandManager
 from prosim.engine.simulation import Simulation
 from prosim.io import load_autosave, load_game, save_game, write_decs
+from prosim.luck import new_seed
 from prosim.models.company import Company, GameState
 from prosim.models.decisions import Decisions, MachineDecision
 from prosim.models.machines import MachineFloor
-from web.database.models import AICompetitor, Base
-from web.services.game_service import GameService
-from web.services.teacher_service import TeacherService
+from tests.saved_games import a_plan, use_new_database
+from web.database.session import get_db_context
+from web.games.solo import play_week, start_solo
 
 
 def plan(week: int, company_id: int) -> Decisions:
@@ -133,6 +131,12 @@ def test_a_new_game_without_a_seed_gets_one() -> None:
     assert GameState.model_validate_json(saved).random_seed == games[0].random_seed
 
 
+def test_a_seed_is_too_big_to_guess_but_can_be_saved() -> None:
+    seeds = [new_seed() for _ in range(200)]
+    assert all(0 < seed < 2**63 for seed in seeds)
+    assert max(seeds) > 2**60
+
+
 def test_a_seed_of_zero_is_kept() -> None:
     assert GameState.create_single_player("test", random_seed=0).random_seed == 0
     assert Simulation(random_seed=0).random_seed == 0
@@ -145,23 +149,6 @@ def test_an_old_save_without_a_seed_gets_one() -> None:
     assert isinstance(GameState.model_validate(old_save).random_seed, int)
 
 
-@pytest.fixture
-def database(tmp_path):
-    engine = create_engine(f"sqlite:///{tmp_path}/test.db")
-    Base.metadata.create_all(engine)
-    with sessionmaker(bind=engine)() as session:
-        yield session
-    engine.dispose()
-
-
-def test_a_web_game_starts_at_week_2_with_a_seed(database) -> None:
-    game = GameService().create_game(database, "Test")
-
-    assert game.current_week == 2
-    assert game.total_costs == pytest.approx(44693.0, abs=0.5)
-    assert game.random_seed == GameService().get_game_state(game).random_seed
-
-
 def month_2_demand(company: Company) -> list[float]:
     return [company.demand.get_forecast(p, 8).estimated_demand for p in "XYZ"]
 
@@ -171,32 +158,17 @@ def month_2_demand_for(seed: int) -> list[float]:
     return [manager.generate_forecast(p, 8, 4).estimated_demand for p in "XYZ"]
 
 
-def test_a_web_game_plays_with_its_seed(database) -> None:
-    game = GameService().create_game(database, "Test", random_seed=5)
-    TeacherService().auto_advance(database, game, num_weeks=3)
-
-    company = GameService().get_company(game)
-    assert company.current_week == 5
-    assert month_2_demand(company) == month_2_demand_for(seed=5)
-
-
-def test_rivals_use_the_game_seed_and_their_own_number(database) -> None:
-    game = GameService().create_game(database, "Test", random_seed=5)
-    game.current_week = 5
-    teacher = TeacherService()
-    first = teacher.create_ai_competitor(database, game, "balanced", "First")
-    teacher.create_ai_competitor(database, game, "balanced", "Second")
-    teacher.delete_competitor(database, game, first)
-    teacher.create_ai_competitor(database, game, "balanced", "Third")
-
-    rivals = [
-        Company.model_validate_json(rival.company_state_json)
-        for rival in database.query(AICompetitor).all()
-    ]
-    assert sorted(rival.company_id for rival in rivals) == [101, 102]
-    for rival in rivals:
-        assert rival.current_week == 5
-        assert month_2_demand(rival) == month_2_demand_for(seed=5)
+def test_a_web_game_plays_with_its_seed(tmp_path, monkeypatch) -> None:
+    use_new_database(tmp_path, monkeypatch)
+    with get_db_context() as db:
+        player = start_solo(db, "Test", 8, ["balanced", "aggressive"])
+        player.game.seed = 5
+        db.commit()
+        for week in [2, 3, 4]:
+            play_week(db, player, a_plan(week))
+        for plant in player.game.plants:
+            assert plant.company.current_week == 5
+            assert month_2_demand(plant.company) == month_2_demand_for(seed=5)
 
 
 def test_a_command_line_game_plays_with_its_seed(tmp_path, monkeypatch) -> None:
