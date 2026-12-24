@@ -154,16 +154,23 @@ The simulation engine is functional. Key areas still being refined:
 ## Commands
 
 ```bash
-# Run CLI
-cd prosim-reconstruction
-.venv/bin/python -m prosim.cli.main
+# Run every check: lint, format, types, comments, tests. Run before each commit.
+uv run scripts/check.py
 
-# Run tests
-.venv/bin/pytest
+# Run CLI
+uv run python -m prosim.cli.main
+
+# Run one test file
+uv run pytest --no-cov tests/test_models.py
 
 # Run web interface
-.venv/bin/uvicorn web.app:app --reload
+uv run uvicorn web.app:app --reload
+
+# Run a script in analysis/ (not covered by the checks)
+uv run --group analysis python analysis/replay/r5_replay.py
 ```
+
+`scripts/check_baseline.json` holds the type errors and comments that were there before the checks. New ones fail. After removing old ones, run `uv run scripts/check.py --update`, and never use it to let a new one in.
 
 ## Original Data Location
 

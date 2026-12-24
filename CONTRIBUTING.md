@@ -45,34 +45,22 @@ Thank you for your interest in contributing to the PROSIM Reconstruction Project
 git clone https://github.com/yourusername/prosim-reconstruction.git
 cd prosim-reconstruction
 
-# Create virtual environment
-python -m venv .venv
-source .venv/bin/activate  # or `.venv\Scripts\activate` on Windows
-
-# Install in development mode
-pip install -e ".[dev]"
-
-# Run tests to verify setup
-pytest
+# Install everything and run the checks (needs uv: https://docs.astral.sh/uv/)
+uv run scripts/check.py
 ```
 
 ### Development Tools
 
 ```bash
-# Run tests
-pytest
+# Run every check: lint, format, types, comments, tests
+uv run scripts/check.py
+
+# Fix formatting and import order
+uv run ruff format prosim web tests scripts
+uv run ruff check --fix prosim web tests scripts
 
 # Run tests with coverage
-pytest --cov=prosim --cov-report=term-missing
-
-# Type checking
-mypy prosim
-
-# Linting
-ruff check prosim tests
-
-# Formatting
-black prosim tests
+uv run pytest
 ```
 
 ---
@@ -84,7 +72,7 @@ black prosim tests
 - **Python Version**: 3.11+
 - **Type Hints**: Required for all public functions
 - **Docstrings**: Required for all public modules, classes, and functions
-- **Formatting**: Black with default settings
+- **Formatting**: `ruff format`
 - **Linting**: Ruff with project configuration
 - **Testing**: Pytest with 80%+ coverage target
 
@@ -263,8 +251,7 @@ For feature requests, please describe:
 1. **Fork** the repository
 2. **Create** a feature branch from `main`
 3. **Make** your changes with tests
-4. **Run** the test suite (`pytest`)
-5. **Run** linting and type checks (`ruff check`, `mypy prosim`)
+4. **Run** every check (`uv run scripts/check.py`)
 6. **Commit** with conventional commit messages
 7. **Push** to your fork
 8. **Open** a Pull Request

@@ -46,7 +46,7 @@ The error is `sqlalche.me/e/20/e3q8` — likely a "table already exists" or fore
    - Template for display
    - Ranking by Game Efficiency = (Standard Costs / Actual Costs) × 100%
 3. **Remove `version: "3.8"` from docker-compose.yml** (deprecated warning)
-4. **Run the full test suite** to verify nothing is broken: `.venv/bin/pytest`
+4. **Run the full test suite** to verify nothing is broken: `uv run scripts/check.py`
 5. **Academic theme button contrast** was just improved — verify it looks good in Docker
 
 ## Key Files Modified This Session
@@ -85,7 +85,7 @@ docker compose up --build -d
 docker compose logs -f prosim
 
 # Run tests
-.venv/bin/pytest
+uv run scripts/check.py
 
 # Playwright testing
 playwright-cli open http://localhost:8000

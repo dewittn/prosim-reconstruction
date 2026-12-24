@@ -561,7 +561,7 @@ if report.costs.overhead.hiring_cost > 0:
 1. **Check this document first** for verification status
 2. **Do not change** ✅ VERIFIED parameters without explicit user request
 3. **Document any changes** in the Progress Log of `IMPLEMENTATION_PLAN.md`
-4. **Run validation tests** after changes: `pytest tests/validation/`
+4. **Run validation tests** after changes: `uv run pytest tests/validation/`
 
 ### When Implementing Unknown Mechanics
 
@@ -591,12 +591,12 @@ if report.costs.overhead.hiring_cost > 0:
 
 ```bash
 # All validation tests
-pytest tests/validation/ -v
+uv run pytest tests/validation/ -v
 
 # Specific verification
-pytest tests/validation/test_against_original.py -v -k "production_rate"
-pytest tests/validation/test_against_original.py -v -k "cost"
-pytest tests/validation/test_against_original.py -v -k "reject"
+uv run pytest tests/validation/test_against_original.py -v -k "production_rate"
+uv run pytest tests/validation/test_against_original.py -v -k "cost"
+uv run pytest tests/validation/test_against_original.py -v -k "reject"
 ```
 
 ---
