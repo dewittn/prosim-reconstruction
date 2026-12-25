@@ -67,7 +67,7 @@ function takeOff(page, number, remembered) {
   if (!isNew(page.floor.workers[number])) return switchOff;
   const operator = fieldOf(machine, "operator");
   const back = whoComesBack(page, machine, remembered);
-  const isOff = remembered?.wasOff ?? true;
+  const isOff = remembered ? remembered.wasOff : !back;
   return { ...(isOff && switchOff), [operator]: String(back || NOBODY) };
 }
 

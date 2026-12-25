@@ -45,7 +45,7 @@
       {% if view.output %}<p>{{ view.output }}</p>{% endif %}
       <p id="place">{{ view.place }}</p>
       <div class="row">
-        {% if not game.is_over %}<a class="key go" href="{{ home }}{% if view.week == game.week - 1 %}?stay=1{% endif %}">Plan week {{ game.week }}</a>{% endif %}
+        {% if not game.is_over %}<a class="key go" href="{{ plan_page }}">Plan week {{ game.week }}</a>{% endif %}
         {% if view.can_watch %}<a class="key replay" href="{{ watch_link }}">Watch week {{ view.week }} again</a>{% endif %}
         {% if weeks_played | length > 1 %}
         {{ look_back() }}

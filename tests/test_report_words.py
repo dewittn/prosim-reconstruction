@@ -45,6 +45,21 @@ def test_only_a_week_with_weeks_to_come_promises_a_next_truck(client, db) -> Non
     assert last in page and promise not in page
 
 
+def test_the_report_draws_the_truck_as_it_was_loaded(client, db) -> None:
+    [plant] = a_class(db, 1, View.FLOOR).plants
+    play_weeks(db, plant.game, 3)
+    page = client.get(f"/s/{plant.key}/reports/4").text
+    report = plant.company.get_report(4)
+    loads = [
+        report.inventory.get_products(product).demand_this_week
+        / report.get_demand(product).total_demand
+        for product in ["X", "Y", "Z"]
+    ]
+    [strip] = re.findall(r'data-strip="([^"]*)"', page)
+    assert [float(each) for each in strip.split(",")] == pytest.approx(loads)
+    assert len(set(loads)) == 3
+
+
 def test_each_truck_stands_at_its_efficiency_on_the_road(client, db) -> None:
     game = a_class(db, 3, View.FLOOR)
     play_weeks(db, game, 1)

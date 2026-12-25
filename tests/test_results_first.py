@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from tests.rounds import a_class, play_weeks, send_all
@@ -60,8 +62,27 @@ def test_a_classmates_plan_leaves_a_sent_plan_on_screen(client, plant) -> None:
     assert "data-locked" in ask(client, f"/s/{plant.key}", **SCRIPT)
 
 
+def test_the_report_tab_plays_the_latest_week_until_it_is_watched(
+    client, plant
+) -> None:
+    home = f"/s/{plant.key}"
+
+    def report_tab(page: str) -> str:
+        found = re.search(r'href="([^"]*)"[^>]*><canvas data-icon="report"', page)
+        assert found
+        return found[1]
+
+    for page in [f"{home}?stay=1", f"{home}/standings", f"{home}/reports/2"]:
+        assert report_tab(ask(client, page)) == f"{home}/weeks/2/watch"
+    client.post(f"{home}/watched", data={"week": "2"})
+    for page in [home, f"{home}/standings", f"{home}/reports/2"]:
+        assert report_tab(ask(client, page)) == f"{home}/reports/2"
+
+
 def test_the_way_to_the_plan_from_the_latest_report_never_plays(client, plant) -> None:
     home = f"/s/{plant.key}"
-    assert f'href="{home}?stay=1"' in ask(client, f"{home}/reports/2")
+    latest = ask(client, f"{home}/reports/2")
+    assert latest.count(f'href="{home}?stay=1"') == 2
+    assert f'href="{home}"' not in latest
     assert f'href="{home}?stay=1"' in ask(client, f"{home}/weeks/2/watch")
     assert "?stay=1" not in ask(client, f"{home}/reports/1")

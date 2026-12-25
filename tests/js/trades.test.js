@@ -184,23 +184,18 @@ test("undoing a hire gives the machine its own worker back", () => {
   const page = pageWith({ m5_operator: "27", m9_operator: "26" });
   const undone = dropOn(page, 26, "gate");
   const on = (number) => ({ number, wasOff: false });
-  expect(undone.changes).toEqual({ m9_operator: "9", m9_hours: "0" });
+  expect(undone.changes).toEqual({ m9_operator: "9" });
   expect(undone.told).toEqual([
     "Zeb isn't hired after all",
-    "The machine is switched off",
-  ]);
-  const known = pageWith({ ...page.values, m9_operator: "9" });
-  const hand = { worker: 26, from: 9, to: "gate" };
-  expect(tellTrade(page, known, hand).notes).toEqual([
     "Pim takes the machine back",
   ]);
-  expect(saidOfDrop(page, known, hand)).toBe(
+  expect(undone.said).toBe(
     "Zeb isn't hired after all. Pim is now on assembly machine 5.",
   );
   expect(changesFor(page, 26, "gate", on(5))).toEqual({ m9_operator: "5" });
   expect(changesFor(page, 26, "gate", on(3))).toEqual({ m9_operator: "9" });
   const moved = pageWith({ m9_operator: "3", m3_operator: "26" });
-  expect(changesFor(moved, 26, "gate", on(9))).toEqual({ m3_operator: "9" });
+  expect(changesFor(moved, 26, "gate")).toEqual({ m3_operator: "9" });
 });
 
 test("a hire is remembered as long as they stay on that machine", () => {

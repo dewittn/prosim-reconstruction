@@ -90,8 +90,10 @@ def report_page(request: Request, plant: OwnPlant, db: Database, week: str) -> R
     facts: dict[str, object] = {}
     if report and is_on_the_floor(request, plant):
         snapshot = take_snapshot(db, plant.game)
+        is_latest = report.week == plant.game.week - 1
         facts = {
             "view": view_report(plant, report, snapshot),
+            "plan_page": f"/s/{plant.key}{'?stay=1' if is_latest else ''}",
             "watch_link": watch_link(plant, report.week),
             "crew": CREW,
         }

@@ -1,5 +1,6 @@
 import re
 
+import pytest
 from playwright.sync_api import expect
 
 from tests.browser.floors import (
@@ -146,6 +147,28 @@ def test_undoing_a_hire_leaves_the_machine_off(open_browser) -> None:
     expect(cell(page, 3)).to_have_accessible_name("Rosa, parts machine 3, not working")
     drag(page, 5, "gate")
     assert sheet_of(page) == before
+
+
+REFUSED = """Object.defineProperty(window, 'sessionStorage', {
+  get() { throw new DOMException('Refused', 'SecurityError'); }
+})"""
+BROKEN = """if (location.host) {
+  sessionStorage.setItem(`hired ${location.pathname} 2`, '[null, {');
+}"""
+
+
+@pytest.mark.parametrize("storage", [REFUSED, BROKEN])
+def test_the_floor_works_without_the_browsers_storage(open_browser, storage) -> None:
+    context = open_browser()
+    context.add_init_script(storage)
+    page = open_floor(lambda **_: context, new_plant())
+    drag_from_the_gate(page, 26, 9)
+    expect(cell(page, 9)).to_have_accessible_name(re.compile("^June"))
+    spoken = page.locator("[data-spoken]")
+    expect(spoken).to_contain_text("June is now on assembly machine 5.")
+    drag(page, 9, "gate")
+    expect(spoken).to_contain_text("June isn't hired after all.")
+    expect(cell(page, 9)).to_have_accessible_name(re.compile("^Pim.*for 40 hours"))
 
 
 def test_the_gate_warns_before_someone_leaves_for_good(open_browser) -> None:

@@ -14,6 +14,7 @@ import {
 import { emptyHand, moveHand, tagHand, takeInHand } from "./held-worker.js";
 import { startHop } from "./hop.js";
 import { isNew, placeName } from "./plan-view.js";
+import { recall, remember } from "./remembering.js";
 import {
   saidOfDrop,
   saidOfOutput,
@@ -48,13 +49,14 @@ const placeForMemories = () =>
   `hired ${location.pathname} ${readPage().values.week}`;
 
 export function rememberHires() {
-  const kept = JSON.parse(sessionStorage.getItem(placeForMemories()) ?? "[]");
-  whoTheyReplaced = memoriesThatHold(kept, readPage());
+  const page = readPage();
+  whoTheyReplaced = recall(placeForMemories(), (kept) =>
+    memoriesThatHold(kept, page),
+  );
 }
 
 function keepMemories() {
-  const kept = memoriesToKeep(whoTheyReplaced, readPage());
-  sessionStorage.setItem(placeForMemories(), JSON.stringify(kept));
+  remember(placeForMemories(), memoriesToKeep(whoTheyReplaced, readPage()));
 }
 
 export function lift({ worker, mode, hasFist, x, y }) {
