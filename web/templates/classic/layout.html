@@ -11,6 +11,7 @@
 </head>
 <body>
 <header class="s-head">
+  {% block switch %}{% endblock %}
   <div class="s-id"><h1 tabindex="-1" data-home>{{ plant.shown_name }}</h1><p>{{ head.line }}</p></div>
   <nav class="tabs" aria-label="Pages">
     {% for each in head.tabs %}

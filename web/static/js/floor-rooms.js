@@ -1,0 +1,129 @@
+import { chip } from "./floor-parts.js";
+import { PRODUCTS } from "./pixels.js";
+import { fieldOf, makesParts, placeName } from "./plan-view.js";
+import { FIELDS_IN_ROOMS } from "./room-windows.js";
+import { html } from "./tags.js";
+import { count } from "./wording.js";
+
+const PARTS_MACHINES = 4;
+const ROOMS = [
+  { room: "store", name: "Storeroom", column: 0, row: 0 },
+  { room: "office", name: "Office", column: 5, row: 0 },
+  { room: "shelf", name: "Parts shelf", column: 0, row: 1 },
+  { room: "gate", name: "Gate", column: 0, row: 2 },
+  { room: "truck", name: "Truck", column: 4, row: 2, span: 2 },
+];
+const FIELDS_ON_MACHINES = ["operator", "part_type", "hours"];
+const pressed = (isIt) => (isIt ? "true" : "false");
+
+const fieldsOf = (selection) =>
+  selection.machine
+    ? FIELDS_ON_MACHINES.map((what) => fieldOf(selection.machine, what))
+    : (FIELDS_IN_ROOMS[selection.room] ?? []);
+
+const isWrong = (page, selection) =>
+  fieldsOf(selection).some((field) => page.mistakes[field]);
+
+export function whereMistakesAre(page) {
+  const places = [
+    ...page.stations.map(({ machine }) => ({ machine })),
+    ...ROOMS.map(({ room }) => ({ room })),
+  ];
+  return places.filter((place) => isWrong(page, place));
+}
+
+function doing({ hours, isOn, why, makes }) {
+  if (hours <= 0) return "not working";
+  return isOn && !why
+    ? `making ${makes} for ${hours} hours`
+    : "standing empty, because nobody will come";
+}
+
+function stationButton(page, station) {
+  const { machine, number, why, hours, product, isOn, trains } = station;
+  const name = why ? "Empty" : page.floor.workers[number].name;
+  const runsOut = page.forecast?.machines[machine - 1].runs_out_of;
+  const isMistaken = isWrong(page, { machine });
+  const isChosen = page.selection.machine === machine;
+  const label = [
+    `${why ? "Nobody" : name}, ${placeName(machine)}, ${doing(station)}`,
+    isOn && trains && "in training",
+    isOn && runsOut && `will run out of ${runsOut}`,
+    isMistaken && "needs a change",
+  ].filter(Boolean);
+  const column = makesParts(machine) ? machine : machine - PARTS_MACHINES;
+  const looks = [
+    isChosen && "chosen",
+    ((isOn && runsOut) || isMistaken) && "wrong",
+  ].filter(Boolean);
+  const hoursWords = isMistaken ? "fix" : hours > 0 ? `${hours}h` : "off";
+  return html`<button
+    type="button"
+    class="cell station ${looks.join(" ")}"
+    style="--column: ${column}; --row: ${makesParts(machine) ? 0 : 1}"
+    data-key="station-${machine}"
+    data-act="look"
+    data-machine="${machine}"
+    aria-pressed="${pressed(isChosen)}"
+    aria-label="${label.join(", ")}"
+  >
+    <span class="sign"
+      >${isOn && chip(product, makesParts(machine))}<b>${name}</b
+      ><em>${hoursWords}</em></span
+    >
+  </button>`;
+}
+
+function aboutRoom(page, room) {
+  const { floor, crew } = page;
+  const off = crew.leftOff.length;
+  const words = {
+    truck: [
+      `week ${floor.truck_week}`,
+      `leaves at the end of week ${floor.truck_week}`,
+    ],
+    gate: off > 0 && [`${off} off`, `${off} of your workers off the plan`],
+    store: ["", `${count(floor.raw_materials)} units of raw material on hand`],
+  };
+  return words[room] || ["", ""];
+}
+
+function roomButton(page, { room, name, column, row, span = 1 }) {
+  const isChosen =
+    page.selection.room === room || (room === "gate" && page.selection.worker);
+  const isMistaken = isWrong(page, { room });
+  const [short, long] = aboutRoom(page, room);
+  const label = [name, long, isMistaken && "needs a change"].filter(Boolean);
+  const more = isMistaken ? "fix" : short;
+  const looks = `${isChosen ? "chosen" : ""} ${isMistaken ? "wrong" : ""}`;
+  return html`<button
+    type="button"
+    class="cell ${looks}"
+    style="--column: ${column}; --row: ${row}; --span: ${span}"
+    data-key="room-${room}"
+    data-act="look"
+    data-room="${room}"
+    aria-pressed="${pressed(isChosen)}"
+    aria-label="${label.join(", ")}"
+  >
+    <span class="sign"><b>${name}</b>${more && html`<em>${more}</em>`}</span>
+  </button>`;
+}
+
+const pallet = (page, product, index) =>
+  html`<div
+    class="cell flat"
+    style="--column: ${index + 1}; --row: 2"
+    data-key="pallet-${product}"
+  >
+    <span class="sign"
+      >${chip(product)}<b
+        >${count(page.floor.products[product])}<span class="vh">
+          finished ${product} in stock</span
+        ></b
+      ></span
+    >
+  </div>`;
+
+export const factoryRooms = (page) =>
+  html`${page.stations.map((station) => stationButton(page, station))}${ROOMS.map((room) => roomButton(page, room))}${PRODUCTS.map((product, index) => pallet(page, product, index))}`;

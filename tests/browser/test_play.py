@@ -1,5 +1,7 @@
 from playwright.sync_api import Page, expect
 
+from tests.browser.pages import use_classic
+
 
 def copied(page: Page) -> str:
     return page.evaluate("navigator.clipboard.readText()")
@@ -32,7 +34,7 @@ def test_a_teacher_and_a_student(open_browser, trouble) -> None:
     student.get_by_label("Company name").fill("Okoro Works")
     student.get_by_role("button", name="Use this name").click()
     expect(student.get_by_role("heading", level=1)).to_have_text("Okoro Works")
-    student.get_by_role("link", name="Week 1 report").click()
+    student.get_by_role("link", name="Report").click()
     expect(student.locator("pre")).to_contain_text("[Cost Information]")
 
     teacher.reload()
@@ -80,6 +82,7 @@ def test_a_solo_game_from_start_to_finish(open_browser) -> None:
     page.get_by_role("link", name="Play alone").click()
     page.get_by_label("Company name").fill("Harbor Works")
     page.get_by_role("button", name="Start the game").click()
+    use_classic(page)
     expect(page.get_by_text("week 2 of 8")).to_be_visible()
     link = page.url
     for week in [2, 3, 4]:

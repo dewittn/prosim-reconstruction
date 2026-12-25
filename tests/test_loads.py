@@ -3,7 +3,13 @@ from pathlib import Path
 from posixpath import join, normpath
 
 import web
-from tests.site import every_route, new_class, new_solo, student_links
+from tests.site import (
+    every_route,
+    new_class,
+    new_solo,
+    student_links,
+    typed_plan,
+)
 from tests.visits import OLD_ADDRESSES
 from web.app import app
 
@@ -42,8 +48,13 @@ def loads(client, address: str, seen: set[str]) -> set[str]:
 def test_no_page_loads_anything_from_another_host(client) -> None:
     solo = new_solo(client)
     teacher_link = new_class(client)
-    ana, ben, _ = student_links(client, teacher_link)
+    ana, ben, cal = student_links(client, teacher_link)
     client.post(ana, data={"company_name": "Acme"})
+    client.post(cal, data={"company_name": "Best"})
+    client.post(f"{cal}/view", data={"view": "floor"})
+    client.post(f"{cal}/plan", data=typed_plan(2))
+    solo_floor = new_solo(client)
+    client.post(f"{solo_floor}/view", data={"view": "floor"})
     pages = {
         "/": ["/"],
         "/class/new": ["/class/new"],
@@ -54,7 +65,7 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/t/{key}/standings": [f"{teacher_link}/standings"],
         "/t/{key}/students": [f"{teacher_link}/students"],
         "/t/{key}/rules": [f"{teacher_link}/rules"],
-        "/s/{key}": [solo, ana, ben],
+        "/s/{key}": [solo, ana, ben, cal, solo_floor],
         "/s/{key}/plan": [],
         "/s/{key}/standings": [f"{solo}/standings", f"{ana}/standings"],
         "/s/{key}/reports": [],

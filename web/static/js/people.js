@@ -1,69 +1,4 @@
-import { drawRows } from "./pixels.js";
-
-const LINE = "#17302B";
-
-const BODY = [
-  "................",
-  "................",
-  ".....KKKKKK.....",
-  "....KssssssK....",
-  "....KssssssK....",
-  "....KssssssK....",
-  "....KsesseSK....",
-  "....KssssssK....",
-  "....KSsmmsSK....",
-  ".....KSSSSK.....",
-  "....KcSSSScK....",
-  "...KccoccoccK...",
-  "..KccooooooccK..",
-  "..KcCoowwooCcK..",
-];
-const HAIR = {
-  short: {
-    1: ".....KKKKKK.....",
-    2: "....KhhhhhhK....",
-    3: "....KhhhhhhK....",
-    4: "....KhhsshhK....",
-    5: "....Kh....hK....",
-  },
-  side: {
-    1: ".....KKKKKK.....",
-    2: "....KhhhhhhK....",
-    3: "....KhhhhhhK....",
-    4: "....KhhhhssK....",
-    5: "....KhhsssSK....",
-  },
-  bun: {
-    0: "......KhhK......",
-    1: ".....KKhhKK.....",
-    2: "....KhhhhhhK....",
-    3: "....KhhhhhhK....",
-    4: "....KhsssshK....",
-    5: "....Kh....hK....",
-    6: "....Kh....hK....",
-  },
-  long: {
-    1: ".....KKKKKK.....",
-    2: "....KhhhhhhK....",
-    3: "...KhhhhhhhhK...",
-    4: "...KhhsssshhK...",
-    5: "...Khh....hhK...",
-    6: "...Kh......hK...",
-    7: "...Kh......hK...",
-    8: "...Kh......hK...",
-    9: "...Khh....hhK...",
-  },
-  curly: {
-    0: ".....KKKKKK.....",
-    1: "....KhhHhhhK....",
-    2: "...KhHhhhHhhK...",
-    3: "...KhhhHhhhhK...",
-    4: "...KhhsssshhK...",
-    5: "...Kh......hK...",
-    6: "...KK......KK...",
-  },
-};
-const GLASSES = { 6: ".....GgGGgG....." };
+import { drawFigure } from "./figures.js";
 
 const FIRST_FIVE = [
   {
@@ -152,26 +87,7 @@ export function studentLooks(number) {
   };
 }
 
-export function drawPerson(pen, { cut, hasGlasses, skin, hair, shirt }) {
-  const colors = {
-    K: LINE,
-    G: LINE,
-    e: LINE,
-    g: "#DCEFF0",
-    m: "#8E4A3A",
-    w: "#F4F7EF",
-    s: skin[0],
-    S: skin[1],
-    h: hair[0],
-    H: hair[1],
-    c: shirt[0],
-    C: shirt[1],
-    o: shirt[0],
-    O: shirt[1],
-  };
-  for (const layer of [BODY, HAIR[cut], hasGlasses ? GLASSES : {}]) {
-    for (const [row, letters] of Object.entries(layer)) {
-      drawRows(pen, [letters], colors, -1, Number(row));
-    }
-  }
+export function drawPerson(pen, { hasGlasses, ...looks }) {
+  const extras = hasGlasses ? ["glasses"] : [];
+  drawFigure(pen, { ...looks, extras, overalls: looks.shirt }, -1, 0);
 }

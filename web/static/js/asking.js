@@ -9,7 +9,8 @@ export async function ask(address, limit, { signal, ...options } = {}) {
       ...options,
       signal: control.signal,
     });
-    return { address: answer.url, text: await answer.text() };
+    const text = await answer.text();
+    return { address: answer.url, status: answer.status, text };
   } finally {
     clearTimeout(timer);
   }

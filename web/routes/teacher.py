@@ -3,9 +3,9 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
-from prosim.config.schema import get_default_config
 from web.dependencies import Database, get_templates
 from web.forms import Form, text, texts, whole_number
+from web.game_calendar import calendar_of, when_line
 from web.games import clock
 from web.games.classes import add_students, why_closed_to_new_students
 from web.games.links import find_class, replace_link
@@ -124,8 +124,8 @@ def show(
             "game": game,
             "address": address(game),
             "tab": tab,
-            "when": _when(game),
-            "calendar": _calendar(game),
+            "when": when_line(game),
+            "calendar": calendar_of(game),
             **page,
         },
         status_code=status_code,
@@ -227,31 +227,3 @@ def _replace_link(game: Game, db: Database, number: int) -> Response:
 
 def _back_to_student(game: Game, number: int) -> Response:
     return _go_to(game, f"/students#student-{number}")
-
-
-def _truck_week(week: int) -> int:
-    return get_default_config().simulation.next_shipping_week(week)
-
-
-def _when(game: Game) -> str:
-    if game.is_over:
-        return f"Finished after {game.weeks} weeks"
-    weeks_left = _truck_week(game.week) - game.week
-    truck = {0: "truck leaves this week", 1: "truck in 1 week"}.get(
-        weeks_left, f"truck in {weeks_left} weeks"
-    )
-    return f"Week {game.week} of {game.weeks}, {truck}"
-
-
-def _calendar(game: Game) -> list[dict[str, str | bool]]:
-    return [
-        {
-            "look": "past"
-            if week < game.week
-            else "now"
-            if week == game.week
-            else "later",
-            "has_truck": _truck_week(week) == week,
-        }
-        for week in range(1, game.weeks + 1)
-    ]

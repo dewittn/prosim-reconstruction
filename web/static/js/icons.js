@@ -12,6 +12,34 @@ const COLORS = {
 };
 
 const ICONS = {
+  plan: [
+    "....KKKK....",
+    ".KKKKSSKKKK.",
+    ".KWWKKKKWWK.",
+    ".KWWWWWWWWK.",
+    ".KWGWSSSSWK.",
+    ".KWWWWWWWWK.",
+    ".KWGWSSSSWK.",
+    ".KWWWWWWWWK.",
+    ".KWRWSSSSWK.",
+    ".KWWWWWWWWK.",
+    ".KKKKKKKKKK.",
+    "............",
+  ],
+  report: [
+    "..KKKKKKKK..",
+    "..KWWWWWWK..",
+    "..KWSSSWWK..",
+    "..KWWWWWWK..",
+    "KKKKKKKKKKKK",
+    "KHHHHHHHHGHK",
+    "KSSSSSSSSSSK",
+    "KKKKKKKKKKKK",
+    "..KWWWWWWK..",
+    "..KWSSSSWK..",
+    "..KWWWWWWK..",
+    "..KKKKKKKK..",
+  ],
   week: [
     "...KKKKKK...",
     "..KWWWWWWK..",

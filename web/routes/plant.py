@@ -79,9 +79,9 @@ def report_page(request: Request, plant: OwnPlant, db: Database, week: str) -> R
         return back_to_plant(plant)
     company = plant.company
     report = company.get_report(whole_number(week))
-    return show_classic(
+    return show_plant_page(
         request,
-        "report",
+        "classic/report.html",
         plant,
         view_student_week(db, plant),
         {
@@ -106,9 +106,9 @@ def show_standings(
 ) -> Response:
     standings = student_standings(take_snapshot(db, plant.game), plant.number)
     shows_all = request.query_params.get("show") == "all"
-    return show_classic(
+    return show_plant_page(
         request,
-        "standings",
+        "classic/standings.html",
         plant,
         view_student_week(db, plant),
         {
@@ -121,7 +121,7 @@ def show_standings(
     )
 
 
-def show_classic(
+def show_plant_page(
     request: Request,
     page: str,
     plant: Plant,
@@ -137,7 +137,7 @@ def show_classic(
         "this_week": this_week,
     }
     return get_templates(request).TemplateResponse(
-        request, f"classic/{page}.html", {**common, **facts}, status_code=status_code
+        request, page, {**common, **facts}, status_code=status_code
     )
 
 

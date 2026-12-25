@@ -197,7 +197,8 @@ def test_playing_alone_starts_with_every_rival_ticked(client) -> None:
     link = client.post("/solo/new", data=SOLO_FORM).headers["location"]
     page = client.get(link).text
     assert "Harbor Works" in page
-    assert "Single player, week 2 of 8, the truck leaves in 2 weeks" in page
+    assert "Single player" in page
+    assert "Week 2 of 8, truck in 2 weeks" in page
 
 
 @pytest.mark.parametrize(

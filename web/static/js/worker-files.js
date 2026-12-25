@@ -1,0 +1,113 @@
+import { ask } from "./asking.js";
+
+const LONGEST_WAIT = 15000;
+const PAUSE_WHILE_TYPING = 1000;
+const MILLISECONDS_BEFORE_TRYING_AGAIN = 4000;
+const SITE_TROUBLE = 500;
+const CHANGED_ELSEWHERE = 409;
+const NOT_YET =
+  "Not saved yet. The site can't be reached, so keep this page open. It tries again by itself.";
+
+const asTyped = ({ estimate, note, mark }) => ({
+  estimate: estimate === null ? "" : String(estimate),
+  note,
+  mark,
+});
+
+export function keepWorkerFiles({ address, workers, onSaved, onNews }) {
+  const files = new Map(
+    Object.entries(workers).map(([number, worker]) => [
+      Number(number),
+      {
+        saved: asTyped(worker),
+        typed: {},
+        says: "",
+        newer: null,
+        isBad: false,
+      },
+    ]),
+  );
+  let line = Promise.resolve();
+  let timer;
+
+  const canSave = (file) =>
+    Object.keys(file.typed).length > 0 && !file.newer && !file.isBad;
+
+  function noteSaved(file, work, saved) {
+    file.saved = asTyped(saved);
+    for (const [what, value] of Object.entries(work)) {
+      if (file.typed[what] === value) delete file.typed[what];
+    }
+    file.says = "Saved.";
+    onSaved();
+  }
+
+  async function save(worker) {
+    const file = files.get(worker);
+    if (!canSave(file)) return;
+    const work = { ...file.typed };
+    const body = new URLSearchParams({
+      worker,
+      ...work,
+      based_on: file.saved.mark,
+    });
+    try {
+      const options = { method: "POST", body, keepalive: true };
+      const { status, text } = await ask(address, LONGEST_WAIT, options);
+      if (status >= SITE_TROUBLE) throw new Error("No answer");
+      const answer = JSON.parse(text);
+      if (status < 400) noteSaved(file, work, answer.file);
+      else {
+        file.says = Object.values(answer.mistakes ?? {})[0] ?? answer.problem;
+        if (status === CHANGED_ELSEWHERE && answer.file) {
+          file.newer = asTyped(answer.file);
+        } else {
+          file.isBad = true;
+        }
+      }
+    } catch {
+      file.says = NOT_YET;
+      clearTimeout(timer);
+      timer = setTimeout(saveAll, MILLISECONDS_BEFORE_TRYING_AGAIN);
+    }
+    onNews();
+  }
+
+  function saveAll() {
+    clearTimeout(timer);
+    for (const [worker, file] of files) {
+      if (canSave(file)) line = line.then(() => save(worker));
+    }
+    return line;
+  }
+
+  function read(worker) {
+    const { saved, typed, says, newer, isBad } = files.get(worker);
+    return { ...saved, ...typed, says, newer, isBad };
+  }
+
+  function type(worker, what, text, isDone) {
+    const file = files.get(worker);
+    file.typed[what] = text;
+    file.isBad = false;
+    if (!file.newer) file.says = "";
+    clearTimeout(timer);
+    if (isDone) saveAll();
+    else timer = setTimeout(saveAll, PAUSE_WHILE_TYPING);
+  }
+
+  function settle(worker, isMine) {
+    const file = files.get(worker);
+    file.saved = file.newer;
+    file.newer = null;
+    file.says = "";
+    if (!isMine) {
+      file.typed = {};
+      onSaved();
+    }
+    saveAll();
+  }
+
+  addEventListener("pagehide", saveAll);
+  return { read, type, settle, saveAll };
+}

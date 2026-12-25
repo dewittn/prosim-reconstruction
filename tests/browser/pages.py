@@ -54,6 +54,11 @@ def wait_for_script(page: Page) -> None:
     expect(page.locator("html.listening")).to_be_attached()
 
 
+def use_classic(page: Page) -> None:
+    page.get_by_role("button", name="Classic").click()
+    expect(page.get_by_label("Quality Planning")).to_be_visible()
+
+
 def only_presses(route: Route) -> None:
     if route.request.method == "POST":
         route.continue_()

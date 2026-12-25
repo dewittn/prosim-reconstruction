@@ -1,0 +1,92 @@
+{% extends "look/base.html" %}
+{% import "look/teacher/parts.html" as parts %}
+{% import "classic/parts.html" as plant_parts %}
+{% set week, stage, count = this_week.week, this_week.stage.value, sheet.mistakes | length %}
+{% set is_solo = game.kind == "solo" %}
+{% block title %}Week {{ week }} plan - {{ plant.shown_name }} - PROSIM{% endblock %}
+{% block extras %}
+<noscript><meta http-equiv="refresh" content="0; url={{ without_scripts }}"></noscript>
+<link rel="stylesheet" href="/static/css/hud.css">
+<link rel="stylesheet" href="/static/css/floor.css">
+<link rel="stylesheet" href="/static/css/floor-windows.css">
+<script type="module" src="/static/js/{{ "floor" if is_open else "floor-locked" }}.js"></script>
+{% endblock %}
+{% block page %}
+<header class="hud">
+  <div class="id">
+    {{ parts.face("student-%d"|format(plant.number)) }}
+    <div><h1 tabindex="-1" data-home>{{ plant.shown_name }}</h1><p>{{ "Single player" if is_solo else plant.student_name }}</p></div>
+  </div>
+  {{ parts.calendar(floor.when, floor.calendar) }}
+  {% if floor.sign %}<p class="well due-sign"><span>{{ floor.sign.label }}</span> <b>{{ floor.sign.words }}</b></p>{% endif %}
+  <nav class="tools" aria-label="Pages">
+    {{ parts.tab(home, "plan", "Plan", "plan") }}
+    {{ parts.tab("%s/reports/%d"|format(home, week - 1), "report", "Report", "plan") }}
+    {{ parts.tab(home ~ "/standings", "standings", "Standings", "plan") }}
+  </nav>
+  {% if floor.can_switch %}
+  <div class="flip" role="group" aria-label="How the plan looks">
+    <button class="key" type="button" data-scripted data-view="floor" data-home-page="{{ home }}" aria-pressed="true">Floor</button>
+    <button class="key" type="button" data-scripted data-view="classic" data-home-page="{{ home }}" aria-pressed="false">Classic</button>
+  </div>
+  {% endif %}
+</header>
+<main class="yard" data-tab="{{ "floor" if is_open else "floor-locked" }}" data-week="{{ week }}" data-stage="{{ stage }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news">
+  <canvas class="world" data-own data-world aria-hidden="true"></canvas>
+  <div class="notices">
+    {% if count %}
+    <p class="win notice" role="alert" tabindex="-1" autofocus id="mistakes"><b>{% if is_solo %}Week {{ week }} wasn't run.{% else %}Your week {{ week }} plan wasn't sent.{% endif %}</b> {% if count == 1 %}1 box needs a change. It's marked below.{% else %}{{ count }} boxes need a change. Each is marked below.{% endif %}</p>
+    {% endif %}
+    {% if stage == "being run" and not this_week.sent %}
+    <p class="win notice">You didn't send a week {{ week }} plan. The week is being run without it.{% if sheet.is_saved %} This is the plan you started.{% endif %}</p>
+    {% elif sheet.offers_unsent and is_open %}
+    <p class="win notice">You started a week {{ week - 1 }} plan and didn't send it. <a class="link" href="{{ home }}?start=unsent">Start from that plan</a></p>
+    {% elif missed_last_week and is_open and not sheet.is_saved %}
+    <p class="win notice">You didn't send a week {{ week - 1 }} plan. Your teacher ran the week without it.</p>
+    {% endif %}
+  </div>
+  <div class="lot">
+    <section class="plant" aria-label="Factory" data-own data-plant>
+      <p class="roof" aria-hidden="true"><span>{{ plant.shown_name }}</span></p>
+      <div class="scroller" data-scroller><div class="scene"><canvas data-scene aria-hidden="true"></canvas><div data-rooms></div></div></div>
+    </section>
+    <aside class="file" aria-label="Details" tabindex="-1" data-own data-file></aside>
+    <section class="win dock" aria-label="{{ floor.truck_title }}">
+      <header class="bar"><h2>{{ floor.truck_title }}</h2>{% if floor.shows_forecasts %}<p class="legend"><canvas data-crate="X" width="8" height="8" aria-hidden="true"></canvas> on hand <span class="mix"><canvas data-crate="X" width="8" height="8" aria-hidden="true"></canvas></span> this plan adds</p>{% endif %}</header>
+      <div class="in">
+        <div class="loads" data-own data-loads></div>
+        <div class="act">
+          {% if is_open %}
+          {% if floor.shows_forecasts %}<p class="well cost" data-own data-cost></p>{% endif %}
+          <button class="key go" form="plan" name="do" value="send">{% if is_solo %}Run week {{ week }}{% else %}Send week {{ week }} plan{% endif %}</button>
+          {% elif this_week.sent %}
+          <p class="timecard"><span>Week {{ week }} plan</span> <b>In {{ this_week.sent }}</b></p>
+          {% if stage == "sent" %}
+          <form method="post" action="{{ home }}/plan"><input type="hidden" name="week" value="{{ week }}"><button class="key" name="do" value="take back" id="take-back">Take it back</button></form>
+          {% endif %}
+          {% endif %}
+        </div>
+        {% if is_open %}
+        {% if floor.shows_forecasts %}<p class="msg" data-own data-forecast role="status"></p>{% endif %}
+        <p class="msg save-state" role="status" data-save-state>{% if sheet.is_saved %}Saved.{% endif %}</p>
+        {% elif stage == "being run" %}
+        <p class="msg">{% if this_week.sent %}Week {{ week }} is being run. {% endif %}Plans are locked. Results arrive when your teacher sends them.</p>
+        {% else %}
+        <p class="msg">{% if this_week.companies == 1 %}Your teacher can run the week now.{% elif this_week.plans_in == this_week.companies %}All {{ this_week.companies }} companies are in. Your teacher can run the week now.{% else %}{{ this_week.plans_in }} of {{ this_week.companies }} companies are in. Your teacher runs the week once everyone is ready.{% endif %}</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+  <template data-keep-link>{{ plant_parts.keep_link(game) }} <a class="link" href="/rules" target="_blank">Rules of the game (opens in a new tab)</a></template>
+  <form id="plan" hidden {% if is_open %}method="post" action="{{ home }}/plan" autocomplete="off" data-plan data-home-page="{{ home }}" data-view="floor" data-news="{{ home }}/news?week={{ week }}" data-mark="{{ this_week.mark }}"{% if sheet.is_saved %} data-saved{% endif %}{% else %}data-locked{% endif %}>
+    <input type="hidden" name="week" value="{{ week }}">
+    <input type="hidden" name="based_on" value="{{ based_on }}">
+    {% for field, value in sheet.values.items() %}
+    <input type="text" name="{{ field }}" value="{{ value }}">
+    {% endfor %}
+  </form>
+  <script type="application/json" data-facts>{{ floor.facts | tojson }}</script>
+  <p class="vh" aria-live="polite" data-own data-spoken></p>
+</main>
+<p class="toast" role="status" data-message></p>
+{% endblock %}

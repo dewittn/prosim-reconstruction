@@ -18,7 +18,12 @@ def new_class(client: TestClient, **changes: str) -> str:
 
 
 def new_solo(client: TestClient, **changes: object) -> str:
-    return _start(client, "/solo/new", {**SOLO_FORM, **changes})
+    return in_classic(client, _start(client, "/solo/new", {**SOLO_FORM, **changes}))
+
+
+def in_classic(client: TestClient, plant: str) -> str:
+    assert client.post(f"{plant}/view", data={"view": "classic"}).status_code == 200
+    return plant
 
 
 def _start(client: TestClient, address: str, form: dict) -> str:
@@ -29,7 +34,8 @@ def _start(client: TestClient, address: str, form: dict) -> str:
 
 def student_links(client: TestClient, teacher_link: str) -> list[str]:
     page = client.get(f"{teacher_link}/students").text
-    return re.findall(r'data-link="(/s/[^"]+)"', page)
+    links = re.findall(r'data-link="(/s/[^"]+)"', page)
+    return [in_classic(client, link) for link in links]
 
 
 def words(page: str) -> str:

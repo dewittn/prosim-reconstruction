@@ -72,7 +72,7 @@ def tries(client, key: str, week: int = 3) -> list:
             for form in forms if method == "POST" else [None]:
                 tried = [
                     client.request(method, address + query, data=form)
-                    for query in queries
+                    for query in queries + ([] if form else ["?view=floor"])
                 ]
                 answers += tried
                 if tried[0].status_code == NO_SUCH_METHOD:

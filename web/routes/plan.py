@@ -6,9 +6,10 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from web.dependencies import Database
+from web.floor_page import view_floor_page
 from web.forms import Form, text, whole_number
 from web.games.filled_in import fill_in_plan
-from web.games.models import FillIn, Kind, Plant
+from web.games.models import FillIn, Kind, Plant, View
 from web.games.plan_form import (
     AMOUNTS,
     find_mistakes,
@@ -20,11 +21,12 @@ from web.games.plans import MOST_TYPED_IN_ONE_BOX, PLAN_FIELDS, mark_of, never_s
 from web.games.problems import PlanChangedElsewhere, PlanProblem, Problem
 from web.games.sending import save_work, send_plan, take_back
 from web.games.solo import play_week
+from web.games.views import can_switch, view_of
 from web.routes.plant import (
     OwnPlant,
     back_to_plant,
-    show_classic,
     show_naming_page,
+    show_plant_page,
     show_standings,
 )
 from web.student_week import (
@@ -131,6 +133,19 @@ def _sheet_of(request: Request, plant: Plant) -> Sheet:
     return Sheet(_shown(plant, None), offers_unsent=unsent is not None)
 
 
+def _opens_on_the_floor(request: Request, plant: Plant) -> bool:
+    asked = request.query_params.get("view")
+    if asked == View.CLASSIC:
+        return False
+    if asked == View.FLOOR and can_switch(plant):
+        return True
+    return view_of(plant) == View.FLOOR
+
+
+def _classic_address(request: Request) -> str:
+    return f"?{request.url.include_query_params(view=View.CLASSIC.value).query}"
+
+
 def _show_plan(
     request: Request,
     plant: Plant,
@@ -142,17 +157,26 @@ def _show_plan(
     status = 200
     if problem:
         status = 422 if isinstance(problem, PlanProblem) else 409
-    return show_classic(
+    facts: dict[str, object] = {}
+    template = "classic/plan.html"
+    if not problem and _opens_on_the_floor(request, plant):
+        template = "look/floor.html"
+        page = view_floor_page(plant, this_week, sheet.values, sheet.mistakes)
+        facts = {"floor": page, "without_scripts": _classic_address(request)}
+    return show_plant_page(
         request,
-        "plan",
+        template,
         plant,
         this_week,
         {
+            **facts,
             "sheet": sheet,
             "missed_last_week": bool(what_was_filled_in(plant, plant.game.week - 1)),
             "amounts": AMOUNTS,
             "longest": MOST_TYPED_IN_ONE_BOX,
             "is_open": this_week.can_plan,
+            "can_switch": can_switch(plant),
+            "view": view_of(plant),
             "based_on": mark_of(plant.plan_for(plant.game.week)),
             "problem": problem,
         },

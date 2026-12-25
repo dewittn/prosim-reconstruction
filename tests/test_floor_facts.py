@@ -5,7 +5,7 @@ from tests.rounds import a_class, choose_for_missing, plan_of, play_weeks, send_
 from tests.site import typed_plan
 from web.database.session import get_db_context
 from web.games.crew import CREW
-from web.games.models import FillIn, Plant
+from web.games.models import FillIn, Plant, View
 from web.games.problems import FieldProblem
 from web.games.rules import (
     choose_planning_help,
@@ -43,7 +43,7 @@ def test_the_crew_is_28_people_with_their_own_names() -> None:
 
 
 def test_the_floor_starts_from_week_1(client, db) -> None:
-    [plant] = a_class(db, 1).plants
+    [plant] = a_class(db, 1, view=View.FLOOR).plants
     told = floor(client, plant)
     stock = plant.company.reports[0].inventory
     assert (told["week"], told["weeks"], told["truck_week"]) == (2, 16, 4)
@@ -117,7 +117,7 @@ def test_a_file_keeps_an_estimate_and_a_note(client, db) -> None:
 
 
 def test_an_older_window_never_covers_a_newer_file(client, db) -> None:
-    [plant] = a_class(db, 1).plants
+    [plant] = a_class(db, 1, view=View.FLOOR).plants
     save(client, plant, worker="3", estimate="90", based_on="0")
     refused = save(client, plant, worker="3", estimate="60", based_on="0")
     assert refused.status_code == 409
@@ -141,7 +141,7 @@ def test_an_older_window_never_covers_a_newer_file(client, db) -> None:
     ],
 )
 def test_a_file_refuses_what_it_cannot_use(client, db, form, field) -> None:
-    [plant] = a_class(db, 1).plants
+    [plant] = a_class(db, 1, view=View.FLOOR).plants
     answer = save(client, plant, **form)
     assert (answer.status_code, list(answer.json()["mistakes"])) == (422, [field])
     assert plant.worker_files == []

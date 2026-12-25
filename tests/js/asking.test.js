@@ -9,8 +9,12 @@ const server = Bun.serve({
 const at = (path) => new URL(path, server.url).href;
 afterAll(() => server.stop(true));
 
-test("an answer comes back with its address", async () => {
-  expect(await ask(at("/"), 1000)).toEqual({ address: at("/"), text: "Hello" });
+test("an answer comes back with its address and status", async () => {
+  expect(await ask(at("/"), 1000)).toEqual({
+    address: at("/"),
+    status: 200,
+    text: "Hello",
+  });
 });
 
 test("a request that is never answered is given up", async () => {

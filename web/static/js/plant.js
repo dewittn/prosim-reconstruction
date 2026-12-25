@@ -1,12 +1,11 @@
 import "./charts.js";
-import { keepCurrent } from "./live.js";
+import { offerBothViews } from "./both-views.js";
+import { keepCurrentWith } from "./news.js";
 
 const { dataset } = document.querySelector("main");
 
-keepCurrent({
-  address: dataset.news,
-  isNew: (text) => JSON.parse(text).plant !== dataset.mark,
-});
+keepCurrentWith(dataset);
+offerBothViews();
 
 function openChosenWeek(form) {
   if (form && form.elements.week.value !== dataset.shown) form.requestSubmit();
