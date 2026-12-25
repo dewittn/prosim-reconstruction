@@ -30,7 +30,7 @@ uv run uvicorn web.app:app --reload
 uv run --group analysis python analysis/replay/r5_replay.py
 ```
 
-`scripts/check_baseline.json` holds the type errors and comments that were there before the checks. New ones fail. After removing old ones, run `uv run scripts/check.py --update`. Never use it to let a new one in.
+`scripts/check_baseline.json` is empty, so any type error or comment fails the checks. Never run `check.py --update` to let one in.
 
 ## Where to Look
 
