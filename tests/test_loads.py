@@ -59,6 +59,8 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/s/{key}/standings": [f"{solo}/standings", f"{ana}/standings"],
         "/s/{key}/reports": [],
         "/s/{key}/news": [],
+        "/s/{key}/floor": [],
+        "/s/{key}/weeks/{week}": [],
         **dict.fromkeys(OLD_ADDRESSES, []),
         "/s/{key}/reports/{week}": [f"{solo}/reports/1", f"{ana}/reports/1"],
     }

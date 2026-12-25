@@ -28,7 +28,7 @@ def every_row() -> dict[str, list[tuple]]:
             table: [
                 tuple(row) for row in connection.execute(text(f"select * from {table}"))
             ]
-            for table in ("games", "plants", "plans")
+            for table in ("games", "plants", "plans", "worker_files")
         }
 
 

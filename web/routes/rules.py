@@ -6,13 +6,24 @@ from fastapi.responses import RedirectResponse, Response
 from web.dependencies import Database
 from web.forms import Form, text, whole_number
 from web.games.due import USUAL_ZONE, time_zones
-from web.games.models import Game, NamesShown, WhenMissing, WhenRun
+from web.games.models import (
+    Game,
+    NamesShown,
+    PlanningHelp,
+    PlantView,
+    WhenMissing,
+    WhenRun,
+    WorkerPace,
+)
 from web.games.problems import FieldProblem
 from web.games.rules import (
     choose_due_time,
     choose_names_shown,
+    choose_planning_help,
+    choose_plant_view,
     choose_when_missing,
     choose_when_run,
+    choose_worker_pace,
     remove_due_time,
 )
 from web.routes.teacher import OwnClass, address, show
@@ -35,10 +46,26 @@ WHEN_RUN = {
     WhenRun.PRESS: "When I press run",
     WhenRun.BY_ITSELF: "By itself at the due time",
 }
+PLANNING_HELP = {
+    PlanningHelp.SHOW: "Show forecasts, based on students' own estimates",
+    PlanningHelp.HIDE: "Hide forecasts, as in 1996",
+}
+WORKER_PACE = {
+    WorkerPace.SECRET: "Students work it out",
+    WorkerPace.SHOWN: "Worked out for them after each week",
+}
+PLANT_VIEW = {
+    PlantView.ANY: "Their choice",
+    PlantView.FLOOR: "Floor only",
+    PlantView.CLASSIC: "Classic only",
+}
 CHOICES = {
     "names_shown": choose_names_shown,
     "when_missing": choose_when_missing,
     "when_run": choose_when_run,
+    "planning_help": choose_planning_help,
+    "worker_pace": choose_worker_pace,
+    "plant_view": choose_plant_view,
 }
 USUAL_DAY = 3
 USUAL_TIME = "17:00"
@@ -85,6 +112,9 @@ def _show_rules(
         names_shown=NAMES_SHOWN,
         when_missing=WHEN_MISSING,
         when_run=WHEN_RUN,
+        planning_help=PLANNING_HELP,
+        worker_pace=WORKER_PACE,
+        plant_view=PLANT_VIEW,
         days=list(day_name),
         zones=time_zones(),
         zone=zone_of(game),

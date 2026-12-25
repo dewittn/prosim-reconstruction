@@ -22,6 +22,7 @@ from web.games.problems import (
 )
 from web.games.running import settle
 from web.games.saving import all_or_nothing
+from web.games.worker_files import estimates_of
 
 
 def save_work(
@@ -53,6 +54,7 @@ def send_plan(
             decisions = read_plan(typed, week, plant.company)
             plan.decisions = check_plan(decisions, plant, get_default_config())
             plan.sent_at = clock.now()
+            plan.estimates = estimates_of(plant)
         except PlanProblem as problem:
             mistakes = problem
     if mistakes:
@@ -68,6 +70,7 @@ def take_back(db: Session, plant: Plant, week: int) -> None:
             raise PlanNotSent(week)
         plan.decisions = None
         plan.sent_at = None
+        plan.estimates = None
 
 
 def _keep_work(

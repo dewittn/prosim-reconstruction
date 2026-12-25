@@ -113,4 +113,4 @@ def test_the_browser_never_fills_in_a_form_that_saves_itself(client, db) -> None
                 if kind in form:
                     assert 'autocomplete="off"' in form, form
                     found[kind] += 1
-    assert found == {"data-saves": 4, "data-plan": 1}
+    assert found == {"data-saves": 7, "data-plan": 1}

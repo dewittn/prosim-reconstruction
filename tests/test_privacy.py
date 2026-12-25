@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import pytest
 from sqlalchemy import select
 
-from tests.rounds import choose_for_missing
+from tests.rounds import SAME_LUCK, choose_for_missing
 from tests.saved_games import every_row
 from tests.site import (
     CLASS_FORM,
@@ -38,6 +38,7 @@ def class_with_secrets(client) -> TwoStudents:
     client.post(ana, data={"company_name": "Acme"})
     with get_db_context() as db:
         plant = db.scalars(select(Plant).where(Plant.student_name == "Ben")).one()
+        plant.game.seed = SAME_LUCK
         company = plant.company
         company.workforce = company.workforce.rename_operator(1, SECRET_WORKER)
         plant.company = company
@@ -82,6 +83,7 @@ def test_a_students_link_reaches_nothing_of_anyone_else(
     others = [
         [plan for plan in rows["plans"] if plan[1] != ana] for rows in (before, after)
     ]
+    assert {file[1] for file in after["worker_files"]} == {ana}
     assert len(others[0]) == 2
     assert others[0] == others[1]
     assert after["games"][0] == before["games"][0]

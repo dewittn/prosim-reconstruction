@@ -8,10 +8,10 @@ from tests.companies import company_with_raw_materials
 from tests.rounds import a_class, choose_for_missing, now_in, play_weeks, send_all
 from tests.saved_games import a_plan, every_row, use_new_database
 from web.database.session import get_db_context
-from web.games.forecasts import Forecast, forecast, forecast_week
 from web.games.models import FillIn, Plant
 from web.games.running import run_week
 from web.games.sending import save_work
+from web.games.teacher_forecasts import Forecast, forecast, forecast_week
 
 
 @pytest.fixture

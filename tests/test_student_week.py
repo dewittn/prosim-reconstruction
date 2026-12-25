@@ -433,6 +433,7 @@ def test_before_results_are_sent_nothing_tells_how_a_plan_was_filled_in(
             if answer.url.path.startswith("/s/")
         ]
 
+    everything_told(FillIn.REPEAT)
     repeated, idle = (everything_told(how) for how in FillIn)
     assert len(repeated) > 50
     assert repeated == idle

@@ -42,7 +42,7 @@ def tries(client, key: str, week: int = 3) -> list:
         {},
         {"company_name": "Zed"},
         typed_plan(week - 1),
-        {**typed_plan(week), "do": "save"},
+        {**typed_plan(week, m9_operator="26"), "do": "save"},
         typed_plan(week, m1_hours="1"),
         typed_plan(week),
         {"do": "take back", "week": str(week)},
@@ -55,6 +55,10 @@ def tries(client, key: str, week: int = 3) -> list:
         {"do": "send", "week": "2"},
         {"rule": "names_shown", "names_shown": "student"},
         {"rule": "due", "due": "weekly", "weekday": "2", "time": "09:00"},
+        {"worker": "3", "estimate": "91", "note": "Quick", "based_on": "0"},
+        {"worker": "3", "estimate": "92", "based_on": "9"},
+        {"view": "classic"},
+        {"week": "2"},
         {"plant": "2", "number": "2", "student": "Ben", "company_id": "2"},
     ]
     queries = [

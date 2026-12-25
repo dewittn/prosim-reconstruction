@@ -129,6 +129,20 @@ class MachineProduction(BaseModel):
     productive_hours: float = Field(default=0.0, ge=0)
     production: float = Field(default=0.0, ge=0, description="Good units produced")
     rejects: float = Field(default=0.0, ge=0, description="Units rejected")
+    setup_hours: float = Field(
+        default=0.0, ge=0, description="Hours lost to changing the machine over"
+    )
+    repair_hours: float = Field(
+        default=0.0, ge=0, description="Hours lost to a breakdown"
+    )
+    ran_out_of: str | None = Field(
+        default=None, description="Material that cut the hours short, if any did"
+    )
+
+    @property
+    def hours_short(self) -> float:
+        able_to_work = self.scheduled_hours - self.setup_hours - self.repair_hours
+        return max(0.0, able_to_work) - self.productive_hours
 
     @property
     def net_production(self) -> float:

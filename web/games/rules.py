@@ -14,7 +14,16 @@ from web.games.due import (
     read_clock_time,
     time_zones,
 )
-from web.games.models import Game, NamesShown, UtcDateTime, WhenMissing, WhenRun
+from web.games.models import (
+    Game,
+    NamesShown,
+    PlanningHelp,
+    PlantView,
+    UtcDateTime,
+    WhenMissing,
+    WhenRun,
+    WorkerPace,
+)
 from web.games.problems import FieldProblem
 from web.games.running import settle
 from web.games.saving import all_or_nothing, claim
@@ -24,17 +33,23 @@ Rule = TypeVar("Rule", bound=StrEnum)
 
 
 def choose_names_shown(db: Session, game: Game, choice: str) -> None:
-    names_shown = _read(NamesShown, "names_shown", choice)
-    settle(db, game)
-    with all_or_nothing(db):
-        claim(db, game, names_shown=names_shown)
+    _choose(db, game, NamesShown, "names_shown", choice)
 
 
 def choose_when_missing(db: Session, game: Game, choice: str) -> None:
-    when_missing = _read(WhenMissing, "when_missing", choice)
-    settle(db, game)
-    with all_or_nothing(db):
-        claim(db, game, when_missing=when_missing)
+    _choose(db, game, WhenMissing, "when_missing", choice)
+
+
+def choose_planning_help(db: Session, game: Game, choice: str) -> None:
+    _choose(db, game, PlanningHelp, "planning_help", choice)
+
+
+def choose_worker_pace(db: Session, game: Game, choice: str) -> None:
+    _choose(db, game, WorkerPace, "worker_pace", choice)
+
+
+def choose_plant_view(db: Session, game: Game, choice: str) -> None:
+    _choose(db, game, PlantView, "plant_view", choice)
 
 
 def choose_when_run(db: Session, game: Game, choice: str) -> None:
@@ -99,6 +114,15 @@ def remove_due_time(db: Session, game: Game) -> None:
                 "Weeks run by themselves at the due time. To remove it, first choose"
                 " to run them yourself.",
             )
+
+
+def _choose(
+    db: Session, game: Game, rule: type[StrEnum], field: str, choice: str
+) -> None:
+    chosen = _read(rule, field, choice)
+    settle(db, game)
+    with all_or_nothing(db):
+        claim(db, game, **{field: chosen})
 
 
 def _read(rule: type[Rule], field: str, choice: str) -> Rule:
