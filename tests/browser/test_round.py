@@ -190,6 +190,9 @@ def test_a_class_of_three_plays_to_the_end(open_browser) -> None:
     expect(ana.get_by_role("link", name="Plan", exact=True)).to_have_count(0)
     for student, address in zip([ana, ben, chi], addresses, strict=True):
         student.goto(address)
+        if student is ana:
+            expect(student.locator("#how-it-went")).to_be_visible()
+            student.get_by_role("link", name="Standings").click()
         expect(student.get_by_text("Final standings").first).to_be_visible()
         own = student.locator("#standings table").first.inner_html()
         assert efficiencies(own) == efficiencies(theirs)

@@ -5,9 +5,9 @@
 {{ fields.error(problem, rule) }}
 {% endmacro %}
 {% macro choices(rule, legend, options, chosen) %}
-<form class="field" method="post" action="{{ address }}/rules" id="{{ rule }}" autocomplete="off" data-saves>
+<form class="field" method="post" action="{{ address }}/rules" id="{{ rule }}" autocomplete="off"{% if not game.is_over %} data-saves{% endif %}>
   <input type="hidden" name="rule" value="{{ rule }}">
-  <fieldset {% if problem and problem.field == rule %}aria-describedby="{{ rule }}-problem"{% endif %}>
+  <fieldset {% if game.is_over %}disabled {% endif %}{% if problem and problem.field == rule %}aria-describedby="{{ rule }}-problem"{% endif %}>
     <legend>{{ legend }}</legend>
     <div class="options">
       {% for value, words in options.items() %}
@@ -16,19 +16,19 @@
     </div>
   </fieldset>
   {{ outcome(rule) }}
-  <button class="key unscripted">Save</button>
+  {% if not game.is_over %}<button class="key unscripted">Save</button>{% endif %}
 </form>
 {% endmacro %}
 {% block wall %}
 <section class="win" id="rules">
   <header class="bar"><h2>Class rules</h2></header>
   <div class="in">
-    <p>These change how the class plays. The simulation stays the same.</p>
+    <p>{% if game.is_over %}The game is over, so its rules can't be changed.{% else %}These change how the class plays. The simulation stays the same.{% endif %}</p>
     <div class="rules">
       {{ choices("names_shown", "Who sees the standings", names_shown, game.names_shown) }}
-      <form class="field" method="post" action="{{ address }}/rules" id="due" autocomplete="off" data-saves>
+      <form class="field" method="post" action="{{ address }}/rules" id="due" autocomplete="off"{% if not game.is_over %} data-saves{% endif %}>
         <input type="hidden" name="rule" value="due">
-        <fieldset {% if problem and problem.field == "due" %}aria-describedby="due-problem"{% endif %}>
+        <fieldset {% if game.is_over %}disabled {% endif %}{% if problem and problem.field == "due" %}aria-describedby="due-problem"{% endif %}>
           <legend>When plans are due</legend>
           <div class="options">
             <label class="option"><input type="radio" name="due" value="none" id="due-none" {% if not has_due_time %}checked{% endif %}>No set time</label>
@@ -40,9 +40,9 @@
             </div>
           </div>
         </fieldset>
-        <p class="quiet">{% if due %}Next: {{ due }}.{% elif not has_due_time %}You run each week when you're ready.{% endif %}</p>
+        <p class="quiet">{% if due %}Next: {{ due }}.{% elif not has_due_time and not game.is_over %}You run each week when you're ready.{% endif %}</p>
         {{ outcome("due") }}
-        <button class="key unscripted">Save</button>
+        {% if not game.is_over %}<button class="key unscripted">Save</button>{% endif %}
       </form>
       {{ choices("when_missing", "When a plan is missing at the due time", when_missing, game.when_missing) }}
       {{ choices("when_run", "When the week runs", when_run, game.when_run) }}

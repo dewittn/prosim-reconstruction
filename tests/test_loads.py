@@ -3,6 +3,7 @@ from pathlib import Path
 from posixpath import join, normpath
 
 import web
+from tests.rounds import a_class, play_weeks
 from tests.site import (
     every_route,
     new_class,
@@ -12,6 +13,8 @@ from tests.site import (
 )
 from tests.visits import OLD_ADDRESSES
 from web.app import app
+from web.database.session import get_db_context
+from web.games.models import View
 
 STATIC = Path(web.__file__).parent / "static"
 TEMPLATES = Path(web.__file__).parent / "templates"
@@ -45,6 +48,15 @@ def loads(client, address: str, seen: set[str]) -> set[str]:
     return seen
 
 
+def a_finished_class() -> tuple[str, str]:
+    with get_db_context() as db:
+        game = a_class(db, 2, View.FLOOR)
+        game.weeks = 2
+        db.commit()
+        play_weeks(db, game, 1)
+        return f"/s/{game.plants[0].key}", f"/t/{game.teacher_key}"
+
+
 def test_no_page_loads_anything_from_another_host(client) -> None:
     solo = new_solo(client)
     teacher_link = new_class(client)
@@ -57,6 +69,7 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
     client.post(f"{solo_floor}/view", data={"view": "floor"})
     client.post(f"{solo_floor}/plan", data=typed_plan(2))
     client.post(f"{solo_floor}/watched", data={"week": "2"})
+    finished, finished_class = a_finished_class()
     pages = {
         "/": ["/"],
         "/class/new": ["/class/new"],
@@ -67,6 +80,9 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/t/{key}/standings": [f"{teacher_link}/standings"],
         "/t/{key}/students": [f"{teacher_link}/students"],
         "/t/{key}/rules": [f"{teacher_link}/rules"],
+        "/t/{key}/weeks/{week}": [f"{finished_class}/weeks/2"],
+        "/t/{key}/results.csv": [f"{finished_class}/results.csv"],
+        "/s/{key}/game": [f"{finished}/game"],
         "/s/{key}": [solo, ana, ben, cal, solo_floor],
         "/s/{key}/plan": [],
         "/s/{key}/standings": [

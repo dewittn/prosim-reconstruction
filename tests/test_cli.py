@@ -247,7 +247,9 @@ def test_the_terminal_and_the_file_show_the_same_printed_report(
     shown = CliRunner().invoke(cli, ["process", "--decs", decs, "--slot", "1"]).output
     report = load_game(1).game_state.companies[1].latest_report
     assert report is not None
-    printed = printed_report(report).splitlines()
+    assert report.pending_orders
+    printed = printed_report(report, is_last=True).splitlines()
+    assert printed != printed_report(report).splitlines()
 
     save_game(saved_game, 1)
     written = tmp_path / "report.txt"

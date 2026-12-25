@@ -91,6 +91,8 @@ A plant can be run in two ways, with a switch between them on every page. Both e
 - **Floor** is a picture of the factory. Click a worker, a machine or a room to set that part of the plan. Drag a worker to another machine and the two trade places, and hire people at the gate. Each worker has a file for your own estimate of their pace and a note, and the truck shows how full it should be if the plan goes as you expect. When results arrive, the week plays from Monday to Friday, and a full report follows.
 - **Classic** is the 1996 original's way: a decision sheet, the printed report and the standings, with numbers only. The report follows the original's layout. No picture of the original's decision screen is left, so the sheet is a reconstruction.
 
+When the last week's results are in, the game is over and nothing in it can be changed. Every link keeps working. On the floor, a plant opens on "How it went", with the final place, every truck and every report, and in Classic on the final standings. The teacher can look back at any week, download the results as a file for a spreadsheet, and start a new class. A solo player can play again with the same rivals.
+
 The floor needs JavaScript. Without it, a plant opens in Classic. A device set to less motion skips the animations and opens the report at once.
 
 The rules and prices are at `/rules`, open to anyone and linked from the front page and from every plant.

@@ -177,6 +177,7 @@ server {
 - **The floor** is drawn in the browser by plain JavaScript modules. There is no build step and there are no image files. A browser without JavaScript gets the Classic pages
 - **SQLite** stores classes, plants, plans and worker files in four tables. A plant's state and a plan's choices are JSON
 - **Private links** are the only way in: there are no accounts. A link's key is stored as it is, so that it can be copied again. Anyone who can read the database file or the server's access log can read the links
+- **Finished games are kept** and can still be opened, but not changed. The teacher's results file, `/t/<key>/results.csv`, has every student's name, so treat it like the class list
 - **Nothing is loaded from other hosts.** Fonts, scripts and styles come from the site itself. The fonts' licence is in `web/static/fonts/OFL.txt`
 - **No external services** required (no Redis, Postgres, etc.)
 - **Single process** is sufficient -- SQLite handles concurrent reads well, and writes are small: a plan is saved as it is filled in, and a week is run in one step

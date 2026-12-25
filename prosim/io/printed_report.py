@@ -45,13 +45,14 @@ ORDER_LINES = [
 REGULAR_ORDER_SLOTS = LEAD_TIMES["raw_materials_regular"]
 
 
-def printed_report(report: WeeklyReport) -> str:
+def printed_report(report: WeeklyReport, is_last: bool = False) -> str:
+    on_order = [] if is_last else report.pending_orders
     lines = [
         *["[Cost Information]", ""],
         *_costs("Costs for Week:", report.weekly_costs),
         *_costs("Cumulative Cost:", report.cumulative_costs),
         *["[Order Information]", ""],
-        *_orders(report.pending_orders),
+        *_orders(on_order),
         *["[Production Information]", ""],
         *_machines("Part Department:", "  Part  ", report.production.parts_department),
         "",

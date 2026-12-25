@@ -5,14 +5,15 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
 from prosim.io.printed_report import printed_report
+from prosim.models.report import WeeklyReport
 from web.dependencies import Database, get_templates
 from web.forms import Form, text, whole_number
 from web.games.classes import name_company
 from web.games.crew import CREW
-from web.games.links import find_plant, record_visit
-from web.games.models import Plant, View
+from web.games.links import find_plant, new_key, record_visit
+from web.games.models import Kind, Plant, View
 from web.games.plans import mark_of
-from web.games.problems import CompanyAlreadyNamed, FieldProblem, Problem
+from web.games.problems import CompanyAlreadyNamed, FieldProblem, GameOver, Problem
 from web.games.running import settle
 from web.games.snapshot import take_snapshot
 from web.games.standings import student_standings
@@ -25,6 +26,7 @@ from web.student_hud import report_link, view_hud, watch_link
 from web.student_week import (
     StudentWeek,
     view_student_week,
+    weeks_without_a_plan,
     what_was_filled_in,
     why_plan_is_closed,
 )
@@ -57,7 +59,7 @@ def choose_company_name(
     typed = text(form, "company_name")
     try:
         name_company(db, plant, typed)
-    except CompanyAlreadyNamed:
+    except (CompanyAlreadyNamed, GameOver):
         pass
     except FieldProblem as problem:
         return show_naming_page(request, plant, problem, typed)
@@ -75,7 +77,7 @@ def news(plant: SettledPlant, db: Database, week: str = "") -> dict[str, str]:
 
 @router.api_route("/s/{key}/reports", methods=["GET", "HEAD"])
 def look_back(plant: OwnPlant, week: str = "") -> Response:
-    if plant.company_name is None:
+    if plant.needs_name:
         return back_to_plant(plant)
     chosen = whole_number(week) or plant.game.week - 1
     return RedirectResponse(f"/s/{plant.key}/reports/{chosen}", status_code=303)
@@ -83,7 +85,7 @@ def look_back(plant: OwnPlant, week: str = "") -> Response:
 
 @router.api_route("/s/{key}/reports/{week}", methods=["GET", "HEAD"])
 def report_page(request: Request, plant: OwnPlant, db: Database, week: str) -> Response:
-    if plant.company_name is None:
+    if plant.needs_name:
         return back_to_plant(plant)
     company = plant.company
     report = company.get_report(whole_number(week))
@@ -104,7 +106,7 @@ def report_page(request: Request, plant: OwnPlant, db: Database, week: str) -> R
         view_student_week(db, plant),
         {
             **facts,
-            "report": printed_report(report) if report else "",
+            "report": _as_printed(plant, report) if report else "",
             "shown_week": report.week if report else 0,
             "weeks_played": [each.week for each in company.reports],
             "filled_in": what_was_filled_in(plant, report.week) if report else "",
@@ -114,9 +116,13 @@ def report_page(request: Request, plant: OwnPlant, db: Database, week: str) -> R
     )
 
 
+def _as_printed(plant: Plant, report: WeeklyReport) -> str:
+    return printed_report(report, is_last=report.week == plant.game.weeks)
+
+
 @router.api_route("/s/{key}/weeks/{week}/watch", methods=["GET", "HEAD"])
 def watch_page(request: Request, plant: OwnPlant, db: Database, week: str) -> Response:
-    if plant.company_name is None:
+    if plant.needs_name:
         return back_to_plant(plant)
     number = whole_number(week)
     played = view_week_played(plant, number)
@@ -141,7 +147,7 @@ def watch_page(request: Request, plant: OwnPlant, db: Database, week: str) -> Re
 
 @router.api_route("/s/{key}/standings", methods=["GET", "HEAD"])
 def standings_page(request: Request, plant: OwnPlant, db: Database) -> Response:
-    if plant.company_name is None:
+    if plant.needs_name:
         return back_to_plant(plant)
     return show_standings(request, plant, db)
 
@@ -150,6 +156,7 @@ def show_standings(
     request: Request, plant: Plant, db: Database, problem: Problem | None = None
 ) -> Response:
     standings = student_standings(take_snapshot(db, plant.game), plant.number)
+    is_classic_ending = plant.game.is_over and not is_on_the_floor(request, plant)
     shows_all = request.query_params.get("show") == "all"
     return show_plant_page(
         request,
@@ -162,10 +169,22 @@ def show_standings(
             "standings_shown": standings.rows if shows_all else standings.nearest,
             "chart_data": {**asdict(standings.chart), "picked": plant.number},
             "problem": problem,
+            "not_sent": weeks_without_a_plan(plant) if plant.game.is_over else [],
+            "next_game": next_game(plant),
         },
-        here="/standings",
+        here="/game" if is_classic_ending else "/standings",
         status_code=409 if problem else 200,
     )
+
+
+def to_standings(request: Request, plant: Plant) -> Response:
+    asked = f"?{request.url.query}" if "view" in request.query_params else ""
+    return RedirectResponse(f"/s/{plant.key}/standings{asked}", status_code=303)
+
+
+def next_game(plant: Plant) -> str:
+    can_play_again = plant.game.kind == Kind.SOLO and plant.game.is_over
+    return new_key() if can_play_again else ""
 
 
 def is_on_the_floor(request: Request, plant: Plant) -> bool:

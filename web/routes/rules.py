@@ -15,7 +15,7 @@ from web.games.models import (
     WhenRun,
     WorkerPace,
 )
-from web.games.problems import FieldProblem
+from web.games.problems import FieldProblem, GameOver, Problem
 from web.games.rules import (
     choose_due_time,
     choose_names_shown,
@@ -93,7 +93,9 @@ def change_rule(request: Request, game: OwnClass, db: Database, form: Form) -> R
                 text(form, "time_zone") or USUAL_ZONE,
             )
     except FieldProblem as problem:
-        return _show_rules(request, game, problem)
+        return _show_rules(request, game, problem, status_code=422)
+    except GameOver as problem:
+        return _show_rules(request, game, problem, status_code=409)
     saved = rule if rule == "due" or rule in CHOICES else ""
     return RedirectResponse(
         f"{address(game)}/rules?saved={saved}#{saved}", status_code=303
@@ -101,14 +103,17 @@ def change_rule(request: Request, game: OwnClass, db: Database, form: Form) -> R
 
 
 def _show_rules(
-    request: Request, game: Game, problem: FieldProblem | None = None
+    request: Request,
+    game: Game,
+    problem: Problem | None = None,
+    status_code: int = 200,
 ) -> Response:
     is_set = game.due_weekday is not None
     return show(
         request,
         game,
         "rules",
-        status_code=422 if problem else 200,
+        status_code=status_code,
         names_shown=NAMES_SHOWN,
         when_missing=WHEN_MISSING,
         when_run=WHEN_RUN,

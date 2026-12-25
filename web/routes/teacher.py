@@ -160,6 +160,7 @@ def _show_week(
             status_code,
             template="results",
             view=view_results(snapshot, asked.get("sort", "")),
+            here=address(game),
             just_ran=asked.get("just") == "ran",
             problem=problem,
         )

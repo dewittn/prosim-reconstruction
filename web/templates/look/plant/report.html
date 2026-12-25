@@ -12,10 +12,14 @@
 {%- endmacro %}
 
 {% macro look_back() %}
+{% if game.is_over %}
+{{ parts.week_keys(home ~ "/reports", weeks_played, shown_week) }}
+{% else %}
 <form class="look-back" action="{{ home }}/reports" autocomplete="off" data-look-back>
   <label for="week">Look back at week</label>
   <select id="week" name="week">{% if not report %}<option value="" selected>Pick a week</option>{% endif %}{% for week in weeks_played %}<option {% if week == shown_week %}selected{% endif %}>{{ week }}</option>{% endfor %}</select>
 </form>
+{% endif %}
 {% endmacro %}
 
 {% macro costs(key, title, rows, before="") %}
@@ -47,7 +51,7 @@
       <div class="row">
         {% if not game.is_over %}<a class="key go" href="{{ plan_page }}">Plan week {{ game.week }}</a>{% endif %}
         {% if view.can_watch %}<a class="key replay" href="{{ watch_link }}">Watch week {{ view.week }} again</a>{% endif %}
-        {% if weeks_played | length > 1 %}
+        {% if weeks_played | length > 1 and not game.is_over %}
         {{ look_back() }}
         {% endif %}
       </div>
@@ -58,6 +62,7 @@
         <tbody>{% for each in view.measures %}<tr><th scope="row">{{ each.name }}</th><td class="{{ each.look }}">{{ each.week }}</td><td class="{{ each.look }}">{{ each.so_far }}</td></tr>{% endfor %}</tbody>
       </table>
     </div>
+    {% if game.is_over %}{{ look_back() }}{% endif %}
   </div>
 </section>
 <section class="win full" id="production">
@@ -117,6 +122,7 @@
       </table>
     </div>
   </section>
+  {% if not view.is_last %}
   <section class="win" id="coming">
     <header class="bar"><h2>On order</h2></header>
     <div class="in">
@@ -130,6 +136,7 @@
       {% endif %}
     </div>
   </section>
+  {% endif %}
   {% if view.news %}
   <section class="win" id="happened">
     <header class="bar"><h2>What happened</h2></header>

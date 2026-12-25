@@ -44,6 +44,18 @@ def at_once(teacher_key: str, *acts: Callable) -> list[str | None]:
         return list(pool.map(do, acts))
 
 
+def at_once_for(*acts: Callable) -> list[str]:
+    together = Barrier(len(acts))
+
+    def do(act: Callable) -> str:
+        with get_db_context() as own_db:
+            together.wait()
+            return act(own_db)
+
+    with ThreadPoolExecutor() as pool:
+        return list(pool.map(do, acts))
+
+
 def run(db, game: Game) -> None:
     run_week(db, game, 2, FOR_ANA)
 

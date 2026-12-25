@@ -215,11 +215,12 @@ def process(
         except SaveError as e:
             console.print(f"[yellow]Warning: Failed to save: {e}[/yellow]")
 
+    is_last = game_state.is_complete
     if output:
-        _write_printed(result.weekly_report, output)
+        _write_printed(result.weekly_report, output, is_last)
         console.print(f"[green]Report written to {output}[/green]")
     else:
-        _display_report(result.weekly_report)
+        _display_report(result.weekly_report, is_last)
 
 
 def _game_to_process(slot: int | None) -> tuple[GameState, ProsimConfig | None]:
@@ -336,7 +337,7 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
                 except SaveError:
                     pass
 
-                _display_report(result.weekly_report)
+                _display_report(result.weekly_report, game_state.is_complete)
                 _wait_for_enter()
 
             except ValueError as e:
@@ -631,15 +632,20 @@ def _show_ranking(game_state: GameState) -> None:
     console.print(table)
 
 
-def _write_printed(report: WeeklyReport, destination: str | Path) -> None:
-    Path(destination).write_text(printed_report(report), encoding="utf-8")
+def _write_printed(
+    report: WeeklyReport, destination: str | Path, is_last: bool = False
+) -> None:
+    Path(destination).write_text(printed_report(report, is_last), encoding="utf-8")
 
 
-def _display_report(report: WeeklyReport, use_authentic_format: bool = True) -> None:
+def _display_report(
+    report: WeeklyReport, is_last: bool = False, use_authentic_format: bool = True
+) -> None:
     """Display a weekly report.
 
     Args:
         report: The WeeklyReport to display
+        is_last: If True, leave out the orders that would arrive after the game
         use_authentic_format: If True, use the original PROSIM report format
                               from week1.txt/report.doc (verified Dec 2025).
                               This matches what students saw in 2004.
@@ -649,7 +655,7 @@ def _display_report(report: WeeklyReport, use_authentic_format: bool = True) -> 
     if use_authentic_format:
         # Use the authentic PROSIM format (verified against week1.txt and report.doc)
         # This is the exact format students received in the original simulation
-        report_text = printed_report(report)
+        report_text = printed_report(report, is_last)
 
         # Display in a panel with monospace formatting preserved
         console.print(

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from web.games.classes import FIRST_WEEK
 from web.games.models import FillIn
 from web.games.results import Note, Result, notes, week_results
 from web.games.snapshot import Snapshot
@@ -25,6 +26,7 @@ class ResultRow:
 
 @dataclass(frozen=True)
 class ResultsView:
+    week: int
     rows: list[ResultRow]
     notes: list[tuple[Note, ResultRow]]
     sort: str
@@ -47,10 +49,13 @@ class ResultsView:
         return [self.rows[:half], self.rows[half:]]
 
 
-def view_results(snapshot: Snapshot, sort: str = "") -> ResultsView:
+def view_results(
+    snapshot: Snapshot, sort: str = "", past_week: int | None = None
+) -> ResultsView:
     game = snapshot.game
-    results = week_results(snapshot)
-    said = notes(results)
+    week = past_week or game.week
+    results = week_results(snapshot, past_week)
+    said = notes(results) if week >= FIRST_WEEK else []
     by_number = {note.number: note.text for note in said}
     rows = [
         ResultRow(
@@ -66,13 +71,14 @@ def view_results(snapshot: Snapshot, sort: str = "") -> ResultsView:
     row_of = {row.result.standing.number: row for row in rows}
     chosen = sort if sort in SORTS and (fills or sort != "truck") else "place"
     return ResultsView(
+        week=week,
         rows=sorted(rows, key=lambda row: _sort_key(row, chosen)),
         notes=[(note, row_of[note.number]) for note in said],
         sort=chosen,
         has_trucks=bool(fills),
         trucks=_trucks(sum(fill < WEAK_TRUCK for fill in fills)) if fills else "",
         checked=_checked(snapshot),
-        is_last=game.week == game.weeks,
+        is_last=week == game.weeks,
     )
 
 

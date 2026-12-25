@@ -133,6 +133,35 @@
   gap: 12px;
   align-items: center;
 }
+.lead .weeks {
+  flex: 1 0 100%;
+}
+.head form {
+  margin: 14px 0 0;
+}
+.trucks {
+  gap: 10px;
+  list-style: none;
+}
+.trucks li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 64px 110px;
+  gap: 12px;
+  align-items: center;
+}
+.trucks .led {
+  width: 100%;
+  margin: 0;
+}
+.trucks :is(b, em) {
+  text-align: right;
+}
+.trucks b {
+  color: var(--amber);
+}
+.trucks em {
+  font-style: normal;
+}
 .big {
   display: grid;
   place-items: center;
@@ -162,6 +191,16 @@
   }
 }
 @media (max-width: 700px) {
+  .trucks li {
+    grid-template-columns: 64px minmax(0, 1fr) 48px;
+  }
+  .trucks em {
+    grid-column: 1 / -1;
+    margin-top: -8px;
+  }
+  .trucks em:empty {
+    display: none;
+  }
   .book {
     padding: 14px 8px 28px;
   }
@@ -248,6 +287,8 @@
   .scale,
   .chart,
   .head .row,
+  .weeks,
+  .head form,
   .bar > span,
   .bar .key[aria-pressed="false"],
   .big,

@@ -10,6 +10,7 @@ from web.games.problems import (
     ClassHasStarted,
     CompanyAlreadyNamed,
     FieldProblem,
+    GameOver,
     Problem,
     UndoToAddStudents,
 )
@@ -70,6 +71,8 @@ def add_students(db: Session, game: Game, student_list: str) -> list[Plant]:
 def name_company(db: Session, plant: Plant, name: str) -> None:
     with all_or_nothing(db):
         wait_for_turn(db, plant.game)
+        if plant.game.is_over:
+            raise GameOver(plant.game.weeks)
         if plant.company_name:
             raise CompanyAlreadyNamed(plant.company_name)
         others = [other for other in plant.game.plants if other.id != plant.id]

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Nothing about a finished game can be changed: not its plans, class rules, company names or worker files. A teacher can still replace a student's link
+- The last report leaves out the orders that would arrive after the game, on the web and in the terminal
 - A plant has two views of the same plan, the floor and Classic, and a switch between them on every page. Classic's pages look and work like the 1996 original: the decision sheet with its boxes in the original order, the printed report, and the standings, each on its own tab. A sheet starts from the last plan as it stood, with nothing ordered. Any whole number can be written in as a worker
 - A plan with mistakes shows all of them at once, each beside its box, and going back or reloading works as usual
 - Reports have the exact columns of the original, on the web and in the terminal. The finished week 1 equals `week1.txt` line for line (Discovery #31). A report prints on its own, on A4 or Letter paper
@@ -31,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The settings `PROSIM_SECRET_KEY` and `PROSIM_HOST` did nothing and are gone. `PROSIM_PORT` only picks the port Docker opens on your computer
 
 ### Added
+- An end to the game. On the floor, a finished plant opens on "How it went": the place, the efficiency by week, every truck and its fine, and a key for each week's report. Classic opens on the final standings. Both say which weeks were run without the student's plan
+- A finished class's teacher can download the results as a CSV file, look back at any week, and start a new class
+- Play again, for a solo game: a new game with the same company, rivals and length, new luck and its own link
 - The floor: a picture of the factory that runs the plant. Every box of the Classic sheet can be set from it. Workers trade places by dragging, by touch or with the keyboard, and are hired and laid off at the gate
 - Worker files: a name and a face for each of the 28 workers, their last three weeks, the student's own estimate of their pace and a note
 - A forecast of how full the next truck will be, what the plan costs and what will run out. It uses only the student's own estimates

@@ -1,0 +1,20 @@
+<figure class="chart" id="chart" data-scripted data-chart="{{ chart_data | tojson | forceescape }}"></figure>
+{% if chart.lowest %}<p class="quiet" data-scripted>The shaded band runs from the lowest to the highest in the class.</p>{% endif %}
+<details id="numbers">
+  <summary>Show these numbers in a table</summary>
+  <div class="scroll" tabindex="0" role="region" aria-label="Efficiency by week">
+    <table class="table tight">
+      <thead><tr><th scope="col">Company</th>{% for week in chart.weeks %}<th scope="col">Week {{ week }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for line in chart.lines %}
+        <tr data-key="numbers-{{ line.number }}"><th scope="row">{{ line.name }}</th>{% for value in line.efficiency %}<td>{{ "%.1f"|format(value) }}%</td>{% endfor %}</tr>
+        {% endfor %}
+        {% if chart.lowest %}
+        {% for words, values in [("Middle of class", chart.middle), ("Lowest", chart.lowest), ("Highest", chart.highest)] %}
+        <tr data-key="{{ words }}" class="sums"><th scope="row">{{ words }}</th>{% for value in values %}<td>{{ "%.1f"|format(value) }}%</td>{% endfor %}</tr>
+        {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</details>

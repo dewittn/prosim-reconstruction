@@ -24,7 +24,7 @@
         {% set number = plant.number %}
         <tr id="student-{{ number }}">
           <th scope="row">{{ plant.student_name }}</th>
-          <td class="company">{% if plant.company_name %}{{ plant.company_name }}{% else %}<span class="quiet">They pick a name on first visit</span>{% endif %}</td>
+          <td class="company">{% if plant.company_name %}{{ plant.company_name }}{% else %}<span class="quiet">{% if game.is_over %}No company name{% else %}They pick a name on first visit{% endif %}</span>{% endif %}</td>
           <td class="address">
             <code class="link" id="link-{{ number }}" data-link="/s/{{ plant.key }}" data-student="{{ plant.student_name }}">{{ site }}/s/{{ plant.key }}</code>
             {% if number == replaced %}<p id="new-link" data-keep>This link is new. The old one has stopped working.</p>{% endif %}
