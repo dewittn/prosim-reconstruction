@@ -44,7 +44,7 @@ Thank you for your interest in contributing to the PROSIM Reconstruction Project
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/prosim-reconstruction.git
+git clone https://github.com/dewittn/prosim-reconstruction.git
 cd prosim-reconstruction
 
 # Install the browser for the browser tests, once

@@ -50,7 +50,7 @@ two-component model.
 | `prosim.xtc` | `archive/data/` | Week 9 save (instructor's game) |
 | `prosim1.xtc` | `archive/data/` | Week 13 save (same game, later point) |
 | `ProsimTable.xls` | `archive/spreadsheets/` | Reverse-engineered spreadsheet |
-| `Operators-Table 1.csv` | `archive/spreadsheets/ProsimTable CVS Export/` | Operator efficiency data |
+| `Operators-Table 1.csv` | `ProsimTable CVS Export/`, not in the repo (see `docs/history.md`) | Operator efficiency data |
 | REPT12/13/14.DAT | `archive/data/` | Ground-truth rosters (companies 12, 13 and 14, week 2) |
 
 ### Required Knowledge

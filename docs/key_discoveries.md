@@ -263,7 +263,7 @@ reject_rate = 0.904 - 0.114 * ln(quality_budget)
 ### References
 - `prosim/config/defaults.py:calculate_reject_rate()`
 - `docs/verification_guide.md` Section 6
-- `archive/spreadsheets/ProsimTable CVS Export/Graph-Table 1.csv`
+- `ProsimTable CVS Export/Graph-Table 1.csv` (not in the repo, see `docs/history.md`)
 
 ---
 
@@ -310,7 +310,7 @@ Output = Scheduled_Hours × Time_Efficiency × Rate × Proficiency
 
 ### References
 - `docs/algorithms.md` Section 3 "Operator Efficiency Algorithm"
-- `IMPLEMENTATION_PLAN.md` "Two-Component Efficiency Model" section
+- `IMPLEMENTATION_PLAN.md` (removed December 2026, still in the git history), "Two-Component Efficiency Model" section
 - `archive/data/week1.txt`
 
 ---
@@ -352,7 +352,7 @@ Starting operators (1-9) have **fixed profiles** that are consistent across ALL 
 ### References
 - `prosim/config/defaults.py:STARTING_OPERATOR_PROFILES`
 - `docs/forensic_verification_status.md` Section 5
-- `IMPLEMENTATION_PLAN.md` "Operator Ceiling Concept" section
+- `IMPLEMENTATION_PLAN.md` (removed December 2026, still in the git history), "Operator Ceiling Concept" section
 
 ---
 
@@ -496,7 +496,7 @@ COST ITEM              X         Y         Z        TOTAL        TOTAL
 ### References
 - `prosim/io/printed_report.py`
 - `archive/data/week1.txt`
-- `IMPLEMENTATION_PLAN.md` "Authentic Report Format Verification"
+- `IMPLEMENTATION_PLAN.md` (removed December 2026, still in the git history), "Authentic Report Format Verification"
 
 ---
 
@@ -528,7 +528,7 @@ PROSIM uses "efficiency" for **two completely different metrics**:
 
 ### References
 - `docs/algorithms.md` Section 5 "Game Performance Efficiency"
-- `IMPLEMENTATION_PLAN.md` "Game Efficiency Formula" section
+- `IMPLEMENTATION_PLAN.md` (removed December 2026, still in the git history), "Game Efficiency Formula" section
 
 ---
 

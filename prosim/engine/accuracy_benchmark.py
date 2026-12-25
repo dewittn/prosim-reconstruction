@@ -432,7 +432,7 @@ def benchmark_operator_profiles() -> ComponentAccuracy:
     Method: Compare Operator 3's proficiency across different REPT files.
     Op 3 should always be an "expert" (>100% proficiency).
     """
-    # Cross-game evidence for Operator 3 (from IMPLEMENTATION_PLAN.md)
+    # Cross-game evidence for Operator 3
     op3_observations = [
         ("Andy (company 12, week 2)", 1.119),
         ("Shorty (company 13, week 2)", 1.089),

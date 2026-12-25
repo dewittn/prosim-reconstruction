@@ -607,7 +607,7 @@ Lines 3-11: [OperatorID] [TrainFlag] [PartType] [Hours]
 Report files contain simulation results:
 
 ```
-Line 1:     [Company] [Week] [Unknown] [Unknown] [Unknown]
+Line 1:     [Company] [Week] [?] [PartsMachines] [AssemblyMachines]
 Lines 2-11: Cost data by product (X, Y, Z, Total) × 2 (weekly, cumulative)
 Line 12:    [WeeklyTotal] [CumulativeTotal]
 Lines 13-14: Overhead costs breakdown (weekly, cumulative)
@@ -619,9 +619,19 @@ Lines 38-40: Demand estimates
 Lines 41-42: Performance metrics
 ```
 
+- **Line 1** ends in `4 4 5` in every surviving file. The first 4 is unknown.
+- **Lines 2-11** are labor, setup, repair, raw materials, purchased parts, equipment, parts carrying, products carrying, demand penalty and the subtotal.
+- **Lines 13-14** are quality, maintenance, training, hiring, layoff and firing, raw materials carrying, ordering and fixed expense.
+- **Lines 15-23** are operator, part type, scheduled hours, productive hours, good pieces and rejects.
+- **Line 24** is the raw material at the start, received, used and left.
+- **Lines 25-31** are seven slots of week due and amount, `0. 0.` when empty: one rush order, three regular orders, then X', Y' and Z'.
+- **Lines 32-37** alternate parts and products: X', X, Y', Y, Z', Z. A part has its starting stock, received, used, made and left. A product has its starting stock, made, shipped and left.
+- **Lines 38-40** are the estimate, what is still owed and the total, for X, Y and Z.
+- **Lines 41-42** are the standard cost, efficiency, variance per unit and on-time delivery, for the week and since week 1.
+
 ### Save File Format
 
-Game state is saved as JSON:
+Game state is saved as JSON, in `~/.local/share/prosim/saves` (or under `XDG_DATA_HOME`), and in `%APPDATA%` on Windows. Slots are `save_01.json` and up. `autosave.json` is slot 0.
 
 ```json
 {

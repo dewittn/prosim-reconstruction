@@ -36,7 +36,7 @@ The original PROSIM software is now **abandonware** - no copies are known to exi
 
 ## Project Status
 
-🚧 **Under Development** - See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for roadmap.
+The game can be played to the end, by a class or alone. [The history](docs/history.md#how-the-reconstruction-went) says how it got here and what is left to do.
 
 This reconstruction is based on:
 
@@ -61,7 +61,7 @@ This reconstruction is based on:
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/prosim-reconstruction.git
+git clone https://github.com/dewittn/prosim-reconstruction.git
 cd prosim-reconstruction
 
 # Create virtual environment
@@ -130,7 +130,6 @@ prosim info
 - [Calibration Report](docs/calibration_report.md) - Parameter verification and accuracy analysis
 - [History & Preservation](docs/history.md) - The story of PROSIM, the 2004 reverse-engineering, and this reconstruction
 - [Verification Guide](docs/verification_guide.md) - How to independently verify game mechanics
-- [Implementation Plan](IMPLEMENTATION_PLAN.md) - Development roadmap and progress
 - [Contributing](CONTRIBUTING.md) - How to contribute to the project
 
 ## 📢 Seeking PROSIM Data Files
@@ -156,7 +155,7 @@ PROSIM is path-dependent - each week's output depends on all previous decisions.
 - **Still helpful:** Partial sequences, even just 2-3 consecutive weeks
 - **Limited use:** Isolated late-game files without preceding weeks
 
-If you have any of these from the 1970s-2000s era, please [open an issue](https://github.com/yourusername/prosim-reconstruction/issues) or contact us.
+If you have any of these from the 1970s-2000s era, please [open an issue](https://github.com/dewittn/prosim-reconstruction/issues) or contact us.
 
 ### Keywords for Fellow Searchers
 

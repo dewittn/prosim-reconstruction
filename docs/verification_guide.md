@@ -34,7 +34,7 @@ Line 24+:   Inventory, orders, demand, performance metrics
 ```
 
 ### 3. XTC Files (Game State)
-**Location:** `archive/` (prosim.xtc, prosim1.xtc)
+**Location:** `archive/data/` (prosim.xtc, prosim1.xtc)
 **Format:** Binary, tagged records (corrected July 2026 — see `xtc_verification_guide.md` for the full grammar)
 
 #### Header Structure (first 87 bytes)
@@ -211,7 +211,7 @@ Work through Discovery #29: scheduled hours less setup, less 10% for a breakdown
 
 ### 6. Verify Reject Rate Formula (Logarithmic)
 
-**Source:** `ProsimTable CVS Export/Graph-Table 1.csv` - empirical data with curve fitting
+**Source:** `ProsimTable CVS Export/Graph-Table 1.csv` - empirical data with curve fitting. Not in the repo, see `docs/history.md`
 
 The reject rate follows a **logarithmic relationship** with diminishing returns:
 

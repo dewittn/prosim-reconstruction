@@ -274,7 +274,6 @@ game, rebuilt for educational preservation and modern use.
 
 [dim]For more information, see:
   - README.md
-  - IMPLEMENTATION_PLAN.md
   - docs/history.md[/dim]""",
             title="About PROSIM",
             border_style="blue",
