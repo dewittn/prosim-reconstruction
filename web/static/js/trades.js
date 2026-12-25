@@ -39,20 +39,22 @@ function putOnMachine({ values, stations, rules }, number, machine) {
     changes[fieldOf(old, "training")] = isTrade ? values[tick] : "0";
     if (!isTheirs) changes[tick] = values[fieldOf(old, "training")];
   }
-  if (!from && target.hours <= 0) {
+  const isBackAtWork = isTheirs || !old;
+  if (!from && isBackAtWork && target.hours <= 0) {
     changes[fieldOf(machine, "hours")] = String(rules.regular_hours);
   }
   return changes;
 }
 
 function whoComesBack({ crew, floor }, machine, remembered) {
+  if (remembered && !remembered.number) return 0;
   const waiting = crew.leftOff.filter((each) => !each.machine);
   const ranItLast = ({ number }) => {
     const last = floor.workers[number].last_weeks.at(-1);
     return last?.week === floor.week - 1 && last.machine === machine;
   };
   const back =
-    waiting.find(({ number }) => number === remembered) ??
+    waiting.find(({ number }) => number === remembered?.number) ??
     waiting.find(ranItLast) ??
     waiting[0];
   return back?.number;
@@ -65,8 +67,15 @@ function takeOff(page, number, remembered) {
   if (!isNew(page.floor.workers[number])) return switchOff;
   const operator = fieldOf(machine, "operator");
   const back = whoComesBack(page, machine, remembered);
-  if (back) return { [operator]: String(back) };
-  return { ...switchOff, [operator]: NOBODY };
+  const isOff = remembered ? remembered.wasOff : !back;
+  return { ...(isOff && switchOff), [operator]: String(back || NOBODY) };
+}
+
+export function whatTheyReplaced({ stations, floor }, machine, memories) {
+  const { number, why, hours } = stations[machine - 1];
+  const isHire = !why && hours > 0 && isNew(floor.workers[number]);
+  if (isHire) return memories.get(number);
+  return { number: why ? 0 : number, wasOff: hours <= 0 };
 }
 
 export function changesFor(page, number, place, remembered) {

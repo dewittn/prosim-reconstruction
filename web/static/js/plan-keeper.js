@@ -45,7 +45,7 @@ const tellClosed = () => tell(closed, SEE_IT_NOW);
 const overtake = () => form.dispatchEvent(new Event("overtaken"));
 
 function noteSaves(count) {
-  if (saving || count <= savesSeen) return;
+  if (saving || unanswered !== null || count <= savesSeen) return;
   if (count > Number(form.elements.based_on.value)) overtake();
   savesSeen = count;
 }
@@ -103,6 +103,7 @@ function readAnswer(page, work) {
   }
   form.elements.based_on.value = next.elements.based_on.value;
   waitsForPress = "waits" in next.dataset;
+  if (waitsForPress) overtake();
   if ("saved" in next.dataset) {
     saved = work;
     isKept = true;

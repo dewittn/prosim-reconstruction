@@ -20,8 +20,19 @@ export function leftOffWords(page, number) {
     : `${name} is left off, ${money(page.rules.week_off_cost)}`;
 }
 
-function titleOf(before, after, { worker, to }) {
+const isStillOff = (before, after, { worker, to }) =>
+  to !== GATE &&
+  !worksAt(before.stations, worker) &&
+  !worksAt(after.stations, worker);
+
+function titleOf(before, after, { worker, from, to }) {
   const name = nameOf(before, worker);
+  if (isStillOff(before, after, { worker, to })) {
+    const other = after.stations[from - 1]?.number;
+    return other
+      ? `Trade with ${nameOf(before, other)}`
+      : `Move to ${placeName(to)}`;
+  }
   if (!worksAt(after.stations, worker)) return leftOffWords(after, worker);
   const target = before.stations[to - 1];
   if (worksAt(before.stations, worker)) {
@@ -138,9 +149,14 @@ function whatBecame(before, after, { number, to }) {
     : `${name} is at the gate.`;
 }
 
-export function saidOfDrop(before, after, { worker }) {
+export function saidOfDrop(before, after, hand) {
+  const { worker, to } = hand;
   const itself = { number: worker, to: worksAt(after.stations, worker) };
-  return [itself, ...whoIsMoved(before, after, worker)]
-    .map((moved) => whatBecame(before, after, moved))
-    .join(" ");
+  const first = isStillOff(before, after, hand)
+    ? `${nameOf(before, worker)} is now on ${placeName(to)}, which is off.`
+    : whatBecame(before, after, itself);
+  const others = whoIsMoved(before, after, worker).map((moved) =>
+    whatBecame(before, after, moved),
+  );
+  return [first, ...others].join(" ");
 }

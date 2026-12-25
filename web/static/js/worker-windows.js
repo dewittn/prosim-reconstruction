@@ -467,5 +467,6 @@ export const gateWindow = (page) =>
     "gate",
     "Gate",
     flip(page),
-    page.gateShows === "crew" ? crewList(page) : whoIsFree(page),
+    html`${page.hand?.mode === "button" && liftButton(page, page.hand.worker)}
+    ${page.gateShows === "crew" ? crewList(page) : whoIsFree(page)}`,
   );

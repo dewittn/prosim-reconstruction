@@ -20,7 +20,14 @@ import {
   saidOfTrade,
   tradeTag,
 } from "./trade-words.js";
-import { GATE, changesFor, placeOf, whoIsMoved, worksAt } from "./trades.js";
+import {
+  GATE,
+  changesFor,
+  placeOf,
+  whatTheyReplaced,
+  whoIsMoved,
+  worksAt,
+} from "./trades.js";
 
 const NO_TRIALS = { ask() {}, stop() {} };
 const whoTheyReplaced = new Map();
@@ -98,6 +105,16 @@ export function noteTrial(place, forecast) {
   }
 }
 
+export function askInHandAgain() {
+  if (!hand) return;
+  hand.answers.clear();
+  hand.forecast = null;
+  trials.stop();
+  if (hand.trial) trials.ask(hand.trial, hand.to);
+  draw();
+  showTag();
+}
+
 export function noteForecast() {
   if (hand) showTag();
 }
@@ -129,11 +146,12 @@ function rememberWhoWasReplaced(before, after, { worker, to }) {
     whoTheyReplaced.delete(worker);
     return;
   }
-  const other = before.stations[to - 1].worker;
-  const isReplaced = other && !worksAt(after.stations, other);
-  if (!isReplaced || !isNew(floor.workers[worker])) return;
-  const isHire = isNew(floor.workers[other]);
-  whoTheyReplaced.set(worker, isHire ? whoTheyReplaced.get(other) : other);
+  const isHired =
+    isNew(floor.workers[worker]) &&
+    !worksAt(before.stations, worker) &&
+    worksAt(after.stations, worker);
+  if (!isHired) return;
+  whoTheyReplaced.set(worker, whatTheyReplaced(before, to, whoTheyReplaced));
 }
 
 function settle(before, after, { worker, to }) {

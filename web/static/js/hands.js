@@ -170,7 +170,10 @@ function click(event) {
   if (heldBy()) {
     const place = placeOn(event.target);
     if (place) putDownAt(place);
-    else putBack({ isStaying: true });
+    else if (act === "lift") {
+      putBack();
+      focusOn('[data-act="lift"]');
+    } else putBack({ isStaying: true });
     if (place || act === "lift") event.stopPropagation();
   } else if (act === "lift") {
     event.stopPropagation();
@@ -208,7 +211,14 @@ function moveWithFocus({ target }) {
   hover(place);
 }
 
+function holdStill(event) {
+  if (heldBy() !== "drag") return;
+  event.stopImmediatePropagation();
+  event.preventDefault();
+}
+
 export function useHands(main, sheet) {
+  addEventListener("click", holdStill, true);
   main.addEventListener("pointerdown", beginPress);
   main.addEventListener("click", click, true);
   main.addEventListener("focusin", moveWithFocus);

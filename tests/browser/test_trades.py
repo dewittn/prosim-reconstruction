@@ -232,13 +232,23 @@ def test_whoever_is_not_dropped_on_a_machine_goes_back(open_browser) -> None:
         expect(page.locator(".held")).to_be_attached()
         fingers.down(on(page, 8), on(page, 1))
 
+    def cancelled_touch() -> None:
+        page.keyboard.press("Escape")
+        page.mouse.up()
+        fingers.down(on(page, 3))
+        fingers.slide(on(page, 3), on(page, 8))
+        expect(page.locator(".held")).to_be_attached()
+        fingers.cancel()
+
     ways = [
+        cancelled_touch,
         lambda: page.keyboard.press("Escape"),
         lambda: let_go_at(*store),
         lambda: let_go_at(*send),
         lambda: let_go_at(*on(page, 3)),
         lambda: page.mouse.move(-5, 300),
         lambda: page.evaluate("dispatchEvent(new Event('blur'))"),
+        lambda: page.evaluate("document.dispatchEvent(new Event('visibilitychange'))"),
         second_finger,
     ]
     for go_back in ways:
@@ -286,6 +296,109 @@ def test_a_worker_picked_up_with_the_button_can_be_put_back(open_browser) -> Non
     nothing_is_held(page)
     expect(page.get_by_label("Hours", exact=True)).to_have_value("45")
     assert sheet_of(page) == {**before, "m3_hours": "45"}
+
+
+@pytest.mark.parametrize("steps", [0, 3])
+def test_the_keyboard_can_put_a_worker_back(open_browser, steps) -> None:
+    page = open_floor(open_browser, new_plant())
+    pick(page, "Gate")
+    card(page, 26).click()
+    pick_up(page).focus()
+    page.keyboard.press("Enter")
+    for _ in range(steps):
+        page.keyboard.press("ArrowRight")
+    pick_up(page).focus()
+    page.keyboard.press("Enter")
+    nothing_is_held(page)
+    expect(page.locator(".file h2")).to_have_text("June")
+    expect(pick_up(page)).to_be_focused()
+    expect(pick_up(page)).to_have_text("Pick up June")
+
+
+def test_put_back_is_reached_by_tab_past_the_gate(open_browser) -> None:
+    page = open_floor(open_browser, new_plant())
+    cell(page, 9).click()
+    pick_up(page).focus()
+    page.keyboard.press("Enter")
+    page.keyboard.press("ArrowRight")
+    expect(cell(page, "gate")).to_be_focused()
+    expect(page.locator(".file h2")).to_have_text("Gate")
+    for _ in range(12):
+        page.keyboard.press("Tab")
+        if page.evaluate("document.activeElement.dataset.act") == "lift":
+            break
+    expect(pick_up(page)).to_be_focused()
+    expect(pick_up(page)).to_have_text("Put Pim back")
+    page.keyboard.press("Enter")
+    nothing_is_held(page)
+    expect(page.locator(".file h2")).to_have_text("Pim")
+    expect(pick_up(page)).to_be_focused()
+
+
+def test_keys_do_nothing_while_the_mouse_drags(open_browser) -> None:
+    key = new_plant()
+    page = open_floor(open_browser, key)
+    before = sheet_of(page)
+    hold(page, on(page, 3))
+    for name in ["Send week 2 plan", "Classic", re.compile("^Gus")]:
+        page.get_by_role("button", name=name).focus()
+        page.keyboard.press("Enter")
+        expect(page.locator(".held")).to_be_attached()
+    assert sheet_of(page) == before
+    page.mouse.move(*on(page, 8))
+    page.mouse.up()
+    in_the_plan(key, m8_operator="3")
+    expect(page.get_by_role("button", name="Send week 2 plan")).to_be_visible()
+
+
+def test_a_saved_estimate_asks_about_the_trade_again(open_browser) -> None:
+    key = new_plant()
+    page = open_floor(open_browser, key)
+    cell(page, 3).click()
+    held: list[Route] = []
+    page.route("**/workers", held.append)
+    with page.expect_request("**/workers"):
+        page.get_by_label("Your estimate").fill("150")
+        page.get_by_label("Your estimate").blur()
+    made = page.locator(".tag span").first
+
+    def told_over(machine: int, product: str) -> str:
+        page.mouse.move(*on(page, machine))
+        expect(made).to_have_text(re.compile(rf"^{product}'[\d,]+"))
+        return re.findall(r"[\d,]+", made.inner_text())[0]
+
+    hold(page, on(page, 3))
+    old = [told_over(2, "Y"), told_over(1, "X")]
+    held.pop().continue_()
+    expect(made).not_to_contain_text(old[1])
+    new = [told_over(2, "Y"), told_over(1, "X")]
+    assert new[0] != old[0] and new[1] != old[1]
+    page.mouse.up()
+    let_time_pass(page)
+    page.reload()
+    cell(page, 1).click()
+    expect(page.locator(".out b").first).to_have_text(new[1])
+
+
+def test_a_lost_answer_to_our_own_save_is_no_change(open_browser, trouble) -> None:
+    key = new_plant()
+    page = open_floor(open_browser, key)
+
+    def lose_the_answer(route: Route) -> None:
+        route.fetch()
+        route.abort()
+
+    page.route("**/plan", lose_the_answer, times=1)
+    drag(page, 3, 8)
+    expect(page.locator("[data-save-state]")).to_contain_text("Not saved yet")
+    hold(page, on(page, 1))
+    page.mouse.move(*on(page, 2))
+    let_it_look(page)
+    expect(page.locator("[data-save-state]")).to_have_text("Saved.")
+    expect(page.locator(".held")).to_be_attached()
+    page.mouse.up()
+    in_the_plan(key, m8_operator="3", m2_operator="1")
+    trouble.clear()
 
 
 def test_a_plan_changed_under_the_hand_puts_the_worker_back(

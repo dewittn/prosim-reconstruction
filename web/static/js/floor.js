@@ -1,6 +1,11 @@
 import { alsoKeep, saveBeforeLeaving } from "./plan-keeper.js";
 import { NOT_SAVED, offerBothViews } from "./both-views.js";
-import { noteForecast, noteTrial, useTrials } from "./carrying.js";
+import {
+  askInHandAgain,
+  noteForecast,
+  noteTrial,
+  useTrials,
+} from "./carrying.js";
 import {
   change,
   draw,
@@ -53,7 +58,10 @@ function refresh() {
 const files = keepWorkerFiles({
   address: `${homePage}/workers`,
   workers: floor.workers,
-  onSaved: refresh,
+  onSaved() {
+    refresh();
+    askInHandAgain();
+  },
   onNews: draw,
 });
 

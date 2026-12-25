@@ -1,7 +1,15 @@
 import { expect, test } from "bun:test";
 import { viewCrew, viewStations } from "../../web/static/js/plan-view.js";
-import { saidOfDrop, tellTrade } from "../../web/static/js/trade-words.js";
-import { changesFor, placeOf } from "../../web/static/js/trades.js";
+import {
+  saidOfDrop,
+  tellTrade,
+  tradeTag,
+} from "../../web/static/js/trade-words.js";
+import {
+  changesFor,
+  placeOf,
+  whatTheyReplaced,
+} from "../../web/static/js/trades.js";
 
 const NAMES = ["Walt", "Ines", "Rosa", "Gus", "Mabel", "Theo", "Nadia", "Earl"];
 const rules = {
@@ -121,9 +129,59 @@ test("a trade with a machine that is off leaves the hours alone", () => {
   expect(told).toEqual(["Rosa is left off, $200", "Gus is back at work"]);
 });
 
+test("two machines that are off trade workers and stay off", () => {
+  const page = pageWith({ m3_hours: "0", m4_hours: "0" });
+  expect(dropOn(page, 3, 4)).toEqual({
+    changes: { m4_operator: "3", m3_operator: "4" },
+    told: ["Trade with Gus"],
+    said: "Rosa is now on parts machine 4, which is off.",
+  });
+  const empty = pageWith({ m3_hours: "0", m4_hours: "0", m4_operator: "0" });
+  expect(dropOn(empty, 3, 4)).toMatchObject({
+    changes: { m4_operator: "3", m3_operator: "0" },
+    told: ["Move to parts machine 4"],
+  });
+});
+
+test("undoing a hire leaves the machine as it was", () => {
+  const hired = { m3_operator: "26" };
+  const before = pageWith({ m3_hours: "0" });
+  const memory = whatTheyReplaced(before, 3, new Map());
+  expect(memory).toEqual({ number: 3, wasOff: true });
+  expect(dropOn(before, 26, 3).changes).toEqual({ ...hired, m3_hours: "40" });
+  expect(changesFor(pageWith(hired), 26, "gate", memory)).toEqual({
+    m3_operator: "3",
+    m3_hours: "0",
+  });
+  const again = whatTheyReplaced(pageWith(hired), 3, new Map([[26, memory]]));
+  expect(again).toBe(memory);
+  const nobody = whatTheyReplaced(pageWith({ m3_operator: "0" }), 3, new Map());
+  const waiting = pageWith({ ...hired, m9_operator: "0" });
+  expect(changesFor(waiting, 26, "gate", nobody)).toEqual({ m3_operator: "0" });
+});
+
+test("the tag tells more from less, against a forecast that is current", () => {
+  const forecastOf = (good) => ({
+    machines: Array.from({ length: 9 }, () => ({ good })),
+  });
+  const tagOf = (good, more) => {
+    const page = pageWith({}, { forecast: forecastOf(1000), ...more });
+    const after = pageWith({ ...page.values, ...changesFor(page, 3, 8) });
+    const hand = { worker: 3, from: 3, to: 8, forecast: forecastOf(good) };
+    return `${tradeTag(page, after, hand)}`;
+  };
+  expect(tagOf(1200)).toContain('<b class="good">+200</b>');
+  expect(tagOf(900)).toContain('<b class="bad">−100</b>');
+  expect(tagOf(1000)).toContain("no change");
+  const behind = tagOf(1200, { isBehind: true });
+  expect(behind).toContain("1,200");
+  expect(behind).not.toContain("200</b>");
+});
+
 test("undoing a hire gives the machine its own worker back", () => {
   const page = pageWith({ m5_operator: "27", m9_operator: "26" });
   const undone = dropOn(page, 26, "gate");
+  const on = (number) => ({ number, wasOff: false });
   expect(undone.changes).toEqual({ m9_operator: "9" });
   expect(undone.told).toEqual([
     "Zeb isn't hired after all",
@@ -132,8 +190,8 @@ test("undoing a hire gives the machine its own worker back", () => {
   expect(undone.said).toBe(
     "Zeb isn't hired after all. Pim is now on assembly machine 5.",
   );
-  expect(changesFor(page, 26, "gate", 5)).toEqual({ m9_operator: "5" });
-  expect(changesFor(page, 26, "gate", 3)).toEqual({ m9_operator: "9" });
+  expect(changesFor(page, 26, "gate", on(5))).toEqual({ m9_operator: "5" });
+  expect(changesFor(page, 26, "gate", on(3))).toEqual({ m9_operator: "9" });
   const moved = pageWith({ m9_operator: "3", m3_operator: "26" });
   expect(changesFor(moved, 26, "gate")).toEqual({ m3_operator: "9" });
 });
@@ -190,5 +248,46 @@ test("without forecasts nothing is said about costs", () => {
     expect(saidOfDrop(page, next, { worker: 26 })).toBe(
       "Zeb is now on assembly machine 5. Pim is at the gate.",
     );
+  }
+});
+
+function ordersOf(all) {
+  if (all.length < 2) return [all];
+  return all.flatMap((first) =>
+    ordersOf(all.filter((each) => each !== first)).map((rest) => [
+      first,
+      ...rest,
+    ]),
+  );
+}
+
+test("hires undone in any order bring the first plan back", () => {
+  const third = { name: "June", standing: "to hire", weeks_off: 0 };
+  const people = { 28: { ...third, last_weeks: [] } };
+  const first = { m3_hours: "0", m5_hours: "0", m9_operator: "8" };
+  first.m8_operator = "9";
+  const hires = [26, 27, 28];
+  for (const places of [
+    [3, 5, 9],
+    [3, 3, 8],
+    [9, 8, 8],
+    [5, 5, 5],
+  ]) {
+    for (const order of ordersOf(hires)) {
+      const memories = new Map();
+      let page = pageWith(first, { people });
+      const start = page.values;
+      hires.forEach((worker, index) => {
+        const place = places[index];
+        memories.set(worker, whatTheyReplaced(page, place, memories));
+        const changes = changesFor(page, worker, place);
+        page = pageWith({ ...page.values, ...changes }, { people });
+      });
+      for (const worker of order) {
+        const changes = changesFor(page, worker, "gate", memories.get(worker));
+        page = pageWith({ ...page.values, ...changes }, { people });
+      }
+      expect(page.values).toEqual(start);
+    }
   }
 });

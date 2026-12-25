@@ -28,7 +28,7 @@ from tests.site import typed_plan
 from web.games.models import PlanningHelp, Plant
 from web.games.rules import choose_planning_help
 from web.games.running import run_week, send_results
-from web.games.sending import send_plan
+from web.games.sending import save_work, send_plan
 
 LEAVES = "Leaves for good this week, $400"
 
@@ -116,6 +116,32 @@ def test_undoing_a_hire_brings_back_the_one_they_replaced(open_browser) -> None:
     expect(cell(page, 3)).to_have_accessible_name(re.compile("^Rosa"))
 
 
+def test_a_hire_on_a_hire_remembers_who_was_there_first(open_browser) -> None:
+    page = open_floor(open_browser, new_plant())
+    drag(page, 9, 8)
+    drag_from_the_gate(page, 27, 3)
+    drag_from_the_gate(page, 26, 8)
+    drag_from_the_gate(page, 28, 8)
+    drag(page, 8, "gate")
+    expect(cell(page, 8)).to_have_accessible_name(re.compile("^Pim"))
+
+
+def test_undoing_a_hire_leaves_the_machine_off(open_browser) -> None:
+    key = new_plant()
+    typed = typed_plan(2, m3_hours="55")
+    change(key, lambda db, plant: save_work(db, plant, 2, typed))
+    page = open_floor(open_browser, key)
+    drag(page, 3, "gate")
+    before = sheet_of(page)
+    drag_from_the_gate(page, 27, 5)
+    drag_from_the_gate(page, 26, 3)
+    assert sheet_of(page)["m3_hours"] == "40"
+    page.get_by_role("button", name="Undo").click()
+    expect(cell(page, 3)).to_have_accessible_name("Rosa, parts machine 3, not working")
+    drag(page, 5, "gate")
+    assert sheet_of(page) == before
+
+
 def test_the_gate_warns_before_someone_leaves_for_good(open_browser) -> None:
     key = new_plant()
     change(key, play_without_pim)
@@ -167,4 +193,13 @@ def test_hidden_forecasts_say_nothing_about_a_trade(open_browser) -> None:
     expect(card(page, 9)).to_contain_text("Left off this week")
     assert "$" not in page.locator(".wait").inner_text()
     expect(page.locator("[data-spoken]")).to_have_text("Walt is at the gate.")
+    cell(page, 2).click()
+    pick_up(page).focus()
+    page.keyboard.press("Enter")
+    page.keyboard.press("ArrowRight")
+    expect(cell(page, 3)).to_be_focused()
+    expect(page.locator("[data-spoken]")).to_have_text(
+        re.compile("^Ines picked up from parts machine 2.*put them back.$")
+    )
+    page.keyboard.press("Escape")
     assert [url for url in asked if "/forecast" in url] == []

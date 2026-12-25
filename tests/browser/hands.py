@@ -80,6 +80,9 @@ class Fingers:
     def up(self) -> None:
         self._send("touchEnd")
 
+    def cancel(self) -> None:
+        self._send("touchCancel")
+
     def drag(self, start: Point, end: Point) -> None:
         self.down(start)
         self.slide(start, end)
