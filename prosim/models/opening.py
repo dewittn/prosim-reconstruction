@@ -38,19 +38,21 @@ def _opening_week() -> dict[str, Any]:
     return week
 
 
-def trained_in_opening_week() -> frozenset[int]:
-    return frozenset(_opening_week()["trained_workers"])
-
-
 def opening_state(company_id: int, rules: SimulationConfig) -> dict[str, Any]:
     week = _opening_week()
-    report = WeeklyReport.model_validate({**week["report"], "company_id": company_id})
+    report = WeeklyReport.model_validate(
+        {
+            **week["report"],
+            "company_id": company_id,
+            "trained_workers": week["trained_workers"],
+        }
+    )
     first_week = report.week + 1
     return {
         "current_week": first_week,
         "inventory": _closing_stock(report.inventory),
         "machines": _machines_after(report.production),
-        "workforce": _workforce_after_training(trained_in_opening_week()),
+        "workforce": _workforce_after_training(report.trained_workers),
         "orders": _orders_still_to_come(report),
         "demand": _demand_due(report, rules.next_shipping_week(first_week)),
         "reports": [report],
@@ -94,7 +96,7 @@ def _machines_after(production: ProductionReport) -> MachineFloor:
     return floor
 
 
-def _workforce_after_training(trained_workers: frozenset[int]) -> Workforce:
+def _workforce_after_training(trained_workers: list[int]) -> Workforce:
     workforce = Workforce.create_initial()
     for number in trained_workers:
         workforce = workforce.with_operator(workforce.operators[number].train())

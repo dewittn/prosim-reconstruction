@@ -70,6 +70,16 @@ def student_standings(snapshot: Snapshot, number: int) -> StudentStandings:
     return StudentStandings(mine, len(rows), rows, _nearest(rows, mine), chart)
 
 
+def places_by_week(snapshot: Snapshot, number: int) -> dict[int, int]:
+    companies = _sent_so_far(snapshot)
+    history = _efficiency_by_week(companies)
+    by_week = zip(*history.values(), strict=True)
+    return {
+        week: _place(dict(zip(history, scores, strict=True)), number)
+        for week, scores in zip(_weeks(companies), by_week, strict=True)
+    }
+
+
 def rank(
     snapshot: Snapshot, companies: dict[int, Company], with_students: bool
 ) -> list[Standing]:

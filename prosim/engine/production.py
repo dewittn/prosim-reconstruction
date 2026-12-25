@@ -5,6 +5,8 @@ from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.machines import Machine, MachineFloor, product_for
 from prosim.models.operators import Department
 
+RAW_MATERIALS = "raw materials"
+
 
 @dataclass
 class MachineProductionResult:
@@ -21,6 +23,8 @@ class MachineProductionResult:
     gross_production: float
     rejects: float
     net_production: float
+    repair_hours: float = 0.0
+    ran_out_of: str | None = None
 
 
 @dataclass
@@ -76,6 +80,8 @@ class _MachineRun:
     pace: float
     rate: float
     reject_rate: float
+    repair_hours: float = 0.0
+    ran_out_of: str | None = None
 
     @property
     def gross_production(self) -> float:
@@ -98,6 +104,8 @@ class _MachineRun:
             gross_production=self.gross_production,
             rejects=self.gross_production * self.reject_rate,
             net_production=self.net_production,
+            repair_hours=self.repair_hours,
+            ran_out_of=self.ran_out_of,
         )
 
 
@@ -153,6 +161,7 @@ class ProductionEngine:
             run.operator_id = assignment.operator_id
             run.scheduled_hours = assignment.scheduled_hours
             run.setup_hours = self.calculate_setup_time(machine, part_type)
+            run.repair_hours = self._repair_hours(run)
             run.pace = production_input.pace
             run.hours_worked = (
                 self._hours_before_shortages(run)
@@ -161,12 +170,13 @@ class ProductionEngine:
             )
         return run
 
+    def _repair_hours(self, run: _MachineRun) -> float:
+        if not run.machine.needs_repair:
+            return 0.0
+        return run.scheduled_hours * self.config.equipment.repair.share_of_hours_lost
+
     def _hours_before_shortages(self, run: _MachineRun) -> float:
-        hours = run.scheduled_hours - run.setup_hours
-        if run.machine.needs_repair:
-            share_lost = self.config.equipment.repair.share_of_hours_lost
-            hours -= run.scheduled_hours * share_lost
-        return max(0.0, hours)
+        return max(0.0, run.scheduled_hours - run.setup_hours - run.repair_hours)
 
     def _share_out_materials(
         self, runs: list[_MachineRun], materials: MaterialsOnHand
@@ -176,7 +186,10 @@ class ProductionEngine:
         assembly_runs = [run for run in runs if run.machine.is_assembly_machine]
 
         _cut_hours_to_fit(
-            parts_runs, rules.raw_materials_per_part, materials.raw_materials
+            parts_runs,
+            rules.raw_materials_per_part,
+            materials.raw_materials,
+            RAW_MATERIALS,
         )
         for part_type in rules.part_shortage_order:
             new_parts = sum(
@@ -191,6 +204,7 @@ class ProductionEngine:
                 },
                 materials.parts.get(part_type, 0.0)
                 + new_parts * rules.share_of_new_parts_usable,
+                part_type,
             )
 
     def aggregate_department_results(
@@ -389,7 +403,10 @@ class ProductionEngine:
 
 
 def _cut_hours_to_fit(
-    runs: list[_MachineRun], units_each: Mapping[str, float], available: float
+    runs: list[_MachineRun],
+    units_each: Mapping[str, float],
+    available: float,
+    material: str,
 ) -> None:
     users = [run for run in runs if run.part_type in units_each]
     needed = sum(
@@ -398,4 +415,6 @@ def _cut_hours_to_fit(
     if needed <= available:
         return
     for run in users:
+        if run.gross_production:
+            run.ran_out_of = material
         run.hours_worked *= available / needed

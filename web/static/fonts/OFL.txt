@@ -1,6 +1,6 @@
 Barlow and Barlow Semi Condensed: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 IBM Plex Mono: Copyright 2017 IBM Corp. with Reserved Font Name "Plex"
-Jersey 15 and Jersey 20: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
+Jersey 15, Jersey 20 and Jersey 25: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

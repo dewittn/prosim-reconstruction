@@ -89,6 +89,29 @@ class PlanChangedElsewhere(Problem):
         )
 
 
+class FileChangedElsewhere(Problem):
+    def __init__(self) -> None:
+        super().__init__(
+            "Nothing was saved, because this worker's file was changed in another"
+            " window after you opened this page."
+        )
+
+
+class ForecastsHidden(Problem):
+    def __init__(self) -> None:
+        super().__init__("This class plays without forecasts.")
+
+
+class ViewIsFixed(Problem):
+    def __init__(self) -> None:
+        super().__init__("Your teacher chose how the plant looks for this class.")
+
+
+class NoResults(Problem):
+    def __init__(self, week: int) -> None:
+        super().__init__(f"There are no results for week {week}.")
+
+
 class PlanNotSent(Problem):
     def __init__(self, week: int) -> None:
         super().__init__(

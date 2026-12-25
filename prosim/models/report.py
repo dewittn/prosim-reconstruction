@@ -129,6 +129,20 @@ class MachineProduction(BaseModel):
     productive_hours: float = Field(default=0.0, ge=0)
     production: float = Field(default=0.0, ge=0, description="Good units produced")
     rejects: float = Field(default=0.0, ge=0, description="Units rejected")
+    setup_hours: float = Field(
+        default=0.0, ge=0, description="Hours lost to changing the machine over"
+    )
+    repair_hours: float = Field(
+        default=0.0, ge=0, description="Hours lost to a breakdown"
+    )
+    ran_out_of: str | None = Field(
+        default=None, description="Material that cut the hours short, if any did"
+    )
+
+    @property
+    def hours_short(self) -> float:
+        able_to_work = self.scheduled_hours - self.setup_hours - self.repair_hours
+        return max(0.0, able_to_work) - self.productive_hours
 
     @property
     def net_production(self) -> float:
@@ -275,6 +289,11 @@ class PerformanceMetrics(BaseModel):
     )
 
     @property
+    def standard_as_printed(self) -> float:
+        printed = self.printed_standard_costs
+        return self.total_standard_costs if printed is None else printed
+
+    @property
     def efficiency_ratio(self) -> float:
         """Standard costs / actual costs."""
         if self.total_actual_costs == 0:
@@ -297,6 +316,9 @@ class WeeklyReport(BaseModel):
 
     # Production information
     production: ProductionReport = Field(default_factory=ProductionReport)
+    trained_workers: list[int] = Field(
+        default_factory=list, description="Who was in training"
+    )
 
     # Inventory information
     inventory: InventoryReport = Field(default_factory=InventoryReport)

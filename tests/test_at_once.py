@@ -14,6 +14,7 @@ from web.games.problems import Problem
 from web.games.rules import choose_due_time, choose_when_run
 from web.games.running import Choice, run_week, send_results, settle, undo_run
 from web.games.sending import send_plan, take_back
+from web.games.worker_files import save_file
 
 FOR_ANA = Choice(FillIn.REPEAT, frozenset({1}))
 
@@ -140,3 +141,20 @@ def test_two_visits_after_the_due_time_run_the_week_once(db, monkeypatch) -> Non
     db.expire_all()
     assert game.run_at == due
     assert all(len(plant.next_company.reports) == 2 for plant in game.plants)
+
+
+def test_two_windows_saving_one_file_at_once_keep_the_first(db) -> None:
+    game = a_class(db, 1)
+    send_all(db, game)
+    [plant] = game.plants
+
+    def guess(estimate: str) -> Callable:
+        return lambda own_db, own_game: save_file(
+            own_db, own_game.plants[0], 3, estimate=estimate, based_on="0"
+        )
+
+    told = at_once(game.teacher_key, guess("80"), guess("90"))
+    db.expire_all()
+    [file] = plant.worker_files
+    assert sorted(told, key=str) == ["FileChangedElsewhere", None]
+    assert (file.estimate, file.saves) == (80 if told[0] is None else 90, 1)

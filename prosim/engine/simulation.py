@@ -51,12 +51,14 @@ from prosim.engine.workforce import (
     OperatorManager,
     StaffingResult,
     WorkforceCostResult,
+    real_pace,
 )
 from prosim.luck import luck_for, new_seed
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
 from prosim.models.inventory import Inventory
 from prosim.models.machines import MachineFloor, part_type_from_code, product_for
+from prosim.models.operators import Operator
 from prosim.models.orders import DemandSchedule
 from prosim.models.report import WeeklyReport
 
@@ -112,13 +114,14 @@ class Simulation:
         config: ProsimConfig | None = None,
         random_seed: int | None = None,
         reject_rate_for: Callable[[float], float] = calculate_reject_rate,
+        pace_of: Callable[[Operator], float] = real_pace,
     ):
         self.config = config or get_default_config()
         self.random_seed = new_seed() if random_seed is None else random_seed
         self.reject_rate_for = reject_rate_for
 
         self.inventory_manager = InventoryManager(config=self.config)
-        self.operator_manager = OperatorManager(config=self.config)
+        self.operator_manager = OperatorManager(config=self.config, pace_of=pace_of)
         self.production_engine = ProductionEngine(config=self.config)
         self.cost_calculator = CostCalculator(config=self.config)
         self.demand_manager = DemandManager(
@@ -345,6 +348,7 @@ class Simulation:
             weekly_costs=build_cost_report(weekly_cost_report),
             cumulative_costs=build_cost_report(cumulative_cost_report),
             production=build_production_report(production_result),
+            trained_workers=staffing.trained,
             inventory=build_inventory_report(inventory),
             pending_orders=build_pending_orders_report(order_book),
             demand_x=build_demand_report(demand_schedule, shipping_week, "X"),

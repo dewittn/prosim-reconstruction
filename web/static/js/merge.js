@@ -101,3 +101,9 @@ export function merge(old, next) {
     mergeChildren(old, next);
   }
 }
+
+export function mergeInto(place, tags) {
+  const next = document.createElement("template");
+  next.innerHTML = tags;
+  mergeChildren(place, next.content);
+}

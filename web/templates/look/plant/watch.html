@@ -1,0 +1,32 @@
+{% extends "look/plant/layout.html" %}
+{% block title %}Week {{ shown_week }} - {{ plant.shown_name }} - PROSIM{% endblock %}
+{% block tab %}watch{% endblock %}
+{% block looks %}
+<link rel="stylesheet" href="/static/css/floor.css">
+<link rel="stylesheet" href="/static/css/watch.css">
+<script type="module" src="/static/js/watch.js"></script>
+{% endblock %}
+{% block sign %}<p class="well due-sign"><span>Week {{ shown_week }}</span> <b data-day>Monday</b></p>{% endblock %}
+{% block plant %}
+<main class="yard" data-tab="watch" data-week="{{ this_week.week }}" data-shown="{{ shown_week }}" data-home-page="{{ home }}" data-next="{{ next_page }}">
+  <canvas class="world" data-world aria-hidden="true"></canvas>
+  <div class="notices">{% if filled_in %}<p class="win notice">{{ filled_in }}</p>{% endif %}</div>
+  <div class="lot watching">
+    <section class="plant" aria-label="Factory in week {{ shown_week }}">
+      <p class="roof" aria-hidden="true"><span>{{ plant.shown_name }}</span></p>
+      <div class="scroller" data-scroller><div class="scene"><canvas data-scene aria-hidden="true"></canvas><div data-rooms></div></div></div>
+    </section>
+    <aside class="file" aria-label="What happened" data-log></aside>
+    <section class="win dock" aria-label="Week {{ shown_week }}, day by day">
+      <header class="bar"><h2 data-day>Monday</h2></header>
+      <div class="in">
+        <div class="loads" data-loads></div>
+        <div class="act"><a class="key go" id="skip" href="{{ next_page }}">Skip to the report</a></div>
+        <ol class="days" aria-hidden="true" data-days></ol>
+        <p class="msg" role="status" data-line></p>
+      </div>
+    </section>
+  </div>
+  <script type="application/json" data-facts>{{ played | tojson }}</script>
+</main>
+{% endblock %}

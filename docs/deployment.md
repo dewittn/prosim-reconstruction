@@ -174,7 +174,8 @@ server {
 ## Architecture Notes
 
 - **FastAPI** serves the web interface with Jinja2 templates
-- **SQLite** stores classes, plants and plans in three tables. A plant's state and a plan's choices are JSON
+- **The floor** is drawn in the browser by plain JavaScript modules. There is no build step and there are no image files. A browser without JavaScript gets the Classic pages
+- **SQLite** stores classes, plants, plans and worker files in four tables. A plant's state and a plan's choices are JSON
 - **Private links** are the only way in: there are no accounts. A link's key is stored as it is, so that it can be copied again. Anyone who can read the database file or the server's access log can read the links
 - **Nothing is loaded from other hosts.** Fonts, scripts and styles come from the site itself. The fonts' licence is in `web/static/fonts/OFL.txt`
 - **No external services** required (no Redis, Postgres, etc.)

@@ -2,7 +2,9 @@ import re
 
 from playwright.sync_api import Page, expect
 
-from tests.browser.pages import let_it_look, open_page
+from tests.browser.floors import let_time_pass, pick, type_in
+from tests.browser.hands import drag
+from tests.browser.pages import let_it_look, open_page, use_classic, wait_for_script
 from tests.browser.test_play import copied
 from tests.site import words
 
@@ -30,6 +32,12 @@ def open_plant(open_browser, link: str, company: str) -> Page:
     return student
 
 
+def open_classic(open_browser, link: str, company: str) -> Page:
+    student = open_plant(open_browser, link, company)
+    use_classic(student)
+    return student
+
+
 def send_plan(student: Page, week: int, budget: str) -> None:
     student.get_by_label("Quality Planning").fill(budget)
     student.get_by_role("button", name=f"Send week {week} plan").click()
@@ -45,14 +53,24 @@ def efficiencies(table: str) -> list[str]:
 def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
     teacher, links = open_class(open_browser)
     ana = open_plant(open_browser, links["Ana Silva"], "Acme")
-    ben = open_plant(open_browser, links["Ben Okoro"], "Best")
+    ben = open_classic(open_browser, links["Ben Okoro"], "Best")
 
-    send_plan(ana, 2, "800")
+    ana.get_by_role("button", name="Office").click()
+    ana.get_by_label("Quality checks", exact=True).fill("800")
+    drag(ana, 3, 8)
+    ana.get_by_role("button", name="Send week 2 plan").click()
     expect(ana.get_by_text("1 of 3 companies are in.")).to_be_visible()
     ana.get_by_role("button", name="Take it back").click()
-    expect(ana.get_by_label("Quality Planning")).to_have_value("800")
+    expect(ana.get_by_role("button", name="Send week 2 plan")).to_be_visible()
     let_it_look(teacher)
     expect(teacher.locator("#rack-out")).to_contain_text("Plan started, not sent")
+    ana.get_by_role("button", name="Earl, parts machine 3").click()
+    ana.get_by_label("Hours", exact=True).fill("50")
+    use_classic(ana)
+    expect(ana.get_by_label("Quality Planning")).to_have_value("800")
+    expect(ana.get_by_label("Part machine 3 operator")).to_have_value("8")
+    expect(ana.get_by_label("Part machine 3 hours")).to_have_value("50")
+    expect(ana.get_by_label("Assembly machine 4 operator")).to_have_value("3")
     ana.get_by_label("Quality Planning").fill("850")
     ana.get_by_role("button", name="Send week 2 plan").click()
     expect(ana.get_by_text("Your week 2 plan is in.")).to_be_visible()
@@ -90,7 +108,8 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
     expect(ana.locator("#filled-in")).to_have_count(0)
     ana.get_by_role("link", name="Week 3 plan").click()
     chi = open_plant(open_browser, links["Chi Park"], "Chimera")
-    chi.get_by_role("link", name="Week 2 report").click()
+    expect(chi.get_by_text("Your teacher ran the week")).to_be_visible()
+    chi.get_by_role("button", name="Classic").click()
     expect(chi.locator("#filled-in")).to_contain_text("repeat the week before")
     chi.get_by_role("link", name="Week 3 plan").click()
 
@@ -114,21 +133,45 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
         assert efficiencies(own) == efficiencies(theirs)
 
 
+def send_from_the_floor(student: Page, week: int, budget: str) -> None:
+    wait_for_script(student)
+    if week > 2:
+        student.get_by_role("link", name="Skip to the report").click()
+        expect(student.locator("#measures")).to_contain_text(f"Week {week - 1}")
+        student.get_by_role("link", name=f"Plan week {week}").click()
+    pick(student, "Office")
+    student.get_by_label("Quality checks", exact=True).fill(budget)
+    student.get_by_role("button", name=f"Send week {week} plan").click()
+    expect(student.locator(".timecard")).to_contain_text(f"Week {week} plan")
+
+
 def test_a_class_of_three_plays_to_the_end(open_browser) -> None:
     teacher, links = open_class(open_browser, "12 weeks")
     week_page = teacher.url
-    companies = {"Ana Silva": "Acme", "Ben Okoro": "Best", "Chi Park": "Chimera"}
-    students = [
-        open_plant(open_browser, links[name], company)
-        for name, company in companies.items()
-    ]
-    budgets = ["600", "650", "700"]
+    ana = open_plant(open_browser, links["Ana Silva"], "Acme")
+    ben = open_classic(open_browser, links["Ben Okoro"], "Best")
+    chi = open_plant(open_browser, links["Chi Park"], "Chimera")
+    addresses = list(links.values())
     for week in range(2, 13):
-        for student, link, budget in zip(
-            students, links.values(), budgets, strict=True
-        ):
-            student.goto(link)
-            send_plan(student, week, budget)
+        for student, address in zip([ana, ben, chi], addresses, strict=True):
+            student.goto(address)
+        send_from_the_floor(ana, week, "600")
+        send_plan(ben, week, "650")
+        if week % 2:
+            chi.get_by_role("button", name="Floor").click()
+            expect(chi.locator(".plant")).to_be_visible()
+            wait_for_script(chi)
+            pick(chi, "Office")
+            chi.get_by_label("Quality checks", exact=True).fill("700")
+            chi.get_by_role("button", name=f"Send week {week} plan").click()
+            expect(chi.locator(".timecard")).to_contain_text(f"Week {week} plan")
+        else:
+            wait_for_script(chi)
+            chi.get_by_role("button", name="Classic").click()
+            if week > 2:
+                expect(chi.locator("pre")).to_be_visible()
+                chi.get_by_role("link", name=f"Week {week} plan").click()
+            send_plan(chi, week, "700")
         teacher.goto(week_page)
         expect(teacher.get_by_text("Everyone is in.")).to_be_visible()
         teacher.locator("#run").click()
@@ -140,11 +183,41 @@ def test_a_class_of_three_plays_to_the_end(open_browser) -> None:
     teacher.get_by_role("button", name="Send the last results").click()
     expect(teacher.get_by_role("heading", name="Final standings")).to_be_visible()
     theirs = teacher.locator("#road tbody").inner_html()
-    for student in students:
-        student.goto(student.url)
-        expect(student.get_by_text("finished after 12 weeks")).to_be_visible()
-        expect(student.get_by_role("link", name="plan")).to_have_count(0)
+    ana.goto(addresses[0])
+    wait_for_script(ana)
+    ana.get_by_role("link", name="Skip to the report").click()
+    expect(ana.locator("#place")).to_contain_text("You finished")
+    expect(ana.get_by_role("link", name="Plan", exact=True)).to_have_count(0)
+    for student, address in zip([ana, ben, chi], addresses, strict=True):
+        student.goto(address)
+        expect(student.get_by_text("Final standings").first).to_be_visible()
         own = student.locator("#standings table").first.inner_html()
         assert efficiencies(own) == efficiencies(theirs)
-        student.get_by_role("link", name="Reports").click()
-        expect(student.locator("pre")).to_have_accessible_name("Week 12 report")
+        student.get_by_role("link", name="Report").click()
+        expect(student).to_have_url(re.compile("/reports/12$"))
+
+
+def test_a_solo_game_on_the_floor_from_start_to_finish(open_browser) -> None:
+    page = open_page(open_browser, "/solo/new")
+    page.get_by_label("Company name").fill("Harbor Works")
+    page.get_by_role("button", name="Start the game").click()
+    for week in range(2, 9):
+        wait_for_script(page)
+        pick(page, "Office")
+        with page.expect_response("**/forecast"):
+            type_in(page, "Quality checks", str(600 + week))
+            let_time_pass(page)
+        page.get_by_role("button", name=f"Run week {week}").click()
+        expect(page).to_have_url(re.compile(f"/weeks/{week}/watch$"))
+        wait_for_script(page)
+        if week == 2:
+            page.clock.run_for(9500)
+        else:
+            page.get_by_role("link", name="Skip to the report").click()
+        expect(page.locator("#measures")).to_contain_text(f"Week {week}")
+        if week < 8:
+            page.get_by_role("link", name=f"Plan week {week + 1}").click()
+    expect(page.locator("#place")).to_contain_text("You finished")
+    page.get_by_role("link", name="Standings").click()
+    expect(page.get_by_role("heading", name="Final standings")).to_be_visible()
+    expect(page.get_by_role("row", name="Harbor Works (you)").first).to_be_visible()

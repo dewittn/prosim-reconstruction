@@ -6,9 +6,10 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from web.dependencies import Database
+from web.floor_page import view_floor_page
 from web.forms import Form, text, whole_number
 from web.games.filled_in import fill_in_plan
-from web.games.models import FillIn, Kind, Plant
+from web.games.models import FillIn, Kind, Plant, View
 from web.games.plan_form import (
     AMOUNTS,
     find_mistakes,
@@ -20,13 +21,16 @@ from web.games.plans import MOST_TYPED_IN_ONE_BOX, PLAN_FIELDS, mark_of, never_s
 from web.games.problems import PlanChangedElsewhere, PlanProblem, Problem
 from web.games.sending import save_work, send_plan, take_back
 from web.games.solo import play_week
+from web.games.views import is_unseen
 from web.routes.plant import (
     OwnPlant,
     back_to_plant,
-    show_classic,
+    is_on_the_floor,
     show_naming_page,
+    show_plant_page,
     show_standings,
 )
+from web.student_hud import watch_link
 from web.student_week import (
     view_student_week,
     what_was_filled_in,
@@ -35,6 +39,8 @@ from web.student_week import (
 
 router = APIRouter()
 
+FROM_OUR_SCRIPTS = "X-From-Script"
+
 
 @dataclass(frozen=True)
 class Sheet:
@@ -42,6 +48,7 @@ class Sheet:
     is_saved: bool = False
     offers_unsent: bool = False
     was_changed: bool = False
+    is_chosen: bool = False
     mistakes: Mapping[str, str] = field(default_factory=dict)
 
     def has_mistake_on(self, machine: int) -> bool:
@@ -52,9 +59,19 @@ class Sheet:
 def plan_page(request: Request, plant: OwnPlant, db: Database) -> Response:
     if plant.company_name is None:
         return show_naming_page(request, plant)
+    if _shows_news_first(request, plant):
+        address = watch_link(plant, plant.game.week - 1)
+        return RedirectResponse(address, status_code=303)
     if plant.game.is_over:
         return RedirectResponse(f"/s/{plant.key}/standings", status_code=303)
     return _show_plan(request, plant, db, _sheet_of(request, plant))
+
+
+def _shows_news_first(request: Request, plant: Plant) -> bool:
+    if FROM_OUR_SCRIPTS in request.headers or plant.plan_for(plant.game.week):
+        return False
+    asks_for_more = set(request.query_params) - {"check"}
+    return not asks_for_more and is_unseen(plant) and is_on_the_floor(request, plant)
 
 
 @router.api_route("/s/{key}/plan", methods=["GET", "HEAD"])
@@ -88,6 +105,7 @@ def change_plan(
 
 def _change_plan(db: Session, plant: Plant, typed: Mapping[str, str]) -> str:
     what, week = typed.get("do", "send"), whole_number(typed.get("week", ""))
+    is_on_floor = typed.get("view") == View.FLOOR
     based_on = typed.get("based_on")
     if what == "take back":
         take_back(db, plant, week)
@@ -95,10 +113,12 @@ def _change_plan(db: Session, plant: Plant, typed: Mapping[str, str]) -> str:
         save_work(db, plant, week, typed, based_on)
     elif what == "send" and plant.game.kind == Kind.CLASS:
         send_plan(db, plant, week, typed, based_on)
+        return "?sent=1" if is_on_floor else ""
     elif what == "send":
         save_work(db, plant, week, typed, based_on)
         report = play_week(db, plant, read_plan(typed, week, plant.company))
-        return f"/reports/{report.week}"
+        ending = f"weeks/{report.week}/watch" if is_on_floor else ""
+        return f"/{ending or f'reports/{report.week}'}"
     return ""
 
 
@@ -127,7 +147,7 @@ def _sheet_of(request: Request, plant: Plant) -> Sheet:
         )
     unsent = never_sent_work(plant)
     if unsent is not None and request.query_params.get("start") == "unsent":
-        return Sheet(_shown(plant, unsent))
+        return Sheet(_shown(plant, unsent), is_chosen=True)
     return Sheet(_shown(plant, None), offers_unsent=unsent is not None)
 
 
@@ -142,12 +162,19 @@ def _show_plan(
     status = 200
     if problem:
         status = 422 if isinstance(problem, PlanProblem) else 409
-    return show_classic(
+    facts: dict[str, object] = {}
+    template = "classic/plan.html"
+    if not problem and is_on_the_floor(request, plant):
+        template = "look/plant/floor.html"
+        page = view_floor_page(plant, this_week, sheet.values, sheet.mistakes)
+        facts = {"floor": page, "was_just_sent": "sent" in request.query_params}
+    return show_plant_page(
         request,
-        "plan",
+        template,
         plant,
         this_week,
         {
+            **facts,
             "sheet": sheet,
             "missed_last_week": bool(what_was_filled_in(plant, plant.game.week - 1)),
             "amounts": AMOUNTS,

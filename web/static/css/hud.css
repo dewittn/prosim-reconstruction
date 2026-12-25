@@ -1,0 +1,180 @@
+.hud {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 8px 16px 10px;
+  background: var(--steel);
+  box-shadow:
+    inset 0 2px 0 var(--steel-light),
+    inset 0 -2px 0 var(--steel-dark),
+    0 2px 0 var(--edge);
+}
+.id {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+.id h1 {
+  font: var(--sign);
+}
+.id p {
+  color: var(--quiet);
+  line-height: 18px;
+}
+.when {
+  margin-right: auto;
+}
+.when p {
+  line-height: 20px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.tools canvas {
+  width: 24px;
+  height: 24px;
+}
+.calendar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: end;
+  margin: 2px 0 0;
+  list-style: none;
+}
+.calendar li {
+  width: 12px;
+  height: 12px;
+  background: var(--well);
+  box-shadow: inset 2px 2px 0 var(--edge);
+}
+.calendar canvas {
+  width: 32px;
+  height: 20px;
+}
+.calendar .truck {
+  width: 36px;
+  height: 20px;
+  padding: 0 2px;
+  background: none;
+  box-shadow: none;
+  opacity: 0.45;
+}
+.calendar .past {
+  background: var(--quiet);
+  box-shadow: none;
+}
+.calendar .past.truck {
+  background: none;
+  opacity: 0.75;
+}
+.calendar .now {
+  background: var(--amber);
+  box-shadow: none;
+  opacity: 1;
+  animation: blink 1.2s steps(1) infinite;
+}
+.calendar .now.truck {
+  padding: 0;
+}
+@keyframes blink {
+  60% {
+    background: var(--brick);
+  }
+}
+
+.link {
+  color: var(--amber);
+}
+:is(a, button).link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: var(--cursor-hand, pointer);
+}
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 12px;
+}
+@media (scripting: enabled) {
+  .unscripted {
+    display: none;
+  }
+}
+:root:not(.listening) button[data-scripted] {
+  visibility: hidden;
+}
+@media (scripting: none) {
+  [data-scripted] {
+    display: none;
+  }
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: 90vw;
+  padding: 10px 18px;
+  transform: translate(-50%, 0);
+  background: var(--steel);
+  box-shadow: var(--raised);
+  opacity: 0;
+  pointer-events: none;
+}
+.toast.on {
+  opacity: 1;
+}
+
+@media (max-width: 520px) {
+  .when {
+    display: none;
+  }
+  .id {
+    margin-right: auto;
+  }
+  .tools .key {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1000px) {
+  .hud {
+    gap: 8px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar .now {
+    animation: none;
+  }
+}

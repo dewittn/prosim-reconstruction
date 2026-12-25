@@ -6,6 +6,17 @@
 <a class="key" href="{{ link }}" {% if icon == chosen %}aria-current="page"{% endif %}><canvas data-icon="{{ icon }}" width="12" height="12" aria-hidden="true"></canvas>{{ words }}</a>
 {% endmacro %}
 
+{% macro calendar(when, weeks) %}
+  <div class="when">
+    <p>{{ when }}</p>
+    <ol class="calendar" aria-hidden="true">
+      {% for week in weeks %}
+      <li class="{{ week.look }}{% if week.has_truck %} truck{% endif %}">{% if week.has_truck %}<canvas data-icon="truck" width="16" height="10"></canvas>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </div>
+{% endmacro %}
+
 {% macro moved(places) -%}
 {% if places %}<em class="moved {{ "up" if places > 0 else "down" }}">{{ "up" if places > 0 else "down" }} {{ places | abs }}</em>{% endif %}
 {%- endmacro %}

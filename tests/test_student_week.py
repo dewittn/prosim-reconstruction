@@ -299,6 +299,9 @@ def test_the_news_changes_when_the_page_would(client, db) -> None:
     game = a_class(db, 3)
     ana, ben, _ = game.plants
     seen = [news(client, ana)["plant"]]
+    assert news(client, ana)["saves"] == "0"
+    change(client, ana, "save", quality_budget="612")
+    assert news(client, ana)["saves"] == "1"
 
     def note(*, is_new: bool) -> None:
         now = news(client, ana)["plant"]
@@ -433,6 +436,7 @@ def test_before_results_are_sent_nothing_tells_how_a_plan_was_filled_in(
             if answer.url.path.startswith("/s/")
         ]
 
+    everything_told(FillIn.REPEAT)
     repeated, idle = (everything_told(how) for how in FillIn)
     assert len(repeated) > 50
     assert repeated == idle

@@ -1,7 +1,6 @@
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
 from prosim.models.machines import CODES_BY_PRODUCT, product_for
-from prosim.models.opening import trained_in_opening_week
 from web.games.models import FillIn, Plant
 from web.games.plans import last_plan
 
@@ -36,7 +35,6 @@ def _stand_idle(plan: Decisions) -> Decisions:
 
 def _opening_plan(company: Company) -> Decisions:
     report = company.reports[0]
-    trained = trained_in_opening_week()
     budgets = report.weekly_costs.overhead
     return Decisions(
         week=report.week,
@@ -46,7 +44,7 @@ def _opening_plan(company: Company) -> Decisions:
         machine_decisions=[
             MachineDecision(
                 operator_id=row.operator_id,
-                send_for_training=row.operator_id in trained,
+                send_for_training=row.operator_id in report.trained_workers,
                 part_type=CODES_BY_PRODUCT[product_for(row.part_type)],
                 scheduled_hours=row.scheduled_hours,
             )

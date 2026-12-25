@@ -1,9 +1,10 @@
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.models.machines import MachineFloor
-from prosim.models.operators import Workforce
+from prosim.models.operators import Operator, Workforce
 
 
 @dataclass
@@ -28,9 +29,18 @@ class WorkforceCostResult:
     operators_laid_off: int
 
 
+def real_pace(worker: Operator) -> float:
+    return worker.efficiency
+
+
 class OperatorManager:
-    def __init__(self, config: ProsimConfig | None = None):
+    def __init__(
+        self,
+        config: ProsimConfig | None = None,
+        pace_of: Callable[[Operator], float] = real_pace,
+    ):
         self.config = config or get_default_config()
+        self.pace_of = pace_of
 
     def staff_machines(
         self, workforce: Workforce, machine_floor: MachineFloor
@@ -49,7 +59,7 @@ class OperatorManager:
                 workforce = workforce.hire_operator(number)
                 staffing.hired.append(number)
             worker = workforce.operators[number].schedule(machine.department)
-            staffing.paces[number] = worker.efficiency
+            staffing.paces[number] = self.pace_of(worker)
             if assignment.send_for_training:
                 worker = worker.train()
                 staffing.trained.append(number)

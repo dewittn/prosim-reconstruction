@@ -58,6 +58,27 @@ class WhenRun(StrEnum):
     BY_ITSELF = "auto"
 
 
+class PlanningHelp(StrEnum):
+    SHOW = "show"
+    HIDE = "hide"
+
+
+class WorkerPace(StrEnum):
+    SECRET = "secret"
+    SHOWN = "shown"
+
+
+class View(StrEnum):
+    FLOOR = "floor"
+    CLASSIC = "classic"
+
+
+class PlantView(StrEnum):
+    ANY = "any"
+    FLOOR = "floor"
+    CLASSIC = "classic"
+
+
 class Waiting(StrEnum):
     FOR_THE_PRESS = "press"
     PLANS_MISSING = "missing"
@@ -90,6 +111,9 @@ class Game(Base):
     names_shown: Mapped[str] = mapped_column(String(8), default=NamesShown.COMPANY)
     when_missing: Mapped[str] = mapped_column(String(8), default=WhenMissing.ASK)
     when_run: Mapped[str] = mapped_column(String(8), default=WhenRun.PRESS)
+    planning_help: Mapped[str] = mapped_column(String(8), default=PlanningHelp.SHOW)
+    worker_pace: Mapped[str] = mapped_column(String(8), default=WorkerPace.SECRET)
+    plant_view: Mapped[str] = mapped_column(String(8), default=PlantView.ANY)
 
     plants: Mapped[list["Plant"]] = relationship(
         back_populates="game", order_by="Plant.number"
@@ -118,10 +142,17 @@ class Plant(Base):
     company_json: Mapped[str] = mapped_column(Text, deferred=True)
     next_company_json: Mapped[str | None] = mapped_column(Text, deferred=True)
     last_visit: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    view: Mapped[str] = mapped_column(String(8), default=View.FLOOR)
+    watched_week: Mapped[int] = mapped_column(default=0)
 
     game: Mapped[Game] = relationship(back_populates="plants")
     plans: Mapped[list["Plan"]] = relationship(
         back_populates="plant", order_by="Plan.week", cascade="all, delete-orphan"
+    )
+    worker_files: Mapped[list["WorkerFile"]] = relationship(
+        back_populates="plant",
+        order_by="WorkerFile.worker",
+        cascade="all, delete-orphan",
     )
 
     @property
@@ -161,6 +192,7 @@ class Plan(Base):
     decisions_json: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     filled_in: Mapped[str | None] = mapped_column(String(8))
+    estimates_json: Mapped[str | None] = mapped_column(Text)
 
     plant: Mapped[Plant] = relationship(back_populates="plans")
 
@@ -181,3 +213,28 @@ class Plan(Base):
     @work.setter
     def work(self, typed: dict[str, str] | None) -> None:
         self.work_json = json.dumps(typed) if typed is not None else None
+
+    @property
+    def estimates(self) -> dict[int, int] | None:
+        text = self.estimates_json
+        if text is None:
+            return None
+        return {int(worker): pace for worker, pace in json.loads(text).items()}
+
+    @estimates.setter
+    def estimates(self, estimates: dict[int, int] | None) -> None:
+        self.estimates_json = json.dumps(estimates) if estimates is not None else None
+
+
+class WorkerFile(Base):
+    __tablename__ = "worker_files"
+    __table_args__ = (UniqueConstraint("plant_id", "worker"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plant_id: Mapped[int] = mapped_column(ForeignKey("plants.id"))
+    worker: Mapped[int]
+    estimate: Mapped[int | None]
+    note: Mapped[str] = mapped_column(Text, default="")
+    saves: Mapped[int] = mapped_column(default=0)
+
+    plant: Mapped[Plant] = relationship(back_populates="worker_files")

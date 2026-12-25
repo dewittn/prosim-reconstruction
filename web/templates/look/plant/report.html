@@ -1,0 +1,143 @@
+{% extends "look/plant/book.html" %}
+{% import "look/teacher/parts.html" as parts %}
+{% block title %}{% if report %}Week {{ shown_week }} report{% else %}No report{% endif %} - {{ plant.shown_name }} - PROSIM{% endblock %}
+{% block tab %}report{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/report.js"></script>{% endblock %}
+
+{% macro number(value) %}{{ "{:,}".format(value) if value is not none }}{% endmacro %}
+{% macro chip(what) %}<i class="chip {{ what[0] }}">{{ what }}</i>{% endmacro %}
+{% macro worker(row) -%}
+{% if row.worker in crew %}<canvas class="face" style="--size: 2" data-worker="{{ row.worker }}" width="14" height="14" aria-hidden="true"></canvas>{% endif -%}
+{% if row.worker in crew and not game.is_over %}<a class="link" href="{{ home }}?worker={{ row.worker }}">{{ row.worker }} {{ row.name }}</a>{% elif row.worker in crew %}{{ row.worker }} {{ row.name }}{% else %}{{ row.name }}{% endif %}
+{%- endmacro %}
+
+{% macro look_back() %}
+<form class="look-back" action="{{ home }}/reports" autocomplete="off" data-look-back>
+  <label for="week">Look back at week</label>
+  <select id="week" name="week">{% if not report %}<option value="" selected>Pick a week</option>{% endif %}{% for week in weeks_played %}<option {% if week == shown_week %}selected{% endif %}>{{ week }}</option>{% endfor %}</select>
+</form>
+{% endmacro %}
+
+{% macro costs(key, title, rows, before="") %}
+<div class="scroll" data-costs="{{ key }}" tabindex="0" role="region" aria-label="{{ title }}"{% if key == "so-far" %} hidden{% endif %}>
+  <table class="figures money">
+    <thead><tr><th scope="col"><span class="vh">Cost</span></th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th><th scope="col">Total</th>{% if before %}<th scope="col">{{ before }}</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="{{ row.look }}"><th scope="row">{{ row.name }}</th>{% if row.products %}{% for amount in row.products %}<td>{{ number(amount) }}</td>{% endfor %}{% else %}<td colspan="3"></td>{% endif %}<td class="main">{{ number(row.total) }}</td>{% if before %}<td class="quiet">{{ number(row.before) }}</td>{% endif %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% block book %}
+{% if not report %}
+<section class="win full"><div class="in"><p><b>There's no report for that week.</b> <a class="link" href="{{ home }}">Back to your plant</a></p>{{ look_back() }}</div></section>
+{% else %}
+{% if filled_in %}<p class="win notice full" id="filled-in">{{ filled_in }}</p>{% endif %}
+<section class="win lead">
+  <canvas class="strip" data-own data-strip="{{ view.loads | join(",") }}" aria-hidden="true"></canvas>
+  <div class="in">
+    <div class="head">
+      <p class="printed"><b>{{ plant.shown_name }}, week {{ view.week }}</b></p>
+      <h2>{{ view.lead }}</h2>
+      {% if view.output %}<p>{{ view.output }}</p>{% endif %}
+      <p id="place">{{ view.place }}</p>
+      <div class="row">
+        {% if not game.is_over %}<a class="key go" href="{{ plan_page }}">Plan week {{ game.week }}</a>{% endif %}
+        {% if view.can_watch %}<a class="key replay" href="{{ watch_link }}">Watch week {{ view.week }} again</a>{% endif %}
+        {% if weeks_played | length > 1 %}
+        {{ look_back() }}
+        {% endif %}
+      </div>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="How the week went">
+      <table class="figures" id="measures">
+        <thead><tr><th scope="col"><span class="vh">Measure</span></th><th scope="col">Week {{ view.week }}</th><th scope="col">Since week 1</th></tr></thead>
+        <tbody>{% for each in view.measures %}<tr><th scope="row">{{ each.name }}</th><td class="{{ each.look }}">{{ each.week }}</td><td class="{{ each.look }}">{{ each.so_far }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="win full" id="production">
+  <header class="bar"><h2>Production</h2>{% if not game.is_over %}<span>Click a worker to open their file</span>{% endif %}</header>
+  <div class="in departments">
+    {% for title, rows in view.departments %}
+    <div>
+      <h3>{{ title }}</h3>
+      <div class="scroll" tabindex="0" role="region" aria-label="{{ title }}">
+        <table class="figures">
+          <thead><tr><th scope="col"><span class="vh">Machine</span></th><th scope="col">Worker</th><th scope="col">Makes</th><th scope="col">Sched. hours</th><th scope="col">Hours worked</th><th scope="col">Good</th><th scope="col">Rejects</th>{% if view.has_expected %}<th scope="col">You expected</th>{% endif %}</tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr><td class="machine">{{ row.number }}</td><th scope="row">{{ worker(row) }}</th><td>{{ chip(row.makes) }}</td><td>{{ "%g" | format(row.hours) }}</td><td{% if row.hours_worked < row.hours %} class="low"{% endif %}>{{ "%.1f" | format(row.hours_worked) }}</td><td class="main">{{ number(row.good) }}</td><td>{{ number(row.rejects) }}</td>{% if view.has_expected %}<td class="quiet">{{ number(row.expected) }}</td>{% endif %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<div class="stack">
+  <section class="win" id="stock">
+    <header class="bar"><h2>Stock</h2></header>
+    <div class="in"><div class="scroll" tabindex="0" role="region" aria-label="Stock">
+      <table class="figures">
+        <thead><tr><th scope="col"><span class="vh">What</span></th><th scope="col">Monday</th><th scope="col">Came in</th><th scope="col">Made</th><th scope="col">Used</th><th scope="col">Shipped</th><th scope="col">Left</th></tr></thead>
+        <tbody>
+          {% for row in view.stock %}
+          <tr><th scope="row">{% if row.what | length > 2 %}{{ row.what }}{% else %}{{ chip(row.what) }}{% endif %}</th><td>{{ number(row.monday) }}</td><td>{{ number(row.came_in) }}</td><td>{{ number(row.made) }}</td><td>{{ number(row.used) }}</td><td>{{ number(row.shipped) }}{% if row.ordered is not none and row.shipped < row.ordered %} <small>of {{ number(row.ordered) }}</small>{% endif %}</td><td class="main">{{ number(row.left) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </section>
+  <section class="win" id="costs">
+    <header class="bar"><h2>Costs</h2>
+      <div class="flip" role="group" aria-label="Costs shown">
+        <button class="key" type="button" data-shows="week" aria-pressed="true">Week {{ view.week }}</button>
+        <button class="key" type="button" data-shows="so-far" aria-pressed="false">Since week 1</button>
+      </div>
+    </header>
+    <div class="in">
+      {{ costs("week", "Costs for week %d"|format(view.week), view.costs, "Week %d"|format(view.week - 1) if view.week > 1 else "") }}
+      {{ costs("so-far", "Costs since week 1", view.costs_so_far) }}
+    </div>
+  </section>
+</div>
+<div class="stack">
+  <section class="win" id="ordered">
+    <header class="bar"><h2>{% if view.is_truck_week %}This week's truck{% else %}Next truck, week {{ view.truck_week }}{% endif %}</h2></header>
+    <div class="in">
+      <table class="figures">
+        <thead><tr><th scope="col"><span class="vh">Product</span></th><th scope="col">{% if view.is_truck_week %}Order{% else %}Estimated order{% endif %}</th><th scope="col">Owed</th><th scope="col">Total</th><th scope="col">In stock{% if view.is_truck_week %} now{% endif %}</th></tr></thead>
+        <tbody>{% for row in view.ordered %}<tr><th scope="row">{{ chip(row.product) }}</th><td>{{ number(row.order) }}</td><td>{{ number(row.owed) }}</td><td class="main">{{ number(row.total) }}</td><td>{{ number(row.in_stock) }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  <section class="win" id="coming">
+    <header class="bar"><h2>On order</h2></header>
+    <div class="in">
+      {% if view.coming %}
+      <table class="figures">
+        <thead><tr><th scope="col"><span class="vh">What</span></th><th scope="col">Arrives</th><th scope="col">Amount</th></tr></thead>
+        <tbody>{% for row in view.coming %}<tr><th scope="row">{{ row.what }}</th><td>Week {{ row.week }}</td><td class="main">{{ number(row.amount) }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% else %}
+      <p>Nothing is on its way.</p>
+      {% endif %}
+    </div>
+  </section>
+  {% if view.news %}
+  <section class="win" id="happened">
+    <header class="bar"><h2>What happened</h2></header>
+    <ul class="in did">
+      {% for each in view.news %}<li>{% if each.product %}<span class="big">{{ chip(each.product) }}</span>{% else %}<canvas class="face" style="--size: 3" data-worker="{{ each.worker }}" width="14" height="14" aria-hidden="true"></canvas>{% endif %}<p>{{ each.text }}</p></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -41,8 +41,10 @@ def send(key: str, but: tuple[int, ...] = ()) -> None:
         send_all(db, find_class(db, key), but)
 
 
-def open_page(open_browser, address: str, **sizes: int) -> Page:
-    page = open_browser().new_page()
+def open_page(
+    open_browser, address: str, has_touch: bool = False, **sizes: int
+) -> Page:
+    page = open_browser(has_touch=has_touch).new_page()
     if sizes:
         page.set_viewport_size(sizes)
     page.clock.install()
@@ -52,6 +54,11 @@ def open_page(open_browser, address: str, **sizes: int) -> Page:
 
 def wait_for_script(page: Page) -> None:
     expect(page.locator("html.listening")).to_be_attached()
+
+
+def use_classic(page: Page) -> None:
+    page.get_by_role("button", name="Classic").click()
+    expect(page.get_by_label("Quality Planning")).to_be_visible()
 
 
 def only_presses(route: Route) -> None:

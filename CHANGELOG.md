@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- A plant's pages look and work like the 1996 original: the decision sheet with its boxes in the original order, the printed report, and the standings, each on its own tab. A sheet starts from the last plan as it stood, with nothing ordered. Any whole number can be written in as a worker
+- A plant has two views of the same plan, the floor and Classic, and a switch between them on every page. Classic's pages look and work like the 1996 original: the decision sheet with its boxes in the original order, the printed report, and the standings, each on its own tab. A sheet starts from the last plan as it stood, with nothing ordered. Any whole number can be written in as a worker
 - A plan with mistakes shows all of them at once, each beside its box, and going back or reloading works as usual
 - Reports have the exact columns of the original, on the web and in the terminal. The finished week 1 equals `week1.txt` line for line (Discovery #31). A report prints on its own, on A4 or Letter paper
 - The website has a new front page with two choices, start a class or play alone. It lists nobody's games
@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The settings `PROSIM_SECRET_KEY` and `PROSIM_HOST` did nothing and are gone. `PROSIM_PORT` only picks the port Docker opens on your computer
 
 ### Added
+- The floor: a picture of the factory that runs the plant. Every box of the Classic sheet can be set from it. Workers trade places by dragging, by touch or with the keyboard, and are hired and laid off at the gate
+- Worker files: a name and a face for each of the 28 workers, their last three weeks, the student's own estimate of their pace and a note
+- A forecast of how full the next truck will be, what the plan costs and what will run out. It uses only the student's own estimates
+- When results arrive, the week plays on the floor from Monday to Friday, once, and can be watched again. Nothing plays on a device set to less motion
+- A full report in the game's look, with every figure of the printed one, what happened that week, what was expected, and costs beside the week before or since week 1
+- Three more class rules: whether students see forecasts, whether they are told each worker's pace, and whether they use the floor, Classic or both
 - A rules page at `/rules`, open to anyone and linked from the front page and every plant. Every price and rate on it comes from the game's settings. It also shows how to work out a worker's pace from a report
 - A class plays each week together. Students send their plans and can take them back until the week is run. The teacher sees who is in, runs the week for everyone, checks the results, can undo the run, and sends each student their own report. The next week opens at the same moment
 - When plans are missing, the teacher chooses whether those plants repeat the week before or stand idle. The student's report says so, and work they had started is offered as a start for the next plan

@@ -2,6 +2,7 @@
 {% import "look/teacher/parts.html" as parts %}
 {% block title %}{{ game.name }} - PROSIM{% endblock %}
 {% block extras %}
+<link rel="stylesheet" href="/static/css/hud.css">
 <link rel="stylesheet" href="/static/css/teacher.css">
 <link rel="stylesheet" href="/static/css/week.css">
 <link rel="stylesheet" href="/static/css/tables.css">
@@ -14,14 +15,7 @@
     {{ parts.face("teacher") }}
     <div><h1>{{ game.name }}</h1><p>Teacher's page</p></div>
   </div>
-  <div class="when">
-    <p>{{ when }}</p>
-    <ol class="calendar" aria-hidden="true">
-      {% for week in calendar %}
-      <li class="{{ week.look }}{% if week.has_truck %} truck{% endif %}">{% if week.has_truck %}<canvas data-icon="truck" width="16" height="10"></canvas>{% endif %}</li>
-      {% endfor %}
-    </ol>
-  </div>
+  {{ parts.calendar(when, calendar) }}
   <nav class="tools" aria-label="Pages">
     {% if not game.is_over %}{{ parts.tab(address, "week", "This week", tab) }}{% endif %}
     {{ parts.tab(address ~ "/standings", "standings", "Standings", tab) }}

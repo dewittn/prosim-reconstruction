@@ -86,6 +86,9 @@ def _build_machine_production(
         productive_hours=result.productive_hours,
         production=result.net_production,
         rejects=result.rejects,
+        setup_hours=result.setup_hours,
+        repair_hours=result.repair_hours,
+        ran_out_of=result.ran_out_of,
     )
 
 

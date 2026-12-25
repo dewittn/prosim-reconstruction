@@ -1,5 +1,6 @@
 import { copy } from "./copying.js";
 import { fullLink } from "./links.js";
+import { recall, remember } from "./remembering.js";
 
 const DONE = "Reminder copied";
 
@@ -7,7 +8,7 @@ const placeFor = (page) =>
   `reminded ${location.pathname} ${page.querySelector("main").dataset.week}`;
 
 function remindedOn(page) {
-  return JSON.parse(sessionStorage.getItem(placeFor(page)) ?? "[]");
+  return recall(placeFor(page), (numbers) => numbers.map(Number));
 }
 
 export function markReminded(page) {
@@ -32,7 +33,8 @@ export async function copyReminder(button) {
   const whole = path ? `${text} ${fullLink(location.origin, path)}` : text;
   const byHand = document.querySelector("[data-by-hand]");
   if (!(await copy(whole, byHand, done))) return;
-  const numbers = new Set([...remindedOn(document), ...remind.split(" ")]);
-  sessionStorage.setItem(placeFor(document), JSON.stringify([...numbers]));
+  const now = remind.split(" ").map(Number);
+  const numbers = new Set([...remindedOn(document), ...now]);
+  remember(placeFor(document), [...numbers]);
   markReminded(document);
 }

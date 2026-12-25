@@ -1,0 +1,16 @@
+export const LINE = "#17302B";
+export const PAPER = "#F4F7EF";
+export const WALL = { base: "#BDD0C0", light: "#D3E0D3" };
+export const DADO = { base: "#8FB0A0", dark: "#7A9E8D" };
+export const SLAB = { base: "#5C756C", light: "#7C948A", dark: "#43594F" };
+export const FLOOR = { base: "#A7B8AC", dark: "#93A69A" };
+export const ENAMEL = { base: "#6E9C8B", light: "#8DB6A5", dark: "#4B7868" };
+export const STEEL = { base: "#9DB0AC", light: "#C9D6D2", dark: "#6B807B" };
+export const GLASS = { base: "#BFE0E6", light: "#E2F3F3" };
+export const WOOD = { base: "#A9774A", light: "#C4935F", dark: "#7E5534" };
+export const DRUM = { base: "#55706A", light: "#7B9790", dark: "#3B524C" };
+export const RED = "#C0392B";
+export const GREEN = "#35A060";
+export const AMBER = "#E8B021";
+export const TYRE = "#24302D";
+export const ROAD = "#56625E";

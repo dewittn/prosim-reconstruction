@@ -3,12 +3,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from web.games.due import USUAL_ZONE
-from web.games.forecasts import Forecast, forecast
 from web.games.models import FillIn, Game, Waiting, WhenMissing, WhenRun
 from web.games.plans import Progress, progress
 from web.games.running import is_past_due, needs_a_choice
 from web.games.snapshot import Seat, Snapshot
 from web.games.standings import MOST_SHOWN_WHOLE
+from web.games.teacher_forecasts import Forecast, forecast
 from web.reminders import reminder_for_one, reminder_for_several
 from web.when import WallClock, full_time, short_time, wall_clock
 

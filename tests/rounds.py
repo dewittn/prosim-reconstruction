@@ -7,22 +7,26 @@ from prosim.models.decisions import Decisions
 from tests.site import typed_plan
 from web.games import clock
 from web.games.classes import name_company, start_class
-from web.games.models import FillIn, Game, Plant
+from web.games.models import FillIn, Game, Plant, View
 from web.games.plans import Progress, plants_missing, progress
 from web.games.running import Choice, run_week, send_results
 from web.games.sending import send_plan
 from web.games.snapshot import Snapshot, take_snapshot
+from web.games.worker_files import file_of, mark_of_file, save_file
 
 SAME_LUCK = 2004
 
 
-def a_class(db: Session, students: int = 3) -> Game:
+def a_class(db: Session, students: int = 3, view: View = View.CLASSIC) -> Game:
     names = "\n".join(f"Student {number}" for number in range(1, students + 1))
     game = start_class(db, "Monday class", names)
     game.seed = SAME_LUCK
     db.commit()
     for plant in game.plants:
         name_company(db, plant, f"Company {plant.number}")
+    for plant in game.plants:
+        plant.view = view
+    db.commit()
     return game
 
 
@@ -46,6 +50,11 @@ def plan_of(plant: Plant, week: int) -> dict[str, str]:
         m6_hours=str(50 - mixed % 27),
     )
     return {**plan, f"m{1 + plant.number % 9}_training": "1"}
+
+
+def keep_file(db: Session, plant: Plant, worker: int, **changes: str) -> None:
+    mark = mark_of_file(file_of(plant, worker))
+    save_file(db, plant, worker, based_on=mark, **changes)
 
 
 def send_all(db: Session, game: Game, but: tuple[int, ...] = ()) -> None:

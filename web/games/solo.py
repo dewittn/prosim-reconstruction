@@ -17,6 +17,7 @@ from web.games.models import Game, Kind, Plant
 from web.games.plans import check_plan, start_row, why_not_open
 from web.games.problems import FieldProblem
 from web.games.saving import all_or_nothing, claim
+from web.games.worker_files import estimates_of
 
 SOLO_LENGTHS = (8, 16)
 RIVAL_COMPANIES = {
@@ -111,3 +112,4 @@ def _finish_week(
     row = start_row(plant, plan.week)
     row.decisions = plan
     row.sent_at = clock.now()
+    row.estimates = estimates_of(plant)
