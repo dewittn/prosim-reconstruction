@@ -2,6 +2,7 @@ import { drawRows } from "./pixels.js";
 
 const LINE = "#17302B";
 const PAPER = "#F4F7EF";
+const LAST_ROW_ABOVE_THE_LEGS = 17;
 
 const BODY = [
   "................",
@@ -139,13 +140,22 @@ function colorsOf({ skin, hair, shirt, overalls, hat }) {
   };
 }
 
-export function drawFigure(pen, looks, x, y, isBlinking = false) {
+const everyOtherPixel = (letters, row) =>
+  [...letters]
+    .map((letter, column) => ((column + row) % 2 ? "." : letter))
+    .join("");
+
+export function drawFigure(pen, looks, x, y, pose = {}) {
+  const { isBlinking, isGhost, kick = 0 } = pose;
   const whole = { ...usual, ...looks };
   const colors = colorsOf(whole);
   const extras = whole.extras.map((extra) => EXTRAS[extra]);
   for (const layer of [BODY, CUTS[whole.cut], ...extras]) {
-    for (const [row, letters] of Object.entries(layer)) {
-      drawRows(pen, [letters], colors, x, y + Number(row));
+    for (const [key, letters] of Object.entries(layer)) {
+      const row = Number(key);
+      const shown = isGhost ? everyOtherPixel(letters, row) : letters;
+      const across = row > LAST_ROW_ABOVE_THE_LEGS ? x + kick : x;
+      drawRows(pen, [shown], colors, across, y + row);
     }
   }
   if (isBlinking) drawRows(pen, ["ssss"], colors, x + 6, y + 6);

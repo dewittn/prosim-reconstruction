@@ -3,9 +3,7 @@ from enum import StrEnum
 
 from prosim.config.schema import get_default_config
 from prosim.models.company import Company
-from prosim.models.opening import trained_in_opening_week
-from prosim.models.report import MachineProduction, WeeklyReport
-from web.games.classes import FIRST_WEEK
+from prosim.models.report import MachineProduction
 from web.games.crew import CREW
 from web.games.models import Plant, WorkerPace
 from web.games.views import can_switch, has_forecasts, view_of
@@ -127,7 +125,7 @@ def view_floor(plant: Plant) -> Floor:
 
 
 def _workers(plant: Plant, company: Company) -> dict[int, Worker]:
-    records = _records(plant, company)
+    records = _records(company)
     shows_pace = plant.game.worker_pace == WorkerPace.SHOWN
     workers = {}
     for number, name in CREW.items():
@@ -159,10 +157,9 @@ def _standing(company: Company, number: int) -> Standing:
     return Standing.LEFT_FOR_GOOD
 
 
-def _records(plant: Plant, company: Company) -> dict[int, list[WeekOfWork]]:
+def _records(company: Company) -> dict[int, list[WeekOfWork]]:
     records: dict[int, list[WeekOfWork]] = {}
     for report in company.reports:
-        trained = _trained(plant, report)
         for row in report.production.all_machines:
             if row.operator_id:
                 records.setdefault(row.operator_id, []).append(
@@ -173,26 +170,10 @@ def _records(plant: Plant, company: Company) -> dict[int, list[WeekOfWork]]:
                         hours_worked=round(row.productive_hours, 1),
                         good=round(row.production),
                         rejects=round(row.rejects),
-                        in_training=row.operator_id in trained,
+                        in_training=row.operator_id in report.trained_workers,
                     )
                 )
     return records
-
-
-def _trained(plant: Plant, report: WeeklyReport) -> frozenset[int]:
-    if report.week < FIRST_WEEK:
-        return trained_in_opening_week()
-    if report.trained_workers is not None:
-        return frozenset(report.trained_workers)
-    plan = plant.plan_for(report.week)
-    if plan is None or plan.decisions is None:
-        return frozenset()
-    rows = report.production.all_machines
-    return frozenset(
-        row.operator_id
-        for row, asked in zip(rows, plan.decisions.machine_decisions, strict=True)
-        if asked.send_for_training
-    )
 
 
 def work_out(company: Company, number: int) -> WorkedOut | None:

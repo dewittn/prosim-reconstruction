@@ -3,6 +3,7 @@ import {
   DADO,
   FLOOR,
   GLASS,
+  PAPER,
   ROAD,
   SLAB,
   STEEL,
@@ -25,7 +26,7 @@ const ROOM = 64;
 const ROOMS = 6;
 const [UPSTAIRS, DOWNSTAIRS, GROUND] = [14, 90, 166];
 const PARTS_MACHINES = 4;
-const FEET = 42;
+const HEAD = 42;
 const PLACES_AT_THE_GATE = [11, 29, 46];
 const SKIES = { day: GLASS.base, dusk: "#E6B48C", night: "#41586B" };
 
@@ -92,14 +93,58 @@ function drawBuilding(pen, sky) {
   drawDock(pen, sky);
 }
 
+export function standAt(machine) {
+  const { x, y } = placeOf(machine);
+  return { x: x + 9, y: y + HEAD };
+}
+
+export const AT_THE_GATE = { x: PLACES_AT_THE_GATE[0], y: GROUND + HEAD };
+
+function drawEmptyStand(pen, x, y) {
+  for (let across = 1; across < 17; across += 4) {
+    fill(pen, PAPER, x + 8 + across, y + 41, 2, 1);
+    fill(pen, PAPER, x + 8 + across, y + 66, 2, 1);
+  }
+  for (let down = 0; down < 24; down += 4) {
+    fill(pen, PAPER, x + 8, y + HEAD + down, 1, 2);
+    fill(pen, PAPER, x + 25, y + HEAD + down, 1, 2);
+  }
+}
+
+function drawWhoIsThere(pen, station, tick) {
+  const { x, y } = placeOf(station.machine);
+  const stand = standAt(station.machine);
+  const draw = (worker, pose) =>
+    drawFigure(pen, CREW[worker], stand.x, stand.y, pose);
+  if (station.isAway) {
+    drawEmptyStand(pen, x, y);
+    if (station.ghost) draw(station.ghost, { isGhost: true });
+  } else if (station.worker) {
+    const isBlinking = (tick + (station.machine - 1) * 5) % 17 === 0;
+    draw(station.worker, { isBlinking });
+  }
+}
+
+function drawDust(pen, { x, y, spread }) {
+  for (let speck = 0; speck < 6; speck++) {
+    const across = x + 8 + (speck - 3) * (2 + spread * 3);
+    fill(pen, PAPER, across, y + 23 - (speck % 3) * spread * 2, 2, 1);
+  }
+}
+
+function drawMotion(pen, { hopping, dust }) {
+  if (hopping) {
+    const { worker, x, y, kick } = hopping;
+    drawFigure(pen, CREW[worker], Math.round(x), Math.round(y), { kick });
+  }
+  if (dust) drawDust(pen, dust);
+}
+
 function drawStation(pen, station, tick) {
   const { x, y } = placeOf(station.machine);
   const drawMachine = isAbove(station.machine) ? drawPress : drawBench;
   drawMachine(pen, x, y, station);
-  if (station.worker) {
-    const isBlinking = (tick + (station.machine - 1) * 5) % 17 === 0;
-    drawFigure(pen, CREW[station.worker], x + 9, y + FEET, isBlinking);
-  }
+  drawWhoIsThere(pen, station, tick);
   if (station.trains) drawTrainingBoard(pen, x, y);
 }
 
@@ -119,15 +164,20 @@ export function drawFactory(pen, plant, tick) {
   drawGate(pen, 0, GROUND);
   PLACES_AT_THE_GATE.forEach((x, index) => {
     const worker = plant.atTheGate[index];
-    if (!worker) return;
+    if (!worker || worker === plant.hopping?.worker) return;
     const isBlinking = (tick + index * 7) % 19 === 0;
-    drawFigure(pen, CREW[worker], x, GROUND + FEET, isBlinking);
+    drawFigure(pen, CREW[worker], x, GROUND + HEAD, { isBlinking });
   });
   PRODUCTS.forEach((product, index) => {
     const units = plant.products[product];
     drawPallet(pen, product, (index + 1) * ROOM, GROUND, units);
   });
-  for (const station of plant.stations) drawStation(pen, station, tick);
+  for (const station of plant.stations) {
+    const isAwaited = station.machine === plant.hopping?.to;
+    const isAway = station.isAway || isAwaited;
+    drawStation(pen, { ...station, isAway }, tick);
+  }
   drawWalls(pen);
   drawTruck(pen, 261, GROUND + 4, plant.truck);
+  drawMotion(pen, plant);
 }

@@ -1,0 +1,93 @@
+import { MACHINES, fieldOf, isNew, workerOn } from "./plan-view.js";
+
+export const GATE = "gate";
+const NOBODY = "0";
+
+export const worksAt = (stations, number) =>
+  stations.find(({ worker }) => worker === number)?.machine ?? 0;
+
+const isListedOn = (values, number) => (machine) =>
+  workerOn(values, machine) === number;
+
+export const placeOf = ({ stations, values }, number) =>
+  worksAt(stations, number) || (MACHINES.find(isListedOn(values, number)) ?? 0);
+
+const canTakeOver = (stations, { number, why, worker }) =>
+  !why && (worker === number || !worksAt(stations, number));
+
+function putOnMachine({ values, stations, rules }, number, machine) {
+  const from = worksAt(stations, number);
+  const target = stations[machine - 1];
+  const isTheirs = target.number === number;
+  if (from && isTheirs) return {};
+  const changes = { [fieldOf(machine, "operator")]: String(number) };
+  const elsewhere = MACHINES.filter(isListedOn(values, number)).filter(
+    (each) => each !== machine,
+  );
+  const old = from || elsewhere[0];
+  for (const each of elsewhere) {
+    if (each !== old && stations[each - 1].hours > 0) {
+      changes[fieldOf(each, "operator")] = NOBODY;
+    }
+  }
+  if (old) {
+    const isTrade = !isTheirs && canTakeOver(stations, target);
+    const tick = fieldOf(machine, "training");
+    changes[fieldOf(old, "operator")] = isTrade
+      ? String(target.number)
+      : NOBODY;
+    changes[fieldOf(old, "training")] = isTrade ? values[tick] : "0";
+    if (!isTheirs) changes[tick] = values[fieldOf(old, "training")];
+  }
+  if (!from && target.hours <= 0) {
+    changes[fieldOf(machine, "hours")] = String(rules.regular_hours);
+  }
+  return changes;
+}
+
+function whoComesBack({ crew, floor }, machine, remembered) {
+  const waiting = crew.leftOff.filter((each) => !each.machine);
+  const ranItLast = ({ number }) => {
+    const last = floor.workers[number].last_weeks.at(-1);
+    return last?.week === floor.week - 1 && last.machine === machine;
+  };
+  const back =
+    waiting.find(({ number }) => number === remembered) ??
+    waiting.find(ranItLast) ??
+    waiting[0];
+  return back?.number;
+}
+
+function takeOff(page, number, remembered) {
+  const machine = worksAt(page.stations, number);
+  if (!machine) return {};
+  const switchOff = { [fieldOf(machine, "hours")]: "0" };
+  if (!isNew(page.floor.workers[number])) return switchOff;
+  const operator = fieldOf(machine, "operator");
+  const back = whoComesBack(page, machine, remembered);
+  if (back) return { [operator]: String(back) };
+  return { ...switchOff, [operator]: NOBODY };
+}
+
+export function changesFor(page, number, place, remembered) {
+  const changes =
+    place === GATE
+      ? takeOff(page, number, remembered)
+      : putOnMachine(page, number, place);
+  const isNews = ([field, value]) => page.values[field] !== value;
+  return Object.fromEntries(Object.entries(changes).filter(isNews));
+}
+
+export function whoIsMoved(before, after, but) {
+  const numbers = new Set(
+    [...before.stations, ...after.stations].map(({ worker }) => worker),
+  );
+  return [...numbers]
+    .filter((number) => number && number !== but)
+    .map((number) => ({
+      number,
+      from: worksAt(before.stations, number),
+      to: worksAt(after.stations, number),
+    }))
+    .filter(({ from, to }) => from !== to);
+}

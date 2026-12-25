@@ -202,18 +202,11 @@
 .how p {
   margin-top: 6px;
 }
-.memo,
-.pick-worker {
+.memo {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 10px;
   align-items: center;
-}
-.pick-worker:has(button) {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-.pick-worker select {
-  width: 100%;
 }
 .pick-product {
   display: grid;
@@ -247,9 +240,21 @@
   color: var(--bad);
 }
 .fresh {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
   padding: 4px 10px 6px;
   background: var(--steel-dark);
   box-shadow: inset 2px 2px 0 var(--edge);
+}
+
+.lift {
+  width: calc(100% - 4px);
+}
+.lift canvas {
+  width: 32px;
+  height: 32px;
 }
 
 :is(.crew, .pool, .wait) {

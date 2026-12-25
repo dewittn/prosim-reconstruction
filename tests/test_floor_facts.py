@@ -101,11 +101,10 @@ def test_only_those_who_were_in_training_are_told_as_trained(client, db) -> None
     send_plan(db, plant, 2, typed_plan(2, **twice, **missing))
     run_week(db, game, 2)
     send_results(db, game, 2)
-    company = plant.company
-    report = company.reports[-1]
+    report = plant.company.reports[-1]
     assert report.weekly_costs.overhead.training_cost == 200
-    before = floor(client, plant)["workers"]
-    last = {number: worker["last_weeks"] for number, worker in before.items()}
+    workers = floor(client, plant)["workers"]
+    last = {number: worker["last_weeks"] for number, worker in workers.items()}
     assert last["3"][-1]["machine"] == 1
     trained = {
         number
@@ -113,10 +112,6 @@ def test_only_those_who_were_in_training_are_told_as_trained(client, db) -> None
         if weeks and weeks[-1]["week"] == 2 and weeks[-1]["in_training"]
     }
     assert trained == {"5"}
-    report.trained_workers = None
-    plant.company = company
-    db.commit()
-    assert floor(client, plant)["workers"] == before
 
 
 def test_only_the_last_three_weeks_are_on_file(client, db) -> None:

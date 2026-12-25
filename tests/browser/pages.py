@@ -41,8 +41,10 @@ def send(key: str, but: tuple[int, ...] = ()) -> None:
         send_all(db, find_class(db, key), but)
 
 
-def open_page(open_browser, address: str, **sizes: int) -> Page:
-    page = open_browser().new_page()
+def open_page(
+    open_browser, address: str, has_touch: bool = False, **sizes: int
+) -> Page:
+    page = open_browser(has_touch=has_touch).new_page()
     if sizes:
         page.set_viewport_size(sizes)
     page.clock.install()

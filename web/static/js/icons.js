@@ -126,6 +126,24 @@ const ICONS = {
     "....KWWWWWWK....",
     "....KKKKKKKK....",
   ],
+  fist: [
+    "................",
+    "................",
+    "....KK.KK.KK....",
+    "...KWWKWWKWWKK..",
+    "...KWWKWWKWWKWK.",
+    "..KKWWWWWWWWWWK.",
+    ".KWKWWWWWWWWWWK.",
+    ".KWWWWWWWWWWWWK.",
+    "..KWWWWWWWWWWWK.",
+    "..KWWWWWWWWWWK..",
+    "...KWWWWWWWWWK..",
+    "...KWWWWWWWWK...",
+    "....KWWWWWWWK...",
+    "....KWWWWWWWK...",
+    "....KKKKKKKKK...",
+    "................",
+  ],
   arrow: [
     "K...........",
     "KK..........",
@@ -158,6 +176,9 @@ const ICONS = {
   ],
 };
 
+export const drawSmall = (pen, name, x, y) =>
+  drawRows(pen, ICONS[name], COLORS, x, y);
+
 export function drawIcon(canvas, name, scale = 1) {
   const rows = ICONS[name];
   canvas.width = rows[0].length * scale;
@@ -177,5 +198,6 @@ export function setCursors() {
   const style = document.documentElement.style;
   style.setProperty("--cursor", `${iconUrl("arrow")} 0 0, default`);
   style.setProperty("--cursor-hand", `${iconUrl("hand")} 12 4, pointer`);
+  style.setProperty("--cursor-fist", `${iconUrl("fist")} 16 8, grabbing`);
   style.setProperty("--check", iconUrl("check"));
 }

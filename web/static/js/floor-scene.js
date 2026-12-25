@@ -43,8 +43,23 @@ export function fitScale() {
 export const timeNow = () =>
   TIMES[document.querySelector("main").dataset.stage];
 
+function viewStation(page, station) {
+  const { machine, worker, number, why, product, isOn, trains } = station;
+  const { hand } = page;
+  const view = {
+    machine,
+    worker,
+    makes: product,
+    isOn: isOn && product !== "",
+    trains,
+  };
+  if (!hand || ![hand.from, hand.to].includes(machine)) return view;
+  const isShown = hand.trial && !why && (machine === hand.to || worker);
+  return { ...view, isAway: true, ghost: isShown ? number : 0 };
+}
+
 export function viewScene(page) {
-  const { floor, values, stations, crew } = page;
+  const { floor, values, stations, crew, hand } = page;
   const loads = viewLoads(page);
   return {
     rawMaterials: floor.raw_materials + arrivalsToday(page, isRawMaterial),
@@ -60,17 +75,13 @@ export function viewScene(page) {
       quality: Number(values.quality_budget) || 0,
       maintenance: Number(values.maintenance_budget) || 0,
     },
-    atTheGate: crew.leftOff.map(({ number }) => number),
+    atTheGate: crew.leftOff
+      .map(({ number }) => number)
+      .filter((number) => number !== hand?.worker),
     truck: Object.fromEntries(
       loads.map(({ product, share }) => [product, share]),
     ),
-    stations: stations.map(({ machine, worker, product, isOn, trains }) => ({
-      machine,
-      worker,
-      makes: product,
-      isOn: isOn && product !== "",
-      trains,
-    })),
+    stations: stations.map((station) => viewStation(page, station)),
   };
 }
 

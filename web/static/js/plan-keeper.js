@@ -28,6 +28,7 @@ let pause;
 let isSending = false;
 let presses = Promise.resolve();
 let nextPage = null;
+let savesSeen = 0;
 
 function tell(text, link = "") {
   if (state.textContent === [text, link].filter(Boolean).join(" ")) return;
@@ -40,6 +41,13 @@ function tell(text, link = "") {
 }
 
 const tellClosed = () => tell(closed, SEE_IT_NOW);
+const overtake = () => form.dispatchEvent(new Event("overtaken"));
+
+function noteSaves(count) {
+  if (saving || count <= savesSeen) return;
+  if (count > Number(form.elements.based_on.value)) overtake();
+  savesSeen = count;
+}
 
 function problemOn(page) {
   const alert = page.querySelector("[role=alert]");
@@ -143,9 +151,11 @@ async function look() {
   if (document.visibilityState !== "visible" || isSending) return;
   try {
     const { text } = await ask(form.dataset.news, LONGEST_WAIT);
-    const { plan, plant } = JSON.parse(text);
+    const { plan, plant, saves } = JSON.parse(text);
+    noteSaves(Number(saves));
     if (closed && !plan) tell("");
     closed = plan;
+    if (closed) overtake();
     if (closed && !hasOwnWork()) {
       location.replace(form.dataset.homePage);
       return;

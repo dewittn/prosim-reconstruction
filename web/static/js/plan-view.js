@@ -1,7 +1,7 @@
 export const MACHINES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const PARTS_MACHINES = 4;
 const PRODUCTS_BY_CODE = { 1: "X", 2: "Y", 3: "Z" };
-const LEFT = "left for good";
+export const LEFT = "left for good";
 const HIRED = "on the payroll";
 
 export const fieldOf = (machine, what) => `m${machine}_${what}`;
@@ -88,26 +88,29 @@ export function viewCrew(stations, values, workers, weeksOffBeforeLeaving) {
   };
 }
 
+const FIRST_IN_ASSEMBLY = PARTS_MACHINES + 1;
+const LAST_MACHINE = MACHINES.at(-1);
+
+function placeAbove(place) {
+  if (place === "gate") return FIRST_IN_ASSEMBLY;
+  return makesParts(place)
+    ? null
+    : Math.min(place - PARTS_MACHINES, PARTS_MACHINES);
+}
+
+const PLACE_BY_KEY = {
+  ArrowUp: placeAbove,
+  ArrowDown(place) {
+    if (place === "gate") return null;
+    return makesParts(place) ? place + PARTS_MACHINES : "gate";
+  },
+  ArrowLeft: (place) => (place === "gate" ? LAST_MACHINE : place - 1),
+  ArrowRight(place) {
+    if (place === "gate") return null;
+    return place === LAST_MACHINE ? "gate" : place + 1;
+  },
+};
+
+export const nextPlace = (place, key) => PLACE_BY_KEY[key]?.(place) || null;
+
 export const isNew = (worker) => worker?.standing === "to hire";
-
-function trade(values, one, other) {
-  const changes = {};
-  for (const what of ["operator", "training"]) {
-    changes[fieldOf(one, what)] = values[fieldOf(other, what)];
-    changes[fieldOf(other, what)] = values[fieldOf(one, what)];
-  }
-  return changes;
-}
-
-export function putOnMachine(values, machine, worker, usualHours) {
-  const from = worker ? machineOf(values, worker) : 0;
-  if (from && from !== machine) return trade(values, machine, from);
-  const changes = {};
-  if (workerOn(values, machine) !== worker) {
-    changes[fieldOf(machine, "operator")] = String(worker);
-  }
-  if (worker && values[fieldOf(machine, "hours")].trim() === "0") {
-    changes[fieldOf(machine, "hours")] = String(usualHours);
-  }
-  return changes;
-}

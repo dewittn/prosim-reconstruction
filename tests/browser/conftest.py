@@ -24,7 +24,7 @@ INSTALL_IT = (
 )
 SECONDS_TO_START = 10
 GIVEN_UP_BY_THE_PAGE = "net::ERR_ABORTED"
-OpenBrowser = Callable[[], BrowserContext]
+OpenBrowser = Callable[..., BrowserContext]
 
 
 @pytest.fixture(scope="session")
@@ -85,9 +85,11 @@ def open_browser(
     def watch(page: Page) -> None:
         page.on("pageerror", lambda error: trouble.append(f"script: {error}"))
 
-    def open_one() -> BrowserContext:
+    def open_one(has_touch: bool = False) -> BrowserContext:
         context = chromium.new_context(
-            base_url=site, permissions=["clipboard-read", "clipboard-write"]
+            base_url=site,
+            permissions=["clipboard-read", "clipboard-write"],
+            has_touch=has_touch,
         )
         context.set_default_timeout(5000)
         context.on("console", note_console)

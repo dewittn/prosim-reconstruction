@@ -1,3 +1,4 @@
+import { viewMotion } from "./hop.js";
 import { factoryRooms, whereMistakesAre } from "./floor-rooms.js";
 import {
   fitScale,
@@ -20,7 +21,7 @@ import {
   storeWindow,
   truckWindow,
 } from "./room-windows.js";
-import { readSheet } from "./sheet.js";
+import { readSheet, writeOnSheet } from "./sheet.js";
 import {
   freeWorkerWindow,
   gateWindow,
@@ -29,7 +30,7 @@ import {
 
 const MILLISECONDS_A_FRAME = 160;
 const WINDOW_BELOW = 760;
-const stillness = matchMedia("(prefers-reduced-motion: reduce)");
+export const stillness = matchMedia("(prefers-reduced-motion: reduce)");
 const at = (name) => document.querySelector(`[data-${name}]`);
 const places = {
   rooms: at("rooms"),
@@ -37,6 +38,7 @@ const places = {
   loads: at("loads"),
   cost: at("cost"),
   forecast: at("forecast"),
+  hand: at("hand"),
   scroller: at("scroller"),
   spoken: at("spoken"),
 };
@@ -57,6 +59,8 @@ const now = {
   forecast: facts.forecast,
   isWaiting: false,
   forecastProblem: "",
+  isBehind: false,
+  hand: null,
 };
 let fileOf;
 let isOpen;
@@ -64,8 +68,7 @@ let scene;
 let tick = 0;
 let typing = "";
 
-export function viewPage() {
-  const values = readSheet();
+export function readPage(values = readSheet()) {
   const stations = viewStations(values, floor.workers);
   const { [typing]: _, ...mistakes } = now.mistakes;
   return {
@@ -90,6 +93,22 @@ export function viewPage() {
   };
 }
 
+export function shownBy({ from, to }) {
+  const place = to ?? from;
+  if (!place) return null;
+  return place === "gate" ? { room: "gate" } : { machine: place };
+}
+
+export function viewPage() {
+  const { hand } = now;
+  if (!hand) return readPage();
+  return {
+    ...readPage(hand.trial ?? undefined),
+    selection: shownBy(hand) ?? now.selection,
+    forecast: hand.forecast ?? now.forecast,
+  };
+}
+
 function chosenWindow(page) {
   const { machine, worker, room } = page.selection;
   if (machine) return stationWindow(page, page.stations[machine - 1]);
@@ -106,6 +125,13 @@ function matchBoxes(page) {
   }
 }
 
+function handWords({ hand }) {
+  if (!hand) return "";
+  const { name } = floor.workers[hand.worker];
+  const why = hand.from ? " to trade places" : "";
+  return `${name} is in your hand. Drop them on a machine${why}, or press Escape.`;
+}
+
 export function draw() {
   const page = viewPage();
   mergeInto(places.rooms, factoryRooms(page));
@@ -114,7 +140,8 @@ export function draw() {
   mergeInto(places.loads, loadsBoard(page));
   drawLoads(places.loads);
   if (places.cost) mergeInto(places.cost, costBoard(page));
-  if (places.forecast) {
+  if (places.hand) mergeInto(places.hand, handWords(page));
+  if (places.forecast && !page.hand) {
     const words = `${forecastWords(page)}`;
     if (places.forecast.dataset.words !== words) {
       places.forecast.dataset.words = words;
@@ -126,13 +153,27 @@ export function draw() {
   paint();
 }
 
+function paintPlant() {
+  const motion = viewMotion(performance.now());
+  paintFactory({ ...scene, ...motion }, tick);
+  return motion.isMoving;
+}
+
 function paint() {
-  paintFactory(scene, tick);
+  paintPlant();
   paintWorld(tick);
 }
 
-export function change(changes) {
+export function repaint() {
+  if (paintPlant()) requestAnimationFrame(repaint);
+}
+
+export function note(changes) {
   Object.assign(now, changes);
+}
+
+export function change(changes) {
+  note(changes);
   draw();
 }
 
@@ -145,6 +186,12 @@ export function forgetMistakes(fields) {
   now.mistakes = Object.fromEntries(
     Object.entries(now.mistakes).filter(isLeft),
   );
+}
+
+export function write(changes, isDone) {
+  if (Object.keys(changes).length) forgetMistakes(Object.keys(changes));
+  writeOnSheet(changes, isDone);
+  draw();
 }
 
 function bringIntoView() {

@@ -203,6 +203,71 @@ button.cell:hover::before {
   }
 }
 
+.cell.over::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: rgb(255 193 59 / 28%);
+  pointer-events: none;
+}
+.grab {
+  position: absolute;
+  top: 56%;
+  left: 10%;
+  width: 34%;
+  height: 40%;
+}
+[data-lift] .grab {
+  touch-action: none;
+}
+.station {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.carrying,
+.carrying * {
+  cursor: var(--cursor-fist, grabbing) !important;
+  user-select: none;
+}
+.held {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.held canvas {
+  position: absolute;
+  top: calc(-16px * var(--scale));
+  left: calc(-14px * var(--scale));
+  width: calc(28px * var(--scale));
+  height: calc(42px * var(--scale));
+  filter: drop-shadow(6px 10px 0 rgb(16 26 36 / 35%));
+}
+.tag {
+  position: absolute;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100vw - 12px);
+  padding: 6px 10px 8px;
+  background: var(--well);
+  box-shadow:
+    inset 0 0 0 2px var(--amber),
+    var(--outline);
+}
+.tag span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.tag .good {
+  color: var(--good);
+}
+.tag .bad {
+  color: var(--bad);
+}
+
 .dock .in {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px 24px;
@@ -278,6 +343,15 @@ canvas[data-crate] {
 .msg {
   grid-column: 1 / -1;
   min-height: 22px;
+}
+.told {
+  display: grid;
+}
+.told p {
+  grid-area: 1 / 1;
+}
+.carrying [data-forecast] {
+  visibility: hidden;
 }
 .save-state {
   color: var(--quiet);

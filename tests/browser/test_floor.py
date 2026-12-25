@@ -1,6 +1,4 @@
 import re
-import time
-from collections.abc import Callable
 
 from playwright.sync_api import Page, Request, Route, expect
 
@@ -11,8 +9,11 @@ from tests.browser.floors import (
     new_plant,
     open_floor,
     pick,
+    saved_work,
     station,
+    wait_until,
 )
+from tests.browser.hands import drag, drag_from_the_gate, pick_up
 from tests.browser.pages import (
     let_it_look,
     use_classic,
@@ -31,11 +32,6 @@ from web.games.sending import save_work, send_plan
 SEND = "Send week 2 plan"
 
 
-def saved_work(key: str) -> dict[str, str]:
-    with get_db_context() as db:
-        return next((dict(plan.work) for plan in find_plant(db, key).plans), {})
-
-
 def file_on(key: str, worker: int) -> tuple[int | None, str]:
     with get_db_context() as db:
         files = find_plant(db, key).worker_files
@@ -43,13 +39,6 @@ def file_on(key: str, worker: int) -> tuple[int | None, str]:
             ((each.estimate, each.note) for each in files if each.worker == worker),
             (None, ""),
         )
-
-
-def wait_until(is_so: Callable[[], bool], what: str) -> None:
-    give_up = time.monotonic() + 5
-    while not is_so():
-        assert time.monotonic() < give_up, what
-        time.sleep(0.02)
 
 
 def says(page: Page, text: str) -> None:
@@ -66,7 +55,7 @@ def type_in(page: Page, label: str, text: str) -> None:
     box.blur()
 
 
-def test_every_field_of_the_sheet_can_be_set_without_dragging(open_browser) -> None:
+def test_every_field_of_the_sheet_can_be_set(open_browser) -> None:
     key = new_plant()
     page = open_floor(open_browser, key)
     pick(page, "Office")
@@ -79,12 +68,11 @@ def test_every_field_of_the_sheet_can_be_set_without_dragging(open_browser) -> N
     for part, amount in zip("XYZ", ["100", "200", "300"], strict=True):
         type_in(page, f"Buy {part}'", amount)
 
-    workers = {1: 4, 2: 3, 5: 9, 6: 12, 7: 0}
+    for machine, place in [(4, 1), (3, 2), (9, 5)]:
+        drag(page, machine, place)
+    drag_from_the_gate(page, 12, 6)
     for machine in range(1, 10):
         page.locator(f".station[data-machine='{machine}']").click()
-        if machine in workers:
-            page.get_by_label("Worker", exact=True).select_option(str(workers[machine]))
-            page.get_by_role("button", name="Change").click()
         makes = page.get_by_role("group", name="Makes").get_by_role("button")
         makes.nth(machine % 3).click()
         type_in(page, "Hours", str(20.5 + machine))
@@ -92,7 +80,7 @@ def test_every_field_of_the_sheet_can_be_set_without_dragging(open_browser) -> N
             page.get_by_label("Train while working").click()
     says(page, "Saved.")
 
-    operators = [4, 3, 2, 1, 9, 12, 0, 8, 5]
+    operators = [4, 3, 2, 1, 9, 12, 7, 8, 5]
     wanted = {
         "quality_budget": "812.5",
         "maintenance_budget": "550",
@@ -159,30 +147,6 @@ def test_the_factory_shows_this_plants_real_state(open_browser) -> None:
     expect(page.locator(".crew")).to_contain_text("Hank")
     page.locator(".station[data-machine='5']").click()
     expect(page.locator(".file")).to_contain_text("on two machines")
-
-
-def test_someone_at_the_gate_is_put_on_a_machine(open_browser) -> None:
-    key = new_plant()
-    page = open_floor(open_browser, key)
-    pick(page, "Gate")
-    page.get_by_role("button", name="11 Fern").click()
-    expect(page.locator(".file")).to_contain_text("Nobody has seen Fern work yet.")
-    page.get_by_label("Machine", exact=True).select_option("3")
-    page.get_by_role("button", name="Hire").click()
-    expect(station(page, "parts machine 3")).to_have_accessible_name(
-        re.compile("^Fern")
-    )
-    expect(page.locator(".file")).to_contain_text("Hired this week, $300")
-    expect(page.locator("[data-spoken]")).to_have_text(
-        "Fern is now on parts machine 3."
-    )
-    page.get_by_role("button", name="Change").click()
-    expect(page.locator(".toast")).to_have_text("Fern is already there.")
-    pick(page, "Gate")
-    page.get_by_role("button", name="3 Rosa").click()
-    page.get_by_label("Machine", exact=True).select_option("3")
-    page.get_by_role("button", name="Put to work").click()
-    wait_until(lambda: saved_work(key).get("m3_operator") == "3", "Never saved")
 
 
 def test_the_forecast_follows_the_plan_and_the_estimates(open_browser) -> None:
@@ -309,10 +273,11 @@ def test_a_sent_plan_is_locked_until_it_is_taken_back(open_browser) -> None:
     expect(page.get_by_text("1 of 2 companies are in.")).to_be_visible()
     pick(page, "Rosa, parts machine 3")
     controls = page.locator(".file :is(input, select, .pick-product button)")
-    assert controls.count() == 9
+    assert controls.count() == 8
     for control in controls.all():
         expect(control).to_be_disabled()
-    expect(page.get_by_role("button", name="Change")).to_have_count(0)
+    expect(pick_up(page)).to_have_count(0)
+    expect(page.locator("[data-lift]")).to_have_count(0)
 
     with get_db_context() as db:
         other = find_plant(db, key).game.plants[1]

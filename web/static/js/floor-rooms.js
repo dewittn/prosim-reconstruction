@@ -1,6 +1,6 @@
 import { chip } from "./floor-parts.js";
 import { PRODUCTS } from "./pixels.js";
-import { fieldOf, makesParts, placeName } from "./plan-view.js";
+import { LEFT, fieldOf, makesParts, placeName } from "./plan-view.js";
 import { FIELDS_IN_ROOMS } from "./room-windows.js";
 import { html } from "./tags.js";
 import { count } from "./wording.js";
@@ -20,6 +20,14 @@ const fieldsOf = (selection) =>
   selection.machine
     ? FIELDS_ON_MACHINES.map((what) => fieldOf(selection.machine, what))
     : (FIELDS_IN_ROOMS[selection.room] ?? []);
+
+const isUnderHand = (page, place) => page.hand?.to === place;
+
+function whoCanBeLifted(page, { number, why }) {
+  if (!page.isOpen || why === "on two machines") return "";
+  const standing = page.floor.workers[number]?.standing;
+  return standing && standing !== LEFT ? number : "";
+}
 
 const isWrong = (page, selection) =>
   fieldsOf(selection).some((field) => page.mistakes[field]);
@@ -55,7 +63,9 @@ function stationButton(page, station) {
   const looks = [
     isChosen && "chosen",
     ((isOn && runsOut) || isMistaken) && "wrong",
+    isUnderHand(page, machine) && "over",
   ].filter(Boolean);
+  const lifted = whoCanBeLifted(page, station);
   const hoursWords = isMistaken ? "fix" : hours > 0 ? `${hours}h` : "off";
   return html`<button
     type="button"
@@ -64,25 +74,36 @@ function stationButton(page, station) {
     data-key="station-${machine}"
     data-act="look"
     data-machine="${machine}"
+    ${lifted && html`data-lift="${lifted}"`}
     aria-pressed="${pressed(isChosen)}"
     aria-label="${label.join(", ")}"
   >
     <span class="sign"
       >${isOn && chip(product, makesParts(machine))}<b>${name}</b
       ><em>${hoursWords}</em></span
-    >
+    ><span class="grab"></span>
   </button>`;
+}
+
+function aboutTheGate(off, leaving) {
+  const all = `${off} of your workers off the plan`;
+  if (!leaving) return [`${off} off`, all];
+  return [
+    `${leaving} leaving`,
+    `${all}, ${leaving} leaving for good this week`,
+  ];
 }
 
 function aboutRoom(page, room) {
   const { floor, crew } = page;
   const off = crew.leftOff.length;
+  const leaving = crew.leftOff.filter(({ leaves }) => leaves).length;
   const words = {
     truck: [
       `week ${floor.truck_week}`,
       `leaves at the end of week ${floor.truck_week}`,
     ],
-    gate: off > 0 && [`${off} off`, `${off} of your workers off the plan`],
+    gate: off > 0 && aboutTheGate(off, page.showsForecasts ? leaving : 0),
     store: ["", `${count(floor.raw_materials)} units of raw material on hand`],
   };
   return words[room] || ["", ""];
@@ -95,10 +116,14 @@ function roomButton(page, { room, name, column, row, span = 1 }) {
   const [short, long] = aboutRoom(page, room);
   const label = [name, long, isMistaken && "needs a change"].filter(Boolean);
   const more = isMistaken ? "fix" : short;
-  const looks = `${isChosen ? "chosen" : ""} ${isMistaken ? "wrong" : ""}`;
+  const looks = [
+    isChosen && "chosen",
+    isMistaken && "wrong",
+    isUnderHand(page, room) && "over",
+  ].filter(Boolean);
   return html`<button
     type="button"
-    class="cell ${looks}"
+    class="cell ${looks.join(" ")}"
     style="--column: ${column}; --row: ${row}; --span: ${span}"
     data-key="room-${room}"
     data-act="look"

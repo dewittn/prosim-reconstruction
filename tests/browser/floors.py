@@ -1,4 +1,5 @@
 import re
+import time
 from collections.abc import Callable
 
 from playwright.sync_api import Locator, Page
@@ -28,8 +29,8 @@ def change(key: str, act: Callable) -> None:
         act(db, find_plant(db, key))
 
 
-def open_floor(open_browser, key: str, **sizes: int) -> Page:
-    page = open_page(open_browser, f"/s/{key}", **sizes)
+def open_floor(open_browser, key: str, has_touch: bool = False, **sizes: int) -> Page:
+    page = open_page(open_browser, f"/s/{key}", has_touch, **sizes)
     wait_for_script(page)
     return page
 
@@ -40,6 +41,18 @@ def station(page: Page, place: str) -> Locator:
 
 def pick(page: Page, what: str) -> None:
     page.locator(".scene").get_by_role("button", name=what).click()
+
+
+def saved_work(key: str) -> dict[str, str]:
+    with get_db_context() as db:
+        return next((dict(plan.work) for plan in find_plant(db, key).plans), {})
+
+
+def wait_until(is_so: Callable[[], bool], what: str) -> None:
+    give_up = time.monotonic() + 5
+    while not is_so():
+        assert time.monotonic() < give_up, what
+        time.sleep(0.02)
 
 
 def let_time_pass(page: Page, milliseconds: int = 300) -> None:

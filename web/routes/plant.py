@@ -10,6 +10,7 @@ from web.forms import Form, text, whole_number
 from web.games.classes import name_company
 from web.games.links import find_plant, record_visit
 from web.games.models import Plant
+from web.games.plans import mark_of
 from web.games.problems import CompanyAlreadyNamed, FieldProblem, Problem
 from web.games.running import settle
 from web.games.snapshot import take_snapshot
@@ -62,6 +63,7 @@ def news(plant: SettledPlant, db: Database, week: str = "") -> dict[str, str]:
     return {
         "plant": view_student_week(db, plant).mark,
         "plan": why_plan_is_closed(plant, whole_number(week)),
+        "saves": mark_of(plant.plan_for(plant.game.week)),
     }
 
 

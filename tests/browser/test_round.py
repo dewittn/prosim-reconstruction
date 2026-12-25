@@ -2,6 +2,7 @@ import re
 
 from playwright.sync_api import Page, expect
 
+from tests.browser.hands import drag
 from tests.browser.pages import let_it_look, open_page, use_classic
 from tests.browser.test_play import copied
 from tests.site import words
@@ -55,9 +56,7 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
 
     ana.get_by_role("button", name="Office").click()
     ana.get_by_label("Quality checks", exact=True).fill("800")
-    ana.get_by_role("button", name="Rosa, parts machine 3").click()
-    ana.get_by_label("Worker").select_option("8")
-    ana.get_by_role("button", name="Change").click()
+    drag(ana, 3, 8)
     ana.get_by_role("button", name="Send week 2 plan").click()
     expect(ana.get_by_text("1 of 3 companies are in.")).to_be_visible()
     ana.get_by_role("button", name="Take it back").click()

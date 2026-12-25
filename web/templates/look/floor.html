@@ -67,7 +67,10 @@
           {% endif %}
         </div>
         {% if is_open %}
-        {% if floor.shows_forecasts %}<p class="msg" data-own data-forecast role="status"></p>{% endif %}
+        <div class="msg told">
+          {% if floor.shows_forecasts %}<p data-own data-forecast role="status"></p>{% endif %}
+          <p data-own data-hand aria-hidden="true"></p>
+        </div>
         <p class="msg save-state" role="status" data-save-state>{% if sheet.is_saved %}Saved.{% endif %}</p>
         {% elif stage == "being run" %}
         <p class="msg">{% if this_week.sent %}Week {{ week }} is being run. {% endif %}Plans are locked. Results arrive when your teacher sends them.</p>

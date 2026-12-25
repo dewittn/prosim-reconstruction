@@ -311,9 +311,8 @@ class WeeklyReport(BaseModel):
 
     # Production information
     production: ProductionReport = Field(default_factory=ProductionReport)
-    trained_workers: list[int] | None = Field(
-        default=None,
-        description="Who was in training (None if the report doesn't say)",
+    trained_workers: list[int] = Field(
+        default_factory=list, description="Who was in training"
     )
 
     # Inventory information

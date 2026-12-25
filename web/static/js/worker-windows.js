@@ -2,6 +2,7 @@ import {
   chip,
   crate,
   face,
+  icon,
   locked,
   note,
   problemWith,
@@ -9,13 +10,7 @@ import {
   windowOf,
 } from "./floor-parts.js";
 import { PRODUCTS } from "./pixels.js";
-import {
-  MACHINES,
-  fieldOf,
-  isNew,
-  placeName,
-  whatItMakes,
-} from "./plan-view.js";
+import { fieldOf, isNew, placeName, whatItMakes } from "./plan-view.js";
 import { html } from "./tags.js";
 import { count, listed, money, plural } from "./wording.js";
 
@@ -25,8 +20,7 @@ const EMPTY = {
   nobody: "Nobody is on this machine.",
   "no such worker": "There is no such worker, so this machine stands empty.",
   left: "This worker has left for good, so this machine stands empty.",
-  "on two machines":
-    "This worker is on two machines, so both stand empty. Pick someone else for one of them.",
+  "on two machines": "This worker is on two machines, so both stand empty.",
 };
 const capital = (words) => `${words[0].toUpperCase()}${words.slice(1)}`;
 
@@ -163,43 +157,38 @@ function notes(page, number) {
     /></label>`;
 }
 
-function choices(page, station) {
-  const { floor, stations } = page;
-  const whereIs = new Map(
-    stations.map(({ number, machine }) => [number, machine]),
-  );
-  const option = (number) => {
-    const at = whereIs.get(number);
-    const where = at ? `, ${placeName(at)}` : "";
-    return html`<option
-      value="${number}"
-      ${number === station.number && html`selected`}
-    >
-      ${number} ${nameOf(page, number)}${where}
-    </option>`;
-  };
-  const numbers = Object.keys(floor.workers).map(Number);
-  const having = (standing) =>
-    numbers.filter((number) => floor.workers[number].standing === standing);
-  const isListed = [0, ...having("on the payroll"), ...having("to hire")];
-  return html`${!isListed.includes(station.number) && html`<option value="${station.number}" selected>${station.number}, nobody will come</option>`}
-    <option value="0" ${station.number === 0 && html`selected`}>Nobody</option>
-    <optgroup label="Your workers">
-      ${having("on the payroll").map(option)}
-    </optgroup>
-    <optgroup label="Looking for work, ${money(page.rules.hiring_cost)} each">
-      ${having("to hire").map(option)}
-    </optgroup>`;
+function liftButton(page, number) {
+  if (!page.isOpen) return "";
+  const held = page.hand?.mode === "button" && page.hand.worker;
+  const name = nameOf(page, held || number);
+  return html`<button
+    class="key lift"
+    type="button"
+    data-key="lift"
+    data-act="lift"
+    data-number="${held || number}"
+  >
+    ${icon("hand")}${held ? `Put ${name} back` : `Pick up ${name}`}
+  </button>`;
 }
 
-function whoWorksHere(page, station) {
-  return html`<div class="pick-worker" data-key="pick-worker">
-      <label for="pick-worker">Worker</label
-      ><select id="pick-worker" ${locked(page)}>
-        ${choices(page, station)}</select
-      >${page.isOpen && html`<button class="key" type="button" data-act="put here" data-machine="${station.machine}">Change</button>`}
-    </div>
-    ${problemWith(page, fieldOf(station.machine, "operator"))}`;
+function hiredThisWeek(page, { machine }) {
+  const cost = page.showsForecasts && `, ${money(page.rules.hiring_cost)}`;
+  return html`<div class="fresh" data-key="fresh">
+    <p>Hired this week${cost}</p>
+    ${
+      page.isOpen &&
+      !page.hand &&
+      html`<button
+        class="key"
+        type="button"
+        data-act="undo hire"
+        data-machine="${machine}"
+      >
+        Undo
+      </button>`
+    }
+  </div>`;
 }
 
 function whatTheyMake(page, station) {
@@ -229,9 +218,14 @@ function hoursHint(page, station) {
   const { rules, forecast } = page;
   const { hours, machine } = station;
   if (!hours) {
-    return nameOf(page, station.number)
-      ? `Machine off. ${nameOf(page, station.number)} waits at the gate`
-      : "Machine off";
+    const name = nameOf(page, station.number);
+    const away = page.crew.leftOff.find(
+      ({ number }) => number === station.number,
+    );
+    if (!away) return "Machine off";
+    return away.leaves && page.showsForecasts
+      ? `Machine off. ${name} leaves for good this week`
+      : `Machine off. ${name} waits at the gate`;
   }
   const more = hours - rules.regular_hours;
   const pay =
@@ -293,11 +287,13 @@ export function stationWindow(page, station) {
     isKnown ? worker.name : "Empty machine",
     note(isKnown ? `No. ${number}, ${place}` : capital(place)),
     html`${isKnown && aboutThem(page, number)}
-    ${why && html`<p class="well" data-key="why">${EMPTY[why]}</p>`}
-    ${isNew(worker) && station.isOn && html`<p class="fresh" data-key="fresh">Hired this week${page.showsForecasts && `, ${money(page.rules.hiring_cost)}`}</p>`}
-    ${isKnown && notes(page, number)} ${whoWorksHere(page, station)}
+    ${why && html`<p class="well" data-key="why">${EMPTY[why]}${page.isOpen && " Put someone else on it."}</p>`}
+    ${isNew(worker) && station.isOn && hiredThisWeek(page, station)}
+    ${isKnown && notes(page, number)}
+    ${problemWith(page, fieldOf(machine, "operator"))}
     ${whatTheyMake(page, station)} ${slider(page, usual)}
-    ${training(page, station)} ${expected(page, station)}`,
+    ${training(page, station)} ${expected(page, station)}
+    ${((isKnown && why !== "on two machines") || page.hand) && liftButton(page, number)}`,
   );
 }
 
@@ -314,13 +310,6 @@ export function freeWorkerWindow(page, number) {
   const away = page.crew.leftOff.find((each) => each.number === number);
   const where = away ? "at the gate" : "looking for work";
   const canCome = worker.standing !== "left for good";
-  const machines = MACHINES.map((machine) => {
-    const now = nameOf(page, page.stations[machine - 1].number) ?? "nobody";
-    return html`<option value="${machine}">
-      ${capital(placeName(machine))}, ${now}
-    </option>`;
-  });
-  const verb = isNew(worker) ? "Hire" : "Put to work";
   return windowOf(
     `worker-${number}`,
     worker.name,
@@ -331,20 +320,10 @@ export function freeWorkerWindow(page, number) {
       ${
         page.isOpen &&
         canCome &&
-        html`<div class="pick-worker" data-key="pick-machine">
-            <label for="pick-machine">Machine</label
-            ><select id="pick-machine">
-              ${machines}</select
-            ><button
-              class="key"
-              type="button"
-              data-act="put to work"
-              data-number="${number}"
-            >
-              ${verb}
-            </button>
-          </div>
-          <p class="quiet">They take the place of whoever is there.</p>`
+        html`<p class="quiet">
+            Put them on a machine, and they take the place of whoever is there.
+          </p>
+          ${liftButton(page, number)}`
       }
       <button class="key" type="button" data-act="look" data-room="gate">
         Back to the gate
@@ -410,6 +389,7 @@ function whoIsFree(page) {
         type="button"
         data-act="look"
         data-number="${each.number}"
+        ${page.isOpen && html`data-lift="${each.number}"`}
       >
         ${face(each.number, 3)}<span
           ><b>${each.number} ${nameOf(page, each.number)}</b
@@ -429,6 +409,7 @@ function whoIsFree(page) {
           type="button"
           data-act="look"
           data-number="${number}"
+          ${page.isOpen && html`data-lift="${number}"`}
         >
           ${face(number, 3)}<span>${number} ${floor.workers[number].name}</span>
         </button>
@@ -447,8 +428,8 @@ function whoIsFree(page) {
       ${free}
     </ul>
     <p class="quiet">
-      Click someone to open their file and put them on a machine. You'll see how
-      fast they are once they've worked a week.
+      Drag someone onto a machine with a mouse, or open their file and pick them
+      up. You'll see how fast they are once they've worked a week.
     </p>
     <p class="quiet">
       A worker who is left off costs ${money(rules.week_off_cost)} for the week.

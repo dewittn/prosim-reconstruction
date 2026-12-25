@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import {
-  putOnMachine,
+  nextPlace,
   viewCrew,
   viewStations,
 } from "../../web/static/js/plan-view.js";
@@ -24,29 +24,6 @@ function sheet(changes = {}) {
   }
   return { ...values, ...changes };
 }
-
-test("two workers trade places and take their training with them", () => {
-  const values = sheet({ m3_training: "1", m3_hours: "50" });
-  expect(putOnMachine(values, 8, 3, 40)).toEqual({
-    m8_operator: "3",
-    m8_training: "1",
-    m3_operator: "8",
-    m3_training: "0",
-  });
-});
-
-test("someone from the gate takes the place and the hours", () => {
-  expect(putOnMachine(sheet(), 4, 12, 40)).toEqual({ m4_operator: "12" });
-  expect(putOnMachine(sheet({ m4_hours: "0" }), 4, 12, 40)).toEqual({
-    m4_operator: "12",
-    m4_hours: "40",
-  });
-  expect(putOnMachine(sheet({ m4_hours: "0" }), 4, 4, 40)).toEqual({
-    m4_hours: "40",
-  });
-  expect(putOnMachine(sheet(), 4, 4, 40)).toEqual({});
-  expect(putOnMachine(sheet(), 4, 0, 40)).toEqual({ m4_operator: "0" });
-});
 
 test("a machine whose worker won't come stands empty", () => {
   const values = sheet({
@@ -87,6 +64,17 @@ test("the last week off is told apart from the first", () => {
     { number: 2, machine: 2, leaves: false },
   ]);
   expect([toHire, gone]).toEqual([[], [13]]);
+});
+
+test("the arrows go from machine to machine and to the gate", () => {
+  const walk = (place, ...keys) =>
+    keys.map((key) => nextPlace(place, `Arrow${key}`));
+  const all = ["Up", "Right", "Down", "Left"];
+  expect(walk(1, ...all)).toEqual([null, 2, 5, null]);
+  expect(walk(4, ...all)).toEqual([null, 5, 8, 3]);
+  expect(walk(9, ...all)).toEqual([4, "gate", "gate", 8]);
+  expect(walk("gate", ...all)).toEqual([5, null, null, 9]);
+  expect(nextPlace(3, "Enter")).toBe(null);
 });
 
 test("what people type never becomes a tag", () => {
