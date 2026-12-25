@@ -50,18 +50,29 @@ const WINDOWS = {
   gate: gateWindow,
 };
 
-export const facts = JSON.parse(at("facts").textContent);
-export const { floor, rules } = facts;
+export let facts;
+export let floor;
+export let rules;
 const now = {
   selection: { room: "truck" },
   gateShows: "gate",
-  mistakes: facts.mistakes,
-  forecast: facts.forecast,
+  mistakes: {},
+  checked: {},
+  forecast: null,
   isWaiting: false,
   forecastProblem: "",
   isBehind: false,
   hand: null,
 };
+
+export function readFacts() {
+  facts = JSON.parse(at("facts").textContent);
+  ({ floor, rules } = facts);
+  const { mistakes, forecast } = facts;
+  Object.assign(now, { mistakes, forecast, checked: readSheet() });
+}
+readFacts();
+
 let fileOf;
 let isOpen;
 let scene;
@@ -70,7 +81,11 @@ let typing = "";
 
 export function readPage(values = readSheet()) {
   const stations = viewStations(values, floor.workers);
-  const { [typing]: _, ...mistakes } = now.mistakes;
+  const isStillThere = ([field]) =>
+    field !== typing && values[field] === now.checked[field];
+  const mistakes = Object.fromEntries(
+    Object.entries(now.mistakes).filter(isStillThere),
+  );
   return {
     ...now,
     mistakes,
@@ -181,15 +196,7 @@ export function noteTyping(field) {
   typing = field;
 }
 
-export function forgetMistakes(fields) {
-  const isLeft = ([field]) => !fields.includes(field);
-  now.mistakes = Object.fromEntries(
-    Object.entries(now.mistakes).filter(isLeft),
-  );
-}
-
 export function write(changes, isDone) {
-  if (Object.keys(changes).length) forgetMistakes(Object.keys(changes));
   writeOnSheet(changes, isDone);
   draw();
 }

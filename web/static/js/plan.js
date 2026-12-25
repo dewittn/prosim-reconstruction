@@ -1,5 +1,5 @@
 import { saveBeforeLeaving } from "./plan-keeper.js";
-import { offerBothViews } from "./both-views.js";
+import { NOT_SAVED, offerBothViews } from "./both-views.js";
 
-offerBothViews(saveBeforeLeaving);
+offerBothViews(async () => ((await saveBeforeLeaving()) ? "" : NOT_SAVED));
 document.documentElement.classList.add("listening");

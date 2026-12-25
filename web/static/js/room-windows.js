@@ -203,7 +203,7 @@ export function truckWindow(page) {
         </tbody>
       </table>
       <p class="quiet">The new order is an estimate until the truck leaves.</p>
-      ${page.isOpen && html`<p class="quiet">Click a worker or a room to look inside. To move someone, open their file and pick who takes the machine.${others}</p>`}
+      ${page.isOpen && html`<p class="quiet">Click a worker or a room to look inside. To move someone, drag them onto another machine, or open their file and pick them up.${others}</p>`}
       <p class="quiet">${alreadyTags(page.keepLink)}</p>`,
   );
 }

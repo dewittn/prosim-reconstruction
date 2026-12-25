@@ -132,9 +132,12 @@ def test_the_header_tells_the_week_the_due_time_and_who_is_in(
     choose_due_time(db, game, 3, "17:00")
     page = words(open_floor(client, one))
     assert "Plans due Thu 5:00 pm UTC" in page
+    assert "A late plan" not in page
     assert "Week 2 of 16, truck in 2 weeks" in page
     set_clock(monkeypatch, "2027-01-15T14:00:00+00:00")
-    assert "Plans were due Thu 5:00 pm" in words(open_floor(client, one))
+    late = words(open_floor(client, one))
+    assert "Plans were due Thu 5:00 pm" in late
+    assert "A late plan still counts until your teacher runs the week." in late
 
     send_all(db, game, but=(2,))
     page = open_floor(client, one)
@@ -146,7 +149,7 @@ def test_the_header_tells_the_week_the_due_time_and_who_is_in(
     assert "Plans locked Being run" in words(page)
     assert "Take it back" not in page
     missing = open_floor(client, two)
-    assert "You didn't send a week 2 plan." in words(missing)
+    assert "You didn't send a week 2 plan. The week is being run" in words(missing)
     assert facts_on(missing)["forecast"] is None
 
 

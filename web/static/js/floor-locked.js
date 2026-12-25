@@ -1,5 +1,5 @@
 import { offerBothViews } from "./both-views.js";
-import { draw, floor, openFloor } from "./floor-page.js";
+import { draw, floor, openFloor, readFacts } from "./floor-page.js";
 import { listen } from "./floor-hands.js";
 import { afterEachChange } from "./live.js";
 import { keepCurrentWith } from "./news.js";
@@ -16,6 +16,10 @@ const files = keepWorkerFiles({
 openFloor({ isOpen: false, fileOf: files.read });
 listen(main, files);
 keepCurrentWith(main.dataset);
-afterEachChange(draw);
+afterEachChange(() => {
+  readFacts();
+  files.takeNew(floor.workers);
+  draw();
+});
 offerBothViews();
 document.documentElement.classList.add("listening");

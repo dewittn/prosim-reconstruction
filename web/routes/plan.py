@@ -44,6 +44,7 @@ class Sheet:
     is_saved: bool = False
     offers_unsent: bool = False
     was_changed: bool = False
+    is_chosen: bool = False
     mistakes: Mapping[str, str] = field(default_factory=dict)
 
     def has_mistake_on(self, machine: int) -> bool:
@@ -129,7 +130,7 @@ def _sheet_of(request: Request, plant: Plant) -> Sheet:
         )
     unsent = never_sent_work(plant)
     if unsent is not None and request.query_params.get("start") == "unsent":
-        return Sheet(_shown(plant, unsent))
+        return Sheet(_shown(plant, unsent), is_chosen=True)
     return Sheet(_shown(plant, None), offers_unsent=unsent is not None)
 
 
@@ -176,7 +177,6 @@ def _show_plan(
             "longest": MOST_TYPED_IN_ONE_BOX,
             "is_open": this_week.can_plan,
             "can_switch": can_switch(plant),
-            "view": view_of(plant),
             "based_on": mark_of(plant.plan_for(plant.game.week)),
             "problem": problem,
         },

@@ -1,16 +1,20 @@
 import re
 
-from playwright.sync_api import Page, Request, Route, expect
+from playwright.sync_api import Request, Route, expect
 
 from tests.browser.floors import (
     change,
+    file_on,
+    forecast_says,
     gaps,
     let_time_pass,
     new_plant,
     open_floor,
     pick,
     saved_work,
+    says,
     station,
+    type_in,
     wait_until,
 )
 from tests.browser.hands import drag, drag_from_the_gate, pick_up
@@ -30,29 +34,6 @@ from web.games.running import run_week, send_results
 from web.games.sending import save_work, send_plan
 
 SEND = "Send week 2 plan"
-
-
-def file_on(key: str, worker: int) -> tuple[int | None, str]:
-    with get_db_context() as db:
-        files = find_plant(db, key).worker_files
-        return next(
-            ((each.estimate, each.note) for each in files if each.worker == worker),
-            (None, ""),
-        )
-
-
-def says(page: Page, text: str) -> None:
-    expect(page.locator("[data-save-state]")).to_contain_text(text)
-
-
-def forecast_says(page: Page, text: str) -> None:
-    expect(page.locator("[data-forecast]")).to_contain_text(text)
-
-
-def type_in(page: Page, label: str, text: str) -> None:
-    box = page.get_by_label(label, exact=True)
-    box.fill(text)
-    box.blur()
 
 
 def test_every_field_of_the_sheet_can_be_set(open_browser) -> None:

@@ -1,9 +1,14 @@
 import { chip } from "./floor-parts.js";
 import { PRODUCTS } from "./pixels.js";
-import { LEFT, fieldOf, makesParts, placeName } from "./plan-view.js";
-import { FIELDS_IN_ROOMS } from "./room-windows.js";
+import { LEFT, fieldOf, makesParts, placeName, rowFor } from "./plan-view.js";
+import {
+  FIELDS_IN_ROOMS,
+  arrivalsToday,
+  isPart,
+  isRawMaterial,
+} from "./room-windows.js";
 import { html } from "./tags.js";
-import { count } from "./wording.js";
+import { count, listed } from "./wording.js";
 
 const PARTS_MACHINES = 4;
 const ROOMS = [
@@ -42,15 +47,16 @@ export function whereMistakesAre(page) {
 
 function doing({ hours, isOn, why, makes }) {
   if (hours <= 0) return "not working";
-  return isOn && !why
+  if (!isOn || why) return "standing empty, because nobody will come";
+  return makes
     ? `making ${makes} for ${hours} hours`
-    : "standing empty, because nobody will come";
+    : `with nothing chosen to make for ${hours} hours`;
 }
 
 function stationButton(page, station) {
   const { machine, number, why, hours, product, isOn, trains } = station;
   const name = why ? "Empty" : page.floor.workers[number].name;
-  const runsOut = page.forecast?.machines[machine - 1].runs_out_of;
+  const runsOut = rowFor(page, station)?.runs_out_of;
   const isMistaken = isWrong(page, { machine });
   const isChosen = page.selection.machine === machine;
   const label = [
@@ -94,6 +100,29 @@ function aboutTheGate(off, leaving) {
   ];
 }
 
+const withToday = (isArriving) =>
+  isArriving ? ", counting what arrives today" : "";
+
+function aboutTheStore(page) {
+  const today = arrivalsToday(page, isRawMaterial);
+  const units = count(page.floor.raw_materials + today);
+  return `${units} units of raw material on hand${withToday(today)}`;
+}
+
+function aboutTheShelf(page) {
+  const today = PRODUCTS.map((each) => arrivalsToday(page, isPart(`${each}'`)));
+  const parts = PRODUCTS.map(
+    (each, index) =>
+      `${count(page.floor.parts[`${each}'`] + today[index])} ${each}'`,
+  );
+  return `${listed(parts)} on hand${withToday(today.some(Boolean))}`;
+}
+
+function aboutTheOffice({ values }) {
+  const inDollars = (field) => `$${count(Number(values[field]) || 0)}`;
+  return `${inDollars("quality_budget")} for quality checks and ${inDollars("maintenance_budget")} for machine upkeep`;
+}
+
 function aboutRoom(page, room) {
   const { floor, crew } = page;
   const off = crew.leftOff.length;
@@ -104,7 +133,9 @@ function aboutRoom(page, room) {
       `leaves at the end of week ${floor.truck_week}`,
     ],
     gate: off > 0 && aboutTheGate(off, page.showsForecasts ? leaving : 0),
-    store: ["", `${count(floor.raw_materials)} units of raw material on hand`],
+    store: ["", aboutTheStore(page)],
+    shelf: ["", aboutTheShelf(page)],
+    office: ["", aboutTheOffice(page)],
   };
   return words[room] || ["", ""];
 }

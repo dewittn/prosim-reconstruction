@@ -9,8 +9,8 @@
 {% block switch %}
 {% if can_switch %}
 <div class="seg" role="group" aria-label="How the plan looks" data-scripted>
-  <button type="button" data-scripted data-view="floor" data-home-page="{{ home }}" aria-pressed="{{ "true" if view == "floor" else "false" }}">Floor</button>
-  <button type="button" data-scripted data-view="classic" data-home-page="{{ home }}" aria-pressed="{{ "true" if view == "classic" else "false" }}">Classic</button>
+  <button type="button" data-scripted data-view="floor" data-home-page="{{ home }}" aria-pressed="false">Floor</button>
+  <button type="button" data-scripted data-view="classic" data-home-page="{{ home }}" aria-pressed="true">Classic</button>
 </div>
 {% endif %}
 {% endblock %}
@@ -74,7 +74,7 @@
 <p class="note">You didn't send a week {{ game.week - 1 }} plan. Your teacher ran the week without it.</p>
 {% endif %}
 <div class="paper">
-  <form class="sheet" {% if is_open %}method="post" action="{{ home }}/plan" autocomplete="off" data-plan data-home-page="{{ home }}" data-view="classic" data-news="{{ home }}/news?week={{ game.week }}" data-mark="{{ this_week.mark }}"{% if sheet.is_saved %} data-saved{% endif %}{% if sheet.was_changed %} data-waits{% endif %}{% else %}data-locked{% endif %}>
+  <form class="sheet" {% if is_open %}method="post" action="{{ home }}/plan" autocomplete="off" data-plan data-home-page="{{ home }}" data-view="classic" data-news="{{ home }}/news?week={{ game.week }}" data-mark="{{ this_week.mark }}"{% if sheet.is_saved %} data-saved{% endif %}{% if sheet.was_changed %} data-waits{% endif %}{% if sheet.is_chosen %} data-chosen{% endif %}{% else %}data-locked{% endif %}>
     {% if is_open %}
     <input type="hidden" name="week" value="{{ game.week }}">
     <input type="hidden" name="based_on" value="{{ based_on }}">

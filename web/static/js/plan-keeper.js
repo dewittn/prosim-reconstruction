@@ -17,7 +17,7 @@ const state = document.querySelector("[data-save-state]");
 
 const typed = () => typedIn(form, "based_on");
 
-let saved = sentIn(form, "based_on");
+let saved = "chosen" in form.dataset ? null : sentIn(form, "based_on");
 let isKept = "saved" in form.dataset;
 let unanswered = null;
 let refused = null;
@@ -29,6 +29,7 @@ let isSending = false;
 let presses = Promise.resolve();
 let nextPage = null;
 let savesSeen = 0;
+let otherWork = { isUnsaved: () => false, isReadyToSend: () => true };
 
 function tell(text, link = "") {
   if (state.textContent === [text, link].filter(Boolean).join(" ")) return;
@@ -60,6 +61,10 @@ function problemOn(page) {
 
 const isUnsaved = () => unanswered !== null || typed() !== saved;
 const hasOwnWork = () => isUnsaved() || waitsForPress;
+
+export function alsoKeep(work) {
+  otherWork = work;
+}
 const canSave = () => !closed && !waitsForPress && typed() !== refused;
 
 function post(work, what) {
@@ -156,7 +161,7 @@ async function look() {
     if (closed && !plan) tell("");
     closed = plan;
     if (closed) overtake();
-    if (closed && !hasOwnWork()) {
+    if (closed && !hasOwnWork() && !otherWork.isUnsaved()) {
       location.replace(form.dataset.homePage);
       return;
     }
@@ -198,6 +203,7 @@ export function saveBeforeLeaving() {
 }
 
 async function send(isPressedAgain) {
+  if (!(await otherWork.isReadyToSend())) return;
   if (!nextPage) {
     if (!(await saveNow(isPressedAgain))) return;
     try {

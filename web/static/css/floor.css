@@ -39,8 +39,11 @@
   width: min(1240px, 100%);
   padding: 0 12px;
 }
-.notices > :first-child {
+.notices:has(.notice) {
   margin-top: 14px;
+}
+.notices > [data-status]:empty {
+  display: none;
 }
 .notices .notice {
   display: block;

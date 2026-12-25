@@ -14,8 +14,8 @@ const asTyped = ({ estimate, note, mark }) => ({
   mark,
 });
 
-export function keepWorkerFiles({ address, workers, onSaved, onNews }) {
-  const files = new Map(
+const openFiles = (workers) =>
+  new Map(
     Object.entries(workers).map(([number, worker]) => [
       Number(number),
       {
@@ -27,6 +27,9 @@ export function keepWorkerFiles({ address, workers, onSaved, onNews }) {
       },
     ]),
   );
+
+export function keepWorkerFiles({ address, workers, onSaved, onNews }) {
+  let files = openFiles(workers);
   let line = Promise.resolve();
   let timer;
 
@@ -108,6 +111,24 @@ export function keepWorkerFiles({ address, workers, onSaved, onNews }) {
     saveAll();
   }
 
+  function stuck() {
+    const isStuck = ([, file]) => Object.keys(file.typed).length > 0;
+    return [...files].find(isStuck)?.[0] ?? 0;
+  }
+
+  async function saveBeforeLeaving() {
+    await saveAll();
+    return stuck();
+  }
+
+  function takeNew(newWorkers) {
+    files = openFiles(newWorkers);
+  }
+
   addEventListener("pagehide", saveAll);
-  return { read, type, settle, saveAll };
+  addEventListener("beforeunload", (event) => {
+    const { newer, isBad, says } = files.get(stuck()) ?? {};
+    if (newer || isBad || says === NOT_YET) event.preventDefault();
+  });
+  return { read, type, settle, stuck, saveBeforeLeaving, takeNew };
 }

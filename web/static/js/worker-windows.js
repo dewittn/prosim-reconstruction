@@ -10,7 +10,7 @@ import {
   windowOf,
 } from "./floor-parts.js";
 import { PRODUCTS } from "./pixels.js";
-import { fieldOf, isNew, placeName, whatItMakes } from "./plan-view.js";
+import { fieldOf, isNew, placeName, rowFor, whatItMakes } from "./plan-view.js";
 import { html } from "./tags.js";
 import { count, listed, money, plural } from "./wording.js";
 
@@ -22,6 +22,7 @@ const EMPTY = {
   left: "This worker has left for good, so this machine stands empty.",
   "on two machines": "This worker is on two machines, so both stand empty.",
 };
+const inHundredths = (hours) => Math.round(hours * 100) / 100;
 const capital = (words) => `${words[0].toUpperCase()}${words.slice(1)}`;
 
 const nameOf = (page, number) => page.floor.workers[number]?.name;
@@ -215,8 +216,8 @@ function whatTheyMake(page, station) {
 }
 
 function hoursHint(page, station) {
-  const { rules, forecast } = page;
-  const { hours, machine } = station;
+  const { rules } = page;
+  const { hours } = station;
   if (!hours) {
     const name = nameOf(page, station.number);
     const away = page.crew.leftOff.find(
@@ -227,14 +228,14 @@ function hoursHint(page, station) {
       ? `Machine off. ${name} leaves for good this week`
       : `Machine off. ${name} waits at the gate`;
   }
-  const more = hours - rules.regular_hours;
+  const more = inHundredths(hours - rules.regular_hours);
   const pay =
     rules.overtime_multiplier === TIME_AND_A_HALF
       ? "time and a half"
       : `${rules.overtime_multiplier} times the pay`;
   const overtime =
     more > 0 ? `${plural(more, "hour")} at ${pay}` : "No overtime";
-  const setup = forecast?.machines[machine - 1].setup_hours;
+  const setup = rowFor(page, station)?.setup_hours;
   return setup ? `${overtime}, ${setup} lost changing over` : overtime;
 }
 
@@ -258,15 +259,37 @@ function training(page, station) {
   >`;
 }
 
-function expected(page, { machine, makes, isOn }) {
-  if (!page.forecast || !isOn) return "";
-  const row = page.forecast.machines[machine - 1];
+function expected(page, station) {
+  const { makes, isOn } = station;
+  if (!page.forecast || !isOn || !makes) return "";
+  const row = rowFor(page, station);
   const short =
-    row.runs_out_of &&
+    row?.runs_out_of &&
     html`. <b class="bad">Runs out of ${row.runs_out_of}</b>`;
   return html`<p class="well out">
-    At your estimate, <b>${count(row.good)}</b> good ${makes}${short}
+    At your estimate, <b>${row ? count(row.good) : "?"}</b> good
+    ${makes}${short}
   </p>`;
+}
+
+function whyItIsEmpty(page, { machine, why }) {
+  const field = fieldOf(machine, "operator");
+  const canClear = page.isOpen && !page.hand && page.values[field] !== "0";
+  return html`<p class="well" data-key="why">
+      ${EMPTY[why]}${page.isOpen && " Put someone else on it."}
+    </p>
+    ${
+      canClear &&
+      html`<button
+        class="key"
+        type="button"
+        data-key="clear"
+        data-act="leave empty"
+        data-set="${field}"
+      >
+        Leave it empty
+      </button>`
+    }`;
 }
 
 export function stationWindow(page, station) {
@@ -287,7 +310,7 @@ export function stationWindow(page, station) {
     isKnown ? worker.name : "Empty machine",
     note(isKnown ? `No. ${number}, ${place}` : capital(place)),
     html`${isKnown && aboutThem(page, number)}
-    ${why && html`<p class="well" data-key="why">${EMPTY[why]}${page.isOpen && " Put someone else on it."}</p>`}
+    ${why && whyItIsEmpty(page, station)}
     ${isNew(worker) && station.isOn && hiredThisWeek(page, station)}
     ${isKnown && notes(page, number)}
     ${problemWith(page, fieldOf(machine, "operator"))}

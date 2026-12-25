@@ -113,4 +113,12 @@ const PLACE_BY_KEY = {
 
 export const nextPlace = (place, key) => PLACE_BY_KEY[key]?.(place) || null;
 
+export function rowFor(page, { machine, makes, worker }) {
+  const row = page.forecast?.machines[machine - 1];
+  const isOld =
+    page.isBehind && (page.isWaiting || Object.keys(page.mistakes).length > 0);
+  const isTheirs = row?.worker === worker && row.makes === makes;
+  return isTheirs && !isOld ? row : null;
+}
+
 export const isNew = (worker) => worker?.standing === "to hire";

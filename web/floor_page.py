@@ -30,6 +30,7 @@ class FloorPage:
     when: str
     calendar: list[CalendarWeek]
     sign: Sign | None
+    is_late: bool
     can_switch: bool
     shows_forecasts: bool
     truck_title: str
@@ -49,6 +50,7 @@ def view_floor_page(
         when=when_line(game),
         calendar=calendar_of(game),
         sign=_sign(plant, this_week),
+        is_late=is_past_due(game, clock.now()),
         can_switch=floor.can_switch,
         shows_forecasts=floor.shows_forecasts and counts,
         truck_title="This week's truck"

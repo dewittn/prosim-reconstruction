@@ -22,20 +22,27 @@ function selectionOf({ machine, number, room }) {
   return number ? { worker: Number(number) } : { room };
 }
 
+function keepFocus(button) {
+  if (button.isConnected) return;
+  document.querySelector(".file").focus({ preventScroll: true });
+}
+
 function press(button, files) {
   const { act, number, set, value } = button.dataset;
   if (act === "look") {
     look(selectionOf(button.dataset));
-    if (!button.isConnected) {
-      document.querySelector(".file").focus({ preventScroll: true });
-    }
+    keepFocus(button);
   } else if (act === "make") {
     write({ [set]: value }, true);
+  } else if (act === "leave empty") {
+    write({ [set]: "0" }, true);
+    keepFocus(button);
   } else if (act === "gate shows") {
     change({ gateShows: value });
   } else {
     files.settle(Number(number), act === "keep mine");
     draw();
+    keepFocus(button);
   }
 }
 

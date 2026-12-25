@@ -5,9 +5,10 @@ const LONGEST_WAIT = 15000;
 const LONG_ENOUGH_TO_READ = 6000;
 const OUT_OF_REACH =
   "The site can't be reached, so the view wasn't changed. Press it again.";
-const NOT_SAVED = "Your last change isn't saved, so the view wasn't changed.";
+export const NOT_SAVED =
+  "Your last change isn't saved, so the view wasn't changed.";
 
-async function choose(button) {
+async function choose(button, whyNotYet) {
   const { homePage, view } = button.dataset;
   const body = new URLSearchParams({ view });
   const options = { method: "POST", body };
@@ -18,18 +19,20 @@ async function choose(button) {
       options,
     );
     if (status >= 500) throw new Error("No answer");
-    if (status < 400) location.assign(homePage);
-    else say(JSON.parse(text).problem, LONG_ENOUGH_TO_READ);
+    const problem = status < 400 ? await whyNotYet() : JSON.parse(text).problem;
+    if (problem) say(problem, LONG_ENOUGH_TO_READ);
+    else location.assign(homePage);
   } catch {
     say(OUT_OF_REACH, LONG_ENOUGH_TO_READ);
   }
 }
 
-export function offerBothViews(isReadyToLeave = () => true) {
+export function offerBothViews(whyNotYet = () => "") {
   document.addEventListener("click", async ({ target }) => {
     const button = target.closest("button[data-view]");
     if (!button || button.ariaPressed === "true") return;
-    if (await isReadyToLeave()) choose(button);
-    else say(NOT_SAVED, LONG_ENOUGH_TO_READ);
+    const problem = await whyNotYet();
+    if (problem) say(problem, LONG_ENOUGH_TO_READ);
+    else choose(button, whyNotYet);
   });
 }

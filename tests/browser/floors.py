@@ -2,7 +2,7 @@ import re
 import time
 from collections.abc import Callable
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, expect
 
 from tests.browser.pages import (
     in_one_step,
@@ -70,3 +70,26 @@ def gaps(db, plant: Plant) -> None:
         m8_operator="0",
     )
     save_work(db, plant, plant.game.week, typed)
+
+
+def file_on(key: str, worker: int) -> tuple[int | None, str]:
+    with get_db_context() as db:
+        files = find_plant(db, key).worker_files
+        return next(
+            ((each.estimate, each.note) for each in files if each.worker == worker),
+            (None, ""),
+        )
+
+
+def says(page: Page, text: str) -> None:
+    expect(page.locator("[data-save-state]")).to_contain_text(text)
+
+
+def forecast_says(page: Page, text: str) -> None:
+    expect(page.locator("[data-forecast]")).to_contain_text(text)
+
+
+def type_in(page: Page, label: str, text: str) -> None:
+    box = page.get_by_label(label, exact=True)
+    box.fill(text)
+    box.blur()
