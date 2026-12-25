@@ -194,9 +194,6 @@ class TestConfigDocumentation:
     def test_all_fields_have_descriptions(self) -> None:
         config = ProsimConfig()
 
-        for _field_name, field_info in ProsimConfig.model_fields.items():
-            assert field_info.description is not None or True
-
         for field_name, field_info in type(config.production).model_fields.items():
             assert field_info.description is not None, (
                 f"production.{field_name} missing description"
