@@ -58,7 +58,7 @@ function refresh() {
 }
 
 const onSheet = filesOnSheet(sheet);
-const files = keepWorkerFiles({
+export const files = keepWorkerFiles({
   address: `${homePage}/workers`,
   workers: onSheet.addTo(floor.workers),
   sendAlong: onSheet.sendAlong,
@@ -99,10 +99,6 @@ alsoKeep({
     return !problem;
   },
 });
-export async function saveEverything() {
-  await files.saveBeforeLeaving();
-  await saveBeforeLeaving();
-}
 offerBothViews(async () => {
   const problem = await whyFilesWait("the view wasn't changed");
   if (problem) return problem;

@@ -1,6 +1,7 @@
 import { afterEachDraw, facts, look, viewPage, write } from "./floor-page.js";
 import {
   afterEachPress,
+  bringLouIntoView,
   firstInSight,
   isBeingPressed,
   key,
@@ -26,6 +27,9 @@ function showIt() {
   show(document.querySelector(find(viewPage())));
 }
 
+const isTypingIn = ({ boxes }, field) =>
+  boxes.includes(field) && document.activeElement.dataset.field === field;
+
 function tellStep(values) {
   const { says, waits } = whatLouSays(step, facts, values);
   speak(
@@ -39,8 +43,11 @@ function tellStep(values) {
 
 function follow(page) {
   if (!isBeingPressed() && !page.hand) {
-    step = viewStep(page.values, week1);
-    tellStep(page.values);
+    const next = viewStep(page.values, week1);
+    const isStillTyping =
+      next.name === step?.name && isTypingIn(next, page.typing);
+    step = next;
+    if (!isStillTyping) tellStep(page.values);
   }
   if (step) ringAround(find(page));
 }
@@ -53,3 +60,4 @@ listenToKeys({
 afterEachPress(() => follow(viewPage()));
 afterEachDraw(follow);
 follow(viewPage());
+bringLouIntoView();

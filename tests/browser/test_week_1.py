@@ -1,10 +1,12 @@
 import re
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from tests.browser.floors import let_time_pass, pick, type_in
 from tests.browser.hands import cell, drag_from_the_gate
 from tests.browser.pages import OUT_OF_SIGHT, open_page, wait_for_script
+from tests.guided import week_1_plan
 
 RINGED = """() => [...document.querySelectorAll('main *')]
   .filter(each => getComputedStyle(each).animationName === 'beckon'
@@ -20,6 +22,23 @@ COUNT_WHAT_LOU_SAYS = """() => {
 }"""
 LOU_IS_FIXED = """() =>
   getComputedStyle(document.querySelector('.lou')).position === 'fixed'"""
+RING_MOVES = "id => getComputedStyle(document.getElementById(id)).animationName"
+NOTE_HOW_IT_SCROLLS = """() => {
+  window.waysScrolled = [];
+  for (const [owner, name] of [[Element.prototype, 'scrollIntoView'],
+                               [window, 'scrollBy']]) {
+    const scroll = owner[name];
+    owner[name] = function note(way) {
+      window.waysScrolled.push(way.behavior);
+      return scroll.call(this, way);
+    };
+  }
+}"""
+SHOWN_ABOVE_LOU = """place => {
+  const { top, bottom } = document.querySelector(place).getBoundingClientRect();
+  const lou = document.querySelector('.lou').getBoundingClientRect().top;
+  return Math.min(bottom, lou) - Math.max(top, 0);
+}"""
 UNDER_LOU = """() => {
   const box = document.activeElement.getBoundingClientRect();
   const lou = document.querySelector('.lou').getBoundingClientRect();
@@ -60,7 +79,7 @@ def saved_place(page: Page) -> None:
     page.wait_for_load_state("networkidle")
 
 
-def read_the_report(page: Page, use) -> None:
+def read_the_report(page: Page, use, ring: str = "beckon") -> None:
     for text, place in [
         ("parts machine 2 was set for 40 hours and worked 33.3", "production"),
         ("The week cost $44,693.", "measures"),
@@ -69,6 +88,7 @@ def read_the_report(page: Page, use) -> None:
     ]:
         lou_says(page, text)
         assert page.evaluate(RINGED) == [place]
+        assert page.evaluate(RING_MOVES, place) == ring
         fits(page)
         use("Next")
         scrolled(page)
@@ -253,10 +273,15 @@ def test_week_1_by_keyboard_without_motion(open_browser) -> None:
     go_to("Show me")
     expect(page.locator("#raw_materials_regular")).to_be_focused()
     page.evaluate(COUNT_WHAT_LOU_SAYS)
-    keys.press("ControlOrMeta+A")
     keys.type("1000")
     let_time_pass(page, 1000)
     assert page.evaluate("timesLouSpoke") == 0
+    keys.type("00")
+    keys.press("Enter")
+    lou_says(page, "The regular order says 100000. Make it 10000.")
+    go_to("Show me")
+    keys.type("1000")
+    page.evaluate("timesLouSpoke = 0")
     keys.type("0")
     lou_says(page, "Pim is at the gate")
     expect(page.locator("#raw_materials_regular")).to_be_focused()
@@ -265,7 +290,6 @@ def test_week_1_by_keyboard_without_motion(open_browser) -> None:
     lou_says(page, "set the hours to 40")
     assert page.evaluate("timesLouSpoke") == 2
     go_to("Show me")
-    keys.press("ControlOrMeta+A")
     keys.type("40")
     lou_says(page, "Train while working")
     use_what_lou_shows("Space")
@@ -276,9 +300,18 @@ def test_week_1_by_keyboard_without_motion(open_browser) -> None:
     expect(page).to_have_url(re.compile("/week-1/report$"))
     wait_for_script(page)
     page.evaluate(COUNT_WHAT_LOU_SAYS)
+    page.evaluate(NOTE_HOW_IT_SCROLLS)
     let_time_pass(page, 9000)
     assert page.evaluate("timesLouSpoke") == 0
-    read_the_report(page, go_to)
+    read_the_report(page, go_to, ring="none")
+    go_to("Show me")
+    ways = page.evaluate("waysScrolled")
+    assert len(ways) > 4
+    assert set(ways) == {"auto"}
+    page.emulate_media(media="print")
+    expect(page.locator(".lou")).to_be_hidden()
+    expect(page.locator("#measures")).to_be_visible()
+    page.emulate_media(media="screen")
     page.get_by_label("Mabel's pace").focus()
     keys.type("13")
     keys.press("Enter")
@@ -291,11 +324,13 @@ def test_week_1_by_keyboard_without_motion(open_browser) -> None:
     expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
 
 
-def test_steps_wait_for_the_end_of_a_press_and_files_are_saved_first(
+def test_steps_wait_for_the_end_of_a_press_on_a_short_screen(
     open_browser, trouble
 ) -> None:
     page = new_game(open_browser, width=667, height=375)
     assert page.evaluate(LOU_IS_FIXED) is False
+    scrolled(page)
+    expect(page.locator(".lou .bar")).to_be_in_viewport()
     press(page, "Next")
     pick(page, "Storeroom")
     page.evaluate("dispatchEvent(new PointerEvent('pointerdown'))")
@@ -320,3 +355,52 @@ def test_steps_wait_for_the_end_of_a_press_and_files_are_saved_first(
     expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
     cell(page, 5).click()
     expect(page.get_by_label("Notes")).to_have_value("Steady")
+
+
+@pytest.mark.parametrize("place", ["floor", "file"])
+def test_what_was_just_typed_goes_along_when_nothing_answers(
+    open_browser, place
+) -> None:
+    page = new_game(open_browser, width=1440, height=900)
+    game = page.url.removesuffix("/week-1")
+    if place == "file":
+        forms = [{**week_1_plan(), "do": "send", "based_on": "0"}]
+        page.request.post(f"{page.url}/plan", form=forms[0])
+        page.goto(f"{game}/week-1/file")
+        wait_for_script(page)
+    page.route(re.compile("/week-1/(workers|plan)$"), lambda _: None)
+    cell(page, 5).click()
+    page.get_by_label("Notes").fill("Steady")
+    page.get_by_label("Your estimate").fill("900")
+    let_time_pass(page, 1500)
+    cell(page, 4).click()
+    page.get_by_label("Your estimate").fill("85")
+    press(page, "Skip to week 2")
+    expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
+    cell(page, 5).click()
+    expect(page.get_by_label("Notes")).to_have_value("Steady")
+    expect(page.get_by_label("Your estimate")).to_have_value("")
+    cell(page, 4).click()
+    expect(page.get_by_label("Your estimate")).to_have_value("85")
+
+
+def test_moving_on_in_practice_and_starting_over_on_a_phone(open_browser) -> None:
+    page = open_page(open_browser, "/week-1/report", width=375, height=812)
+    wait_for_script(page)
+    for place in ("#production", "#measures", "#stock", "#coming"):
+        scrolled(page)
+        assert page.evaluate(SHOWN_ABOVE_LOU, place) > 100, place
+        press(page, "Next")
+    press(page, "Move on")
+    lou_says(page, "This was practice, so nothing is kept.")
+    page.get_by_role("link", name="Play alone").click()
+    expect(page).to_have_url(re.compile("/solo/new$"))
+    page.goto("/week-1")
+    wait_for_script(page)
+    lou_says(page, "I'm Lou.")
+
+    page.set_viewport_size({"width": 667, "height": 375})
+    page.goto("/week-1/report")
+    wait_for_script(page)
+    scrolled(page)
+    expect(page.locator(".lou .bar")).to_be_in_viewport()

@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from contextlib import suppress
 from typing import Annotated
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
@@ -22,7 +23,7 @@ from web.games.models import (
 )
 from web.games.plan_form import read_plan, values_from_plan
 from web.games.plans import read_work
-from web.games.problems import NotWeekOneYet, PlanProblem
+from web.games.problems import FieldProblem, NotWeekOneYet, PlanProblem
 from web.games.worker_files import (
     HIGHEST_ESTIMATE,
     LONGEST_NOTE,
@@ -45,6 +46,7 @@ class KeptFile(BaseModel):
 
 
 KEPT_FILES = TypeAdapter(dict[int, KeptFile])
+UNSAVED_FILES = TypeAdapter(dict[int, dict[str, str]])
 
 
 def plan_of_week_1() -> Decisions:
@@ -65,7 +67,6 @@ def starting_sheet() -> Sheet:
         f"m{machine}_training": "0",
         f"m{machine}_hours": f"{hours:g}",
         SHOWN: "",
-        FILES: "{}",
     }
 
 
@@ -74,7 +75,6 @@ def read_sheet(typed: Mapping[str, str]) -> Sheet:
         **starting_sheet(),
         **read_work(typed),
         SHOWN: typed.get(SHOWN, "")[:LONGEST_LIST_OF_STEPS],
-        FILES: _written(files_on(typed)),
     }
 
 
@@ -87,16 +87,28 @@ def files_on(sheet: Mapping[str, str]) -> dict[int, KeptFile]:
 
 
 def change_file(
-    sheet: Mapping[str, str], worker: int, estimate: str | None, note: str | None
-) -> tuple[KeptFile, str]:
-    files = files_on(sheet)
+    files: Mapping[int, KeptFile], worker: int, typed: Mapping[str, str]
+) -> KeptFile:
+    estimate, note = typed.get("estimate"), typed.get("note")
     new_estimate = check_changes(worker, estimate, note)
     old = files.get(worker, KeptFile())
-    new = KeptFile(
+    return KeptFile(
         estimate=old.estimate if estimate is None else new_estimate,
         note=old.note if note is None else note,
     )
-    return new, _written({**files, worker: new})
+
+
+def with_unsaved(files: Mapping[int, KeptFile], unsaved: str) -> dict[int, KeptFile]:
+    together = dict(files)
+    try:
+        typed = UNSAVED_FILES.validate_json(unsaved or "{}")
+    except ValidationError:
+        return together
+    for worker, boxes in typed.items():
+        for box, value in boxes.items():
+            with suppress(FieldProblem):
+                together[worker] = change_file(together, worker, {box: value})
+    return together
 
 
 def worker_to_work_out(report: WeeklyReport) -> MachineProduction:
@@ -108,8 +120,8 @@ def worker_to_work_out(report: WeeklyReport) -> MachineProduction:
     )
 
 
-def _written(files: dict[int, KeptFile]) -> str:
-    return KEPT_FILES.dump_json(files).decode()
+def written(files: Mapping[int, KeptFile]) -> str:
+    return KEPT_FILES.dump_json(dict(files)).decode()
 
 
 def check_it_is_week_1(sheet: Mapping[str, str]) -> None:
@@ -122,14 +134,14 @@ def check_it_is_week_1(sheet: Mapping[str, str]) -> None:
         raise NotWeekOneYet
 
 
-def plant_before_week_1(name: str, weeks: int, sheet: Mapping[str, str]) -> Plant:
+def plant_before_week_1(name: str, weeks: int, files: Mapping[int, KeptFile]) -> Plant:
     company = Company.before_opening_week(ONLY_COMPANY, name)
-    return _stand_in(company, weeks, files_on(sheet))
+    return _stand_in(company, weeks, files)
 
 
-def plant_after_week_1(name: str, weeks: int, sheet: Mapping[str, str]) -> Plant:
+def plant_after_week_1(name: str, weeks: int, files: Mapping[int, KeptFile]) -> Plant:
     company = Company.at_opening_week(ONLY_COMPANY, name)
-    return _stand_in(company, weeks, files_on(sheet))
+    return _stand_in(company, weeks, files)
 
 
 def _stand_in(company: Company, weeks: int, files: Mapping[int, KeptFile]) -> Plant:

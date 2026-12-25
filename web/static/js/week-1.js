@@ -1,10 +1,10 @@
 import "./bring-back.js";
-import { saveEverything } from "./floor.js";
+import { files } from "./floor.js";
 import "./lou.js";
-import { saveBeforeLeaving } from "./leaving.js";
+import { sendAlong } from "./leaving.js";
 import { waysOut } from "./lou-window.js";
 
-saveBeforeLeaving(waysOut, saveEverything);
+sendAlong(waysOut, files);
 
 const sheet = document.getElementById("plan");
 

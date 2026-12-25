@@ -1,5 +1,6 @@
 const PLACES = ["made", "cost", "stock", "coming", "sum", "file", "goodbye"];
-const NUMBER = /^(\d{1,3}(?:\.\d+)?)\s*%?$/;
+const NUMBER = /^(\d+(?:\.\d+)?|\.\d+)\s*%?$/;
+const WITH_THOUSANDS = /^\d{1,3}(,\d{3})+(?=\.)/;
 const CLOSE_ENOUGH = 1;
 export const LONGEST_ANSWER = 10;
 
@@ -10,7 +11,11 @@ export function workingOf({ good, rejects, hours, rate }) {
 }
 
 export function readAnswer(typed) {
-  const found = NUMBER.exec(typed.trim().replace(",", "."));
+  const plain = typed
+    .trim()
+    .replace(WITH_THOUSANDS, (whole) => whole.replaceAll(",", ""))
+    .replace(",", ".");
+  const found = NUMBER.exec(plain);
   return found ? Number(found[1]) : null;
 }
 
@@ -22,6 +27,11 @@ export function isWrittenIn({ place, answer }, estimate) {
   const isTheAnswer = answer && Math.round(answer) === Number(estimate);
   return place === "goodbye" || Boolean(isTheAnswer);
 }
+
+export const afterWriting = (now, worker, file, typed) =>
+  file.worker === worker.number && typed.estimate
+    ? { ...now, place: "goodbye" }
+    : now;
 
 export const goOn = (now) => ({
   ...now,

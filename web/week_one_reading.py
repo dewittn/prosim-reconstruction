@@ -4,7 +4,7 @@ from prosim.config.schema import get_default_config
 from prosim.models.report import WeeklyReport
 from web.games.crew import name_of
 from web.games.walkthrough import Walkthrough
-from web.games.week_one import files_on, worker_to_work_out
+from web.games.week_one import worker_to_work_out
 from web.report_view import MachineRow, ReportView
 
 
@@ -31,8 +31,7 @@ def view_reading(
 
 
 def has_files(now: Walkthrough) -> bool:
-    files = files_on(now.sheet).values()
-    return any(file.estimate is not None or file.note for file in files)
+    return any(file.estimate is not None or file.note for file in now.files.values())
 
 
 def view_worker(report: WeeklyReport) -> dict[str, Any]:

@@ -32,8 +32,12 @@ export function viewStep(values, { plan, machine }) {
       ? boxes.some((field) => differs.includes(field))
       : !shown.includes(name);
   const step = steps.find(isWaiting);
-  if (step) return { name: step.name, isTask: Boolean(step.boxes), others };
-  return { name: others.length ? "differs" : "send", isTask: true, others };
+  if (step) {
+    const { name, boxes = [] } = step;
+    return { name, isTask: boxes.length > 0, boxes, others };
+  }
+  const name = others.length ? "differs" : "send";
+  return { name, isTask: true, boxes: [], others };
 }
 
 export const markShown = (values, name) =>

@@ -42,15 +42,16 @@ from web.games.walkthrough import (
 )
 from web.games.week_one import (
     FILES,
-    KeptFile,
     change_file,
     check_it_is_week_1,
+    files_on,
     last_machine,
     plan_of_week_1,
     plant_after_week_1,
     plant_before_week_1,
     read_sheet,
     starting_sheet,
+    written,
 )
 from web.games.weeks_played import view_playback
 from web.games.worker_files import estimates_of
@@ -67,7 +68,7 @@ PRACTICE = "/week-1"
 PRACTICE_PLANT = "Practice plant"
 IN_A_GAME = "/s/{key}/week-1"
 READ = ["GET", "HEAD"]
-ASKED_BY_SCRIPTS = {"forecast", "workers", "watched", "reading", "file"}
+ASKED_BY_SCRIPTS = {"forecast", "workers", "watched", "reading"}
 
 
 @dataclass(frozen=True)
@@ -88,10 +89,11 @@ class Visit:
 
     @property
     def after_week_1(self) -> Plant:
-        return plant_after_week_1(self.name, self.weeks, self.now.sheet)
+        return plant_after_week_1(self.name, self.weeks, self.now.files)
 
-    def before_week_1(self, sheet: Mapping[str, str]) -> Plant:
-        return plant_before_week_1(self.name, self.weeks, sheet)
+    def before_week_1(self, typed: Mapping[str, str]) -> Plant:
+        files = files_on(typed) if self.is_practice else self.now.files
+        return plant_before_week_1(self.name, self.weeks, files)
 
 
 def _visit(request: Request, db: Database) -> Visit:
@@ -147,7 +149,7 @@ def choose(visit: OnVisit, db: Database, form: Form) -> Response:
         start_walkthrough(db, plant)
         return _go_to(visit.home)
     if what == "leave":
-        leave_walkthrough(db, plant)
+        leave_walkthrough(db, plant, text(form, "files"))
     return _go_to(f"/s/{plant.key}")
 
 
@@ -205,7 +207,7 @@ def _keep(
     visit: Visit, db: Session, typed: Mapping[str, str]
 ) -> tuple[dict[str, str], int]:
     if visit.plant is None:
-        return read_sheet(typed), 0
+        return {**read_sheet(typed), FILES: written(files_on(typed))}, 0
     now = keep_sheet(db, visit.plant, typed, typed.get("based_on", ""))
     return now.sheet, now.saves
 
@@ -226,41 +228,24 @@ def forecast(visit: OnVisit, form: Form) -> Response:
 
 @router.post(f"{PRACTICE}/workers")
 @router.post(f"{IN_A_GAME}/workers")
-def change_worker_file(_visit: OnVisit, form: Form) -> Response:
+def change_worker_file(visit: OnVisit, db: Database, form: Form) -> Response:
     typed = {field: text(form, field) for field in form}
     worker = whole_number(typed.get("worker", ""))
+    in_the_tab = files_on(typed)
     try:
-        file, files = change_file(
-            typed, worker, typed.get("estimate"), typed.get("note")
-        )
+        if visit.plant:
+            file = keep_file(db, visit.plant, worker, typed)
+        else:
+            file = change_file(in_the_tab, worker, typed)
     except FieldProblem as problem:
-        return _tell_mistake(problem)
-    return JSONResponse({"file": _view_file(worker, file), "files": files})
-
-
-@router.post(f"{IN_A_GAME}/file")
-def change_file_after_week_1(visit: OnVisit, db: Database, form: Form) -> Response:
-    assert visit.plant is not None
-    typed = {field: text(form, field) for field in form}
-    worker = whole_number(typed.get("worker", ""))
-    try:
-        file = keep_file(
-            db, visit.plant, worker, typed.get("estimate"), typed.get("note")
-        )
-    except FieldProblem as problem:
-        return _tell_mistake(problem)
-    except NotWeekOneYet as problem:
-        return JSONResponse({"problem": problem.message}, 409)
-    return JSONResponse({"file": _view_file(worker, file)})
-
-
-def _view_file(worker: int, file: KeptFile) -> dict[str, Any]:
-    return {"worker": worker, **file.model_dump(), "mark": "0"}
-
-
-def _tell_mistake(problem: FieldProblem) -> Response:
-    mistakes = {problem.field: problem.message}
-    return JSONResponse({"problem": problem.message, "mistakes": mistakes}, 422)
+        mistakes = {problem.field: problem.message}
+        return JSONResponse({"problem": problem.message, "mistakes": mistakes}, 422)
+    answer: dict[str, Any] = {
+        "file": {"worker": worker, **file.model_dump(), "mark": "0"}
+    }
+    if visit.is_practice:
+        answer["files"] = written({**in_the_tab, worker: file})
+    return JSONResponse(answer)
 
 
 @router.post(f"{IN_A_GAME}/reading")
@@ -349,7 +334,7 @@ def file_after_week_1(request: Request, visit: OnVisit, db: Database) -> Respons
         return _go_to(visit.home)
     plant, now = visit.after_week_1, visit.now
     plan = fill_in_plan(plant, plant.game.week, FillIn.REPEAT)
-    sheet = Sheet({**values_from_plan(plan), FILES: "{}"})
+    sheet = _with_files(visit, Sheet(values_from_plan(plan)))
     page = view_floor_page(
         plant, view_student_week(db, plant), sheet.values, sheet.mistakes
     )
@@ -365,13 +350,18 @@ def file_after_week_1(request: Request, visit: OnVisit, db: Database) -> Respons
         "sheet": sheet,
         "is_open": False,
         "based_on": "0",
-        "files_at": f"{visit.home}/{'workers' if visit.is_practice else 'file'}",
     }
     return _show(request, "look/plant/floor.html", visit, db, plant, facts)
 
 
 def _can_see_results(visit: Visit) -> bool:
     return visit.is_practice or visit.now.stage.has_results
+
+
+def _with_files(visit: Visit, sheet: Sheet) -> Sheet:
+    if visit.is_practice:
+        return replace(sheet, values={FILES: "{}", **sheet.values})
+    return sheet
 
 
 def _show_floor(
@@ -382,6 +372,7 @@ def _show_floor(
     saves: int,
     problem: Problem | None = None,
 ) -> Response:
+    sheet = _with_files(visit, sheet)
     plant = visit.before_week_1(sheet.values)
     this_week = view_student_week(db, plant)
     page = view_floor_page(plant, this_week, sheet.values, sheet.mistakes)
@@ -400,6 +391,7 @@ def _with_the_guide(page: FloorPage) -> FloorPage:
     plan, machine = plan_of_week_1(), last_machine()
     week_1 = {
         "plan": values_from_plan(plan),
+        "start": starting_sheet(),
         "machine": machine,
         "worker": plan.machine_decisions[-1].operator_id,
     }

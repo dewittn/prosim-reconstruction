@@ -104,6 +104,7 @@ export function readPage(values = readSheet()) {
     isOpen,
     keepsFiles,
     fileOf,
+    typing,
     values,
     stations,
     crew: viewCrew(

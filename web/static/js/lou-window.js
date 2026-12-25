@@ -58,7 +58,20 @@ export function scrollTo(target) {
 export function show(target) {
   if (!target.matches("button, input, a[href]")) target.tabIndex = -1;
   target.focus({ preventScroll: true });
+  if (target.matches('input[type="text"]')) target.select();
   scrollTo(target);
+}
+
+export const isFixed = () => getComputedStyle(lou).position === "fixed";
+
+export function isInView() {
+  const { top, bottom } = lou.getBoundingClientRect();
+  return top >= 0 && bottom <= innerHeight;
+}
+
+export function bringLouIntoView() {
+  if (isFixed() || isInView()) return;
+  lou.scrollIntoView({ block: "start", behavior: wayToScroll() });
 }
 
 function isUnderLou(element) {

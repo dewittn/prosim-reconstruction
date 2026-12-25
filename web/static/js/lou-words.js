@@ -60,6 +60,7 @@ function about({ floor, rules, week_1: week1 }, values) {
     amount: plan.raw_materials_regular,
     arrives: floor.week + rules.waits.raw_materials_regular,
     name: floor.workers[worker].name,
+    machine,
     place: placeName(machine),
     makes: whatItMakes(machine, productOf(planned("part_type"))),
     hours: planned("hours"),
@@ -91,6 +92,15 @@ const SAYS = {
     `The plan for week ${floor.week} was different from yours. Still to change: ${placesIn(others)}. Put it back, or change it yourself.`,
 };
 
+const INSTEAD = {
+  material: ({ amount }, typed) =>
+    `The regular order ${typed.trim() ? `says ${typed.trim()}` : "is empty"}. Make it ${amount}.`,
+  product: ({ makes, machine }, typed) =>
+    `${capital(placeName(machine))} is set to ${whatItMakes(machine, productOf(typed)) || "nothing"}. Make it ${makes}.`,
+  hours: ({ hours, place }, typed) =>
+    `The hours for ${place} ${typed.trim() ? `say ${typed.trim()}` : "are empty"}. Make them ${hours}.`,
+};
+
 const WAITS_FOR = {
   material: ({ amount }) => `${amount} in the regular order`,
   worker: ({ name, place }) => `${name} on ${place}`,
@@ -118,16 +128,25 @@ export function placesIn(fields) {
   return `${named.join(", ")} and ${more} more`;
 }
 
-export function whatLouSays({ name, others }, facts, values) {
+function whatIsThereNow({ name, boxes = [] }, known, { start }, values) {
+  const [field] = boxes;
+  const isUntouched = values[field] === start[field];
+  return isUntouched || !INSTEAD[name]
+    ? ""
+    : INSTEAD[name](known, values[field] ?? "");
+}
+
+export function whatLouSays(step, facts, values) {
+  const { name, others } = step;
   const known = about(facts, values);
   const wait = WAITS_FOR[name]?.(known);
   const isTaken = name === "worker" && known.isSomeoneElseThere;
   const kept = others.length ? "Your other changes are kept. " : "";
-  return {
-    says: SAYS[name](known, others),
-    waits:
-      wait && (kept || isTaken) ? `${kept}I'm still waiting for ${wait}.` : "",
-  };
+  const instead = whatIsThereNow(step, known, facts.week_1, values);
+  const waiting =
+    wait && (kept || isTaken) ? `I'm still waiting for ${wait}.` : "";
+  const waits = instead || waiting;
+  return { says: SAYS[name](known, others), waits: waits && kept + waits };
 }
 
 const stockWords = (amount) => (amount ? count(amount) : "no");

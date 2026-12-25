@@ -14,13 +14,12 @@ from web.games.problems import (
 )
 from web.games.saving import all_or_nothing, wait_for_turn
 from web.games.week_one import (
-    FILES,
     KeptFile,
     change_file,
     check_it_is_week_1,
-    files_on,
     read_sheet,
     starting_sheet,
+    with_unsaved,
     worker_to_work_out,
 )
 from web.games.worker_files import fill_in_file
@@ -55,6 +54,7 @@ class Walkthrough(BaseModel):
     saves: int = 0
     place: Place = Place.MADE
     answer: str = ""
+    files: dict[int, KeptFile] = {}
 
 
 def offer_walkthrough(plant: Plant) -> None:
@@ -78,10 +78,10 @@ def start_walkthrough(db: Session, plant: Plant) -> None:
             _write(plant, now.model_copy(update={"stage": Stage.PLANNING}))
 
 
-def leave_walkthrough(db: Session, plant: Plant) -> None:
+def leave_walkthrough(db: Session, plant: Plant, unsaved: str = "") -> None:
     with all_or_nothing(db):
         now = _in_turn(db, plant)
-        for worker, file in files_on(now.sheet).items():
+        for worker, file in with_unsaved(now.files, unsaved).items():
             fill_in_file(plant, worker, file.estimate, file.note)
         plant.walkthrough_json = None
 
@@ -95,16 +95,16 @@ def keep_place(db: Session, plant: Plant, place: Place, answer: str) -> None:
 
 
 def keep_file(
-    db: Session, plant: Plant, worker: int, estimate: str | None, note: str | None
+    db: Session, plant: Plant, worker: int, typed: Mapping[str, str]
 ) -> KeptFile:
     with all_or_nothing(db):
-        now = _with_results(db, plant)
-        file, files = change_file(now.sheet, worker, estimate, note)
-        changes: dict[str, object] = {"sheet": {**now.sheet, FILES: files}}
+        now = _in_turn(db, plant)
+        file = change_file(now.files, worker, typed)
+        now = now.model_copy(update={"files": {**now.files, worker: file}})
         asked = worker_to_work_out(plant.company.reports[0]).operator_id
-        if worker == asked and estimate is not None and file.estimate is not None:
-            changes["place"] = Place.GOODBYE
-        _write(plant, now.model_copy(update=changes))
+        if now.stage.has_results and worker == asked and typed.get("estimate"):
+            now = now.model_copy(update={"place": Place.GOODBYE})
+        _write(plant, now)
     return file
 
 

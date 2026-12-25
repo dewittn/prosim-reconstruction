@@ -11,9 +11,13 @@ from prosim.models.opening import opening_report
 from tests.guided import (
     STAGES,
     bring_to,
+    facts_of,
+    files_in,
     note_place,
     save,
     send,
+    stored,
+    value_on,
     week_1_plan,
 )
 from tests.saved_games import every_row
@@ -36,29 +40,6 @@ from web.games.walkthrough import offer_walkthrough, walkthrough_of
 FINISHED = "Start week 2"
 ROOT = Path(__file__).parent
 PRINTED = (ROOT.parent / "archive/data/week1.txt").read_text(encoding="latin-1")
-
-
-def facts_of(page: str) -> dict:
-    [found] = re.findall(r"data-reading>(.*?)</script>", page, re.DOTALL)
-    return json.loads(found)
-
-
-def files_in(plant: str) -> list[tuple]:
-    with get_db_context() as db:
-        files = find_plant(db, plant.removeprefix("/s/")).worker_files
-        return [(each.worker, each.estimate, each.note) for each in files]
-
-
-def stored(plant: str) -> dict:
-    with get_db_context() as db:
-        find_plant(db, plant.removeprefix("/s/")).last_visit = None
-        db.commit()
-    return every_row()
-
-
-def value_on(page: str, field: str) -> str:
-    [found] = re.findall(rf'name="{field}"[^>]*value="([^"]*)"', page)
-    return found
 
 
 def test_a_new_solo_game_offers_to_show_the_player_around(client) -> None:
@@ -111,7 +92,8 @@ def test_a_game_is_the_same_however_week_1_was_left(client, stage) -> None:
     assert stored(plant) != never_offered
     left = client.post(f"{plant}/week-1", data={"do": "leave"})
     assert left.headers["location"] == plant
-    assert files_in(plant) == ([(5, 65, "")] if stage == "filed" else [])
+    estimate = [(5, 65, "")] if stage == "filed" else []
+    assert sorted(files_in(plant)) == [*estimate, (9, None, "Slow")]
     now = stored(plant)
     assert {**now, "worker_files": []} == {**never_offered, "worker_files": []}
     page = client.get(plant)
@@ -293,7 +275,7 @@ def test_a_forecast_of_week_1_uses_the_estimates_typed_in_it(client, home) -> No
         "note": "Quick",
         "mark": "0",
     }
-    typed = week_1_plan(files=answer["files"])
+    typed = week_1_plan(files=answer["files"]) if "files" in answer else week_1_plan()
     faster = client.post(f"{home}/forecast", data=typed).json()
     assert faster["loads"]["X"]["made"] > plain["loads"]["X"]["made"]
 
@@ -302,26 +284,6 @@ def test_a_forecast_of_week_1_uses_the_estimates_typed_in_it(client, home) -> No
     assert set(wrong.json()["mistakes"]) == {"estimate"}
     unread = client.post(f"{home}/forecast", data=week_1_plan(m1_hours="lots"))
     assert unread.status_code == 422
-
-
-def test_files_that_make_no_sense_are_left_out(client) -> None:
-    for files in ["nonsense", "[1]", '{"3": {"estimate": 9999}}', '{"x": 1}']:
-        page = save(client, "/week-1", files=files).text
-        assert value_on(page, "files") == "{}"
-    odd = save(client, "/week-1", files='{"99": {"estimate": 80}}').text
-    assert value_on(odd, "files") == "{}"
-
-
-def test_a_full_set_of_files_fits(client) -> None:
-    files = json.dumps(
-        {worker: {"estimate": 200, "note": "\u00e9" * 60} for worker in range(1, 29)}
-    )
-    home = f"{new_solo_with_offer(client)}/week-1"
-    client.post(home, data={"do": "start"})
-    assert send(client, home, files=files).status_code == 303
-    with get_db_context() as db:
-        plant = find_plant(db, home.split("/")[2])
-        assert len(json.loads(walkthrough_of(plant).sheet["files"])) == 28
 
 
 def test_the_floor_of_week_1_starts_with_one_worker_at_the_gate(client) -> None:
@@ -355,7 +317,7 @@ def test_leaving_in_one_window_ends_week_1_in_another(client) -> None:
     bring_to(client, plant, "planning")
     client.post(home, data={"do": "leave"})
     assert client.get(f"{home}/news").json()["plan"]
-    for part in ("forecast", "workers", "watched", "reading", "file"):
+    for part in ("forecast", "workers", "watched", "reading"):
         assert client.post(f"{home}/{part}", data=week_1_plan()).status_code == 409
     assert send(client, home).headers["location"] == plant
     assert client.post(home, data={"do": "start"}).headers["location"] == plant
@@ -397,7 +359,6 @@ def test_the_place_in_the_report_is_kept_for_any_device(client) -> None:
     home = f"{plant}/week-1"
     bring_to(client, plant, "planning")
     assert note_place(client, home, "cost") == 409
-    assert client.post(f"{home}/file", data={"worker": "5"}).status_code == 409
     assert client.get(f"{home}/file").headers["location"] == home
 
     send(client, home)
@@ -410,74 +371,15 @@ def test_the_place_in_the_report_is_kept_for_any_device(client) -> None:
 
     note_place(client, home, "file", "65")
     assert client.get(home).headers["location"] == f"{home}/file"
-    wrong = client.post(f"{home}/file", data={"worker": "5", "estimate": "900"})
+    wrong = client.post(f"{home}/workers", data={"worker": "5", "estimate": "900"})
     assert set(wrong.json()["mistakes"]) == {"estimate"}
-    client.post(f"{home}/file", data={"worker": "5", "estimate": "65"})
-    client.post(f"{home}/file", data={"worker": "5", "note": "Steady"})
+    client.post(f"{home}/workers", data={"worker": "5", "estimate": "65"})
+    client.post(f"{home}/workers", data={"worker": "5", "note": "Steady"})
     facts = facts_of(client.get(f"{home}/report").text)
     assert (facts["place"], facts["has_files"]) == ("goodbye", True)
     page = client.get(f"{home}/file").text
     assert '"estimate": 65' in page
     assert "Steady" in page
-
-
-@pytest.mark.parametrize("stage", ["planning", "goodbye"])
-def test_what_was_written_in_the_files_goes_along(client, stage) -> None:
-    plant = new_solo_with_offer(client)
-    home = f"{plant}/week-1"
-    client.post(home, data={"do": "start"})
-    before = stored(plant)
-    earlier = json.dumps({"5": {"estimate": 90, "note": "Early"}, "2": {"note": "?"}})
-    expected = [(2, None, "?"), (5, 90, "Early")]
-    if stage == "planning":
-        save(client, home, files=earlier)
-    else:
-        send(client, home, files=earlier)
-        assert '"estimate": 90' in client.get(f"{home}/file").text
-        note_place(client, home, "file", "65")
-        client.post(f"{home}/file", data={"worker": "3", "estimate": "80"})
-        client.post(f"{home}/file", data={"worker": "5", "estimate": "65"})
-        expected = [(2, None, "?"), (3, 80, ""), (5, 65, "Early")]
-    assert files_in(plant) == []
-
-    for _ in range(2):
-        left = client.post(home, data={"do": "leave"})
-        assert left.headers["location"] == plant
-        assert sorted(files_in(plant)) == expected
-    after = stored(plant)
-    changed = {table for table in after if after[table] != before[table]}
-    assert changed == {"plants", "worker_files"}
-    assert "week-1" not in client.get(plant).text
-
-
-def test_an_empty_file_is_not_carried(client) -> None:
-    plant = new_solo_with_offer(client)
-    bring_to(client, plant, "watched")
-    home = f"{plant}/week-1"
-    client.post(f"{home}/file", data={"worker": "5", "estimate": "", "note": ""})
-    note_place(client, home, "goodbye")
-    assert not facts_of(client.get(f"{home}/report").text)["has_files"]
-    client.post(home, data={"do": "leave"})
-    assert files_in(plant) == []
-
-
-def test_what_the_game_already_has_is_left_alone(client) -> None:
-    plant = new_solo_with_offer(client)
-    bring_to(client, plant, "filed")
-    client.post(f"{plant}/week-1/file", data={"worker": "5", "note": "Guess"})
-    form = {"worker": "5", "estimate": "70", "note": "Mine", "based_on": "0"}
-    assert client.post(f"{plant}/workers", data=form).status_code == 200
-    client.post(f"{plant}/week-1", data={"do": "leave"})
-    assert files_in(plant) == [(5, 70, "Mine")]
-
-
-def test_a_note_the_game_already_has_is_kept_beside_the_estimate(client) -> None:
-    plant = new_solo_with_offer(client)
-    bring_to(client, plant, "filed")
-    form = {"worker": "5", "note": "Mine", "based_on": "0"}
-    assert client.post(f"{plant}/workers", data=form).status_code == 200
-    client.post(f"{plant}/week-1", data={"do": "leave"})
-    assert files_in(plant) == [(5, 65, "Mine")]
 
 
 def test_the_next_week_is_the_same_with_the_walkthrough_and_without(client) -> None:

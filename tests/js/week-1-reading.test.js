@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { whatLouReads } from "../../web/static/js/lou-words.js";
 import {
+  afterWriting,
   giveAnswer,
   goOn,
   isWrittenIn,
@@ -72,7 +73,12 @@ test("an answer can be typed in more than one way", () => {
   expect(["65", " 65 % ", "65%", "65.1", "65,1"].map(readAnswer)).toEqual([
     65, 65, 65, 65.1, 65.1,
   ]);
-  for (const other of ["", "fast", "-65", "1e2", "6 5"])
+  const wrong = ["1000", "1302.5", "1,302.5", ".65", "0,65"];
+  expect(wrong.map(readAnswer)).toEqual([1000, 1302.5, 1302.5, 0.65, 0.65]);
+  expect(readAnswer("65,125")).toBe(65.125);
+  for (const answer of wrong.map(readAnswer))
+    expect(viewReading(giveAnswer(atTheSum, worker, answer))).toBe("wrong");
+  for (const other of ["", ".", "fast", "-65", "1e2", "6 5"])
     expect(readAnswer(other)).toBeNull();
 });
 
@@ -84,6 +90,21 @@ test("Lou's stops come in turn", () => {
     now = goOn(now);
   }
   expect(seen).toEqual(["made", "cost", "stock", "coming", "sum", "file"]);
+});
+
+test("only this worker's own estimate ends the reading", () => {
+  const now = { place: "file", answer: "65" };
+  const after = (number, typed) =>
+    afterWriting(now, worker, { worker: number }, typed).place;
+  expect(after(5, { estimate: "65" })).toBe("goodbye");
+  expect(after(3, { estimate: "65" })).toBe("file");
+  expect(after(5, { note: "Steady" })).toBe("file");
+  expect(after(5, { estimate: "" })).toBe("file");
+});
+
+test("a rush order is called one", () => {
+  expect(said("coming")).toContain("10,000 by rush order in week 2");
+  expect(said("coming").match(/rush/g)).toHaveLength(1);
 });
 
 test("an earlier guess in the file isn't taken for the answer", () => {

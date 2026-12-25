@@ -1,19 +1,9 @@
-const LONGEST_WAIT_TO_LEAVE = 2000;
-
-const pause = (milliseconds) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, milliseconds);
+export function sendAlong(waysOut, files) {
+  waysOut.addEventListener("submit", files.letGo);
+  waysOut.addEventListener("click", ({ target }) => {
+    if (target.closest("a")) files.letGo();
   });
-
-export function saveBeforeLeaving(forms, save) {
-  let isSaved = false;
-  forms.addEventListener("submit", async (event) => {
-    if (isSaved) return;
-    event.preventDefault();
-    const { target, submitter } = event;
-    await Promise.race([save(), pause(LONGEST_WAIT_TO_LEAVE)]);
-    await pause(0);
-    isSaved = true;
-    target.requestSubmit(submitter);
+  waysOut.addEventListener("formdata", ({ formData }) => {
+    formData.set("files", JSON.stringify(files.unsaved()));
   });
 }

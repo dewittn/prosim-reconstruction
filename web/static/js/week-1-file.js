@@ -11,6 +11,7 @@ import {
 } from "./floor-page.js";
 import {
   afterEachPress,
+  bringLouIntoView,
   firstInSight,
   goodbye,
   isBeingPressed,
@@ -22,7 +23,7 @@ import {
   speak,
   waysOut,
 } from "./lou-window.js";
-import { saveBeforeLeaving } from "./leaving.js";
+import { sendAlong } from "./leaving.js";
 import { whatLouReads } from "./lou-words.js";
 import { keepCurrentWith } from "./news.js";
 import {
@@ -33,7 +34,7 @@ import {
   rememberReading,
 } from "./practice.js";
 import { html } from "./tags.js";
-import { isWrittenIn } from "./week-1-reading.js";
+import { afterWriting, isWrittenIn } from "./week-1-reading.js";
 import { keepWorkerFiles } from "./worker-files.js";
 
 const main = document.querySelector("main");
@@ -54,11 +55,9 @@ const files = keepWorkerFiles({
   workers,
   sendAlong: onSheet.sendAlong,
   savedWords: sheet.dataset.fileWords,
-  onSaved(saved, { estimate }) {
+  onSaved(saved, typed) {
     onSheet.keep(saved);
-    if (saved.file.worker === worker.number && estimate) {
-      now = { ...now, place: "goodbye" };
-    }
+    now = afterWriting(now, worker, saved.file, typed);
     if (!isPractice) return;
     rememberFiles(saved.files);
     rememberReading(now);
@@ -96,9 +95,10 @@ function follow() {
   ringAround(find());
 }
 
-saveBeforeLeaving(waysOut, files.saveBeforeLeaving);
+sendAlong(waysOut, files);
 openFloor({ isOpen: false, keepsFiles: true, fileOf: files.read });
 if (viewPage().selection.isUnchosen) look({ worker: worker.number });
+bringLouIntoView();
 listen(main, files);
 listenToKeys({ "show me": () => show(document.querySelector(find())) });
 afterEachPress(follow);

@@ -39,6 +39,8 @@ export function keepWorkerFiles({
   let files = openFiles(workers);
   let line = Promise.resolve();
   let timer;
+  let isLetGo = false;
+  let control = new AbortController();
 
   const canSave = (file) =>
     Object.keys(file.typed).length > 0 && !file.newer && !file.isBad;
@@ -54,7 +56,7 @@ export function keepWorkerFiles({
 
   async function save(worker) {
     const file = files.get(worker);
-    if (!canSave(file)) return;
+    if (isLetGo || !canSave(file)) return;
     const work = { ...file.typed };
     const body = new URLSearchParams({
       worker,
@@ -63,7 +65,8 @@ export function keepWorkerFiles({
       ...sendAlong(),
     });
     try {
-      const options = { method: "POST", body, keepalive: true };
+      const { signal } = control;
+      const options = { method: "POST", body, keepalive: true, signal };
       const { status, text } = await ask(address, LONGEST_WAIT, options);
       if (status >= SITE_TROUBLE) throw new Error("No answer");
       const answer = JSON.parse(text);
@@ -77,6 +80,7 @@ export function keepWorkerFiles({
         }
       }
     } catch {
+      if (isLetGo) return;
       file.says = NOT_YET;
       clearTimeout(timer);
       timer = setTimeout(saveAll, MILLISECONDS_BEFORE_TRYING_AGAIN);
@@ -126,6 +130,18 @@ export function keepWorkerFiles({
     return [...files].find(isStuck)?.[0] ?? 0;
   }
 
+  const unsaved = () =>
+    Object.fromEntries(
+      [...files]
+        .filter(([, { typed }]) => Object.keys(typed).length > 0)
+        .map(([worker, { typed }]) => [worker, typed]),
+    );
+
+  function letGo() {
+    isLetGo = true;
+    control.abort();
+  }
+
   async function saveBeforeLeaving() {
     await saveAll();
     return stuck();
@@ -136,9 +152,24 @@ export function keepWorkerFiles({
   }
 
   addEventListener("pagehide", saveAll);
+  addEventListener("pageshow", ({ persisted }) => {
+    if (!persisted || !isLetGo) return;
+    isLetGo = false;
+    control = new AbortController();
+  });
   addEventListener("beforeunload", (event) => {
+    if (isLetGo) return;
     const { newer, isBad, says } = files.get(stuck()) ?? {};
     if (newer || isBad || says === NOT_YET) event.preventDefault();
   });
-  return { read, type, settle, stuck, saveBeforeLeaving, takeNew };
+  return {
+    read,
+    type,
+    settle,
+    stuck,
+    saveBeforeLeaving,
+    takeNew,
+    unsaved,
+    letGo,
+  };
 }

@@ -37,7 +37,7 @@ const start = {
   files: "{}",
 };
 const facts = {
-  week_1: week1,
+  week_1: { ...week1, start },
   floor: {
     week: 1,
     truck_week: 7,
@@ -137,7 +137,7 @@ test("any other change is found at the end, and only that is put back", () => {
   for (const field of others) {
     const changed = { ...finished, [field]: "77" };
     const step = viewStep(changed, week1);
-    expect(step).toEqual({ name: "differs", isTask: true, others: [field] });
+    expect(step).toMatchObject({ name: "differs", others: [field] });
     expect(asItWas(plan, step.others)).toEqual({ [field]: plan[field] });
     expect(nameOf({ ...changed, ...asItWas(plan, step.others) })).toBe("send");
   }
@@ -148,6 +148,7 @@ test("a change elsewhere does not stop a step, and Lou says what is waited for",
   expect(step).toEqual({
     name: "material",
     isTask: true,
+    boxes: ["raw_materials_regular"],
     others: ["m1_hours"],
   });
   expect(whatLouSays(step, facts, start).waits).toBe(
@@ -234,4 +235,29 @@ test("every step points somewhere", () => {
   expect(pointsAt("m1_hours")).toBe('.station[data-machine="1"]');
   expect(pointsAt("quality_budget")).toBe('.cell[data-room="office"]');
   expect(pointsAt("part_orders_x")).toStartWith(".cell[data-room=");
+});
+
+test("Lou says what a box holds instead", () => {
+  const waitsAt = (changes) => {
+    const values = { ...start, shown: "place", ...changes };
+    return whatLouSays(viewStep(values, week1), facts, values).waits;
+  };
+  const typed = (text, more) =>
+    waitsAt({ raw_materials_regular: text, ...more });
+  expect(typed("100000")).toBe("The regular order says 100000. Make it 10000.");
+  expect(typed("lots ")).toBe("The regular order says lots. Make it 10000.");
+  expect(typed("")).toBe("The regular order is empty. Make it 10000.");
+  expect(typed("0")).toBe("");
+  expect(typed("9000", { m1_hours: "50" })).toBe(
+    "Your other changes are kept. The regular order says 9000. Make it 10000.",
+  );
+  const there = { ...does.material, ...does.worker };
+  expect(waitsAt({ ...there, m9_part_type: "2" })).toBe(
+    "Assembly machine 5 is set to Y. Make it Z.",
+  );
+  const hours = { ...there, ...does.product };
+  expect(waitsAt({ ...hours, m9_hours: "4020" })).toBe(
+    "The hours for assembly machine 5 say 4020. Make them 40.",
+  );
+  expect(waitsAt(hours)).toBe("");
 });

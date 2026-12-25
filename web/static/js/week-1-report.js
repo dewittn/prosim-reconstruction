@@ -2,6 +2,8 @@ import { ask } from "./asking.js";
 import {
   firstInSight,
   goodbye,
+  isFixed,
+  isInView,
   key,
   listenToKeys,
   lou,
@@ -13,7 +15,6 @@ import {
   waysOut,
   wayToScroll,
 } from "./lou-window.js";
-import { saveBeforeLeaving } from "./leaving.js";
 import { afterEachChange } from "./live.js";
 import { whatLouReads } from "./lou-words.js";
 import {
@@ -58,6 +59,7 @@ let now = {
   answer: report.answer,
 };
 let line = Promise.resolve();
+const leaving = new AbortController();
 
 const pause = (milliseconds) =>
   new Promise((resolve) => {
@@ -66,12 +68,14 @@ const pause = (milliseconds) =>
 
 async function send({ place, answer }) {
   const body = new URLSearchParams({ place, answer });
-  const options = { method: "POST", body, keepalive: true };
+  const { signal } = leaving;
+  const options = { method: "POST", body, keepalive: true, signal };
   try {
     const { status } = await ask(`${home}/reading`, LONGEST_WAIT, options);
     if (status === WEEK_1_IS_OVER) location.reload();
     if (status < 400) return;
   } catch (trouble) {
+    if (signal.aborted) return;
     console.debug("The place in the report isn't saved yet.", trouble);
   }
   await pause(MILLISECONDS_BEFORE_TRYING_AGAIN);
@@ -126,7 +130,7 @@ function tell() {
 function bringIntoView() {
   const place = firstInSight(PLACES[viewReading(now)]);
   const target = place && document.querySelector(place);
-  if (getComputedStyle(lou).position === "fixed") {
+  if (isFixed()) {
     if (target) scrollTo(target);
     return;
   }
@@ -142,7 +146,7 @@ function goTo(next) {
   bringIntoView();
 }
 
-saveBeforeLeaving(waysOut, () => line);
+waysOut.addEventListener("submit", () => leaving.abort());
 sum.addEventListener("submit", (event) => {
   event.preventDefault();
   const box = sum.elements.pace;
@@ -173,4 +177,4 @@ if (isPractice) {
 }
 afterEachChange(tell);
 tell();
-if (now.place !== "made") bringIntoView();
+if (now.place !== "made" || isFixed() || !isInView()) bringIntoView();
