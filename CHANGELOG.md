@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The web and the command line list a game's companies by efficiency since week 1
 
 ### Fixed
+- `prosim load --file` and `prosim process --state` open the file they are given. The first opened save slot 1 instead, and the second started a new game
 - Web pages load with the current version of Starlette
 - A refused plan on the web comes back as it was typed
 - Budgets and orders on the command line refuse negative numbers and text, and ask again

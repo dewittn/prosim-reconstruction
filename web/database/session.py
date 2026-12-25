@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from web.config import get_settings
 from web.games.models import Base
 
-_engine = None
-_SessionLocal = None
+_engine: Engine | None = None
+_SessionLocal: sessionmaker[Session] | None = None
 
 SECONDS_TO_WAIT = 30
 TABLES_VERSION = 7
@@ -30,7 +30,7 @@ def _enforce_foreign_keys(connection: Connection, _record: object) -> None:
     connection.execute("PRAGMA foreign_keys = ON")
 
 
-def get_engine():
+def get_engine() -> Engine:
     global _engine
     if _engine is None:
         config = get_settings()
@@ -53,7 +53,7 @@ def get_engine():
     return _engine
 
 
-def get_session_factory() -> sessionmaker:
+def get_session_factory() -> sessionmaker[Session]:
     global _SessionLocal
     if _SessionLocal is None:
         _SessionLocal = sessionmaker(

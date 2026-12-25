@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Any
 
 from prosim.config.defaults import (
     ASSEMBLY_PRODUCTION_RATES,
@@ -43,11 +44,11 @@ class CalibrationReport:
     reject_analysis: list[RejectRateAnalysis]
     efficiency_analysis: dict[str, float]
     cost_analysis: dict[str, float]
-    recommended_config_updates: dict[str, any]
+    recommended_config_updates: dict[str, Any]
 
 
 def analyze_reject_rate_from_report(
-    report,
+    report: WeeklyReport,
     quality_budget: float | None = None,
 ) -> RejectRateAnalysis:
     all_production = (
@@ -71,7 +72,7 @@ def analyze_reject_rate_from_report(
 
 
 def analyze_production_rates_from_report(
-    report,
+    report: WeeklyReport,
     config: ProsimConfig | None = None,
 ) -> list[ProductionRateAnalysis]:
     production = (config or get_default_config()).production
@@ -181,7 +182,7 @@ CALIBRATION_DATA = {
 
 
 def analyze_operator_efficiency_from_report(
-    report,
+    report: WeeklyReport,
 ) -> dict[str, list[float]]:
     efficiencies: dict[str, list[float]] = {
         "parts": [],
@@ -240,7 +241,7 @@ def calculate_efficiency_statistics(
 
 
 def derive_labor_rate_from_report(
-    report,
+    report: WeeklyReport,
 ) -> float:
     total_labor = (
         report.weekly_costs.x_costs.labor
@@ -261,7 +262,7 @@ def derive_labor_rate_from_report(
 
 
 def derive_cost_rates_from_report(
-    report,
+    report: WeeklyReport,
 ) -> dict[str, float]:
     wc = report.weekly_costs
 
@@ -303,9 +304,9 @@ def derive_cost_rates_from_report(
 
 
 def estimate_machine_repair_probability_from_reports(
-    reports: list,
+    reports: list[WeeklyReport],
 ) -> float:
-    total_repairs = 0
+    total_repairs = 0.0
     total_machine_weeks = 0
 
     for report in reports:
@@ -329,7 +330,7 @@ def get_stochastic_config(
     repair_probability: float = 0.10,
     demand_variance_enabled: bool = True,
     random_seed: int | None = None,
-) -> dict:
+) -> dict[str, Any]:
     return {
         "machine_repair_probability": repair_probability,
         "demand_variance_enabled": demand_variance_enabled,

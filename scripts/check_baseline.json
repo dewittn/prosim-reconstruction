@@ -1,14 +1,5 @@
 {
-  "types": {
-    "prosim/cli/main.py [arg-type]": 5,
-    "prosim/cli/main.py [assignment]": 1,
-    "prosim/cli/main.py [union-attr]": 3,
-    "prosim/engine/calibration.py [assignment]": 1,
-    "prosim/engine/calibration.py [no-any-return]": 1,
-    "prosim/engine/calibration.py [no-untyped-def]": 5,
-    "prosim/engine/calibration.py [valid-type]": 1,
-    "web/database/session.py [no-untyped-def]": 1
-  },
+  "types": {},
   "comments": {},
   "format": {}
 }
