@@ -1703,7 +1703,7 @@ $28,909 is what the products of week 1 come to at the round amounts, X $3.22, Y 
 
 **Category**: Core Mechanic
 
-> **Engine status**: NOT applied. The engine still uses the older estimates for workers 10 to 28.
+> **Engine status**: Applied to workers 10 to 28 in December 2026. Before that, their abilities were guesses. Workers 1 to 9 keep the figures fitted to `week1.txt`.
 
 ### The Discovery
 
@@ -1765,7 +1765,7 @@ The factors are fitted to these twelve workers: poor 0.80, fair 0.90, average 1.
 ### Implications
 
 1. The rows of the training matrix, which we called quality tiers, look like days or weeks already worked without training.
-2. Workers 10 to 28 could be set from evidence instead of estimates.
+2. Workers 10 to 28 are now set from this table. For 13, 18 and 26 the factor is the one seen in the 2004 reports, not the one for their rating.
 3. SIMPRO's manual gives period Spanish wording for the game's terms.
 4. SIMPRO's prices, machines and recipes differ, so its other rules are hints, not evidence for PROSIM III.
 
@@ -1834,6 +1834,7 @@ The factors are fitted to these twelve workers: poor 0.80, fair 0.90, average 1.
 | Dec 2026 | #30 applied to the engine. The spread of the real order (300) is an assumption. |
 | Dec 2026 | Added #31: week 1 printed $28,913 but week 2 counts on from $28,909, and the order of regular orders fits three reused slots (inferred). Applied to the printed report. |
 | Dec 2026 | Added #32: SIMPRO, a Spanish descendant of PROSIM, lists all 28 workers, and the list fits the twelve we can check. Engine NOT changed. |
+| Dec 2026 | #32 applied to workers 10 to 28 in the engine. |
 
 ---
 

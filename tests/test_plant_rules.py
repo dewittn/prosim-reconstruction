@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from prosim.config.defaults import LEAD_TIMES, WORKERS
+from prosim.config.defaults import LEAD_TIMES, WORKERS, get_operator_efficiency
 from prosim.config.schema import (
     EquipmentConfig,
     LogisticsConfig,
@@ -60,26 +60,27 @@ WORKER_TABLE = [
     (7, 9, 5, 0.942),
     (8, 2, 1, 0.947),
     (9, 2, 1, 1.007),
-    (10, 5, 1, 0.965),
-    (11, 5, 1, 1.015),
-    (12, 6, 0, 1.15),
+    (10, 3, 2, 1.000),
+    (11, 8, 0, 1.000),
+    (12, 4, 2, 0.800),
     (13, 3, 0, 1.186),
-    (14, 2, 1, 0.95),
-    (15, 8, 1, 0.80),
-    (16, 1, 1, 1.10),
-    (17, 7, 0, 1.18),
-    (18, 5, 1, 1.025),
-    (19, 7, 1, 1.058),
-    (20, 3, 1, 0.90),
-    (21, 9, 0, 1.20),
-    (22, 0, 1, 1.05),
-    (23, 5, 1, 0.88),
-    (24, 8, 1, 1.02),
-    (25, 4, 0, 1.22),
-    (26, 5, 1, 1.094),
-    (27, 6, 1, 0.78),
-    (28, 9, 1, 1.05),
+    (14, 0, 2, 0.900),
+    (15, 2, 4, 0.800),
+    (16, 3, 1, 1.050),
+    (17, 7, 1, 0.900),
+    (18, 1, 1, 1.073),
+    (19, 2, 2, 1.050),
+    (20, 4, 2, 1.000),
+    (21, 3, 1, 1.000),
+    (22, 2, 1, 1.050),
+    (23, 5, 1, 0.900),
+    (24, 1, 1, 1.000),
+    (25, 0, 5, 0.800),
+    (26, 3, 1, 1.128),
+    (27, 5, 2, 1.000),
+    (28, 3, 3, 0.900),
 ]
+HIRED_IN_2004 = [(13, 0.249), (18, 0.676), (26, 0.722)]
 RATES = {"X'": 60, "Y'": 50, "Z'": 40, "X": 40, "Y": 30, "Z": 20}
 
 
@@ -494,6 +495,13 @@ class TestWorkers:
         assert result.staffing_result.paces[number] == pytest.approx(
             original, abs=0.001
         )
+
+    @pytest.mark.parametrize(("number", "pace"), HIRED_IN_2004)
+    def test_a_hired_workers_first_pace_matches_the_week_2_reports(self, number, pace):
+        worker = WORKERS[number]
+        first = get_operator_efficiency(worker.quality_tier, worker.starting_level)
+
+        assert first * worker.proficiency == pytest.approx(pace, abs=0.002)
 
     def test_worker_3_is_fast_and_worker_8_is_slow(self):
         paces = play(plant(), plan()).staffing_result.paces
