@@ -79,6 +79,22 @@ Checked against the 2004 price list and the four surviving reports (Discovery #2
 | Fixed Expense | $1,500.00/week | Verified |
 | Training Cost | $200.00/week, while working | Verified (Discovery #21) |
 
+#### How the reports confirm the rates
+
+From `REPT14.DAT` (company 14, week 2):
+
+| Cost | Worked out | Report |
+|------|------------|--------|
+| Labor | 380 scheduled hours at $10, plus $5 for each of the 40 hours above 40 | $4,000 |
+| Raw material used | 7,625 X' made (rejects too) × 1 + 1,312 Y' × 2 = 10,249 units | 10,247 |
+| Raw material price | $11,700 ÷ 10,249 units, so an average of $1.1416 | |
+| Storing parts | X' 3,348 × $0.05 + Y' 223 × $0.09 + Z' 1,917 × $0.13 = $436.68 | $437 |
+| Storing products | X 3,999 × $0.10, Y 2,630 × $0.23, Z 1,317 × $0.42 | $400, $605, $553 |
+
+The report rounds a total after adding it up. Adding the three rounded parts figures ($167, $20 and $249) gives $436, not $437.
+
+In `week1.txt`, nine workers at 40 hours and $10 make the $3,600 of labor. Raw material averages $1.12 a unit there ($12,451 for 11,099 units), so the price isn't the same in both weeks.
+
 ### 5. Lead Times (Verified)
 
 | Order Type | Lead Time | Status |
@@ -110,6 +126,8 @@ Checked against the 2004 price list and the four surviving reports (Discovery #2
 2. ~~**Untrained Efficiency Lower Bound:** Observed efficiency (58%) can fall below documented 60% minimum.~~ **RESOLVED (Discovery #29):** 58% was hours worked over hours scheduled, not a worker's pace.
 
 3. **REPT File Independence:** REPT12, REPT13 and REPT14 are companies 12, 13 and 14 in the same week, week 2 (Discovery #26). All three share exact beginning inventories, the end of `week1.txt`. Cumulative costs don't increase across the files because they are three companies, not sequential weeks of one game.
+
+4. **Where the spreadsheet fits best:** the 2004 spreadsheet was tuned around week 20 of a 24-week game. Its first four weeks were played before the student knew how the game worked, so odd figures there may come from the decisions and not from the rules.
 
 ## Reject Rate
 

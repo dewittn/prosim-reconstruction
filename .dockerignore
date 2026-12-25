@@ -66,6 +66,5 @@ docker-compose.yml
 *.bak
 *.log
 
-# Implementation plan and Claude files
-IMPLEMENTATION_PLAN.md
+# Claude files
 CLAUDE.md

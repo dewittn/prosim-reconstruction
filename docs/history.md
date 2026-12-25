@@ -4,7 +4,7 @@
 
 ## The Story of PROSIM
 
-PROSIM (Production Simulation) is one of the pioneering educational simulation games in the field of operations management. This document tells the story of its origins, evolution, and the 2025 reconstruction effort based on forensic analysis of files preserved from a 2004 college course.
+PROSIM (Production Simulation) is one of the pioneering educational simulation games in the field of operations management. This document tells the story of its origins, evolution, and the reconstruction that began in 2025 based on forensic analysis of files preserved from a 2004 college course.
 
 ---
 
@@ -92,14 +92,15 @@ Despite nearly four decades of use, PROSIM effectively disappeared within a few 
 
 ### What Survives
 
-As of 2025, no copies of the PROSIM simulation software are known to exist online:
+As of December 2026, no copies of the PROSIM simulation software are known to exist online:
 - The simulation executable is not archived
 - The instructor diskette (required to run) is unavailable
 - No source code was ever published
 - The PROSIM manual is not preserved
-- An Ohio University thesis "PROSIM VII: An Enhanced Production Simulation" is inaccessible
 
-The only remaining documentation exists in:
+A 1992 Ohio University thesis, "PROSIM VII: An Enhanced Production Simulation Model" by Louis Cadmon Alexander, does survive. Its text is in `docs/prosim_vii_thesis_1992.txt`. It describes the academic line of PROSIM, which is a different product from the one rebuilt here, so it isn't evidence for our rules.
+
+What remains of the commercial version:
 1. The [LGIRA archive entry](https://www.lgira.mesmernet.org/items/show/2717) describing the original 1968 version
 2. Amazon listings for out-of-print books
 3. Scattered course materials
@@ -200,6 +201,19 @@ This project uses a **clean-room reconstruction** methodology:
 
 4. **Modern Technology**: The reconstruction uses modern Python with type hints, Pydantic models, and comprehensive testing.
 
+### How the Reconstruction Went
+
+| When | What happened |
+|------|---------------|
+| December 2025 | The engine, the command line game, the first website and these docs. The `.xtc` saved games were decoded in part |
+| July 2026 | The first replay of real decisions against a real report. It showed which rules were wrong (Discovery #19) |
+| December 2026 | Rules, prices and score follow the 2004 evidence. Companies 12, 13 and 14 play from `week1.txt` to their week 2 reports with every cost line within $1, raw materials within 0.5% (`tests/test_week2_replays.py`) |
+| December 2026 | A new website: a class with a teacher, or one player against computer rivals, on a pixel-art floor or in the Classic view |
+
+What was found along the way is in [key_discoveries.md](key_discoveries.md), and what changed in the program is in the [changelog](../CHANGELOG.md).
+
+Still to do: offer the project to the Internet Archive, ask LGIRA whether they want the materials, and make release packages.
+
 ---
 
 ## Honoring the Original Authors
@@ -283,7 +297,7 @@ Even a single DECS/REPT pair would be valuable for validation.
 ### Contact
 
 If you have any PROSIM materials or information:
-- Open an issue on the [GitHub repository](https://github.com/yourusername/prosim-reconstruction)
+- Open an issue on the [GitHub repository](https://github.com/dewittn/prosim-reconstruction)
 - The LGIRA may also be interested in supplementary materials
 
 ### Preservation Partners
@@ -307,7 +321,8 @@ Consider contributing to:
 | 1996 | PROSIM III for Windows released |
 | 2004 | Reverse-engineered spreadsheet created |
 | 2021 | Dr. Chao-Hsien Chu passes away |
-| 2025 | This reconstruction project initiated |
+| 2025 | This reconstruction begins |
+| 2026 | The original's rules, prices and score are matched, and the website is rebuilt for a class |
 
 ---
 
@@ -342,7 +357,6 @@ This reconstruction project acknowledges:
 | PROSIM simulation executable | Not found online |
 | Instructor diskette | Not found |
 | PROSIM manual / Appendix A | Not found |
-| Ohio thesis "PROSIM VII: An Enhanced Production Simulation" | 404 error |
 
 ### Related But Different Products
 

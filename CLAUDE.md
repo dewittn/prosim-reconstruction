@@ -43,6 +43,6 @@ uv run --group analysis python analysis/replay/r5_replay.py
 | Rules as a player sees them | `docs/game_manual.md` |
 | Checking a mechanic against the original files | `docs/verification_guide.md`, `docs/xtc_verification_guide.md` |
 | What each archive file is and who it came from | `docs/history.md`, "Preserved Materials" |
-| Roadmap and progress log | `IMPLEMENTATION_PLAN.md` |
+| How the project got here, and what is left to do | `docs/history.md`, "How the Reconstruction Went" |
 
 Some 2004 files aren't in the repo, such as the CSV exports of `ProsimTable.xls`. On the owner's machine they are in `Prosim/`, next to the main checkout.

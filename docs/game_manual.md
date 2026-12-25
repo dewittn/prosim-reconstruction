@@ -47,7 +47,7 @@ PROSIM teaches fundamental operations management concepts:
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/prosim-reconstruction.git
+git clone https://github.com/dewittn/prosim-reconstruction.git
 cd prosim-reconstruction
 
 # Create virtual environment

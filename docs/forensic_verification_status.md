@@ -54,7 +54,7 @@ This score is calculated by the benchmark script at `prosim/engine/accuracy_benc
 ### Run the Benchmark
 
 ```bash
-.venv/bin/python -m prosim.engine.accuracy_benchmark
+uv run python -m prosim.engine.accuracy_benchmark
 ```
 
 ### Why Production Rates Score Lower
@@ -220,6 +220,8 @@ def calculate_reject_rate(quality_budget: float) -> float:
 | $2,000 | 4.00% | 3.96% | 0.04% |
 | $2,500 | ~1.6% | 1.5% (floor) | 0.1% |
 
+**Outside the data**: nothing we have shows a budget below $750. The curve has no limit as the budget nears zero, so the engine never rejects more than 50%. That limit is a guard, not evidence.
+
 **Verification Method**:
 ```python
 # Parse REPT file and calculate: Rejects / Gross_Production
@@ -228,7 +230,7 @@ def calculate_reject_rate(quality_budget: float) -> float:
 ```
 
 **Source Files**:
-- `archive/spreadsheets/ProsimTable CVS Export/Graph-Table 1.csv`
+- `ProsimTable CVS Export/Graph-Table 1.csv` (not in the repo, see `docs/history.md`)
 - `archive/data/DECS14.DAT` (quality budget = $750)
 - `archive/data/REPT14.DAT` (rejects = 15.14% of gross; 17.8% is the same data expressed as a fraction of NET output)
 
@@ -283,7 +285,7 @@ def extract_xtc_floats(filepath):
 **Average Error**: 0.2%
 
 **Source Files**:
-- `archive/prosim.xtc`, `archive/prosim1.xtc`
+- `archive/data/prosim.xtc`, `archive/data/prosim1.xtc`
 - `archive/spreadsheets/ProsimTable.xls` (Operators tab, rows 6-16, cols K-U)
 - `prosim/config/defaults.py:TRAINING_MATRIX`
 
@@ -383,8 +385,8 @@ The raw material price is still open: ~$1.1416 is an average, not the original's
 4. Original PROSIM documentation (if found)
 
 **Source Files**:
-- `archive/prosim.xtc` (Week 9)
-- `archive/prosim1.xtc` (Week 13)
+- `archive/data/prosim.xtc` (Week 9)
+- `archive/data/prosim1.xtc` (Week 13)
 - `docs/xtc_verification_guide.md` (full analysis)
 
 ---
@@ -443,7 +445,7 @@ FORECAST_STD_DEV = {
 - Seasonal/trend components (if any)
 
 **Source Files**:
-- `archive/ProSim_intro.ppt`
+- `archive/docs/ProSim_intro.ppt`
 - `prosim/engine/demand.py`
 
 ---
@@ -502,7 +504,7 @@ uv run pytest --no-cov tests/test_week2_replays.py
 
 1. **Check this document first** for verification status
 2. **Do not change** ✅ VERIFIED parameters without explicit user request
-3. **Document any changes** in the Progress Log of `IMPLEMENTATION_PLAN.md`
+3. **Record what you found** in `docs/key_discoveries.md`, and update the status here
 4. **Run validation tests** after changes: `uv run pytest tests/validation/`
 
 ### When Implementing Unknown Mechanics
@@ -521,7 +523,7 @@ uv run pytest --no-cov tests/test_week2_replays.py
 | Default parameters | `prosim/config/defaults.py` |
 | Configuration schema | `prosim/config/schema.py` |
 | Original data files | `archive/data/*.DAT`, `archive/data/week1.txt` |
-| XTC analysis | `archive/prosim.xtc`, `archive/prosim1.xtc` |
+| XTC analysis | `archive/data/prosim.xtc`, `archive/data/prosim1.xtc` |
 | Spreadsheet data | `archive/spreadsheets/ProsimTable.xls` |
 | Verification procedures | `docs/verification_guide.md` |
 | XTC deep dive | `docs/xtc_verification_guide.md` |
@@ -584,6 +586,11 @@ uv run pytest tests/validation/test_against_original.py -v -k "reject"
 > multi-week validation) and Phase 4 (original software) — no run
 > longer than two weeks in a row, and no original executable, has surfaced. See `analysis/replay/r5_*`
 > and `tests/test_replay_rept14.py` for the artifacts and regression test.
+>
+> The regression test feeds two things in from the record: each worker's pace with their hours worked, and
+> the stock at the end of week 1. The engine works out everything else. The test doesn't cover setup
+> (REPT14 has $80 for X and $120 for Y) or repairs ($0 that week), and it compares equipment and raw
+> materials as totals only.
 
 ### Current Situation (as of Dec 2025 — see update above for the Jul 2026 resolution)
 
@@ -752,4 +759,4 @@ For multi-week simulations, errors compound. A 95% accurate model could be 90% a
 
 ---
 
-*This document consolidates verification data from: `IMPLEMENTATION_PLAN.md`, `docs/verification_guide.md`, `docs/xtc_verification_guide.md`, `docs/calibration_report.md`, and `docs/history.md`.*
+*This document consolidates verification data from: `docs/verification_guide.md`, `docs/xtc_verification_guide.md`, `docs/calibration_report.md`, and `docs/history.md`.*

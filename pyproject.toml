@@ -63,9 +63,9 @@ prosim = { workspace = true }
 prosim = "prosim.cli.main:cli"
 
 [project.urls]
-Homepage = "https://github.com/yourusername/prosim-reconstruction"
-Documentation = "https://github.com/yourusername/prosim-reconstruction#readme"
-Repository = "https://github.com/yourusername/prosim-reconstruction"
+Homepage = "https://github.com/dewittn/prosim-reconstruction"
+Documentation = "https://github.com/dewittn/prosim-reconstruction#readme"
+Repository = "https://github.com/dewittn/prosim-reconstruction"
 
 [tool.setuptools.packages.find]
 where = ["."]
