@@ -25,7 +25,7 @@ As a production manager, you will make weekly decisions about:
 - **Workforce planning** - Training, hiring, and scheduling workers
 - **Budget allocation** - Quality control and maintenance spending
 
-This manual covers the rules and the command line. On the website a plant is run from a picture of its factory or from the Classic decision sheet, and both make the same plan. The website shows the rules and prices on its own page, `/rules`, with the figures taken straight from the game's settings. It numbers the machines as the 1996 report does: 1 to 4 for parts and 1 to 5 for assembly, where this manual counts on to 9.
+This manual covers the rules and the command line. On the website a plant is run from a picture of its factory or from the Classic decision sheet, and both make the same plan. The website shows the rules and prices on its own page, `/rules`, with the figures taken straight from the game's settings. That page also links to a guided week 1 for practice, and a new solo game offers the same week before it starts. It numbers the machines as the 1996 report does: 1 to 4 for parts and 1 to 5 for assembly, where this manual counts on to 9.
 
 The simulation runs for 16 weeks (configurable), with products shipping to customers every 4 weeks. Companies are ranked by efficiency since week 1.
 

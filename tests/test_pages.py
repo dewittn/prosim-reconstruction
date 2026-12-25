@@ -12,6 +12,7 @@ from tests.site import (
     SOLO_FORM,
     checked,
     new_class,
+    new_solo,
     student_links,
     words,
 )
@@ -194,8 +195,7 @@ def test_playing_alone_starts_with_every_rival_ticked(client) -> None:
     for company in RIVAL_COMPANIES.values():
         assert company in unescape(form)
 
-    link = client.post("/solo/new", data=SOLO_FORM).headers["location"]
-    page = client.get(link).text
+    page = client.get(new_solo(client), params={"view": "floor"}).text
     assert "Harbor Works" in page
     assert "Single player" in page
     assert "Week 2 of 8, truck in 2 weeks" in page
@@ -287,7 +287,7 @@ def test_every_link_that_does_not_work_looks_the_same(client) -> None:
 def test_private_pages_are_not_kept_or_passed_on(client) -> None:
     teacher_link = new_class(client)
     ana = student_links(client, teacher_link)[0]
-    solo = client.post("/solo/new", data=SOLO_FORM).headers["location"]
+    solo = new_solo(client)
     answers = [
         client.get(teacher_link),
         client.get(solo),

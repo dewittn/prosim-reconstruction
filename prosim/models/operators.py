@@ -152,9 +152,10 @@ class Workforce(BaseModel):
         return self.operators.get(operator_id)
 
     def will_show_up(self, operator_id: int) -> bool:
+        nobody_has_started = not self.operators
         return operator_id in self.operators or (
             operator_id in WORKERS
-            and operator_id >= FIRST_HIREABLE_WORKER
+            and (nobody_has_started or operator_id >= FIRST_HIREABLE_WORKER)
             and operator_id not in self.let_go
         )
 

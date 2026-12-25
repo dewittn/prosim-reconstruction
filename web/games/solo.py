@@ -20,6 +20,7 @@ from web.games.models import Game, Kind, Plant, View
 from web.games.plans import check_plan, start_row, why_not_open
 from web.games.problems import FieldProblem, GameNotOver
 from web.games.saving import all_or_nothing, claim
+from web.games.walkthrough import offer_walkthrough
 from web.games.worker_files import estimates_of
 
 SOLO_LENGTHS = (8, 16)
@@ -37,12 +38,15 @@ def start_solo(
     rival_styles: Sequence[str],
     key: str = "",
     view: str = View.FLOOR,
+    has_a_guide: bool = False,
 ) -> Plant:
     check_length(weeks, SOLO_LENGTHS)
     _check_rivals(rival_styles)
     rivals = [RIVAL_COMPANIES[style] for style in rival_styles]
     name = read_company_name(company_name, [*rivals])
     player = _solo_plant(1, name, key=key or new_key(), view=view)
+    if has_a_guide:
+        offer_walkthrough(player)
     game = Game(
         kind=Kind.SOLO,
         name=name,

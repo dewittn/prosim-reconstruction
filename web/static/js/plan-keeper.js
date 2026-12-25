@@ -15,6 +15,8 @@ const AROUND_THE_SHEET = [".s-head", ".hud", "[data-status]"];
 const form = document.querySelector("[data-plan]");
 const state = document.querySelector("[data-save-state]");
 
+const savedWords = form.dataset.savedWords ?? "Saved.";
+
 const typed = () => typedIn(form, "based_on");
 
 let saved = "chosen" in form.dataset ? null : sentIn(form, "based_on");
@@ -128,7 +130,7 @@ async function saveAll() {
     }
   }
   if (closed) tellClosed();
-  else if (isKept && !isUnsaved()) tell("Saved.");
+  else if (isKept && !isUnsaved()) tell(savedWords);
   return !isUnsaved();
 }
 

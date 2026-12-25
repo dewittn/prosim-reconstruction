@@ -1,0 +1,20 @@
+{% extends "look/base.html" %}
+{% import "classic/parts.html" as plant_parts %}
+{% block title %}Your plant is ready - {{ plant.shown_name }} - PROSIM{% endblock %}
+{% block window %}
+<section class="win">
+  <header class="bar"><h1>Your plant is ready</h1></header>
+  <form class="in" method="post" action="{{ home }}">
+    <div class="offer">
+      <canvas class="face" data-face="lou" width="14" height="14" aria-hidden="true"></canvas>
+      <p>Welcome to {{ plant.shown_name }}. Every game starts after the same first week. Lou, the foreman, can show you around while the two of you set that week up. It takes about five minutes, and your game starts from the same place either way.</p>
+    </div>
+    <noscript><p class="well">Lou's tour needs JavaScript, and it's off in this browser. You can still go to week 2.</p></noscript>
+    <div class="row">
+      <button class="key go" name="do" value="start">Show me around</button>
+      <button class="key" name="do" value="leave">Go to week 2</button>
+    </div>
+    <p class="quiet">{{ plant_parts.keep_link(game) }}</p>
+  </form>
+</section>
+{% endblock %}

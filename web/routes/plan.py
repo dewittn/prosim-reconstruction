@@ -1,5 +1,4 @@
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
@@ -22,6 +21,8 @@ from web.games.problems import PlanChangedElsewhere, PlanProblem, Problem
 from web.games.sending import save_work, send_plan, take_back
 from web.games.solo import play_week
 from web.games.views import is_unseen
+from web.games.walkthrough import walkthrough_of
+from web.plan_sheet import Sheet
 from web.routes.plant import (
     OwnPlant,
     back_to_plant,
@@ -31,6 +32,7 @@ from web.routes.plant import (
     show_standings,
     to_standings,
 )
+from web.routes.week_one import show_offer
 from web.student_hud import watch_link
 from web.student_week import (
     view_student_week,
@@ -43,23 +45,12 @@ router = APIRouter()
 FROM_OUR_SCRIPTS = "X-From-Script"
 
 
-@dataclass(frozen=True)
-class Sheet:
-    values: Mapping[str, str]
-    is_saved: bool = False
-    offers_unsent: bool = False
-    was_changed: bool = False
-    is_chosen: bool = False
-    mistakes: Mapping[str, str] = field(default_factory=dict)
-
-    def has_mistake_on(self, machine: int) -> bool:
-        return any(name.startswith(f"m{machine}_") for name in self.mistakes)
-
-
 @router.api_route("/s/{key}", methods=["GET", "HEAD"])
 def plan_page(request: Request, plant: OwnPlant, db: Database) -> Response:
     if plant.needs_name:
         return show_naming_page(request, plant)
+    if walkthrough_of(plant):
+        return show_offer(request, plant)
     if _shows_news_first(request, plant):
         address = watch_link(plant, plant.game.week - 1)
         return RedirectResponse(address, status_code=303)

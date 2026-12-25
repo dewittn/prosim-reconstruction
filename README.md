@@ -84,7 +84,7 @@ uvicorn web.app:app
 Then open http://localhost:8000. There are two ways to play:
 
 - **Start a class.** A teacher names the class, picks 12, 16, 20 or 24 weeks and pastes the students' names. Every student gets their own plant and a private link to it, and the teacher gets a link to a page with all of them. Each week the students send their plans, the teacher runs the week for everyone, checks the results and sends them back. The teacher also sets the class rules: when plans are due, who sees the standings, what a missing plan does, whether the week runs by itself, whether students see forecasts, whether they are told how fast each worker is, and whether they use the floor, Classic or both.
-- **Play alone** against one to three computer rivals, for 8 or 16 weeks. Pressing the button runs the week, plays it on the floor and opens the report.
+- **Play alone** against one to three computer rivals, for 8 or 16 weeks. A new game offers to show you around: Lou, the foreman, sets up week 1 with you, plays it and reads its report with you, down to working out how fast one worker is. It takes about five minutes and can be left at any time. Your game starts at week 2 either way. Pressing the button runs the week, plays it on the floor and opens the report.
 
 A plant can be run in two ways, with a switch between them on every page. Both edit the same plan:
 
@@ -95,7 +95,7 @@ When the last week's results are in, the game is over and nothing in it can be c
 
 The floor needs JavaScript. Without it, a plant opens in Classic. A device set to less motion skips the animations and opens the report at once.
 
-The rules and prices are at `/rules`, open to anyone and linked from the front page and from every plant.
+The rules and prices are at `/rules`, open to anyone and linked from the front page and from every plant. The same guided week 1 can be practised from there, at `/week-1`, without a game. Nothing of it is kept.
 
 There are no accounts. Whoever has a link can open what it leads to, so keep it: it's the only way back. See the [Deployment Guide](docs/deployment.md) for running it for a class.
 

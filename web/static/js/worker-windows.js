@@ -25,6 +25,7 @@ const EMPTY = {
 const inHundredths = (hours) => Math.round(hours * 100) / 100;
 const capital = (words) => `${words[0].toUpperCase()}${words.slice(1)}`;
 
+const fileLocked = (page) => (page.keepsFiles ? "" : html`disabled`);
 const nameOf = (page, number) => page.floor.workers[number]?.name;
 
 function estimateBox(page, number) {
@@ -45,7 +46,7 @@ function estimateBox(page, number) {
               data-file="estimate"
               data-worker-file="${number}"
               id="estimate-${number}"
-              ${locked(page)}
+              ${fileLocked(page)}
             />%</b
           ></label
         >
@@ -154,7 +155,7 @@ function notes(page, number) {
         data-file="note"
         data-worker-file="${number}"
         id="note-${number}"
-        ${locked(page)}
+        ${fileLocked(page)}
     /></label>`;
 }
 

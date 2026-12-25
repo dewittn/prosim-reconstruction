@@ -141,8 +141,10 @@ function aboutRoom(page, room) {
 }
 
 function roomButton(page, { room, name, column, row, span = 1 }) {
+  const { selection } = page;
   const isChosen =
-    page.selection.room === room || (room === "gate" && page.selection.worker);
+    (selection.room === room && !selection.isUnchosen) ||
+    (room === "gate" && selection.worker);
   const isMistaken = isWrong(page, { room });
   const [short, long] = aboutRoom(page, room);
   const label = [name, long, isMistaken && "needs a change"].filter(Boolean);

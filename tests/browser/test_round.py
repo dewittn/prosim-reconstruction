@@ -219,6 +219,7 @@ def test_a_solo_game_on_the_floor_from_start_to_finish(open_browser) -> None:
     page = open_page(open_browser, "/solo/new")
     page.get_by_label("Company name").fill("Harbor Works")
     page.get_by_role("button", name="Start the game").click()
+    page.get_by_role("button", name="Go to week 2").click()
     for week in range(2, 9):
         wait_for_script(page)
         pick(page, "Office")

@@ -11,7 +11,7 @@ from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.luck import new_seed
 from prosim.models.inventory import Inventory
 from prosim.models.machines import MachineFloor
-from prosim.models.opening import opening_state
+from prosim.models.opening import opening_state, state_before_opening_week
 from prosim.models.operators import Workforce
 from prosim.models.orders import DemandSchedule, OrderBook
 from prosim.models.report import WeeklyReport
@@ -103,6 +103,11 @@ class Company(BaseModel):
     ) -> "Company":
         rules = (config or get_default_config()).simulation
         return cls(company_id=company_id, name=name, **opening_state(company_id, rules))
+
+    @classmethod
+    def before_opening_week(cls, company_id: int, name: str = "") -> "Company":
+        state = state_before_opening_week(company_id, get_default_config())
+        return cls(company_id=company_id, name=name, **state)
 
 
 class GameState(BaseModel):

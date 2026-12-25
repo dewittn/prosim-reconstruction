@@ -1,4 +1,5 @@
-import { TEACHER, drawPerson, studentLooks } from "./people.js";
+import { drawFigure } from "./figures.js";
+import { LOU, TEACHER, drawPerson, studentLooks } from "./people.js";
 import { fill } from "./pixels.js";
 
 const LINE = "#17302B";
@@ -30,6 +31,7 @@ export const isShort = (who) => who in RIVALS;
 export function drawSomeone(pen, who, x, y) {
   const [kind, number] = who.split("-");
   if (isShort(who)) drawRobot(pen, RIVALS[who], x, y);
+  else if (who === "lou") drawFigure(pen, LOU, x, y);
   else {
     const looks = kind === "teacher" ? TEACHER : studentLooks(Number(number));
     drawPerson(pen, looks, x, y);

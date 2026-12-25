@@ -165,6 +165,7 @@ function click(event) {
     event.preventDefault();
     return;
   }
+  if (event.target.closest("[data-lou]")) return;
   const button = event.target.closest("[data-act]");
   const act = button?.dataset.act;
   if (heldBy()) {

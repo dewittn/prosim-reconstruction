@@ -5,6 +5,7 @@ export async function ask(address, limit, { signal, ...options } = {}) {
   const stop = () => control.abort();
   const timer = setTimeout(stop, limit);
   signal?.addEventListener("abort", stop);
+  if (signal?.aborted) stop();
   try {
     const answer = await fetch(address, {
       cache: "no-store",

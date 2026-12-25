@@ -35,11 +35,7 @@ def save_file(
     estimate: str | None = None,
     note: str | None = None,
 ) -> None:
-    if worker not in CREW:
-        raise FieldProblem("worker", f"Pick a worker from 1 to {max(CREW)}.")
-    new_estimate = None if estimate is None else _read_estimate(estimate)
-    if note is not None and len(note) > LONGEST_NOTE:
-        raise FieldProblem("note", f"A note can be at most {LONGEST_NOTE} characters.")
+    new_estimate = check_changes(worker, estimate, note)
     with all_or_nothing(db):
         wait_for_turn(db, plant.game)
         if plant.game.is_over:
@@ -54,11 +50,33 @@ def save_file(
             return
         if based_on != mark_of_file(file):
             raise FileChangedElsewhere
-        if file is None:
-            file = WorkerFile(worker=worker, saves=0)
-            plant.worker_files.append(file)
-        file.estimate, file.note = new
-        file.saves += 1
+        _write(plant, worker, new)
+
+
+def fill_in_file(plant: Plant, worker: int, estimate: int | None, note: str) -> None:
+    file = file_of(plant, worker)
+    old = (file.estimate, file.note) if file else (None, "")
+    new = (estimate if old[0] is None else old[0], old[1] or note)
+    if new != old:
+        _write(plant, worker, new)
+
+
+def _write(plant: Plant, worker: int, new: tuple[int | None, str]) -> None:
+    file = file_of(plant, worker)
+    if file is None:
+        file = WorkerFile(worker=worker, saves=0)
+        plant.worker_files.append(file)
+    file.estimate, file.note = new
+    file.saves += 1
+
+
+def check_changes(worker: int, estimate: str | None, note: str | None) -> int | None:
+    if worker not in CREW:
+        raise FieldProblem("worker", f"Pick a worker from 1 to {max(CREW)}.")
+    new_estimate = None if estimate is None else _read_estimate(estimate)
+    if note is not None and len(note) > LONGEST_NOTE:
+        raise FieldProblem("note", f"A note can be at most {LONGEST_NOTE} characters.")
+    return new_estimate
 
 
 def _read_estimate(typed: str) -> int | None:

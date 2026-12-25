@@ -144,6 +144,7 @@ class Plant(Base):
     last_visit: Mapped[datetime | None] = mapped_column(UtcDateTime)
     view: Mapped[str] = mapped_column(String(8), default=View.FLOOR)
     watched_week: Mapped[int] = mapped_column(default=0)
+    walkthrough_json: Mapped[str | None] = mapped_column(Text, deferred=True)
 
     game: Mapped[Game] = relationship(back_populates="plants")
     plans: Mapped[list["Plan"]] = relationship(

@@ -1,4 +1,5 @@
 {% extends "look/plant/layout.html" %}
+{% import "look/plant/week_1.html" as week_1 %}
 {% block title %}Week {{ shown_week }} - {{ plant.shown_name }} - PROSIM{% endblock %}
 {% block tab %}watch{% endblock %}
 {% block looks %}
@@ -7,6 +8,7 @@
 <script type="module" src="/static/js/watch.js"></script>
 {% endblock %}
 {% block sign %}<p class="well due-sign"><span>Week {{ shown_week }}</span> <b data-day>Monday</b></p>{% endblock %}
+{% block way_out %}{{ week_1.way_out(guide, "Skip to week 2") }}{% endblock %}
 {% block plant %}
 <main class="yard" data-tab="watch" data-week="{{ this_week.week }}" data-shown="{{ shown_week }}" data-home-page="{{ home }}" data-next="{{ next_page }}">
   <canvas class="world" data-world aria-hidden="true"></canvas>

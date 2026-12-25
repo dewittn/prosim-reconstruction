@@ -651,6 +651,7 @@ closing the loop below for week 2:
 **Current status**:
 - XTC files exist but are from Week 9+ (not starting state)
 - week1.txt shows REPORT for Week 1, not starting state
+- Part of the starting state can be read back from that report, and the guided week 1 on the website uses it (`prosim/models/opening.py`): Monday's stock, the orders placed before week 1, the workers and the plan, which equals `DECS14_Aroot.DAT`. Two things stay unknown and are assumed: what kind of order the 1,100 units of raw material that came in during week 1 were, and which estimate of the first truck was shown before week 1 (the report's own is used)
 
 **How to obtain**:
 - Find a Week 0/1 XTC file

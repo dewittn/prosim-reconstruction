@@ -4,14 +4,19 @@ from pathlib import Path
 import pytest
 
 from prosim.config.defaults import BOM
+from prosim.config.schema import get_default_config
+from prosim.io.decs_parser import parse_decs
 from prosim.models.company import Company, GameState
-from prosim.models.opening import OPENING_WEEK_FILE
+from prosim.models.decisions import Decisions
+from prosim.models.opening import OPENING_WEEK_FILE, opening_plan
 from prosim.models.operators import Workforce
 from prosim.models.orders import OrderType
 
 REPO = Path(__file__).parent.parent
 PACKAGE = REPO / "prosim"
-WEEK_1 = REPO / "archive" / "data" / "week1.txt"
+ARCHIVE = REPO / "archive" / "data"
+WEEK_1 = ARCHIVE / "week1.txt"
+PLAN_OF_WEEK_1 = ARCHIVE / "DECS14_Aroot.DAT"
 
 
 @pytest.fixture
@@ -134,3 +139,84 @@ def test_the_wheel_includes_every_data_file() -> None:
 
     assert OPENING_WEEK_FILE in packaged
     assert packaged == data_files
+
+
+@pytest.fixture
+def plan(company) -> Decisions:
+    return opening_plan(company.reports[0], get_default_config())
+
+
+def printed(heading: str) -> list[list[str]]:
+    lines = [line.split() for line in WEEK_1.read_text().splitlines()]
+    return lines[lines.index(heading.split()) :]
+
+
+def test_the_plan_of_week_1_is_the_one_in_the_archive(plan) -> None:
+    sent = parse_decs(PLAN_OF_WEEK_1)
+    assert sent.week == plan.week == 1
+    assert plan == sent.model_copy(update={"company_id": plan.company_id})
+
+
+def test_the_plan_of_week_1_is_what_the_report_prints(plan) -> None:
+    machines = [
+        (int(words[1]), float(words[3]), words[2])
+        for heading in ("Part Department:", "Assembly Department:")
+        for words in printed(heading)[:12]
+        if len(words) == 7 and words[0].isdigit()
+    ][:9]
+    codes = {"X": 1, "Y": 2, "Z": 3}
+    assert [
+        (row.operator_id, row.scheduled_hours, row.part_type)
+        for row in plan.machine_decisions
+    ] == [(worker, hours, codes[made[0]]) for worker, hours, made in machines]
+
+
+def test_before_week_1_the_stock_is_what_the_report_starts_with() -> None:
+    before = Company.before_opening_week(company_id=7, name="Seven")
+    after = Company.at_opening_week(company_id=7).reports[0].inventory
+    stock = before.inventory
+    assert (before.company_id, before.name, before.current_week) == (7, "Seven", 1)
+    assert (before.reports, before.workforce.operators) == ([], {})
+    assert stock.raw_materials.beginning == after.raw_materials.beginning_inventory
+    assert stock.raw_materials.beginning == 9999.0
+    assert [stock.parts.get(p).beginning for p in ("X'", "Y'", "Z'")] == [
+        1541.0,
+        1356.0,
+        952.0,
+    ]
+    assert [stock.products.get(p).beginning for p in "XYZ"] == [65.0, 105.0, 70.0]
+
+
+def test_only_orders_from_earlier_weeks_are_on_the_way_before_week_1() -> None:
+    before = Company.before_opening_week(company_id=1)
+    assert [
+        (order.order_type, order.week_due, order.amount)
+        for order in before.orders.orders
+    ] == [
+        (OrderType.RAW_MATERIALS_REGULAR, 1, 1100.0),
+        (OrderType.PARTS_X_PRIME, 1, 1000.0),
+        (OrderType.PARTS_Y_PRIME, 1, 700.0),
+        (OrderType.PARTS_Z_PRIME, 1, 500.0),
+        (OrderType.RAW_MATERIALS_REGULAR, 2, 12000.0),
+    ]
+
+
+def test_only_the_machine_that_was_set_up_in_week_1_is_unknown_before_it() -> None:
+    before = Company.before_opening_week(company_id=1).machines.machines
+    after = Company.at_opening_week(company_id=1).machines.machines
+    changed = {
+        number: machine.last_part_type
+        for number, machine in before.items()
+        if machine.last_part_type != after[number].last_part_type
+    }
+    assert changed == {9: None}
+
+
+def test_anybody_can_be_hired_only_while_nobody_has_worked_there() -> None:
+    assert Workforce().will_show_up(1)
+    assert not Workforce().will_show_up(50)
+    let_go = Workforce.create_initial().model_copy(update={"let_go": [9]})
+    without = {n: w for n, w in let_go.operators.items() if n != 9}
+    assert not let_go.model_copy(update={"operators": without}).will_show_up(9)
+    nobody_left = Workforce(let_go=[9])
+    assert not nobody_left.will_show_up(9)
