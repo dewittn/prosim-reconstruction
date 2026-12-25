@@ -287,10 +287,9 @@ def test_the_floor_catches_up_with_the_class_by_itself(open_browser) -> None:
     wait_for_script(page)
     change(key, lambda db, plant: send_results(db, plant.game, 2))
     let_it_look(page)
-    expect(page.get_by_role("button", name="Send week 3 plan")).to_be_visible()
-    page.get_by_role("link", name="Report").click()
-    expect(page.locator("pre")).to_have_accessible_name("Week 2 report")
-    page.get_by_role("link", name="Week 3 plan").click()
+    page.get_by_role("link", name="Skip to the report").click()
+    expect(page.get_by_text("What happened")).to_be_visible()
+    page.get_by_role("link", name="Plan week 3").click()
     expect(page.get_by_role("button", name="Send week 3 plan")).to_be_visible()
 
 

@@ -9,7 +9,7 @@ export const NOT_SAVED =
   "Your last change isn't saved, so the view wasn't changed.";
 
 async function choose(button, whyNotYet) {
-  const { homePage, view } = button.dataset;
+  const { homePage, here, view } = button.dataset;
   const body = new URLSearchParams({ view });
   const options = { method: "POST", body };
   try {
@@ -21,7 +21,7 @@ async function choose(button, whyNotYet) {
     if (status >= 500) throw new Error("No answer");
     const problem = status < 400 ? await whyNotYet() : JSON.parse(text).problem;
     if (problem) say(problem, LONG_ENOUGH_TO_READ);
-    else location.assign(homePage);
+    else location.assign(here);
   } catch {
     say(OUT_OF_REACH, LONG_ENOUGH_TO_READ);
   }

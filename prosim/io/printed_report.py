@@ -70,12 +70,16 @@ def printed_report(report: WeeklyReport) -> str:
     return "\n".join(line.rstrip() for line in lines) + "\n"
 
 
+def in_tenths(value: float) -> float:
+    return round(value, 1) + 0.0
+
+
 def _dollars(amount: float, width: int) -> str:
     return f" {round(amount):>{width - 3}}.0"
 
 
 def _tenths(value: float, width: int) -> str:
-    return f" {round(value, 1) + 0.0:>{width - 1}.1f}"
+    return f" {in_tenths(value):>{width - 1}.1f}"
 
 
 def _units(count: float, width: int) -> str:
@@ -186,14 +190,12 @@ def _demand(report: WeeklyReport) -> Iterator[str]:
 
 def _performance(title: str, measures: PerformanceMetrics) -> list[str]:
     on_time = measures.on_time_delivery
-    printed = measures.printed_standard_costs
-    standard = measures.total_standard_costs if printed is None else printed
     return [
         title,
         "",
         "     Total         Total       Percent of    $ Variance   % On-Time",
         "   Std. Costs    Act. Costs    Efficiency     Per Unit     Delivery",
-        f"{_dollars(standard, 12)}{_dollars(measures.total_actual_costs, 14)}"
+        f"{_dollars(measures.standard_as_printed, 12)}{_dollars(measures.total_actual_costs, 14)}"
         f"{_tenths(measures.percent_efficiency, 12)}"
         f"{_tenths(measures.variance_per_unit, 14)}"
         f"{'NA' if on_time is None else f'{on_time:.1f}':>12}",

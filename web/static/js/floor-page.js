@@ -30,6 +30,7 @@ import {
 
 const MILLISECONDS_A_FRAME = 160;
 const WINDOW_BELOW = 760;
+const ONLY_ONCE = ["worker", "sent"];
 export const stillness = matchMedia("(prefers-reduced-motion: reduce)");
 const at = (name) => document.querySelector(`[data-${name}]`);
 const places = {
@@ -225,12 +226,22 @@ export function speak(words) {
   places.spoken.textContent = words;
 }
 
+function whoWasAskedFor() {
+  const address = new URL(location.href);
+  const worker = Number(address.searchParams.get("worker"));
+  for (const name of ONLY_ONCE) address.searchParams.delete(name);
+  history.replaceState(null, "", address);
+  return floor.workers[worker] ? worker : 0;
+}
+
 export function openFloor(options) {
   ({ isOpen, fileOf } = options);
+  const worker = whoWasAskedFor();
   const [mistaken] = whereMistakesAre(viewPage());
   if (mistaken) now.selection = mistaken;
   fitScale();
-  draw();
+  if (worker && !mistaken) look({ worker });
+  else draw();
   new ResizeObserver(() => {
     fitScale();
     paint();

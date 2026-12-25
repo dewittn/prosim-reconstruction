@@ -17,10 +17,13 @@ from web.games.models import Plant, View
 from web.games.sending import save_work
 
 
-def new_plant(students: int = 2, weeks: int = 0) -> str:
+def new_plant(students: int = 2, weeks: int = 0, is_watched: bool = True) -> str:
     with get_db_context() as db:
         game = a_class(db, students, View.FLOOR)
         play_weeks(db, game, weeks)
+        for plant in game.plants if is_watched else []:
+            plant.watched_week = game.week - 1
+        db.commit()
         return game.plants[0].key
 
 

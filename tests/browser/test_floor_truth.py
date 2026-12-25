@@ -27,6 +27,7 @@ from web.games.links import find_plant
 from web.games.models import Plant
 from web.games.running import run_week, send_results
 from web.games.sending import save_work, send_plan, take_back
+from web.games.views import mark_watched
 from web.games.worker_files import save_file
 
 SEND = "Send week 2 plan"
@@ -144,6 +145,7 @@ def test_a_locked_floor_is_all_from_one_moment(open_browser) -> None:
         run_week(db, plant.game, 2, choose_for_missing(plant.game))
         send_results(db, plant.game, 2)
         send_plan(db, plant, 3, plan_of(plant, 3))
+        mark_watched(db, plant, 2)
 
     change(key, play_on)
     let_it_look(page)
@@ -241,6 +243,7 @@ def test_a_chosen_start_goes_along_to_the_other_view(open_browser) -> None:
         save_work(db, plant, 2, typed_plan(2, quality_budget="431"))
         run_week(db, plant.game, 2, choose_for_missing(plant.game))
         send_results(db, plant.game, 2)
+        mark_watched(db, plant, 2)
 
     change(key, miss_a_week)
     page = open_floor(open_browser, key)

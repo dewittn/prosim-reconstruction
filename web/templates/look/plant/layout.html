@@ -1,0 +1,33 @@
+{% extends "look/base.html" %}
+{% import "look/teacher/parts.html" as parts %}
+{% import "classic/parts.html" as plant_parts %}
+{% block extras %}
+<noscript><meta http-equiv="refresh" content="0; url={{ without_scripts }}"></noscript>
+<link rel="stylesheet" href="/static/css/hud.css">
+<link rel="stylesheet" href="/static/css/plant.css">
+{% block looks %}{% endblock %}
+{% endblock %}
+{% block page %}
+{% set chosen = self.tab() %}
+<header class="hud">
+  <div class="id">
+    {{ parts.face("student-%d"|format(plant.number)) }}
+    <div><h1 tabindex="-1" data-home>{{ plant.shown_name }}</h1><p>{{ hud.who }}</p></div>
+  </div>
+  {{ parts.calendar(hud.when, hud.calendar) }}
+  {% block sign %}{% if hud.sign %}<p class="well due-sign"><span>{{ hud.sign.label }}</span> <b>{{ hud.sign.words }}</b></p>{% endif %}{% endblock %}
+  <nav class="tools" aria-label="Pages">
+    {% if not game.is_over %}{{ parts.tab(home, "plan", "Plan", chosen) }}{% endif %}
+    {{ parts.tab(next_page | default(hud.report_link), "report", "Report", chosen) }}
+    {{ parts.tab(home ~ "/standings", "standings", "Standings", chosen) }}
+  </nav>
+  {% if can_switch %}
+  <div class="flip" role="group" aria-label="How the plant looks">
+    <button class="key" type="button" data-scripted data-view="floor" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="true">Floor</button>
+    <button class="key" type="button" data-scripted data-view="classic" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="false">Classic</button>
+  </div>
+  {% endif %}
+</header>
+{% block plant %}{% endblock %}
+<p class="toast" role="status" data-message></p>
+{% endblock %}

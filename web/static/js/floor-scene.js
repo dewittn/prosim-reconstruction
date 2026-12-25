@@ -1,9 +1,11 @@
-import { HEIGHT, WIDTH, drawFactory } from "./factory.js";
+import { HEIGHT, TRUCK, WIDTH, drawFactory } from "./factory.js";
 import { drawHarbour, drawHarbourLife } from "./harbour.js";
+import { ROAD } from "./factory-colors.js";
 import { viewLoads } from "./load-board.js";
-import { PRODUCTS } from "./pixels.js";
+import { INK, PRODUCTS, fill } from "./pixels.js";
 import { drawShell, drawSmoke } from "./plant-shell.js";
 import { arrivalsToday, isPart, isRawMaterial } from "./room-windows.js";
+import { drawTruck } from "./stock-rooms.js";
 
 const SCREEN_PIXELS_EACH = 2;
 const SMALLEST_SCALE = 2;
@@ -13,6 +15,9 @@ const ROOM_FOR_THE_FILE = 460;
 const ROOM_AT_THE_SIDES = 40;
 const ROOM_ABOVE_AND_BELOW = 340;
 const PALLETS_BELOW = 2;
+const OUTER_WALL = 9;
+const WHEELS_BELOW = 58;
+const ROAD_WIDTH = 14;
 const TIMES = { open: "day", sent: "night", "being run": "dusk" };
 
 const world = document.querySelector("[data-world]");
@@ -40,8 +45,7 @@ export function fitScale() {
   }
 }
 
-export const timeNow = () =>
-  TIMES[document.querySelector("main").dataset.stage];
+const timeNow = () => TIMES[document.querySelector("main").dataset.stage];
 
 function viewStation(page, station) {
   const { machine, worker, number, why, product, isOn, trains } = station;
@@ -62,6 +66,7 @@ export function viewScene(page) {
   const { floor, values, stations, crew, hand } = page;
   const loads = viewLoads(page);
   return {
+    time: timeNow(),
     rawMaterials: floor.raw_materials + arrivalsToday(page, isRawMaterial),
     parts: Object.fromEntries(
       PRODUCTS.map((product) => {
@@ -86,7 +91,7 @@ export function viewScene(page) {
 }
 
 export function paintFactory(scene, tick) {
-  drawFactory(canvas.getContext("2d"), { ...scene, time: timeNow() }, tick);
+  drawFactory(canvas.getContext("2d"), scene, tick);
 }
 
 function placeOfThePlant() {
@@ -101,11 +106,30 @@ function placeOfThePlant() {
   };
 }
 
-export function paintWorld(tick) {
+function drawTruckOutside(pen, plant, { gone, shares }) {
+  const scale = plant.height / HEIGHT;
+  const wall = plant.x + plant.width + OUTER_WALL;
+  const top = plant.y + TRUCK.y * scale;
+  pen.save();
+  pen.beginPath();
+  pen.rect(wall, 0, world.width, world.height);
+  pen.clip();
+  const road = Math.round(top + WHEELS_BELOW * scale);
+  fill(pen, ROAD, wall, road, world.width, ROAD_WIDTH * scale);
+  fill(pen, INK, wall, road, world.width, 1);
+  const left = plant.x + (TRUCK.x + gone) * scale;
+  pen.translate(Math.round(left), Math.round(top));
+  pen.scale(scale, scale);
+  drawTruck(pen, 0, 0, shares);
+  pen.restore();
+}
+
+export const isAllInView = () => scroller.scrollWidth <= scroller.clientWidth;
+
+export function paintWorld(tick, time = timeNow(), leaving = null) {
   const width = Math.ceil(world.clientWidth / SCREEN_PIXELS_EACH);
   const height = Math.ceil(world.clientHeight / SCREEN_PIXELS_EACH);
   if (!width || !height) return;
-  const time = timeNow();
   const plant = placeOfThePlant();
   const signWidth = Math.round((sign.offsetWidth + 20) / SCREEN_PIXELS_EACH);
   const view = { time, ground: plant.y + plant.height - PALLETS_BELOW };
@@ -124,4 +148,5 @@ export function paintWorld(tick) {
   pen.drawImage(still, 0, 0);
   drawHarbourLife(pen, width, height, tick, view);
   drawSmoke(pen, plant, time, tick);
+  if (leaving?.gone && isAllInView()) drawTruckOutside(pen, plant, leaving);
 }

@@ -42,6 +42,7 @@ class MachineWeek:
     rejects: int
     ran_out_of: str | None
     expected: int | None
+    in_training: bool
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,8 @@ class WeekPlayed:
     raw_materials: Stock
     parts: dict[str, Stock]
     products: dict[str, Stock]
+    ordered: dict[str, int]
+    budgets: dict[str, int]
     truck: Truck | None
     happened: list[Event]
 
@@ -82,12 +85,17 @@ def view_week_played(plant: Plant, week: int) -> WeekPlayed | None:
     report = plant.company.get_report(week) if has_playback(plant, week) else None
     if report is None:
         return None
-    expected = _expected(plant, report)
-    raw, truck = report.inventory.raw_materials, _truck(report)
+    expected = expected_of(plant, report)
+    raw, truck = report.inventory.raw_materials, truck_of(report)
+    spent = report.weekly_costs.overhead
     return WeekPlayed(
         week=week,
         machines=[
-            _machine(row, expected.get(row.machine_id))
+            _machine(
+                row,
+                expected.get(row.machine_id),
+                in_training=row.operator_id in report.trained_workers,
+            )
             for row in report.production.all_machines
         ],
         raw_materials=Stock(
@@ -99,12 +107,20 @@ def view_week_played(plant: Plant, week: int) -> WeekPlayed | None:
         ),
         parts={part: _parts(report, part) for part in PARTS},
         products={product: _products(report, product) for product in PRODUCTS},
+        ordered={
+            product: round(report.get_demand(product).total_demand)
+            for product in PRODUCTS
+        },
+        budgets={
+            "quality": round(spent.quality_planning),
+            "maintenance": round(spent.plant_maintenance),
+        },
         truck=truck,
         happened=what_happened(report, truck),
     )
 
 
-def _expected(plant: Plant, report: WeeklyReport) -> dict[int, int]:
+def expected_of(plant: Plant, report: WeeklyReport) -> dict[int, int]:
     plan = plant.plan_for(report.week)
     if plan is None or plan.estimates is None or not has_forecasts(plant):
         return {}
@@ -163,7 +179,9 @@ def _shortage(row: MachineProduction) -> Event:
     )
 
 
-def _machine(row: MachineProduction, expected: int | None) -> MachineWeek:
+def _machine(
+    row: MachineProduction, expected: int | None, in_training: bool
+) -> MachineWeek:
     return MachineWeek(
         machine=row.machine_id,
         worker=row.operator_id,
@@ -176,6 +194,7 @@ def _machine(row: MachineProduction, expected: int | None) -> MachineWeek:
         rejects=round(row.rejects),
         ran_out_of=what_ran_out(row),
         expected=expected,
+        in_training=in_training,
     )
 
 
@@ -201,7 +220,7 @@ def _products(report: WeeklyReport, product: str) -> Stock:
     )
 
 
-def _truck(report: WeeklyReport) -> Truck | None:
+def truck_of(report: WeeklyReport) -> Truck | None:
     fill = truck_fill(report)
     if fill is None:
         return None

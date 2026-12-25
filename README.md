@@ -83,10 +83,17 @@ uvicorn web.app:app
 
 Then open http://localhost:8000. There are two ways to play:
 
-- **Start a class.** A teacher names the class, picks 12, 16, 20 or 24 weeks and pastes the students' names. Every student gets their own plant and a private link to it, and the teacher gets a link to a page with all of them. Each week the students send their plans, the teacher runs the week for everyone, checks the results and sends them back. The teacher also sets the class rules: when plans are due, who sees the standings, what a missing plan does and whether the week runs by itself.
-- **Play alone** against one to three computer rivals, for 8 or 16 weeks. Pressing the button runs the week and opens the report.
+- **Start a class.** A teacher names the class, picks 12, 16, 20 or 24 weeks and pastes the students' names. Every student gets their own plant and a private link to it, and the teacher gets a link to a page with all of them. Each week the students send their plans, the teacher runs the week for everyone, checks the results and sends them back. The teacher also sets the class rules: when plans are due, who sees the standings, what a missing plan does, whether the week runs by itself, whether students see forecasts, whether they are told how fast each worker is, and whether they use the floor, Classic or both.
+- **Play alone** against one to three computer rivals, for 8 or 16 weeks. Pressing the button runs the week, plays it on the floor and opens the report.
 
-Every plant is played as the 1996 original was: a decision sheet, the printed report and the standings, each on its own tab. The report follows the original's layout. No picture of the original's decision screen is left, so the sheet is a reconstruction. The rules and prices are at `/rules`, open to anyone and linked from the front page and from every plant.
+A plant can be run in two ways, with a switch between them on every page. Both edit the same plan:
+
+- **Floor** is a picture of the factory. Click a worker, a machine or a room to set that part of the plan. Drag a worker to another machine and the two trade places, and hire people at the gate. Each worker has a file for your own estimate of their pace and a note, and the truck shows how full it should be if the plan goes as you expect. When results arrive, the week plays from Monday to Friday, and a full report follows.
+- **Classic** is the 1996 original's way: a decision sheet, the printed report and the standings, with numbers only. The report follows the original's layout. No picture of the original's decision screen is left, so the sheet is a reconstruction.
+
+The floor needs JavaScript. Without it, a plant opens in Classic. A device set to less motion skips the animations and opens the report at once.
+
+The rules and prices are at `/rules`, open to anyone and linked from the front page and from every plant.
 
 There are no accounts. Whoever has a link can open what it leads to, so keep it: it's the only way back. See the [Deployment Guide](docs/deployment.md) for running it for a class.
 

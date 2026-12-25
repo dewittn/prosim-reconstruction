@@ -8,14 +8,20 @@ from prosim.io.printed_report import printed_report
 from web.dependencies import Database, get_templates
 from web.forms import Form, text, whole_number
 from web.games.classes import name_company
+from web.games.crew import CREW
 from web.games.links import find_plant, record_visit
-from web.games.models import Plant
+from web.games.models import Plant, View
 from web.games.plans import mark_of
 from web.games.problems import CompanyAlreadyNamed, FieldProblem, Problem
 from web.games.running import settle
 from web.games.snapshot import take_snapshot
 from web.games.standings import student_standings
+from web.games.views import can_switch, shown_view
+from web.games.weeks_played import view_week_played
+from web.report_view import view_report
+from web.standings_view import view_road
 from web.student_head import view_head
+from web.student_hud import report_link, view_hud, watch_link
 from web.student_week import (
     StudentWeek,
     view_student_week,
@@ -81,18 +87,52 @@ def report_page(request: Request, plant: OwnPlant, db: Database, week: str) -> R
         return back_to_plant(plant)
     company = plant.company
     report = company.get_report(whole_number(week))
+    facts: dict[str, object] = {}
+    if report and is_on_the_floor(request, plant):
+        snapshot = take_snapshot(db, plant.game)
+        facts = {
+            "view": view_report(plant, report, snapshot),
+            "watch_link": watch_link(plant, report.week),
+            "crew": CREW,
+        }
     return show_plant_page(
         request,
-        "classic/report.html",
+        _look(request, plant, "report.html"),
         plant,
         view_student_week(db, plant),
         {
+            **facts,
             "report": printed_report(report) if report else "",
             "shown_week": report.week if report else 0,
             "weeks_played": [each.week for each in company.reports],
             "filled_in": what_was_filled_in(plant, report.week) if report else "",
         },
+        here=f"/reports/{whole_number(week)}",
         status_code=200 if report else 404,
+    )
+
+
+@router.api_route("/s/{key}/weeks/{week}/watch", methods=["GET", "HEAD"])
+def watch_page(request: Request, plant: OwnPlant, db: Database, week: str) -> Response:
+    if plant.company_name is None:
+        return back_to_plant(plant)
+    number = whole_number(week)
+    played = view_week_played(plant, number)
+    if played is None or not is_on_the_floor(request, plant):
+        return RedirectResponse(report_link(plant, number), status_code=303)
+    return show_plant_page(
+        request,
+        "look/plant/watch.html",
+        plant,
+        view_student_week(db, plant),
+        {
+            "shown_week": number,
+            "filled_in": what_was_filled_in(plant, number),
+            "played": {"week": asdict(played), "names": CREW},
+            "next_page": report_link(plant, number),
+            "without_scripts": f"/s/{plant.key}?view={View.CLASSIC}",
+        },
+        here=f"/reports/{number}",
     )
 
 
@@ -110,17 +150,28 @@ def show_standings(
     shows_all = request.query_params.get("show") == "all"
     return show_plant_page(
         request,
-        "classic/standings.html",
+        _look(request, plant, "standings.html"),
         plant,
         view_student_week(db, plant),
         {
             "standings": standings,
+            "road": view_road(standings),
             "standings_shown": standings.rows if shows_all else standings.nearest,
             "chart_data": {**asdict(standings.chart), "picked": plant.number},
             "problem": problem,
         },
+        here="/standings",
         status_code=409 if problem else 200,
     )
+
+
+def is_on_the_floor(request: Request, plant: Plant) -> bool:
+    return shown_view(plant, request.query_params.get("view")) == View.FLOOR
+
+
+def _look(request: Request, plant: Plant, page: str) -> str:
+    folder = "look/plant" if is_on_the_floor(request, plant) else "classic"
+    return f"{folder}/{page}"
 
 
 def show_plant_page(
@@ -129,13 +180,18 @@ def show_plant_page(
     plant: Plant,
     this_week: StudentWeek,
     facts: dict[str, object],
+    here: str = "",
     status_code: int = 200,
 ) -> Response:
     common = {
         "plant": plant,
         "game": plant.game,
         "home": f"/s/{plant.key}",
+        "here": f"/s/{plant.key}{here}",
         "head": view_head(plant),
+        "hud": view_hud(plant, this_week),
+        "can_switch": can_switch(plant),
+        "without_scripts": f"?{request.url.include_query_params(view=View.CLASSIC.value).query}",
         "this_week": this_week,
     }
     return get_templates(request).TemplateResponse(

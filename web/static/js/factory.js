@@ -18,7 +18,12 @@ import {
   drawShelves,
   drawTruck,
 } from "./stock-rooms.js";
-import { drawBench, drawPress, drawTrainingBoard } from "./work-stations.js";
+import {
+  drawBench,
+  drawBreakdown,
+  drawPress,
+  drawTrainingBoard,
+} from "./work-stations.js";
 
 export const WIDTH = 384;
 export const HEIGHT = 244;
@@ -28,7 +33,14 @@ const [UPSTAIRS, DOWNSTAIRS, GROUND] = [14, 90, 166];
 const PARTS_MACHINES = 4;
 const HEAD = 42;
 const PLACES_AT_THE_GATE = [11, 29, 46];
-const SKIES = { day: GLASS.base, dusk: "#E6B48C", night: "#41586B" };
+const SKIES = {
+  morning: GLASS.base,
+  day: GLASS.base,
+  dusk: "#E6B48C",
+  night: "#41586B",
+};
+const STEPS_AT_WORK = 3;
+export const TRUCK = { x: 261, y: GROUND + 4 };
 
 const isAbove = (machine) => machine <= PARTS_MACHINES;
 
@@ -121,7 +133,8 @@ function drawWhoIsThere(pen, station, tick) {
     if (station.ghost) draw(station.ghost, { isGhost: true });
   } else if (station.worker) {
     const isBlinking = (tick + (station.machine - 1) * 5) % 17 === 0;
-    draw(station.worker, { isBlinking });
+    const step = 1 + ((tick + station.machine - 1) % STEPS_AT_WORK);
+    draw(station.worker, station.isRunning ? { step } : { isBlinking });
   }
 }
 
@@ -143,9 +156,10 @@ function drawMotion(pen, { hopping, dust }) {
 function drawStation(pen, station, tick) {
   const { x, y } = placeOf(station.machine);
   const drawMachine = isAbove(station.machine) ? drawPress : drawBench;
-  drawMachine(pen, x, y, station);
+  drawMachine(pen, x, y, station, tick + station.machine - 1);
   drawWhoIsThere(pen, station, tick);
   if (station.trains) drawTrainingBoard(pen, x, y);
+  if (station.isStopped) drawBreakdown(pen, x, y, tick);
 }
 
 function drawWalls(pen) {
@@ -178,6 +192,6 @@ export function drawFactory(pen, plant, tick) {
     drawStation(pen, { ...station, isAway }, tick);
   }
   drawWalls(pen);
-  drawTruck(pen, 261, GROUND + 4, plant.truck);
+  drawTruck(pen, TRUCK.x + (plant.truckGone ?? 0), TRUCK.y, plant.truck);
   drawMotion(pen, plant);
 }

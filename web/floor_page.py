@@ -3,7 +3,6 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from prosim.config.schema import get_default_config
-from web.game_calendar import CalendarWeek, calendar_of, when_line
 from web.games import clock
 from web.games.models import Kind, Plant
 from web.games.plan_form import read_plan
@@ -14,24 +13,12 @@ from web.games.student_forecasts import forecast_plan
 from web.games.views import has_forecasts
 from web.games.worker_files import LONGEST_NOTE, estimates_of
 from web.student_floor import view_floor
-from web.student_week import Stage, StudentWeek
-from web.week_view import zone_of
-from web.when import short_time
-
-
-@dataclass(frozen=True)
-class Sign:
-    label: str
-    words: str
+from web.student_week import StudentWeek
 
 
 @dataclass(frozen=True)
 class FloorPage:
-    when: str
-    calendar: list[CalendarWeek]
-    sign: Sign | None
     is_late: bool
-    can_switch: bool
     shows_forecasts: bool
     truck_title: str
     facts: dict[str, Any]
@@ -47,11 +34,7 @@ def view_floor_page(
     leaves_now = floor.truck_week == floor.week
     counts = this_week.can_plan or bool(this_week.sent)
     return FloorPage(
-        when=when_line(game),
-        calendar=calendar_of(game),
-        sign=_sign(plant, this_week),
         is_late=is_past_due(game, clock.now()),
-        can_switch=floor.can_switch,
         shows_forecasts=floor.shows_forecasts and counts,
         truck_title="This week's truck"
         if leaves_now
@@ -69,21 +52,6 @@ def view_floor_page(
             },
         },
     )
-
-
-def _sign(plant: Plant, this_week: StudentWeek) -> Sign | None:
-    game = plant.game
-    if game.kind == Kind.SOLO:
-        return None
-    if this_week.stage == Stage.SENT:
-        count = f"{this_week.plans_in} of {this_week.companies} sent"
-        return Sign("Your plan is in", count)
-    if this_week.stage == Stage.BEING_RUN:
-        return Sign("Plans locked", "Being run")
-    if game.due_at is None:
-        return Sign(f"Week {game.week} plan", "Not sent yet")
-    label = "Plans were due" if is_past_due(game, clock.now()) else "Plans due"
-    return Sign(label, short_time(game.due_at, zone_of(game)))
 
 
 def _forecast(plant: Plant, values: Mapping[str, str]) -> dict[str, Any] | None:

@@ -1,8 +1,9 @@
-import { drawRows } from "./pixels.js";
+import { drawRows, fill } from "./pixels.js";
 
 const LINE = "#17302B";
 const PAPER = "#F4F7EF";
 const LAST_ROW_ABOVE_THE_LEGS = 17;
+const FIRST_ROW_STANDING_STILL = 16;
 
 const BODY = [
   "................",
@@ -145,8 +146,16 @@ const everyOtherPixel = (letters, row) =>
     .map((letter, column) => ((column + row) % 2 ? "." : letter))
     .join("");
 
+function drawArm(pen, { shirt, skin }, x, y, isLow) {
+  const down = isLow ? 2 : 0;
+  fill(pen, LINE, x + 13, y + 11 + down, 5, 4);
+  fill(pen, shirt[0], x + 13, y + 12 + down, 3, 2);
+  fill(pen, skin[0], x + 16, y + 12 + down, 2, 2);
+}
+
 export function drawFigure(pen, looks, x, y, pose = {}) {
-  const { isBlinking, isGhost, kick = 0 } = pose;
+  const { isBlinking, isGhost, kick = 0, step = 0 } = pose;
+  const bob = step % 2;
   const whole = { ...usual, ...looks };
   const colors = colorsOf(whole);
   const extras = whole.extras.map((extra) => EXTRAS[extra]);
@@ -155,8 +164,10 @@ export function drawFigure(pen, looks, x, y, pose = {}) {
       const row = Number(key);
       const shown = isGhost ? everyOtherPixel(letters, row) : letters;
       const across = row > LAST_ROW_ABOVE_THE_LEGS ? x + kick : x;
-      drawRows(pen, [shown], colors, across, y + row);
+      const sunk = row < FIRST_ROW_STANDING_STILL ? bob : 0;
+      drawRows(pen, [shown], colors, across, y + row + sunk);
     }
   }
+  if (step) drawArm(pen, whole, x, y, step > 1);
   if (isBlinking) drawRows(pen, ["ssss"], colors, x + 6, y + 6);
 }

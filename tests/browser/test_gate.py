@@ -29,6 +29,7 @@ from web.games.models import PlanningHelp, Plant
 from web.games.rules import choose_planning_help
 from web.games.running import run_week, send_results
 from web.games.sending import save_work, send_plan
+from web.games.views import mark_watched
 
 LEAVES = "Leaves for good this week, $400"
 
@@ -41,6 +42,7 @@ def play_without_pim(db, plant: Plant) -> None:
         send_plan(db, each, week, plan or plan_of(each, week))
     run_week(db, game, week)
     send_results(db, game, week)
+    mark_watched(db, plant, week)
 
 
 def test_a_worker_is_left_off_and_comes_back(open_browser) -> None:

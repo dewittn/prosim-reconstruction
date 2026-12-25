@@ -1,0 +1,69 @@
+.days {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 2px;
+  list-style: none;
+}
+.days li {
+  flex: 1;
+  padding: 6px 4px 8px;
+  background: var(--well);
+  color: #7d97a5;
+  box-shadow: inset 2px 2px 0 var(--edge);
+  text-align: center;
+}
+.days .lit {
+  background: var(--amber);
+  color: var(--type);
+  box-shadow:
+    inset 2px 2px 0 #ffe3a0,
+    inset -2px -2px 0 #b77d12;
+}
+.log {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+.log li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.log canvas {
+  justify-self: center;
+}
+.log canvas[data-icon] {
+  width: 24px;
+  height: 24px;
+}
+.log b {
+  display: block;
+  color: var(--amber);
+}
+.watching .good {
+  color: var(--good);
+}
+.watching .bad {
+  color: var(--bad);
+}
+
+@media (max-width: 1180px) {
+  .watching {
+    grid-template-areas: "plant plant" "dock file";
+  }
+}
+@media (max-width: 700px) {
+  .watching {
+    grid-template-areas: "plant" "dock" "file";
+  }
+  .watching {
+    padding-bottom: 72px;
+  }
+  .watching .act {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 5;
+  }
+}

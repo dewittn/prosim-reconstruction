@@ -65,6 +65,11 @@ def tell_week(report: WeeklyReport) -> dict:
     shipped = {product: products[product].demand_this_week for product in PRODUCTS}
     return {
         "week": report.week,
+        "ordered": {product: round(orders[product]) for product in PRODUCTS},
+        "budgets": {
+            "quality": round(report.weekly_costs.overhead.quality_planning),
+            "maintenance": round(report.weekly_costs.overhead.plant_maintenance),
+        },
         "machines": [
             {
                 "machine": row.machine_id,
@@ -120,7 +125,7 @@ def test_a_played_week_is_told_as_its_report_has_it(client, db) -> None:
     told = client.get(f"/s/{plant.key}/weeks/4").json()
     missed = [each for each in told.pop("happened") if "truck" in each["what"]]
     for row in told["machines"]:
-        del row["ran_out_of"], row["expected"]
+        del row["ran_out_of"], row["expected"], row["in_training"]
     assert told == tell_week(report)
     loads = told["truck"]["loads"]
     assert {each["makes"]: each["units"] for each in missed} == {

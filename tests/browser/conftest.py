@@ -23,6 +23,7 @@ INSTALL_IT = (
     " uv run playwright install --only-shell chromium"
 )
 SECONDS_TO_START = 10
+SECONDS_TO_FALL_QUIET = 10
 GIVEN_UP_BY_THE_PAGE = "net::ERR_ABORTED"
 OpenBrowser = Callable[..., BrowserContext]
 
@@ -40,20 +41,32 @@ def chromium() -> Iterator[Browser]:
         browser.close()
 
 
+@pytest.fixture(scope="session")
+def server(tmp_path_factory) -> Iterator[uvicorn.Server]:
+    with pytest.MonkeyPatch.context() as patch:
+        use_new_database(tmp_path_factory.mktemp("server"), patch)
+        server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning"))
+        running = Thread(target=server.run, daemon=True)
+        running.start()
+        give_up = time.monotonic() + SECONDS_TO_START
+        while not server.started:
+            assert running.is_alive() and time.monotonic() < give_up, "No server"
+            time.sleep(0.02)
+        yield server
+        server.should_exit = True
+        running.join(SECONDS_TO_START)
+
+
 @pytest.fixture
-def site(tmp_path, monkeypatch) -> Iterator[str]:
+def site(server: uvicorn.Server, tmp_path, monkeypatch) -> Iterator[str]:
     use_new_database(tmp_path, monkeypatch)
-    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning"))
-    running = Thread(target=server.run, daemon=True)
-    running.start()
-    give_up = time.monotonic() + SECONDS_TO_START
-    while not server.started:
-        assert running.is_alive() and time.monotonic() < give_up, "No server"
-        time.sleep(0.02)
     port = server.servers[0].sockets[0].getsockname()[1]
     yield f"http://127.0.0.1:{port}"
-    server.should_exit = True
-    running.join(SECONDS_TO_START)
+    busy = server.server_state
+    give_up = time.monotonic() + SECONDS_TO_FALL_QUIET
+    while busy.connections or busy.tasks:
+        assert time.monotonic() < give_up, "A page is still talking to the site"
+        time.sleep(0.005)
 
 
 @pytest.fixture

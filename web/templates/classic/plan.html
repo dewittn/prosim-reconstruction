@@ -6,15 +6,6 @@
 {% block script %}{{ "plan" if is_open else "plant" }}{% endblock %}
 {% block tab %}plan{% endblock %}
 
-{% block switch %}
-{% if can_switch %}
-<div class="seg" role="group" aria-label="How the plan looks" data-scripted>
-  <button type="button" data-scripted data-view="floor" data-home-page="{{ home }}" aria-pressed="false">Floor</button>
-  <button type="button" data-scripted data-view="classic" data-home-page="{{ home }}" aria-pressed="true">Classic</button>
-</div>
-{% endif %}
-{% endblock %}
-
 {% macro marked(field) -%}
 {% if field in sheet.mistakes %}aria-invalid="true" aria-describedby="{{ field }}-problem"{% endif %}
 {%- endmacro %}

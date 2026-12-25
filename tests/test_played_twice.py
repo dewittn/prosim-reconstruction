@@ -22,13 +22,18 @@ from web.games.models import NamesShown
 BEN = 2
 WEEKS_SENT = 3
 STANDINGS = re.compile(
-    r'<section class="stand" id="standings">.*?</section>', re.DOTALL
+    r'<section class="[a-z ]+" id="(?:standings|by-week)">.*?</section>', re.DOTALL
 )
 CHART = re.compile(r'(?<=data-chart=")[^"]*')
 PLACE = re.compile(
     r'<td>[1-3](<span class="mv (up|dn)"><svg[^>]*><path[^>]*/></svg>'
     r" (up|down) [12]</span>)?</td>"
+    r'|<td><b class="place">[1-3]</b>'
+    r'(<em class="moved (up|down)">(up|down) [12]</em>)?</td>'
 )
+PLACE_TOLD = re.compile(r'(?<=<p id="place">)You (are still|moved from) [^<]*')
+ON_THE_ROAD = re.compile(r'(?<=style="left: )[\d.]+%')
+MARKS = re.compile(r'<span class="marks".*?</span>')
 ONE_WAY = typed_plan(2, quality_budget="7391")
 OTHER_WAY = typed_plan(
     2,
@@ -89,11 +94,13 @@ def play(
 
 
 def without_bens_score(page: str) -> str:
+    page = PLACE_TOLD.sub("place", page)
     return STANDINGS.sub(lambda section: _without_bens_score(section[0]), page)
 
 
 def _without_bens_score(section: str) -> str:
     section = CHART.sub(lambda chart: _chart_without_ben(chart[0]), section)
+    section = ON_THE_ROAD.sub("along", MARKS.sub("marks", section))
     section = re.sub(r"in place <b>[1-3]<", "in place <b>some<", section)
     body = re.sub(r"</?t(head|body)>", "", section)
     return "</tr>".join(sorted(_row_without_ben(row) for row in body.split("</tr>")))

@@ -1,0 +1,14 @@
+{% extends "look/plant/layout.html" %}
+{% block looks %}
+<link rel="stylesheet" href="/static/css/tables.css">
+<link rel="stylesheet" href="/static/css/chart.css">
+<link rel="stylesheet" href="/static/css/report.css">
+<script type="module" src="/static/js/plant.js"></script>
+{% block scripts %}{% endblock %}
+{% endblock %}
+{% block plant %}
+<main class="yard" data-tab="look-{{ self.tab() }}" data-week="{{ this_week.week }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news"{% if shown_week is defined %} data-shown="{{ shown_week or "" }}"{% endif %}>
+  <canvas class="world" data-own data-backdrop="harbour" aria-hidden="true"></canvas>
+  <div class="book">{% block book %}{% endblock %}</div>
+</main>
+{% endblock %}

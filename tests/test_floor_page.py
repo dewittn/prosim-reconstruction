@@ -22,6 +22,7 @@ from web.games.rules import (
 )
 from web.games.running import run_week, send_results
 from web.games.sending import save_work
+from web.games.views import mark_watched
 
 
 @pytest.fixture
@@ -73,12 +74,12 @@ def test_the_view_follows_the_choice_the_class_rule_and_the_address(client, db) 
     assert 'class="sheet"' in classic
     assert "The factory view needs JavaScript" in classic
     choose_plant_view(db, game, PlantView.FLOOR)
-    assert "How the plan looks" not in open_floor(client, plant)
+    assert "How the plant looks" not in open_floor(client, plant)
     choose_plant_view(db, game, PlantView.CLASSIC)
     for query in ["", "?view=floor"]:
         page = client.get(f"/s/{plant.key}{query}").text
         assert 'class="sheet"' in page
-        assert "How the plan looks" not in page
+        assert "How the plant looks" not in page
 
 
 def test_a_problem_with_a_plan_is_told_in_a_form_both_views_read(client, db) -> None:
@@ -160,6 +161,8 @@ def test_a_missed_week_and_an_unsent_plan_are_told(client, db) -> None:
     run_week(db, game, 2, choose_for_missing(game))
     assert "This is the plan you started." in words(open_floor(client, one))
     send_results(db, game, 2)
+    for plant in game.plants:
+        mark_watched(db, plant, 2)
     assert "You started a week 2 plan and didn't send it." in words(
         open_floor(client, one)
     )
@@ -193,6 +196,7 @@ def test_prices_and_waits_come_from_the_settings(client, db) -> None:
 def test_names_cannot_break_out_of_the_facts(client, db) -> None:
     [plant] = a_class(db, 1, View.FLOOR).plants
     play_weeks(db, plant.game, 1)
+    mark_watched(db, plant, 2)
     keep_file(db, plant, 3, note="</script><script>alert(1)</script>")
     page = open_floor(client, plant)
     assert "<script>alert" not in page

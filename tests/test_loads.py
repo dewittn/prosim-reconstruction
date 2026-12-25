@@ -55,6 +55,8 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
     client.post(f"{cal}/plan", data=typed_plan(2))
     solo_floor = new_solo(client)
     client.post(f"{solo_floor}/view", data={"view": "floor"})
+    client.post(f"{solo_floor}/plan", data=typed_plan(2))
+    client.post(f"{solo_floor}/watched", data={"week": "2"})
     pages = {
         "/": ["/"],
         "/class/new": ["/class/new"],
@@ -67,13 +69,18 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/t/{key}/rules": [f"{teacher_link}/rules"],
         "/s/{key}": [solo, ana, ben, cal, solo_floor],
         "/s/{key}/plan": [],
-        "/s/{key}/standings": [f"{solo}/standings", f"{ana}/standings"],
+        "/s/{key}/standings": [
+            f"{plant}/standings" for plant in [solo, ana, solo_floor]
+        ],
+        "/s/{key}/weeks/{week}/watch": [f"{solo_floor}/weeks/2/watch"],
         "/s/{key}/reports": [],
         "/s/{key}/news": [],
         "/s/{key}/floor": [],
         "/s/{key}/weeks/{week}": [],
         **dict.fromkeys(OLD_ADDRESSES, []),
-        "/s/{key}/reports/{week}": [f"{solo}/reports/1", f"{ana}/reports/1"],
+        "/s/{key}/reports/{week}": [
+            f"{plant}/reports/1" for plant in [solo, ana, solo_floor]
+        ],
     }
     readable = {
         route.path

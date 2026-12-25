@@ -289,6 +289,11 @@ class PerformanceMetrics(BaseModel):
     )
 
     @property
+    def standard_as_printed(self) -> float:
+        printed = self.printed_standard_costs
+        return self.total_standard_costs if printed is None else printed
+
+    @property
     def efficiency_ratio(self) -> float:
         """Standard costs / actual costs."""
         if self.total_actual_costs == 0:

@@ -28,3 +28,9 @@ CREW = {
     27: "Kip",
     28: "Nell",
 }
+
+
+def name_of(worker: int) -> str:
+    if not worker:
+        return "Nobody"
+    return CREW.get(worker, f"Worker {worker}")

@@ -71,6 +71,7 @@ function post(work, what) {
   const body = new URLSearchParams(work);
   body.set("based_on", form.elements.based_on.value);
   body.set("do", what);
+  body.set("view", form.dataset.view);
   return ask(form.action, LONGEST_WAIT, {
     method: "POST",
     body,

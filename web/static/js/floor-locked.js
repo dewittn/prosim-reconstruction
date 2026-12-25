@@ -15,6 +15,7 @@ const files = keepWorkerFiles({
 
 openFloor({ isOpen: false, fileOf: files.read });
 listen(main, files);
+document.querySelector(".just-sent")?.scrollIntoView({ block: "center" });
 keepCurrentWith(main.dataset);
 afterEachChange(() => {
   readFacts();

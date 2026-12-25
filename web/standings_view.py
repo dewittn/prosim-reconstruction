@@ -8,12 +8,30 @@ from web.games.standings import (
     MOST_SHOWN_WHOLE,
     Chart,
     Standing,
+    StudentStandings,
     class_standings,
 )
 
 ROAD_FROM = 40
 ROAD_TO = 70
 MARK_EVERY = 10
+
+
+@dataclass(frozen=True)
+class Road:
+    start: int
+    end: int
+
+    @property
+    def marks(self) -> list[tuple[int, float]]:
+        return [
+            (mark, self.along(mark))
+            for mark in range(self.start, self.end + 1, MARK_EVERY)
+        ]
+
+    def along(self, efficiency: float) -> float:
+        share = (efficiency - self.start) / (self.end - self.start)
+        return round(share * 100, 2)
 
 
 @dataclass(frozen=True)
@@ -51,24 +69,19 @@ def view_standings(snapshot: Snapshot, picked: int = 0) -> StandingsView:
     numbers = {seat.number for seat in snapshot.seats}
     chosen = picked if picked in numbers else leader
     table = class_standings(snapshot, chosen)
-    scores = [row.efficiency for row in table.rows]
-    start = min(ROAD_FROM, _down(min(scores)))
-    end = max(ROAD_TO, -_down(-max(scores)))
+    road = _road_for(table.rows)
     return StandingsView(
         week=table.chart.weeks[-1],
         rows=[
             RoadRow(
                 standing=row,
                 student=snapshot.seat(row.number).student_name or "",
-                along=_along(row.efficiency, start, end),
+                along=road.along(row.efficiency),
                 last_truck=_last_truck(snapshot, row.number),
             )
             for row in table.rows
         ],
-        marks=[
-            (mark, _along(mark, start, end))
-            for mark in range(start, end + 1, MARK_EVERY)
-        ],
+        marks=road.marks,
         picked=chosen,
         chart=table.chart,
         history={
@@ -81,12 +94,20 @@ def view_standings(snapshot: Snapshot, picked: int = 0) -> StandingsView:
     )
 
 
+def view_road(standings: StudentStandings) -> Road:
+    return _road_for(standings.rows)
+
+
+def _road_for(rows: list[Standing]) -> Road:
+    scores = [row.efficiency for row in rows]
+    return Road(
+        start=min(ROAD_FROM, _down(min(scores))),
+        end=max(ROAD_TO, -_down(-max(scores))),
+    )
+
+
 def _down(efficiency: float) -> int:
     return math.floor(efficiency / MARK_EVERY) * MARK_EVERY
-
-
-def _along(efficiency: float, start: int, end: int) -> float:
-    return round((efficiency - start) / (end - start) * 100, 2)
 
 
 def _last_truck(snapshot: Snapshot, number: int) -> float | None:

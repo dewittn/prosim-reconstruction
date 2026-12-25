@@ -35,7 +35,7 @@ def test_a_teacher_and_a_student(open_browser, trouble) -> None:
     student.get_by_role("button", name="Use this name").click()
     expect(student.get_by_role("heading", level=1)).to_have_text("Okoro Works")
     student.get_by_role("link", name="Report").click()
-    expect(student.locator("pre")).to_contain_text("[Cost Information]")
+    expect(student.locator("#costs")).to_contain_text("Wages")
 
     teacher.reload()
     row = teacher.get_by_role("row", name="Ben Okoro")

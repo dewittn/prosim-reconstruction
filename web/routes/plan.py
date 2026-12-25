@@ -21,14 +21,16 @@ from web.games.plans import MOST_TYPED_IN_ONE_BOX, PLAN_FIELDS, mark_of, never_s
 from web.games.problems import PlanChangedElsewhere, PlanProblem, Problem
 from web.games.sending import save_work, send_plan, take_back
 from web.games.solo import play_week
-from web.games.views import can_switch, view_of
+from web.games.views import is_unseen
 from web.routes.plant import (
     OwnPlant,
     back_to_plant,
+    is_on_the_floor,
     show_naming_page,
     show_plant_page,
     show_standings,
 )
+from web.student_hud import watch_link
 from web.student_week import (
     view_student_week,
     what_was_filled_in,
@@ -55,9 +57,19 @@ class Sheet:
 def plan_page(request: Request, plant: OwnPlant, db: Database) -> Response:
     if plant.company_name is None:
         return show_naming_page(request, plant)
+    if _shows_news_first(request, plant):
+        address = watch_link(plant, plant.game.week - 1)
+        return RedirectResponse(address, status_code=303)
     if plant.game.is_over:
         return RedirectResponse(f"/s/{plant.key}/standings", status_code=303)
     return _show_plan(request, plant, db, _sheet_of(request, plant))
+
+
+def _shows_news_first(request: Request, plant: Plant) -> bool:
+    asked = set(request.query_params)
+    if asked == {"check"} and plant.plan_for(plant.game.week) is None:
+        asked = set()
+    return not asked and is_unseen(plant) and is_on_the_floor(request, plant)
 
 
 @router.api_route("/s/{key}/plan", methods=["GET", "HEAD"])
@@ -91,6 +103,7 @@ def change_plan(
 
 def _change_plan(db: Session, plant: Plant, typed: Mapping[str, str]) -> str:
     what, week = typed.get("do", "send"), whole_number(typed.get("week", ""))
+    is_on_floor = typed.get("view") == View.FLOOR
     based_on = typed.get("based_on")
     if what == "take back":
         take_back(db, plant, week)
@@ -98,10 +111,12 @@ def _change_plan(db: Session, plant: Plant, typed: Mapping[str, str]) -> str:
         save_work(db, plant, week, typed, based_on)
     elif what == "send" and plant.game.kind == Kind.CLASS:
         send_plan(db, plant, week, typed, based_on)
+        return "?sent=1" if is_on_floor else ""
     elif what == "send":
         save_work(db, plant, week, typed, based_on)
         report = play_week(db, plant, read_plan(typed, week, plant.company))
-        return f"/reports/{report.week}"
+        ending = f"weeks/{report.week}/watch" if is_on_floor else ""
+        return f"/{ending or f'reports/{report.week}'}"
     return ""
 
 
@@ -134,19 +149,6 @@ def _sheet_of(request: Request, plant: Plant) -> Sheet:
     return Sheet(_shown(plant, None), offers_unsent=unsent is not None)
 
 
-def _opens_on_the_floor(request: Request, plant: Plant) -> bool:
-    asked = request.query_params.get("view")
-    if asked == View.CLASSIC:
-        return False
-    if asked == View.FLOOR and can_switch(plant):
-        return True
-    return view_of(plant) == View.FLOOR
-
-
-def _classic_address(request: Request) -> str:
-    return f"?{request.url.include_query_params(view=View.CLASSIC.value).query}"
-
-
 def _show_plan(
     request: Request,
     plant: Plant,
@@ -160,10 +162,10 @@ def _show_plan(
         status = 422 if isinstance(problem, PlanProblem) else 409
     facts: dict[str, object] = {}
     template = "classic/plan.html"
-    if not problem and _opens_on_the_floor(request, plant):
-        template = "look/floor.html"
+    if not problem and is_on_the_floor(request, plant):
+        template = "look/plant/floor.html"
         page = view_floor_page(plant, this_week, sheet.values, sheet.mistakes)
-        facts = {"floor": page, "without_scripts": _classic_address(request)}
+        facts = {"floor": page, "was_just_sent": "sent" in request.query_params}
     return show_plant_page(
         request,
         template,
@@ -176,7 +178,6 @@ def _show_plan(
             "amounts": AMOUNTS,
             "longest": MOST_TYPED_IN_ONE_BOX,
             "is_open": this_week.can_plan,
-            "can_switch": can_switch(plant),
             "based_on": mark_of(plant.plan_for(plant.game.week)),
             "problem": problem,
         },

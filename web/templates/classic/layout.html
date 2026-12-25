@@ -11,7 +11,12 @@
 </head>
 <body>
 <header class="s-head">
-  {% block switch %}{% endblock %}
+  {% if can_switch %}
+  <div class="seg" role="group" aria-label="How the plant looks" data-scripted>
+    <button type="button" data-scripted data-view="floor" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="false">Floor</button>
+    <button type="button" data-scripted data-view="classic" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="true">Classic</button>
+  </div>
+  {% endif %}
   <div class="s-id"><h1 tabindex="-1" data-home>{{ plant.shown_name }}</h1><p>{{ head.line }}</p></div>
   <nav class="tabs" aria-label="Pages">
     {% for each in head.tabs %}

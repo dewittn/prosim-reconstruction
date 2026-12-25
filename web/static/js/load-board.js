@@ -39,29 +39,31 @@ function wordFor(page, { need, onHand, total }) {
   return html`<b class="good">${words}</b>`;
 }
 
-export function loadsBoard(page) {
-  return html`${viewLoads(page).map((load) => {
-    const { product, need, onHand, total, shareOnHand, share } = load;
-    const shown = page.forecast ? total : onHand;
-    return html`<div class="load" data-key="load-${product}">
-      <p aria-hidden="true">
-        ${chip(product)}<span>${count(need)}</span>${wordFor(page, load)}
-      </p>
-      <canvas
-        data-load="${product}"
-        data-on-hand="${shareOnHand.toFixed(4)}"
-        data-total="${share.toFixed(4)}"
-        width="82"
-        height="18"
-        aria-hidden="true"
-      ></canvas
-      ><span class="vh"
-        >${product}: ${count(shown)} of
-        ${count(need)}${page.forecast ? ` with this plan, ${count(onHand)} on hand now` : " on hand"}.</span
-      >
-    </div>`;
-  })}`;
+export const loadRow = ({ product, need, word, solid, share, spoken }) =>
+  html`<div class="load" data-key="load-${product}">
+    <p aria-hidden="true">${chip(product)}<span>${count(need)}</span>${word}</p>
+    <canvas
+      data-load="${product}"
+      data-on-hand="${solid.toFixed(4)}"
+      data-total="${share.toFixed(4)}"
+      width="82"
+      height="18"
+      aria-hidden="true"
+    ></canvas
+    ><span class="vh">${product}: ${spoken}.</span>
+  </div>`;
+
+function plannedLoad(page, load) {
+  const { product, need, onHand, total, shareOnHand, share } = load;
+  const spoken = page.forecast
+    ? `${count(total)} of ${count(need)} with this plan, ${count(onHand)} on hand now`
+    : `${count(onHand)} of ${count(need)} on hand`;
+  const word = wordFor(page, load);
+  return loadRow({ product, need, word, solid: shareOnHand, share, spoken });
 }
+
+export const loadsBoard = (page) =>
+  html`${viewLoads(page).map((load) => plannedLoad(page, load))}`;
 
 export function drawLoads(place) {
   for (const canvas of place.querySelectorAll("canvas[data-load]")) {
