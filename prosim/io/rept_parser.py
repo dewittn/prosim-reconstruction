@@ -1,5 +1,8 @@
+from collections.abc import Iterable
 from pathlib import Path
 from typing import TextIO
+
+from pydantic import BaseModel
 
 from prosim.config.defaults import SIMULATION
 from prosim.models.machines import (
@@ -24,6 +27,57 @@ from prosim.models.report import (
 )
 
 EMPTY_MACHINE_ROW = "0 1 0 0. 0. 0."
+LINES_IN_A_REPORT = 42
+CUMULATIVE_COLUMNS = 4
+
+COST_FIELDS = (
+    "labor",
+    "machine_setup",
+    "machine_repair",
+    "raw_materials",
+    "purchased_parts",
+    "equipment_usage",
+    "parts_carrying",
+    "products_carrying",
+    "demand_penalty",
+)
+OVERHEAD_FIELDS = (
+    "quality_planning",
+    "plant_maintenance",
+    "training_cost",
+    "hiring_cost",
+    "layoff_firing_cost",
+    "raw_materials_carrying",
+    "ordering_cost",
+    "fixed_expense",
+)
+RAW_MATERIALS_FIELDS = (
+    "beginning_inventory",
+    "orders_received",
+    "used_in_production",
+    "ending_inventory",
+)
+PARTS_FIELDS = (
+    "beginning_inventory",
+    "orders_received",
+    "used_in_production",
+    "production_this_week",
+    "ending_inventory",
+)
+PRODUCTS_FIELDS = (
+    "beginning_inventory",
+    "production_this_week",
+    "demand_this_week",
+    "ending_inventory",
+)
+DEMAND_FIELDS = ("estimated_demand", "carryover", "total_demand")
+ORDER_SLOTS = {
+    "Raw Materials (Exp)": 1,
+    "Raw Materials (Reg)": 3,
+    "Finished Part X'": 1,
+    "Finished Part Y'": 1,
+    "Finished Part Z'": 1,
+}
 
 
 class REPTParseError(Exception):
@@ -76,235 +130,106 @@ def _machine_rows(machines: list[MachineProduction], count: int) -> list[str]:
     return rows + [EMPTY_MACHINE_ROW] * (count - len(rows))
 
 
+# ---------- Reading ----------
+
+
 def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
-    if isinstance(source, (str, Path)):
-        with open(source, encoding="utf-8") as f:
-            lines = f.read().splitlines()
-    else:
-        lines = source.read().splitlines()
-
-    lines = [line.replace("\r", "").strip() for line in lines]
-
-    lines = [line for line in lines if line]
-
-    if len(lines) < 42:
+    lines = _read_lines(source)
+    if len(lines) < LINES_IN_A_REPORT:
         raise REPTParseError(f"REPT file must have at least 42 lines, got {len(lines)}")
 
     header = _parse_ints(lines[0])
     if len(header) < 2:
         raise REPTParseError("Invalid header format", 1)
-    company_id = header[0]
-    week = header[1]
 
-    cost_lines = [_parse_floats(lines[i]) for i in range(1, 11)]
-
-    weekly_x = ProductCosts(
-        product_type="X",
-        labor=cost_lines[0][0],
-        machine_setup=cost_lines[1][0],
-        machine_repair=cost_lines[2][0],
-        raw_materials=cost_lines[3][0],
-        purchased_parts=cost_lines[4][0],
-        equipment_usage=cost_lines[5][0],
-        parts_carrying=cost_lines[6][0],
-        products_carrying=cost_lines[7][0],
-        demand_penalty=cost_lines[8][0],
-    )
-    weekly_y = ProductCosts(
-        product_type="Y",
-        labor=cost_lines[0][1],
-        machine_setup=cost_lines[1][1],
-        machine_repair=cost_lines[2][1],
-        raw_materials=cost_lines[3][1],
-        purchased_parts=cost_lines[4][1],
-        equipment_usage=cost_lines[5][1],
-        parts_carrying=cost_lines[6][1],
-        products_carrying=cost_lines[7][1],
-        demand_penalty=cost_lines[8][1],
-    )
-    weekly_z = ProductCosts(
-        product_type="Z",
-        labor=cost_lines[0][2],
-        machine_setup=cost_lines[1][2],
-        machine_repair=cost_lines[2][2],
-        raw_materials=cost_lines[3][2],
-        purchased_parts=cost_lines[4][2],
-        equipment_usage=cost_lines[5][2],
-        parts_carrying=cost_lines[6][2],
-        products_carrying=cost_lines[7][2],
-        demand_penalty=cost_lines[8][2],
-    )
-
-    cumulative_x = ProductCosts(
-        product_type="X",
-        labor=cost_lines[0][4],
-        machine_setup=cost_lines[1][4],
-        machine_repair=cost_lines[2][4],
-        raw_materials=cost_lines[3][4],
-        purchased_parts=cost_lines[4][4],
-        equipment_usage=cost_lines[5][4],
-        parts_carrying=cost_lines[6][4],
-        products_carrying=cost_lines[7][4],
-        demand_penalty=cost_lines[8][4],
-    )
-    cumulative_y = ProductCosts(
-        product_type="Y",
-        labor=cost_lines[0][5],
-        machine_setup=cost_lines[1][5],
-        machine_repair=cost_lines[2][5],
-        raw_materials=cost_lines[3][5],
-        purchased_parts=cost_lines[4][5],
-        equipment_usage=cost_lines[5][5],
-        parts_carrying=cost_lines[6][5],
-        products_carrying=cost_lines[7][5],
-        demand_penalty=cost_lines[8][5],
-    )
-    cumulative_z = ProductCosts(
-        product_type="Z",
-        labor=cost_lines[0][6],
-        machine_setup=cost_lines[1][6],
-        machine_repair=cost_lines[2][6],
-        raw_materials=cost_lines[3][6],
-        purchased_parts=cost_lines[4][6],
-        equipment_usage=cost_lines[5][6],
-        parts_carrying=cost_lines[6][6],
-        products_carrying=cost_lines[7][6],
-        demand_penalty=cost_lines[8][6],
-    )
-
+    costs = [_parse_floats(line) for line in lines[1:11]]
     totals = _parse_floats(lines[11])
-
-    weekly_overhead_values = _parse_floats(lines[12])
-    cumulative_overhead_values = _parse_floats(lines[13])
-
-    weekly_overhead = OverheadCosts(
-        quality_planning=weekly_overhead_values[0],
-        plant_maintenance=weekly_overhead_values[1],
-        training_cost=weekly_overhead_values[2],
-        hiring_cost=weekly_overhead_values[3],
-        layoff_firing_cost=weekly_overhead_values[4],
-        raw_materials_carrying=weekly_overhead_values[5],
-        ordering_cost=weekly_overhead_values[6],
-        fixed_expense=weekly_overhead_values[7],
+    demand_x, demand_y, demand_z = (
+        DemandReport(product_type=product, **_named(DEMAND_FIELDS, line))
+        for product, line in zip("XYZ", lines[37:40], strict=True)
     )
-    cumulative_overhead = OverheadCosts(
-        quality_planning=cumulative_overhead_values[0],
-        plant_maintenance=cumulative_overhead_values[1],
-        training_cost=cumulative_overhead_values[2],
-        hiring_cost=cumulative_overhead_values[3],
-        layoff_firing_cost=cumulative_overhead_values[4],
-        raw_materials_carrying=cumulative_overhead_values[5],
-        ordering_cost=cumulative_overhead_values[6],
-        fixed_expense=cumulative_overhead_values[7],
+    return WeeklyReport(
+        week=header[1],
+        company_id=header[0],
+        weekly_costs=_parse_costs(costs, 0, lines[12]),
+        cumulative_costs=_parse_costs(costs, CUMULATIVE_COLUMNS, lines[13]),
+        production=_parse_production(lines[14:23]),
+        inventory=_parse_inventory(lines[23], lines[31:37]),
+        pending_orders=_parse_orders(lines[24:31]),
+        demand_x=demand_x,
+        demand_y=demand_y,
+        demand_z=demand_z,
+        weekly_performance=_parse_performance(lines[40], totals[0]),
+        cumulative_performance=_parse_performance(lines[41], totals[1]),
     )
 
-    weekly_costs = CostReport(
-        x_costs=weekly_x,
-        y_costs=weekly_y,
-        z_costs=weekly_z,
-        overhead=weekly_overhead,
+
+def _read_lines(source: str | Path | TextIO) -> list[str]:
+    if isinstance(source, (str, Path)):
+        text = Path(source).read_text(encoding="utf-8")
+    else:
+        text = source.read()
+    lines = [line.replace("\r", "").strip() for line in text.splitlines()]
+    return [line for line in lines if line]
+
+
+def _named(fields: tuple[str, ...], line: str) -> dict[str, float]:
+    values = _parse_floats(line)
+    return {field: values[place] for place, field in enumerate(fields)}
+
+
+def _parse_costs(
+    costs: list[list[float]], first_column: int, overhead: str
+) -> CostReport:
+    x_costs, y_costs, z_costs = (
+        ProductCosts(
+            product_type=product,
+            **{field: costs[row][column] for row, field in enumerate(COST_FIELDS)},
+        )
+        for column, product in enumerate("XYZ", start=first_column)
     )
-    cumulative_costs = CostReport(
-        x_costs=cumulative_x,
-        y_costs=cumulative_y,
-        z_costs=cumulative_z,
-        overhead=cumulative_overhead,
+    return CostReport(
+        x_costs=x_costs,
+        y_costs=y_costs,
+        z_costs=z_costs,
+        overhead=OverheadCosts(**_named(OVERHEAD_FIELDS, overhead)),
     )
 
-    machine_rows = [
-        _parse_machine_row(lines[i], machine_id, line_number=i + 1)
-        for machine_id, i in enumerate(range(14, 23), start=1)
+
+def _parse_production(lines: list[str]) -> ProductionReport:
+    first_line = 15
+    machines = [
+        _parse_machine_row(line, machine_id, first_line + machine_id - 1)
+        for machine_id, line in enumerate(lines, start=1)
     ]
-    production = ProductionReport(
-        parts_department=machine_rows[: SIMULATION["parts_machines"]],
-        assembly_department=machine_rows[SIMULATION["parts_machines"] :],
+    parts_machines = SIMULATION["parts_machines"]
+    return ProductionReport(
+        parts_department=machines[:parts_machines],
+        assembly_department=machines[parts_machines:],
     )
 
-    rm_values = _parse_floats(lines[23])
-    raw_materials = RawMaterialsReport(
-        beginning_inventory=rm_values[0],
-        orders_received=rm_values[1],
-        used_in_production=rm_values[2],
-        ending_inventory=rm_values[3],
-    )
 
-    pending_orders: list[PendingOrderReport] = []
-    order_types = [
-        "Raw Materials (Exp)",
-        "Raw Materials (Reg)",
-        "Raw Materials (Reg)",
-        "Raw Materials (Reg)",
-        "Finished Part X'",
-        "Finished Part Y'",
-        "Finished Part Z'",
+def _parse_orders(lines: list[str]) -> list[PendingOrderReport]:
+    types = [name for name, slots in ORDER_SLOTS.items() for _ in range(slots)]
+    slots = zip(types, map(_parse_floats, lines), strict=True)
+    return [
+        PendingOrderReport(order_type=name, week_due=int(slot[0]), amount=slot[1])
+        for name, slot in slots
+        if len(slot) >= 2 and slot[0] > 0
     ]
 
-    for i, order_type in enumerate(order_types):
-        values = _parse_floats(lines[24 + i])
-        if len(values) >= 2 and values[0] > 0:
-            pending_orders.append(
-                PendingOrderReport(
-                    order_type=order_type,
-                    week_due=int(values[0]),
-                    amount=values[1],
-                )
-            )
 
-    parts_x_values = _parse_floats(lines[31])
-    products_x_values = _parse_floats(lines[32])
-    parts_y_values = _parse_floats(lines[33])
-    products_y_values = _parse_floats(lines[34])
-    parts_z_values = _parse_floats(lines[35])
-    products_z_values = _parse_floats(lines[36])
-
-    parts_x = PartsReport(
-        part_type="X'",
-        beginning_inventory=parts_x_values[0],
-        orders_received=parts_x_values[1],
-        used_in_production=parts_x_values[2],
-        production_this_week=parts_x_values[3],
-        ending_inventory=parts_x_values[4],
+def _parse_inventory(raw_materials: str, stock: list[str]) -> InventoryReport:
+    parts_x, parts_y, parts_z = (
+        PartsReport(part_type=f"{product}'", **_named(PARTS_FIELDS, line))
+        for product, line in zip("XYZ", stock[::2], strict=True)
     )
-    products_x = ProductsReport(
-        product_type="X",
-        beginning_inventory=products_x_values[0],
-        production_this_week=products_x_values[1],
-        demand_this_week=products_x_values[2],
-        ending_inventory=products_x_values[3],
+    products_x, products_y, products_z = (
+        ProductsReport(product_type=product, **_named(PRODUCTS_FIELDS, line))
+        for product, line in zip("XYZ", stock[1::2], strict=True)
     )
-    parts_y = PartsReport(
-        part_type="Y'",
-        beginning_inventory=parts_y_values[0],
-        orders_received=parts_y_values[1],
-        used_in_production=parts_y_values[2],
-        production_this_week=parts_y_values[3],
-        ending_inventory=parts_y_values[4],
-    )
-    products_y = ProductsReport(
-        product_type="Y",
-        beginning_inventory=products_y_values[0],
-        production_this_week=products_y_values[1],
-        demand_this_week=products_y_values[2],
-        ending_inventory=products_y_values[3],
-    )
-    parts_z = PartsReport(
-        part_type="Z'",
-        beginning_inventory=parts_z_values[0],
-        orders_received=parts_z_values[1],
-        used_in_production=parts_z_values[2],
-        production_this_week=parts_z_values[3],
-        ending_inventory=parts_z_values[4],
-    )
-    products_z = ProductsReport(
-        product_type="Z",
-        beginning_inventory=products_z_values[0],
-        production_this_week=products_z_values[1],
-        demand_this_week=products_z_values[2],
-        ending_inventory=products_z_values[3],
-    )
-
-    inventory = InventoryReport(
-        raw_materials=raw_materials,
+    return InventoryReport(
+        raw_materials=RawMaterialsReport(**_named(RAW_MATERIALS_FIELDS, raw_materials)),
         parts_x=parts_x,
         parts_y=parts_y,
         parts_z=parts_z,
@@ -313,341 +238,43 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
         products_z=products_z,
     )
 
-    demand_x_values = _parse_floats(lines[37])
-    demand_y_values = _parse_floats(lines[38])
-    demand_z_values = _parse_floats(lines[39])
 
-    demand_x = DemandReport(
-        product_type="X",
-        estimated_demand=demand_x_values[0],
-        carryover=demand_x_values[1],
-        total_demand=demand_x_values[2],
-    )
-    demand_y = DemandReport(
-        product_type="Y",
-        estimated_demand=demand_y_values[0],
-        carryover=demand_y_values[1],
-        total_demand=demand_y_values[2],
-    )
-    demand_z = DemandReport(
-        product_type="Z",
-        estimated_demand=demand_z_values[0],
-        carryover=demand_z_values[1],
-        total_demand=demand_z_values[2],
+def _parse_performance(line: str, actual_costs: float) -> PerformanceMetrics:
+    values = _parse_floats(line)
+    return PerformanceMetrics(
+        total_standard_costs=values[0],
+        total_actual_costs=actual_costs,
+        percent_efficiency=values[1],
+        variance_per_unit=values[2],
+        on_time_delivery=values[3] if values[3] > 0 else None,
     )
 
-    weekly_perf_values = _parse_floats(lines[40])
-    cumulative_perf_values = _parse_floats(lines[41])
 
-    weekly_performance = PerformanceMetrics(
-        total_standard_costs=weekly_perf_values[0],
-        total_actual_costs=totals[0],
-        percent_efficiency=weekly_perf_values[1],
-        variance_per_unit=weekly_perf_values[2],
-        on_time_delivery=weekly_perf_values[3] if weekly_perf_values[3] > 0 else None,
-    )
-    cumulative_performance = PerformanceMetrics(
-        total_standard_costs=cumulative_perf_values[0],
-        total_actual_costs=totals[1],
-        percent_efficiency=cumulative_perf_values[1],
-        variance_per_unit=cumulative_perf_values[2],
-        on_time_delivery=(
-            cumulative_perf_values[3] if cumulative_perf_values[3] > 0 else None
-        ),
-    )
-
-    return WeeklyReport(
-        week=week,
-        company_id=company_id,
-        weekly_costs=weekly_costs,
-        cumulative_costs=cumulative_costs,
-        production=production,
-        inventory=inventory,
-        pending_orders=pending_orders,
-        demand_x=demand_x,
-        demand_y=demand_y,
-        demand_z=demand_z,
-        weekly_performance=weekly_performance,
-        cumulative_performance=cumulative_performance,
-    )
+# ---------- Writing ----------
 
 
 def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
-    lines: list[str] = []
-
-    lines.append(f"{report.company_id} {report.week} 4 4 5")
-
-    wc = report.weekly_costs
-    cc = report.cumulative_costs
-
-    def fmt_cost_line(
-        w_x: float,
-        w_y: float,
-        w_z: float,
-        w_t: float,
-        c_x: float,
-        c_y: float,
-        c_z: float,
-        c_t: float,
-    ) -> str:
-        return (
-            f"{w_x:.1f} {w_y:.1f} {w_z:.1f} {w_t:.1f} "
-            f"{c_x:.1f} {c_y:.1f} {c_z:.1f} {c_t:.1f}"
-        )
-
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.labor,
-            wc.y_costs.labor,
-            wc.z_costs.labor,
-            wc.x_costs.labor + wc.y_costs.labor + wc.z_costs.labor,
-            cc.x_costs.labor,
-            cc.y_costs.labor,
-            cc.z_costs.labor,
-            cc.x_costs.labor + cc.y_costs.labor + cc.z_costs.labor,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.machine_setup,
-            wc.y_costs.machine_setup,
-            wc.z_costs.machine_setup,
-            wc.x_costs.machine_setup
-            + wc.y_costs.machine_setup
-            + wc.z_costs.machine_setup,
-            cc.x_costs.machine_setup,
-            cc.y_costs.machine_setup,
-            cc.z_costs.machine_setup,
-            cc.x_costs.machine_setup
-            + cc.y_costs.machine_setup
-            + cc.z_costs.machine_setup,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.machine_repair,
-            wc.y_costs.machine_repair,
-            wc.z_costs.machine_repair,
-            wc.x_costs.machine_repair
-            + wc.y_costs.machine_repair
-            + wc.z_costs.machine_repair,
-            cc.x_costs.machine_repair,
-            cc.y_costs.machine_repair,
-            cc.z_costs.machine_repair,
-            cc.x_costs.machine_repair
-            + cc.y_costs.machine_repair
-            + cc.z_costs.machine_repair,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.raw_materials,
-            wc.y_costs.raw_materials,
-            wc.z_costs.raw_materials,
-            wc.x_costs.raw_materials
-            + wc.y_costs.raw_materials
-            + wc.z_costs.raw_materials,
-            cc.x_costs.raw_materials,
-            cc.y_costs.raw_materials,
-            cc.z_costs.raw_materials,
-            cc.x_costs.raw_materials
-            + cc.y_costs.raw_materials
-            + cc.z_costs.raw_materials,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.purchased_parts,
-            wc.y_costs.purchased_parts,
-            wc.z_costs.purchased_parts,
-            wc.x_costs.purchased_parts
-            + wc.y_costs.purchased_parts
-            + wc.z_costs.purchased_parts,
-            cc.x_costs.purchased_parts,
-            cc.y_costs.purchased_parts,
-            cc.z_costs.purchased_parts,
-            cc.x_costs.purchased_parts
-            + cc.y_costs.purchased_parts
-            + cc.z_costs.purchased_parts,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.equipment_usage,
-            wc.y_costs.equipment_usage,
-            wc.z_costs.equipment_usage,
-            wc.x_costs.equipment_usage
-            + wc.y_costs.equipment_usage
-            + wc.z_costs.equipment_usage,
-            cc.x_costs.equipment_usage,
-            cc.y_costs.equipment_usage,
-            cc.z_costs.equipment_usage,
-            cc.x_costs.equipment_usage
-            + cc.y_costs.equipment_usage
-            + cc.z_costs.equipment_usage,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.parts_carrying,
-            wc.y_costs.parts_carrying,
-            wc.z_costs.parts_carrying,
-            wc.x_costs.parts_carrying
-            + wc.y_costs.parts_carrying
-            + wc.z_costs.parts_carrying,
-            cc.x_costs.parts_carrying,
-            cc.y_costs.parts_carrying,
-            cc.z_costs.parts_carrying,
-            cc.x_costs.parts_carrying
-            + cc.y_costs.parts_carrying
-            + cc.z_costs.parts_carrying,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.products_carrying,
-            wc.y_costs.products_carrying,
-            wc.z_costs.products_carrying,
-            wc.x_costs.products_carrying
-            + wc.y_costs.products_carrying
-            + wc.z_costs.products_carrying,
-            cc.x_costs.products_carrying,
-            cc.y_costs.products_carrying,
-            cc.z_costs.products_carrying,
-            cc.x_costs.products_carrying
-            + cc.y_costs.products_carrying
-            + cc.z_costs.products_carrying,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.demand_penalty,
-            wc.y_costs.demand_penalty,
-            wc.z_costs.demand_penalty,
-            wc.x_costs.demand_penalty
-            + wc.y_costs.demand_penalty
-            + wc.z_costs.demand_penalty,
-            cc.x_costs.demand_penalty,
-            cc.y_costs.demand_penalty,
-            cc.z_costs.demand_penalty,
-            cc.x_costs.demand_penalty
-            + cc.y_costs.demand_penalty
-            + cc.z_costs.demand_penalty,
-        )
-    )
-    lines.append(
-        fmt_cost_line(
-            wc.x_costs.subtotal,
-            wc.y_costs.subtotal,
-            wc.z_costs.subtotal,
-            wc.product_subtotal,
-            cc.x_costs.subtotal,
-            cc.y_costs.subtotal,
-            cc.z_costs.subtotal,
-            cc.product_subtotal,
-        )
-    )
-
-    lines.append(f"{wc.total_costs:.1f} {cc.total_costs:.1f}")
-
-    wo = wc.overhead
-    co = cc.overhead
-    lines.append(
-        f"{wo.quality_planning:.1f} {wo.plant_maintenance:.1f} "
-        f"{wo.training_cost:.1f} {wo.hiring_cost:.1f} "
-        f"{wo.layoff_firing_cost:.1f} {wo.raw_materials_carrying:.1f} "
-        f"{wo.ordering_cost:.1f} {wo.fixed_expense:.1f} {wo.subtotal:.1f}"
-    )
-    lines.append(
-        f"{co.quality_planning:.1f} {co.plant_maintenance:.1f} "
-        f"{co.training_cost:.1f} {co.hiring_cost:.1f} "
-        f"{co.layoff_firing_cost:.1f} {co.raw_materials_carrying:.1f} "
-        f"{co.ordering_cost:.1f} {co.fixed_expense:.1f} {co.subtotal:.1f}"
-    )
-
-    lines.extend(
-        _machine_rows(report.production.parts_department, SIMULATION["parts_machines"])
-    )
-    lines.extend(
-        _machine_rows(
-            report.production.assembly_department, SIMULATION["assembly_machines"]
-        )
-    )
-
-    rm = report.inventory.raw_materials
-    lines.append(
-        f"{rm.beginning_inventory:.1f} {rm.orders_received:.1f} "
-        f"{rm.used_in_production:.1f} {rm.ending_inventory:.1f}"
-    )
-
-    order_slots = {
-        "Raw Materials (Exp)": 1,
-        "Raw Materials (Reg)": 3,
-        "Finished Part X'": 1,
-        "Finished Part Y'": 1,
-        "Finished Part Z'": 1,
-    }
-    for order_type, slots in order_slots.items():
-        rows = [
-            f"{order.week_due}. {order.amount:.1f}"
-            for order in report.pending_orders
-            if order.order_type == order_type
-        ]
-        lines.extend((rows + ["0. 0."] * slots)[:slots])
-
-    inv = report.inventory
-    lines.append(
-        f"{inv.parts_x.beginning_inventory:.1f} {inv.parts_x.orders_received:.1f} "
-        f"{inv.parts_x.used_in_production:.1f} {inv.parts_x.production_this_week:.1f} "
-        f"{inv.parts_x.ending_inventory:.1f}"
-    )
-    lines.append(
-        f"{inv.products_x.beginning_inventory:.1f} {inv.products_x.production_this_week:.1f} "
-        f"{inv.products_x.demand_this_week:.1f} {inv.products_x.ending_inventory:.1f}"
-    )
-    lines.append(
-        f"{inv.parts_y.beginning_inventory:.1f} {inv.parts_y.orders_received:.1f} "
-        f"{inv.parts_y.used_in_production:.1f} {inv.parts_y.production_this_week:.1f} "
-        f"{inv.parts_y.ending_inventory:.1f}"
-    )
-    lines.append(
-        f"{inv.products_y.beginning_inventory:.1f} {inv.products_y.production_this_week:.1f} "
-        f"{inv.products_y.demand_this_week:.1f} {inv.products_y.ending_inventory:.1f}"
-    )
-    lines.append(
-        f"{inv.parts_z.beginning_inventory:.1f} {inv.parts_z.orders_received:.1f} "
-        f"{inv.parts_z.used_in_production:.1f} {inv.parts_z.production_this_week:.1f} "
-        f"{inv.parts_z.ending_inventory:.1f}"
-    )
-    lines.append(
-        f"{inv.products_z.beginning_inventory:.1f} {inv.products_z.production_this_week:.1f} "
-        f"{inv.products_z.demand_this_week:.1f} {inv.products_z.ending_inventory:.1f}"
-    )
-
-    lines.append(
-        f"{report.demand_x.estimated_demand:.1f} {report.demand_x.carryover:.1f} "
-        f"{report.demand_x.total_demand:.1f}"
-    )
-    lines.append(
-        f"{report.demand_y.estimated_demand:.1f} {report.demand_y.carryover:.1f} "
-        f"{report.demand_y.total_demand:.1f}"
-    )
-    lines.append(
-        f"{report.demand_z.estimated_demand:.1f} {report.demand_z.carryover:.1f} "
-        f"{report.demand_z.total_demand:.1f}"
-    )
-
-    wp = report.weekly_performance
-    cp = report.cumulative_performance
-    lines.append(
-        f"{wp.total_standard_costs:.1f} {wp.percent_efficiency:.2f} "
-        f"{wp.variance_per_unit:.2f} {wp.on_time_delivery or 0:.1f}"
-    )
-    lines.append(
-        f"{cp.total_standard_costs:.1f} {cp.percent_efficiency:.2f} "
-        f"{cp.variance_per_unit:.2f} {cp.on_time_delivery or 0:.1f}"
-    )
-
+    week, so_far = report.weekly_costs, report.cumulative_costs
+    machines = report.production
+    lines = [
+        f"{report.company_id} {report.week} 4 4 5",
+        *(_cost_row(field, week, so_far) for field in COST_FIELDS),
+        _subtotal_row(week, so_far),
+        _row([week.total_costs, so_far.total_costs]),
+        _overhead_row(week.overhead),
+        _overhead_row(so_far.overhead),
+        *_machine_rows(machines.parts_department, SIMULATION["parts_machines"]),
+        *_machine_rows(machines.assembly_department, SIMULATION["assembly_machines"]),
+        _fields_row(report.inventory.raw_materials, RAW_MATERIALS_FIELDS),
+        *_order_rows(report.pending_orders),
+        *_stock_rows(report.inventory),
+        *(
+            _fields_row(demand, DEMAND_FIELDS)
+            for demand in (report.demand_x, report.demand_y, report.demand_z)
+        ),
+        _performance_row(report.weekly_performance),
+        _performance_row(report.cumulative_performance),
+    ]
     content = "\n".join(lines) + "\n"
 
     if isinstance(destination, (str, Path)):
@@ -655,6 +282,79 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             f.write(content)
     else:
         destination.write(content)
+
+
+def _row(values: Iterable[float]) -> str:
+    return " ".join(f"{value:.1f}" for value in values)
+
+
+def _fields_row(figures: BaseModel, fields: tuple[str, ...]) -> str:
+    return _row(getattr(figures, field) for field in fields)
+
+
+def _cost_row(field: str, *reports: CostReport) -> str:
+    cells: list[float] = []
+    for report in reports:
+        by_product = [
+            getattr(costs, field)
+            for costs in (report.x_costs, report.y_costs, report.z_costs)
+        ]
+        cells += [*by_product, sum(by_product)]
+    return _row(cells)
+
+
+def _subtotal_row(*reports: CostReport) -> str:
+    return _row(
+        subtotal
+        for report in reports
+        for subtotal in (
+            report.x_costs.subtotal,
+            report.y_costs.subtotal,
+            report.z_costs.subtotal,
+            report.product_subtotal,
+        )
+    )
+
+
+def _overhead_row(overhead: OverheadCosts) -> str:
+    return f"{_fields_row(overhead, OVERHEAD_FIELDS)} {overhead.subtotal:.1f}"
+
+
+def _order_rows(orders: list[PendingOrderReport]) -> list[str]:
+    lines: list[str] = []
+    for order_type, slots in ORDER_SLOTS.items():
+        rows = [
+            f"{order.week_due}. {order.amount:.1f}"
+            for order in orders
+            if order.order_type == order_type
+        ]
+        lines.extend((rows + ["0. 0."] * slots)[:slots])
+    return lines
+
+
+def _stock_rows(stock: InventoryReport) -> list[str]:
+    return [
+        row
+        for parts, products in (
+            (stock.parts_x, stock.products_x),
+            (stock.parts_y, stock.products_y),
+            (stock.parts_z, stock.products_z),
+        )
+        for row in (
+            _fields_row(parts, PARTS_FIELDS),
+            _fields_row(products, PRODUCTS_FIELDS),
+        )
+    ]
+
+
+def _performance_row(measures: PerformanceMetrics) -> str:
+    return (
+        f"{measures.total_standard_costs:.1f} {measures.percent_efficiency:.2f} "
+        f"{measures.variance_per_unit:.2f} {measures.on_time_delivery or 0:.1f}"
+    )
+
+
+# ---------- A folder of reports ----------
 
 
 class REPTParser:
