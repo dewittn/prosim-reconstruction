@@ -2,7 +2,7 @@ from datetime import timedelta
 from enum import StrEnum
 from typing import TypeVar
 
-from sqlalchemy import case, literal, or_, true
+from sqlalchemy import ColumnElement, or_, true
 from sqlalchemy.orm import Session
 
 from web.games import clock
@@ -19,12 +19,11 @@ from web.games.models import (
     NamesShown,
     PlanningHelp,
     PlantView,
-    UtcDateTime,
     WhenMissing,
     WhenRun,
     WorkerPace,
 )
-from web.games.problems import FieldProblem
+from web.games.problems import FieldProblem, GameOver
 from web.games.running import settle
 from web.games.saving import all_or_nothing, claim
 
@@ -58,7 +57,7 @@ def choose_when_run(db: Session, game: Game, choice: str) -> None:
     is_possible = Game.due_time.is_not(None) if by_itself else true()
     settle(db, game)
     with all_or_nothing(db):
-        if not claim(db, game, is_possible, when_run=when_run):
+        if not _change(db, game, is_possible, when_run=when_run):
             raise FieldProblem(
                 "when_run", "First set when plans are due. The week runs at that time."
             )
@@ -84,14 +83,14 @@ def choose_due_time(
     )
     due = first_due(weekday, clock_time, zone, clock.now() + JUST_AFTER)
     with all_or_nothing(db):
-        claim(
+        _change(
             db,
             game,
             is_new,
             due_weekday=weekday,
             due_time=due_time,
             time_zone=zone,
-            due_at=case((Game.week <= Game.weeks, literal(due, UtcDateTime()))),
+            due_at=due,
             waiting=None,
         )
 
@@ -99,7 +98,7 @@ def choose_due_time(
 def remove_due_time(db: Session, game: Game) -> None:
     settle(db, game)
     with all_or_nothing(db):
-        removed = claim(
+        removed = _change(
             db,
             game,
             Game.when_run == WhenRun.PRESS,
@@ -122,7 +121,16 @@ def _choose(
     chosen = _read(rule, field, choice)
     settle(db, game)
     with all_or_nothing(db):
-        claim(db, game, **{field: chosen})
+        _change(db, game, true(), **{field: chosen})
+
+
+def _change(
+    db: Session, game: Game, only_if: ColumnElement[bool], **changes: object
+) -> bool:
+    is_changed = claim(db, game, only_if, **changes)
+    if game.is_over:
+        raise GameOver(game.weeks)
+    return is_changed
 
 
 def _read(rule: type[Rule], field: str, choice: str) -> Rule:

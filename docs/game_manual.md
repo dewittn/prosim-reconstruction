@@ -301,6 +301,8 @@ Shows:
 
 The first line is for the week, the second since week 1.
 
+The report of the last week lists no orders on the way, since nothing arrives after the game.
+
 ---
 
 ## CLI Reference

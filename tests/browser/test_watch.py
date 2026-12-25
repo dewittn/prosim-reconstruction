@@ -280,9 +280,10 @@ def test_the_last_week_plays_too(open_browser) -> None:
     expect(page.get_by_role("link", name="Plan", exact=True)).to_have_count(0)
     page.get_by_role("link", name=SKIP).click()
     on_the_report(page, 2)
-    expect(page.locator("#place")).to_have_text("You finished 1st.")
+    expect(page.locator("#place")).to_contain_text("You finished 1st, at ")
     page.goto(f"/s/{key}")
-    expect(page.get_by_text("Final standings")).to_be_visible()
+    expect(page).to_have_url(re.compile("/game$"))
+    expect(page.locator("#how-it-went h2")).to_have_text("You finished the game")
 
 
 @pytest.mark.parametrize("how", list(FillIn))

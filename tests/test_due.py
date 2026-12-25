@@ -19,7 +19,13 @@ from web.games import clock
 from web.games.due import first_due, time_zones
 from web.games.links import find_class
 from web.games.models import Waiting
-from web.games.problems import FieldProblem, PlansMissing, RunFailed, WeekBeingRun
+from web.games.problems import (
+    FieldProblem,
+    GameOver,
+    PlansMissing,
+    RunFailed,
+    WeekBeingRun,
+)
 from web.games.rules import (
     choose_due_time,
     choose_names_shown,
@@ -104,8 +110,9 @@ def test_nothing_is_due_after_the_last_week(db) -> None:
     choose_due_time(db, game, THURSDAY, "17:00")
     play_weeks(db, game, 1)
     assert game.is_over and game.due_at is None
-    choose_due_time(db, game, THURSDAY, "18:00")
-    assert (game.due_time, game.due_at) == ("18:00", None)
+    with pytest.raises(GameOver):
+        choose_due_time(db, game, THURSDAY, "18:00")
+    assert (game.due_time, game.due_at) == ("17:00", None)
 
 
 def test_a_rule_changed_in_the_middle_of_a_week_counts_at_once(db, monkeypatch) -> None:

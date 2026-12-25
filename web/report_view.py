@@ -24,6 +24,7 @@ from web.games.student_forecasts import PARTS
 from web.games.views import has_playback
 from web.games.weeks_played import Truck, expected_of, truck_of, what_happened
 from web.report_news import News, tell_week, truck_words
+from web.wording import nth
 
 COST_NAMES = {
     "labor": "Wages",
@@ -126,6 +127,7 @@ class ReportView:
     costs_so_far: list[CostRow]
     truck_week: int
     is_truck_week: bool
+    is_last: bool
     ordered: list[OrderedRow]
     coming: list[ComingRow]
     news: list[News]
@@ -140,10 +142,11 @@ def view_report(plant: Plant, report: WeeklyReport, snapshot: Snapshot) -> Repor
     ordered = _ordered(report)
     before = company.get_report(week - 1)
     production = report.production
+    is_last = week == plant.game.weeks
     return ReportView(
         week=week,
         lead=_lead(report, truck),
-        place=_place(plant, snapshot, week),
+        place=_place(plant, snapshot, report),
         output=_output(report, truck, expected),
         loads=[_share_loaded(report, row) for row in ordered],
         measures=_measures(report),
@@ -160,11 +163,10 @@ def view_report(plant: Plant, report: WeeklyReport, snapshot: Snapshot) -> Repor
         costs_so_far=_costs(report.cumulative_costs),
         truck_week=truck_week,
         is_truck_week=truck_week == week,
+        is_last=is_last,
         ordered=ordered,
         coming=_coming(report),
-        news=tell_week(
-            what_happened(report, truck), has_next_truck=week < plant.game.weeks
-        ),
+        news=tell_week(what_happened(report, truck), has_next_truck=not is_last),
         can_watch=has_playback(plant, week),
     )
 
@@ -198,22 +200,18 @@ def _output(
     return f"{made} and expected {hoped:,}." if expected else f"{made}."
 
 
-def _place(plant: Plant, snapshot: Snapshot, week: int) -> str:
+def _place(plant: Plant, snapshot: Snapshot, report: WeeklyReport) -> str:
+    week = report.week
     if week < FIRST_WEEK:
         return "Every company starts from the same week 1."
     places = places_by_week(snapshot, plant.number)
-    now, before = _nth(places[week]), _nth(places[week - 1])
+    now, before = nth(places[week]), nth(places[week - 1])
     if week == plant.game.weeks:
-        return f"You finished {now}."
+        efficiency = report.cumulative_performance.percent_efficiency
+        return f"You finished {now}, at {efficiency:.1f}%."
     if now == before:
         return f"You are still {now}."
     return f"You moved from {before} to {now}."
-
-
-def _nth(place: int) -> str:
-    is_teen = place % 100 in (11, 12, 13)
-    ending = "th" if is_teen else {1: "st", 2: "nd", 3: "rd"}.get(place % 10, "th")
-    return f"{place}{ending}"
 
 
 def _share_loaded(report: WeeklyReport, row: OrderedRow) -> float:

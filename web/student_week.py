@@ -10,6 +10,7 @@ from web.games.plans import count_plans_in, mark_of
 from web.games.running import is_past_due
 from web.week_view import zone_of
 from web.when import full_date, short_time
+from web.wording import in_words
 
 WHAT_A_FILLED_IN_PLANT_DID = {
     FillIn.REPEAT: (
@@ -94,6 +95,22 @@ def what_was_filled_in(plant: Plant, week: int) -> str:
         f"You didn't send a plan for week {week}. Your teacher ran the week without"
         f" one, and {did}."
     )
+
+
+def weeks_without_a_plan(plant: Plant) -> list[str]:
+    game = plant.game
+    last = what_was_filled_in(plant, game.weeks)
+    earlier = [
+        str(plan.week)
+        for plan in plant.plans
+        if plan.filled_in and plan.week < min(game.week, game.weeks)
+    ]
+    if not earlier:
+        return [last] if last else []
+    weeks = f"week{'' if len(earlier) == 1 else 's'} {in_words(earlier)}"
+    also = " also" if last else ""
+    told = f"Your teacher{also} ran {weeks} without a plan from you."
+    return [last, told] if last else [told]
 
 
 def _stage(plant: Plant) -> Stage:

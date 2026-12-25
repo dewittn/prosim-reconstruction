@@ -72,6 +72,15 @@
     transparent 4px 6px
   );
 }
+.weeks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.weeks .key {
+  min-width: 40px;
+  padding-inline: 6px;
+}
 .led.low {
   --lamp: #ff6d52;
 }
@@ -92,7 +101,7 @@
 .tight :is(td, th):first-child {
   padding-left: 0;
 }
-.tight td:first-child {
+.tight td {
   white-space: nowrap;
 }
 .tight small {

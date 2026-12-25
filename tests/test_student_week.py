@@ -329,8 +329,6 @@ def test_the_news_changes_when_the_page_would(client, db) -> None:
     note(is_new=True)
     finish(db, game)
     note(is_new=True)
-    choose_names_shown(db, game, NamesShown.COMPANY)
-    note(is_new=True)
 
 
 def test_a_look_at_the_news_is_not_a_visit(client, db) -> None:

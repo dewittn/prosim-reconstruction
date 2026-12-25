@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 
 from web.games.crew import CREW
 from web.games.models import Plant, WorkerFile
-from web.games.problems import FieldProblem, FileChangedElsewhere
+from web.games.problems import FieldProblem, FileChangedElsewhere, GameOver
 from web.games.saving import all_or_nothing, wait_for_turn
 
 STARTING_GUESS = 75
@@ -42,6 +42,8 @@ def save_file(
         raise FieldProblem("note", f"A note can be at most {LONGEST_NOTE} characters.")
     with all_or_nothing(db):
         wait_for_turn(db, plant.game)
+        if plant.game.is_over:
+            raise GameOver(plant.game.weeks)
         file = file_of(plant, worker)
         old = (file.estimate, file.note) if file else (None, "")
         new = (

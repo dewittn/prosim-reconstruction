@@ -20,6 +20,8 @@ from web.private_pages import (
     show_too_much,
 )
 from web.routes import (
+    ending,
+    finished_class,
     floor,
     front,
     old_addresses,
@@ -64,7 +66,18 @@ def create_app() -> FastAPI:
     templates.env.globals["limits"] = game_rules.simulation
     app.state.templates = templates
 
-    for routes in (front, rulebook, teacher, rules, plant, plan, floor, old_addresses):
+    for routes in (
+        front,
+        rulebook,
+        teacher,
+        finished_class,
+        rules,
+        plant,
+        plan,
+        ending,
+        floor,
+        old_addresses,
+    ):
         app.include_router(routes.router)
     app.get("/health")(health_check)
     for area in PRIVATE_AREAS:

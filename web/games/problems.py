@@ -58,6 +58,11 @@ class GameOver(Problem):
         super().__init__(f"The game ended after week {last_week}.")
 
 
+class GameNotOver(Problem):
+    def __init__(self) -> None:
+        super().__init__("Only a finished game you played alone can be played again.")
+
+
 class PlanProblem(Problem):
     def __init__(self, mistakes: dict[str, str]) -> None:
         super().__init__(" ".join(f"{field}: {mistakes[field]}." for field in mistakes))

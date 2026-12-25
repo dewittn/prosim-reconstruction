@@ -3,6 +3,7 @@ const LABEL_GAP = 20;
 const LABEL_AT = 22;
 const NEAR_ENOUGH = 3;
 const STEP = 5;
+const WEEK_ROOM = 26;
 const SVG = "http://www.w3.org/2000/svg";
 
 const middleOf = (group) =>
@@ -84,7 +85,8 @@ export function plotChart(data, width) {
       [right + LABEL_AT - 4, line.labelY],
     ];
   }
-  const stride = isNarrow ? Math.ceil(weeks.length / 8) : 1;
+  const apart = (right - left) / Math.max(1, weeks.length - 1);
+  const stride = Math.ceil(WEEK_ROOM / apart);
   const levels = Array.from(
     { length: (high - low) / STEP + 1 },
     (_, index) => low + index * STEP,

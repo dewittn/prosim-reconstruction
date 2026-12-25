@@ -160,6 +160,10 @@ class Plant(Base):
         return self.company_name or self.student_name or ""
 
     @property
+    def needs_name(self) -> bool:
+        return self.company_name is None and not self.game.is_over
+
+    @property
     def company(self) -> Company:
         return Company.model_validate_json(self.company_json)
 

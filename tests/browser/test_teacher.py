@@ -409,6 +409,15 @@ WIDEST_NUMBERS = """() => {
 }"""
 
 
+BROKEN_FIGURES = """() => [...document.querySelectorAll('#everyone td:not(:first-child)')]
+  .filter(cell => {
+    const words = document.createRange();
+    words.selectNodeContents(cell);
+    return words.getClientRects().length > 1;
+  })
+  .map(cell => cell.textContent)"""
+
+
 def edges(cells: Locator) -> list[float]:
     return cells.evaluate_all(
         "cells => cells.map(each => each.getBoundingClientRect().right"
@@ -438,3 +447,4 @@ def test_nothing_is_wider_than_the_page(open_browser, width, students) -> None:
     assert page.evaluate(OUT_OF_SIGHT) == [], "results"
     if students > 8:
         assert max(edges(page.locator("#everyone td"))) <= 0
+        assert page.evaluate(BROKEN_FIGURES) == []

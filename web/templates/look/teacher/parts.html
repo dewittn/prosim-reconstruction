@@ -2,8 +2,14 @@
 <canvas class="face" style="--size: {{ size }}" data-face="{{ who }}" width="14" height="14" aria-hidden="true"></canvas>
 {%- endmacro %}
 
-{% macro tab(link, icon, words, chosen) %}
-<a class="key" href="{{ link }}" {% if icon == chosen %}aria-current="page"{% endif %}><canvas data-icon="{{ icon }}" width="12" height="12" aria-hidden="true"></canvas>{{ words }}</a>
+{% macro tab(link, icon, words, chosen, name="") %}
+<a class="key" href="{{ link }}" {% if (name or icon) == chosen %}aria-current="page"{% endif %}>{% if icon == "truck" %}<canvas class="wide" data-icon="truck" width="16" height="10" aria-hidden="true"></canvas>{% else %}<canvas data-icon="{{ icon }}" width="12" height="12" aria-hidden="true"></canvas>{% endif %}{{ words }}</a>
+{% endmacro %}
+
+{% macro week_keys(address, weeks, shown=0) %}
+<nav class="weeks" aria-label="Look back at a week">
+  {% for week in weeks %}<a class="key" href="{{ address }}/{{ week }}" {% if week == shown %}aria-current="page"{% endif %}><span class="vh">Week </span>{{ week }}</a>{% endfor %}
+</nav>
 {% endmacro %}
 
 {% macro calendar(when, weeks) %}

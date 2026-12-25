@@ -17,9 +17,15 @@
   {{ parts.calendar(hud.when, hud.calendar) }}
   {% block sign %}{% if hud.sign %}<p class="well due-sign"><span>{{ hud.sign.label }}</span> <b>{{ hud.sign.words }}</b></p>{% endif %}{% endblock %}
   <nav class="tools" aria-label="Pages">
-    {% if not game.is_over %}{{ parts.tab(plan_page | default(home), "plan", "Plan", chosen) }}{% endif %}
+    {% if game.is_over %}
+    {{ parts.tab(home ~ "/game", "standings", "How it went", chosen, "game") }}
+    {{ parts.tab(next_page | default(hud.report_link), "report", "Reports", chosen) }}
+    {{ parts.tab(home ~ "/standings", "truck", "Standings", chosen, "standings") }}
+    {% else %}
+    {{ parts.tab(plan_page | default(home), "plan", "Plan", chosen) }}
     {{ parts.tab(next_page | default(hud.report_link), "report", "Report", chosen) }}
     {{ parts.tab(home ~ "/standings", "standings", "Standings", chosen) }}
+    {% endif %}
   </nav>
   {% if can_switch %}
   <div class="flip" role="group" aria-label="How the plant looks">

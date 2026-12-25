@@ -29,6 +29,7 @@ from web.routes.plant import (
     show_naming_page,
     show_plant_page,
     show_standings,
+    to_standings,
 )
 from web.student_hud import watch_link
 from web.student_week import (
@@ -57,13 +58,15 @@ class Sheet:
 
 @router.api_route("/s/{key}", methods=["GET", "HEAD"])
 def plan_page(request: Request, plant: OwnPlant, db: Database) -> Response:
-    if plant.company_name is None:
+    if plant.needs_name:
         return show_naming_page(request, plant)
     if _shows_news_first(request, plant):
         address = watch_link(plant, plant.game.week - 1)
         return RedirectResponse(address, status_code=303)
     if plant.game.is_over:
-        return RedirectResponse(f"/s/{plant.key}/standings", status_code=303)
+        if is_on_the_floor(request, plant):
+            return RedirectResponse(f"/s/{plant.key}/game", status_code=303)
+        return to_standings(request, plant)
     return _show_plan(request, plant, db, _sheet_of(request, plant))
 
 
@@ -83,7 +86,7 @@ def old_plan_page(plant: OwnPlant) -> Response:
 def change_plan(
     request: Request, plant: OwnPlant, db: Database, form: Form
 ) -> Response:
-    if plant.company_name is None:
+    if plant.needs_name:
         return back_to_plant(plant)
     typed = {field: text(form, field) for field in form}
     try:

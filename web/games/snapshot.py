@@ -60,7 +60,8 @@ class Snapshot:
         return next(seat for seat in self.seats if seat.number == number)
 
 
-def take_snapshot(db: Session, game: Game) -> Snapshot:
+def take_snapshot(db: Session, game: Game, week: int | None = None) -> Snapshot:
+    plan_week = Game.week if week is None else week
     rows = (
         db.execute(
             select(
@@ -78,7 +79,7 @@ def take_snapshot(db: Session, game: Game) -> Snapshot:
                 Plan.filled_in,
             )
             .join(Plant, Plant.game_id == Game.id)
-            .outerjoin(Plan, and_(Plan.plant_id == Plant.id, Plan.week == Game.week))
+            .outerjoin(Plan, and_(Plan.plant_id == Plant.id, Plan.week == plan_week))
             .where(Game.id == game.id)
             .order_by(Plant.number)
             .execution_options(populate_existing=True)

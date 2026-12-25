@@ -12,6 +12,7 @@
 {% set chart = standings.chart %}
 {% set has_moved = chart.weeks | length > 1 %}
 {{ parts.told(problem) }}
+{% for each in not_sent %}<p class="note not-sent">{{ each }}</p>{% endfor %}
 <section class="stand" id="standings">
   <h2>{% if game.is_over %}Final standings{% else %}After week {{ chart.weeks[-1] }}{% endif %}</h2>
   {% if game.names_shown == "own" %}<p>You are in place <b>{{ standings.mine.place }}</b> of {{ standings.companies }}.</p>{% endif %}
@@ -56,6 +57,9 @@
   </details>
   {% endif %}
   <p class="fine">Efficiency is what your output should have cost, divided by what it did cost, since week 1.</p>
+  {% if next_game %}
+  <form method="post" action="{{ home }}/again"><input type="hidden" name="game" value="{{ next_game }}"><button class="btn main">Play again</button></form>
+  {% endif %}
 </section>
 {% endblock %}
 {% block keep %}{% if game.is_over %}{{ parts.keep_link(game) }}{% endif %}{% endblock %}

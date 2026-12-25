@@ -26,14 +26,22 @@ class Note:
     text: str
 
 
-def week_results(snapshot: Snapshot) -> list[Result]:
+def week_results(snapshot: Snapshot, past_week: int | None = None) -> list[Result]:
     companies = {
-        seat.number: seat.next_company or seat.company for seat in snapshot.seats
+        seat.number: seat.next_company or seat.company
+        if past_week is None
+        else _as_it_was(seat.company, past_week)
+        for seat in snapshot.seats
     }
     return [
         _result(standing, companies[standing.number])
         for standing in rank(snapshot, companies, with_students=True)
     ]
+
+
+def _as_it_was(company: Company, week: int) -> Company:
+    so_far = [report for report in company.reports if report.week <= week]
+    return company.model_copy(update={"reports": so_far})
 
 
 def notes(results: list[Result]) -> list[Note]:
@@ -53,7 +61,7 @@ def _result(standing: Standing, company: Company) -> Result:
     return Result(
         standing=standing,
         truck_fill=truck_fill(report),
-        fines=_fines(report),
+        fines=fines_of(report),
         spent=report.weekly_costs.total_costs,
         nobody_trained=not any(
             each.weekly_costs.overhead.training_cost
@@ -73,7 +81,7 @@ def truck_fill(report: WeeklyReport) -> float | None:
     return shipped / ordered * 100 if ordered else 100.0
 
 
-def _fines(report: WeeklyReport) -> float:
+def fines_of(report: WeeklyReport) -> float:
     return sum(
         report.weekly_costs.get_product_costs(product).demand_penalty
         for product in PRODUCTS

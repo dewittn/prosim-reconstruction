@@ -40,6 +40,10 @@
   width: 24px;
   height: 24px;
 }
+.tools .wide {
+  width: 32px;
+  height: 20px;
+}
 .calendar {
   display: flex;
   flex-wrap: wrap;

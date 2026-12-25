@@ -3,7 +3,7 @@
 {% if result.truck_fill is not none %}<span class="led{% if result.truck_fill < 80 %} low{% endif %}" aria-hidden="true"><i style="width: {{ result.truck_fill | int }}%"></i></span>{{ result.truck_fill | int }}%{% endif %}
 {%- endmacro %}
 {% macro head(sort, words, direction="ascending") %}
-<th scope="col" {% if view.sort == sort %}aria-sort="{{ direction }}"{% endif %}><a class="link" id="sort-{{ sort }}" data-swap href="{{ address }}?sort={{ sort }}">{{ words }}</a></th>
+<th scope="col" {% if view.sort == sort %}aria-sort="{{ direction }}"{% endif %}><a class="link" id="sort-{{ sort }}" data-swap href="{{ here }}?sort={{ sort }}">{{ words }}</a></th>
 {% endmacro %}
 {% macro company(row) %}
 <b>{{ row.result.standing.name }}</b>{% if row.student != row.result.standing.name %}<small>{{ row.student }}</small>{% endif %}{% if row.filled_in %}<small class="amber">{{ row.filled_in }}</small>{% endif %}
@@ -25,17 +25,21 @@
 {% endif %}
 <div class="results{% if just_ran %} just-ran{% endif %}">
   <section class="win" id="ready">
-    <header class="bar"><h2>Week {{ game.week }} is ready to send</h2></header>
+    <header class="bar"><h2>Week {{ view.week }}{% if game.is_over %} results{% else %} is ready to send{% endif %}</h2></header>
     <div class="in">
+      {% if game.is_over %}
+      {{ parts.week_keys(address ~ "/weeks", range(1, game.weeks + 1), view.week) }}
+      {% else %}
       <div class="row verdict">
         <p>{{ view.checked }}</p>
         {{ parts.action(address, game.week, "undo", "Undo this run") }}
         {{ parts.action(address, game.week, "send", "Send the last results" if view.is_last else "Send results to students", "go") }}
       </div>
+      {% endif %}
       {% if not view.is_full %}
-      <div class="scroll" tabindex="0" role="region" aria-label="Results of week {{ game.week }}">
+      <div class="scroll" tabindex="0" role="region" aria-label="Results of week {{ view.week }}">
         <table class="table">
-          <thead><tr><th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if view.has_trucks %}<th scope="col">Truck</th>{% endif %}<th scope="col">Spent</th><th scope="col">Worth raising in class</th></tr></thead>
+          <thead><tr><th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if view.has_trucks %}<th scope="col">Truck</th>{% endif %}<th scope="col">Spent</th>{% if view.notes %}<th scope="col">Worth raising in class</th>{% endif %}</tr></thead>
           <tbody>
             {% for row in view.rows %}
             {% set result = row.result %}
@@ -44,8 +48,8 @@
               <th scope="row">{{ company(row) }}</th>
               <td>{{ "%.1f" | format(result.standing.efficiency) }}%</td>
               {% if view.has_trucks %}<td class="nowrap">{{ truck(result) }}</td>{% endif %}
-              <td>${{ "{:,.0f}".format(result.spent) }}</td>
-              <td class="talk">{{ row.note }}</td>
+              <td class="nowrap">${{ "{:,.0f}".format(result.spent) }}</td>
+              {% if view.notes %}<td class="talk">{{ row.note }}</td>{% endif %}
             </tr>
             {% endfor %}
           </tbody>
@@ -87,7 +91,7 @@
             <th scope="row">{{ company(row) }}</th>
             <td>{{ "%.1f" | format(result.standing.efficiency) }}%</td>
             {% if view.has_trucks %}<td {% if result.truck_fill < 80 %}class="bad"{% endif %}>{{ result.truck_fill | int }}%</td>{% endif %}
-            <td>${{ "{:,.0f}".format(result.spent) }}</td>
+            <td class="nowrap">${{ "{:,.0f}".format(result.spent) }}</td>
           </tr>
           {% endfor %}
         </tbody>
