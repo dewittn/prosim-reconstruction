@@ -1,23 +1,3 @@
-"""
-Default configuration values for PROSIM simulation.
-
-These values were derived from reverse-engineering the original PROSIM
-simulation using spreadsheet analysis of DECS/REPT file pairs from a
-2004 college course.
-
-Values marked with (verified) have high confidence from multiple data points.
-Values marked with (estimated) are reasonable assumptions that should be
-validated and may need calibration.
-Values marked with (derived-2025) were discovered through forensic analysis
-of multiple REPT files in December 2025.
-
-IMPORTANT CALIBRATION NOTE:
-The original spreadsheet was tuned for ~Week 20 of a 24-week simulation.
-Early weeks (1-4) reflect "blind" decision-making with no understanding of
-the game mechanics, so data from those weeks may show artifacts of poor
-decisions rather than true simulation behavior.
-"""
-
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,16 +5,14 @@ from typing import Any
 # PRODUCTION RATES (verified)
 # =============================================================================
 
-# Parts Department: raw materials -> parts
 PARTS_PRODUCTION_RATES: dict[str, int] = {
-    "X'": 60,  # BASE parts per productive hour (modified by operator proficiency)
+    "X'": 60,
     "Y'": 50,
     "Z'": 40,
 }
 
-# Assembly Department: parts -> products
 ASSEMBLY_PRODUCTION_RATES: dict[str, int] = {
-    "X": 40,  # BASE units per productive hour (modified by operator proficiency)
+    "X": 40,
     "Y": 30,
     "Z": 20,
 }
@@ -43,72 +21,17 @@ ASSEMBLY_PRODUCTION_RATES: dict[str, int] = {
 # REJECT RATE - QUALITY BUDGET RELATIONSHIP (derived-2025, VERIFIED Dec 2025)
 # =============================================================================
 
-# The reject rate is NOT constant - it varies with quality budget!
-#
-# REJECT FRACTION IS OF GROSS OUTPUT (VERIFIED via Discovery #19, Jul 2026):
-# The reject rate is the fraction of GROSS production rejected; the report's
-# "Production" column is NET good units (gross = net + rejects). At the $750
-# budget in DECS14, the true reject fraction is 15.14% of gross, which
-# reproduces all 9 operators' REPT14 rejects/net exactly. The old 17.8%
-# constant was a net-vs-gross artifact (0.1514/(1-0.1514) ~= 0.178) and is
-# WRONG for the hot path.
-#
-# Empirical data from 2004 spreadsheet (Graph-Table 1) shows LOGARITHMIC relationship:
-#   Quality Budget $750  -> Reject Rate 15.14%   (verified exact vs REPT14, Discovery #19)
-#   Quality Budget $850  -> Reject Rate 13.02%
-#   Quality Budget $900  -> Reject Rate 12.10%
-#   Quality Budget $1000 -> Reject Rate 10.00%
-#   Quality Budget $1200 -> Reject Rate 7.94%
-#   Quality Budget $1300 -> Reject Rate 7.36%
-#   Quality Budget $2000 -> Reject Rate 4.00%
-#   Quality Budget $2500 -> Reject Rate ~1.6% (floor region)
-#
-# The relationship follows diminishing returns - each dollar buys less reduction.
 REJECT_RATE_CONFIG: dict[str, float] = {
-    "base_rate": 0.1514,  # Reject rate at $750 quality budget (verified exact, Discovery #19)
-    "base_budget": 750.0,  # Reference quality budget (curve is anchored here)
-    "log_coefficient": 0.114,  # Slope of the logarithmic curve (empirical fit)
-    "reduction_per_dollar": 0.00029,  # Linear approximation (actual relationship is logarithmic)
-    "minimum_rate": 0.015,  # Floor - can't reduce rejects below ~1.5% (verified from Week 16 data)
-    "maximum_rate": 0.50,  # Engineering guard (UNVERIFIED): reject fraction for a
-    # non-positive / near-zero quality budget, where the log curve diverges.
-    # The empirical data does not cover budgets below ~$100, so this ceiling is
-    # a stability guard, not a verified value.
+    "base_rate": 0.1514,
+    "base_budget": 750.0,
+    "log_coefficient": 0.114,
+    "reduction_per_dollar": 0.00029,
+    "minimum_rate": 0.015,
+    "maximum_rate": 0.50,
 }
 
 
 def calculate_reject_rate(quality_budget: float, use_logarithmic: bool = True) -> float:
-    """
-    Calculate reject rate (fraction of GROSS output) based on quality budget.
-
-    The relationship is LOGARITHMIC (diminishing returns) based on empirical
-    data from 2004 spreadsheet analysis. A linear approximation is available
-    for simpler calculations.
-
-    The logarithmic curve is anchored on the verified empirical point
-    ($750 -> 15.14%), so it returns exactly the base_rate at the base_budget:
-
-        reject_rate = base_rate - log_coefficient * ln(quality_budget / base_budget)
-
-    This is equivalent to the older intercept form (~ 0.906 - 0.114*ln(budget))
-    but pinned to the Discovery #19 anchor so replays match REPT14 exactly.
-
-    Linear approximation:
-        reject_rate = 0.1514 - ((quality_budget - 750) * 0.00029)
-
-    Examples:
-        $750 budget  -> 15.14% rejects (verified exact vs REPT14)
-        $1000 budget -> ~11.9% rejects
-        $2000 budget -> ~3.96% rejects
-        $2500 budget -> ~1.5% rejects (floor)
-
-    Args:
-        quality_budget: The quality planning budget in dollars
-        use_logarithmic: If True, use logarithmic formula (default). If False, use linear.
-
-    Returns:
-        Reject rate as a decimal fraction of gross (e.g., 0.10 for 10%)
-    """
     import math
 
     base_rate = REJECT_RATE_CONFIG["base_rate"]
@@ -116,18 +39,14 @@ def calculate_reject_rate(quality_budget: float, use_logarithmic: bool = True) -
     minimum_rate = REJECT_RATE_CONFIG["minimum_rate"]
     maximum_rate = REJECT_RATE_CONFIG["maximum_rate"]
 
-    # The logarithmic curve diverges as budget -> 0; a non-positive budget has
-    # no verified reject rate, so fall back to the (unverified) ceiling guard.
     if quality_budget <= 0:
         return maximum_rate
 
     if use_logarithmic:
-        # Logarithmic fit anchored on the verified ($750 -> 15.14%) empirical point.
         rate = base_rate - REJECT_RATE_CONFIG["log_coefficient"] * math.log(
             quality_budget / base_budget
         )
     else:
-        # Linear approximation
         rate = base_rate - (
             (quality_budget - base_budget) * REJECT_RATE_CONFIG["reduction_per_dollar"]
         )
@@ -148,19 +67,12 @@ BOM: dict[str, dict[str, int]] = {
 SHARE_OF_NEW_PARTS_USABLE: float = 0.80
 PART_SHORTAGE_ORDER: list[str] = ["Z'", "Y'", "X'"]
 
-# Raw materials consumed per GROSS part, by type (VERIFIED via Discovery #19).
-# RM units used = gross parts * per-type factor. In REPT14, gross X' (7625) * 1
-# + gross Y' (1312) * 2 = 10249 ~= reported RM used 10247 (rounding).
 RAW_MATERIALS_PER_PART: dict[str, float] = {
-    "X'": 1.0,  # RM units per gross X' part
-    "Y'": 2.0,  # RM units per gross Y' part
-    "Z'": 3.0,  # RM units per gross Z' part
+    "X'": 1.0,
+    "Y'": 2.0,
+    "Z'": 3.0,
 }
 
-# Weighted-average raw-material unit price (VERIFIED via Discovery #19).
-# REPT14 RM cost 11700 / ~10249 units ~= $1.1416/unit. This is a blended
-# average over the full purchase-price history; the per-type RM prices remain
-# UNRESOLVED, so only the weighted-average figure is used.
 RAW_MATERIALS_WEIGHTED_AVG_UNIT_PRICE: float = 1.1416
 
 # =============================================================================
@@ -170,9 +82,9 @@ RAW_MATERIALS_WEIGHTED_AVG_UNIT_PRICE: float = 1.1416
 ROUNDING_DUST: float = 1e-6
 
 LEAD_TIMES: dict[str, int] = {
-    "raw_materials_regular": 3,  # weeks
-    "raw_materials_expedited": 1,  # weeks
-    "purchased_parts": 1,  # weeks
+    "raw_materials_regular": 3,
+    "raw_materials_expedited": 1,
+    "purchased_parts": 1,
 }
 
 ORDERING_COSTS: dict[str, float] = {
@@ -185,22 +97,7 @@ PURCHASED_PART_PRICES: dict[str, float] = {"X'": 2.55, "Y'": 4.43, "Z'": 6.45}
 # =============================================================================
 # OPERATOR TRAINING SYSTEM (VERIFIED Dec 2025)
 # =============================================================================
-#
-# Training system discovered through forensic analysis of ProsimTable.xls and
-# verified against XTC game state files with 0.2% average error.
-#
-# Each operator has:
-# 1. Quality Tier (0-9): Fixed innate ability assigned at hire
-# 2. Training Level (0-10): Advances with weeks of continuous work
-#
-# Efficiency = TRAINING_MATRIX[quality_tier][training_level]
-#
-# OPERATOR CEILING (Dec 2025):
-# Each operator has a maximum efficiency ceiling determined by Quality Tier.
-# Training improves efficiency but CANNOT exceed the tier's maximum (rightmost
-# column in the matrix).
 
-# Training level names for reference
 TRAINING_LEVELS: list[str] = [
     "Untrained",
     "A",
@@ -216,12 +113,7 @@ TRAINING_LEVELS: list[str] = [
 ]
 MAX_TRAINING_LEVEL: int = len(TRAINING_LEVELS) - 1
 
-# Exact training matrix from reverse-engineered spreadsheet (2004)
-# Verified against XTC game state files (Dec 2025)
-# Row = Quality Tier (0-9), Column = Training Level (0-10)
-# Values are efficiency percentages
 TRAINING_MATRIX: dict[int, list[int]] = {
-    #        Untr,  A,   B,   C,   D,   E,   F,   G,   H,   I,   J
     0: [20, 61, 79, 89, 96, 100, 103, 106, 108, 109, 109],
     1: [21, 63, 81, 91, 98, 103, 106, 109, 111, 112, 112],
     2: [21, 64, 82, 93, 100, 104, 108, 110, 112, 114, 114],
@@ -237,22 +129,6 @@ MAX_QUALITY_TIER: int = max(TRAINING_MATRIX)
 
 
 def get_operator_efficiency(quality_tier: int, training_level: int) -> float:
-    """
-    Get operator efficiency based on quality tier and training level.
-
-    Args:
-        quality_tier: 0-9, operator's innate ability (fixed at hire)
-        training_level: 0-10, weeks of continuous work (0=untrained, 10=J=max)
-
-    Returns:
-        Efficiency as decimal (e.g., 1.03 for 103%)
-
-    Example:
-        >>> get_operator_efficiency(5, 4)  # Tier 5, Level D
-        1.03
-
-    Verified against XTC game state files (Dec 2025) with 0.2% avg error.
-    """
     tier = max(0, min(MAX_QUALITY_TIER, quality_tier))
     level = max(0, min(MAX_TRAINING_LEVEL, training_level))
     return TRAINING_MATRIX[tier][level] / 100.0
@@ -315,14 +191,9 @@ WEEKS_OFF_BEFORE_LEAVING: int = 2
 # LABOR RATES (derived-2025)
 # =============================================================================
 
-# From ProSim_intro.ppt: "9 operators needed: $10/hour"
-# LABOR BASIS (VERIFIED via Discovery #19): labor is charged on SCHEDULED hours
-# (not productive/efficiency-adjusted hours), plus an overtime premium of 0.5x
-# the regular rate on hours above 40. This reproduces REPT14's labor exactly:
-# per-operator scheduled*10 + max(0, sched-40)*5 sums to X=2300, Y=1700, total 4000.
 LABOR_RATES: dict[str, float] = {
-    "regular_hourly": 10.0,  # $ per hour (verified from PPT)
-    "overtime_multiplier": 1.5,  # Time and a half above 40 hours (verified: matches REPT14)
+    "regular_hourly": 10.0,
+    "overtime_multiplier": 1.5,
 }
 
 # =============================================================================
@@ -343,27 +214,22 @@ MACHINE_REPAIR: dict[str, float] = {
 # CARRYING COSTS (VERIFIED per-type via Discovery #19)
 # =============================================================================
 
-# Carrying cost is VALUE-SCALED per type, not flat. Verified against REPT14
-# ending inventories (each rate * ending inventory reproduces the reported
-# per-type carrying cost exactly):
-#   parts:    X' 3348*0.05=167, Y' 223*0.09=20, Z' 1917*0.13=249
-#   products: X 3999*0.10=400,  Y 2630*0.23=605, Z 1317*0.42=553
 PARTS_CARRYING_RATES: dict[str, float] = {
-    "X'": 0.05,  # per X' part per week
-    "Y'": 0.09,  # per Y' part per week
-    "Z'": 0.13,  # per Z' part per week
+    "X'": 0.05,
+    "Y'": 0.09,
+    "Z'": 0.13,
 }
 
 PRODUCTS_CARRYING_RATES: dict[str, float] = {
-    "X": 0.10,  # per X product per week
-    "Y": 0.23,  # per Y product per week
-    "Z": 0.42,  # per Z product per week
+    "X": 0.10,
+    "Y": 0.23,
+    "Z": 0.42,
 }
 
 CARRYING_COST_RATES: dict[str, Any] = {
     "raw_materials": 0.03,
-    "parts": PARTS_CARRYING_RATES,  # per-type, verified
-    "products": PRODUCTS_CARRYING_RATES,  # per-type, verified
+    "parts": PARTS_CARRYING_RATES,
+    "products": PRODUCTS_CARRYING_RATES,
 }
 
 STANDARD_COSTS: dict[str, float] = {"X": 3.22, "Y": 7.56, "Z": 13.93}
@@ -382,11 +248,11 @@ DEMAND: dict[str, Any] = {
     "base_demand": {"X": 8467.0, "Y": 6973.0, "Z": 5475.0},
     "order_std_dev": 300,
     "forecast_std_dev_weeks_out": {
-        4: 300,  # 4+ weeks out
+        4: 300,
         3: 300,
         2: 200,
-        1: 100,  # 1 week out
-        0: 0,  # shipping week (known)
+        1: 100,
+        0: 0,
     },
 }
 
@@ -397,11 +263,11 @@ DEMAND: dict[str, Any] = {
 SIMULATION: dict[str, Any] = {
     "parts_machines": 4,
     "assembly_machines": 5,
-    "starting_operators": 9,  # From PPT: "9 operators needed"
+    "starting_operators": 9,
     "min_scheduled_hours": 20.0,
     "max_scheduled_hours": 60.0,
     "regular_hours": 40,
-    "shipping_frequency": 4,  # every 4 weeks (monthly)
+    "shipping_frequency": 4,
 }
 
 RIVAL_STYLES: dict[str, dict[str, float]] = {
@@ -449,7 +315,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "ordering": ORDERING_COSTS,
     },
     "workforce": {
-        "training_matrix": TRAINING_MATRIX,  # VERIFIED: 11 levels × 10 tiers
+        "training_matrix": TRAINING_MATRIX,
         "training_levels": TRAINING_LEVELS,
         "workers": WORKERS,
         "costs": WORKFORCE_COSTS,

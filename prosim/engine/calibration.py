@@ -1,35 +1,3 @@
-"""
-Calibration module for PROSIM simulation parameters.
-
-This module provides tools for calibrating simulation parameters based on
-analysis of original PROSIM output files. It documents findings from the
-original data and provides functions to derive optimal parameter values.
-
-Key Findings from Original Data:
---------------------------------
-
-1. REJECT RATE VARIATION:
-   Three companies' week 2, rejects as a share of everything made:
-   - Company 12: 10.6%
-   - Company 13: 13.0%
-   - Company 14: 15.1%
-
-   The variation strongly suggests reject rate is influenced by quality budget.
-   Higher quality budgets likely result in lower reject rates.
-
-2. PRODUCTION RATES:
-   Documented rates (from case study):
-   - Parts: X'=60, Y'=50, Z'=40 per productive hour
-   - Assembly: X=40, Y=30, Z=20 per productive hour
-
-   Observed rates vary due to:
-   - Operator efficiency (trained vs untrained)
-   - Setup time deductions
-   - Raw material constraints (can't produce more than materials allow)
-
-3. COST PARAMETERS: see prosim.config.defaults.
-"""
-
 from dataclasses import dataclass
 
 from prosim.config.defaults import (
@@ -47,23 +15,19 @@ from prosim.models.report import MachineProduction, WeeklyReport
 
 @dataclass
 class ProductionRateAnalysis:
-    """Analysis of production rates from original data."""
-
     part_type: str
     total_productive_hours: float
     total_gross_production: float
     total_rejects: float
     total_net_production: float
-    observed_rate: float  # gross production / productive hours
-    expected_rate: float  # from documentation
-    rate_ratio: float  # observed / expected
+    observed_rate: float
+    expected_rate: float
+    rate_ratio: float
     reject_rate: float
 
 
 @dataclass
 class RejectRateAnalysis:
-    """Analysis of reject rates from original data."""
-
     week: int
     company_id: int
     total_production: float
@@ -75,8 +39,6 @@ class RejectRateAnalysis:
 
 @dataclass
 class CalibrationReport:
-    """Complete calibration report from original data analysis."""
-
     production_analysis: list[ProductionRateAnalysis]
     reject_analysis: list[RejectRateAnalysis]
     efficiency_analysis: dict[str, float]
@@ -85,7 +47,7 @@ class CalibrationReport:
 
 
 def analyze_reject_rate_from_report(
-    report,  # WeeklyReport
+    report,
     quality_budget: float | None = None,
 ) -> RejectRateAnalysis:
     all_production = (
@@ -157,20 +119,6 @@ def derive_equipment_rate_from_costs(
     total_equipment_cost: float,
     total_scheduled_hours: float,
 ) -> float:
-    """Derive equipment usage rate from cost data.
-
-    From week1.txt:
-    - Equipment X: $2,400 (3 machines * 40 hrs implies $20/hr)
-    - Equipment Y: $1,600 (2 machines * 40 hrs implies $20/hr)
-    - Equipment Z: $4,000 (5 machines * 40 hrs implies $20/hr)
-
-    Args:
-        total_equipment_cost: Total equipment usage cost
-        total_scheduled_hours: Total scheduled hours across all machines
-
-    Returns:
-        Equipment cost per scheduled hour
-    """
     if total_scheduled_hours == 0:
         return 0.0
     return total_equipment_cost / total_scheduled_hours
@@ -180,20 +128,6 @@ def derive_raw_material_cost_per_unit(
     total_rm_cost: float,
     total_rm_consumed: float,
 ) -> float:
-    """Derive raw material cost per unit consumed.
-
-    From week1.txt:
-    - Raw Materials total: $12,451
-    - Raw Materials used: 11,099 units
-    - Cost per unit: $12,451 / 11,099 ≈ $1.12/unit
-
-    Args:
-        total_rm_cost: Total raw material cost
-        total_rm_consumed: Total raw materials consumed
-
-    Returns:
-        Cost per raw material unit
-    """
     if total_rm_consumed == 0:
         return 0.0
     return total_rm_cost / total_rm_consumed
@@ -205,17 +139,6 @@ def derive_carrying_cost_rates(
     avg_parts_inventory: float,
     avg_products_inventory: float,
 ) -> tuple[float, float]:
-    """Derive carrying cost rates from cost data.
-
-    Args:
-        parts_carrying_cost: Total parts carrying cost
-        products_carrying_cost: Total products carrying cost
-        avg_parts_inventory: Average parts inventory during period
-        avg_products_inventory: Average products inventory during period
-
-    Returns:
-        Tuple of (parts_rate, products_rate) per unit per week
-    """
     parts_rate = (
         parts_carrying_cost / avg_parts_inventory if avg_parts_inventory > 0 else 0.0
     )
@@ -227,7 +150,6 @@ def derive_carrying_cost_rates(
     return parts_rate, products_rate
 
 
-# Known calibration values from original data analysis
 CALIBRATION_DATA = {
     "reject_rates_by_company": {12: 0.106, 13: 0.130, 14: 0.151},
     "verified_costs": {
@@ -259,16 +181,8 @@ CALIBRATION_DATA = {
 
 
 def analyze_operator_efficiency_from_report(
-    report,  # WeeklyReport
+    report,
 ) -> dict[str, list[float]]:
-    """Analyze operator efficiency from a report.
-
-    Args:
-        report: WeeklyReport from original data
-
-    Returns:
-        Dict with 'parts' and 'assembly' efficiency lists
-    """
     efficiencies: dict[str, list[float]] = {
         "parts": [],
         "assembly": [],
@@ -291,15 +205,6 @@ def infer_training_status_from_efficiency(
     efficiency: float,
     trained_threshold: float = 0.95,
 ) -> str:
-    """Infer training status from observed efficiency.
-
-    Args:
-        efficiency: Observed efficiency ratio (0.0-1.0)
-        trained_threshold: Threshold above which operator is likely trained
-
-    Returns:
-        'trained' or 'untrained'
-    """
     if efficiency >= trained_threshold:
         return "trained"
     return "untrained"
@@ -308,14 +213,6 @@ def infer_training_status_from_efficiency(
 def calculate_efficiency_statistics(
     efficiencies: list[float],
 ) -> dict[str, float]:
-    """Calculate statistics for a list of efficiency values.
-
-    Args:
-        efficiencies: List of efficiency values
-
-    Returns:
-        Dict with min, max, mean, trained_count, untrained_count
-    """
     if not efficiencies:
         return {
             "min": 0.0,
@@ -343,25 +240,14 @@ def calculate_efficiency_statistics(
 
 
 def derive_labor_rate_from_report(
-    report,  # WeeklyReport
+    report,
 ) -> float:
-    """Derive labor rate from report cost data.
-
-    From week1.txt: Labor = $3,600 for 9 machines * 40 hours = $10/hour
-
-    Args:
-        report: WeeklyReport from original data
-
-    Returns:
-        Derived labor cost per hour
-    """
     total_labor = (
         report.weekly_costs.x_costs.labor
         + report.weekly_costs.y_costs.labor
         + report.weekly_costs.z_costs.labor
     )
 
-    # Get total scheduled hours
     total_hours = 0.0
     for mp in report.production.parts_department:
         total_hours += mp.scheduled_hours
@@ -375,26 +261,16 @@ def derive_labor_rate_from_report(
 
 
 def derive_cost_rates_from_report(
-    report,  # WeeklyReport
+    report,
 ) -> dict[str, float]:
-    """Derive all cost rates from a report.
-
-    Args:
-        report: WeeklyReport from original data
-
-    Returns:
-        Dict with derived cost rates
-    """
     wc = report.weekly_costs
 
-    # Total scheduled hours
     total_hours = 0.0
     for mp in report.production.parts_department:
         total_hours += mp.scheduled_hours
     for mp in report.production.assembly_department:
         total_hours += mp.scheduled_hours
 
-    # Raw materials
     rm = report.inventory.raw_materials
     rm_cost = (
         wc.x_costs.raw_materials + wc.y_costs.raw_materials + wc.z_costs.raw_materials
@@ -427,26 +303,12 @@ def derive_cost_rates_from_report(
 
 
 def estimate_machine_repair_probability_from_reports(
-    reports: list,  # list[WeeklyReport]
+    reports: list,
 ) -> float:
-    """Estimate machine repair probability from multiple reports.
-
-    Machine repairs are stochastic events. By analyzing multiple weeks,
-    we can estimate the probability of a repair occurring.
-
-    From case study: ~10-15% per machine per week observed
-
-    Args:
-        reports: List of WeeklyReport objects
-
-    Returns:
-        Estimated repair probability per machine per week
-    """
     total_repairs = 0
     total_machine_weeks = 0
 
     for report in reports:
-        # Count repairs (each $400 cost = 1 repair)
         repair_cost = (
             report.weekly_costs.x_costs.machine_repair
             + report.weekly_costs.y_costs.machine_repair
@@ -458,7 +320,7 @@ def estimate_machine_repair_probability_from_reports(
         total_machine_weeks += len(_running_machines(report))
 
     if total_machine_weeks == 0:
-        return 0.10  # Default estimate
+        return 0.10
 
     return total_repairs / total_machine_weeks
 
@@ -468,16 +330,6 @@ def get_stochastic_config(
     demand_variance_enabled: bool = True,
     random_seed: int | None = None,
 ) -> dict:
-    """Get configuration for stochastic elements.
-
-    Args:
-        repair_probability: Probability of machine repair per week (default 10%)
-        demand_variance_enabled: Whether demand forecasts have variance
-        random_seed: Seed for reproducibility (None = random)
-
-    Returns:
-        Dict with stochastic configuration
-    """
     return {
         "machine_repair_probability": repair_probability,
         "demand_variance_enabled": demand_variance_enabled,

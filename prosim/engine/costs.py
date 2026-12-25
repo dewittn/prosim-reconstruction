@@ -12,8 +12,6 @@ from prosim.models.orders import OrderBook
 
 @dataclass
 class ProductCosts:
-    """Costs for a single product type (X, Y, or Z)."""
-
     product_type: str
     labor: float = 0.0
     machine_setup: float = 0.0
@@ -27,7 +25,6 @@ class ProductCosts:
 
     @property
     def total(self) -> float:
-        """Total cost for this product."""
         return (
             self.labor
             + self.machine_setup
@@ -43,8 +40,6 @@ class ProductCosts:
 
 @dataclass
 class OverheadCosts:
-    """Overhead costs not attributed to specific products."""
-
     quality_planning: float = 0.0
     plant_maintenance: float = 0.0
     training_cost: float = 0.0
@@ -56,7 +51,6 @@ class OverheadCosts:
 
     @property
     def total(self) -> float:
-        """Total overhead costs."""
         return (
             self.quality_planning
             + self.plant_maintenance
@@ -71,10 +65,8 @@ class OverheadCosts:
 
 @dataclass
 class WeeklyCostReport:
-    """Complete cost report for a week."""
-
     week: int
-    product_costs: dict[str, ProductCosts]  # X, Y, Z -> costs
+    product_costs: dict[str, ProductCosts]
     overhead_costs: OverheadCosts
     product_subtotal: float
     overhead_subtotal: float
@@ -83,10 +75,8 @@ class WeeklyCostReport:
 
 @dataclass
 class CumulativeCostReport:
-    """Cumulative costs across all weeks."""
-
     through_week: int
-    product_costs: dict[str, ProductCosts]  # X, Y, Z -> cumulative costs
+    product_costs: dict[str, ProductCosts]
     overhead_costs: OverheadCosts
     product_subtotal: float
     overhead_subtotal: float
@@ -95,8 +85,6 @@ class CumulativeCostReport:
 
 @dataclass
 class CostCalculationInput:
-    """Input data needed for cost calculations."""
-
     week: int
     production_result: ProductionResult
     inventory: Inventory
@@ -109,9 +97,7 @@ class CostCalculationInput:
     expedited_orders_count: int = 0
     regular_orders_count: int = 0
     parts_orders_count: int = 0
-    machine_repairs: dict[str, int] = field(
-        default_factory=dict
-    )  # Product type -> repair count
+    machine_repairs: dict[str, int] = field(default_factory=dict)
 
 
 class CostCalculator:
@@ -165,14 +151,6 @@ class CostCalculator:
         self,
         machine_repairs: dict[str, int],
     ) -> dict[str, float]:
-        """Calculate machine repair costs by product type.
-
-        Args:
-            machine_repairs: Number of repairs by product type
-
-        Returns:
-            Repair costs by product type
-        """
         repair_cost = self.config.equipment.repair.cost_per_repair
         return {
             product_type: count * repair_cost
@@ -184,21 +162,6 @@ class CostCalculator:
         production_result: ProductionResult,
         rm_cost_per_unit: float | None = None,
     ) -> dict[str, float]:
-        """Calculate raw material costs by product type.
-
-        RM units consumed = gross parts * per-type factor {X':1, Y':2, Z':3};
-        cost = units * weighted-average RM unit price (verified vs REPT14,
-        Discovery #19). Based on gross production (materials consumed regardless
-        of rejects).
-
-        Args:
-            production_result: Production results for the week
-            rm_cost_per_unit: Weighted-average RM unit price. Defaults to the
-                config value (raw_materials_weighted_avg_unit_price).
-
-        Returns:
-            Raw material costs by product type
-        """
         if rm_cost_per_unit is None:
             rm_cost_per_unit = (
                 self.config.production.raw_materials_weighted_avg_unit_price
@@ -230,15 +193,6 @@ class CostCalculator:
         self,
         inventory: Inventory,
     ) -> dict[str, float]:
-        """Calculate parts inventory carrying costs by product type.
-
-        Args:
-            inventory: Current inventory state
-
-        Returns:
-            Parts carrying costs by product type
-        """
-        # Value-scaled per-type rates (verified vs REPT14, Discovery #19).
         rates = self.config.costs.carrying.parts
         return {
             "X": inventory.parts.x_prime.ending * rates["X'"],
@@ -250,15 +204,6 @@ class CostCalculator:
         self,
         inventory: Inventory,
     ) -> dict[str, float]:
-        """Calculate products inventory carrying costs by product type.
-
-        Args:
-            inventory: Current inventory state
-
-        Returns:
-            Products carrying costs by product type
-        """
-        # Value-scaled per-type rates (verified vs REPT14, Discovery #19).
         rates = self.config.costs.carrying.products
         return {
             "X": inventory.products.x.ending * rates["X"],
@@ -279,14 +224,6 @@ class CostCalculator:
         self,
         inventory: Inventory,
     ) -> float:
-        """Calculate raw materials carrying cost.
-
-        Args:
-            inventory: Current inventory state
-
-        Returns:
-            Raw materials carrying cost
-        """
         rate = self.config.costs.carrying.raw_materials
         return inventory.raw_materials.ending * rate
 
@@ -305,15 +242,6 @@ class CostCalculator:
         self,
         calc_input: CostCalculationInput,
     ) -> dict[str, ProductCosts]:
-        """Calculate all per-product costs.
-
-        Args:
-            calc_input: All input data for cost calculations
-
-        Returns:
-            ProductCosts for each product type
-        """
-        # Calculate each cost category
         labor = self.calculate_labor_costs(calc_input.production_result)
         setup = self.calculate_setup_costs(calc_input.production_result)
         repair = self.calculate_repair_costs(calc_input.machine_repairs)
@@ -325,7 +253,6 @@ class CostCalculator:
         products_carrying = self.calculate_products_carrying_costs(calc_input.inventory)
         demand_penalty = self.calculate_demand_penalty(calc_input.demand_shortage)
 
-        # Assemble costs for each product type
         result = {}
         for product_type in ["X", "Y", "Z"]:
             result[product_type] = ProductCosts(
@@ -347,14 +274,6 @@ class CostCalculator:
         self,
         calc_input: CostCalculationInput,
     ) -> OverheadCosts:
-        """Calculate all overhead costs.
-
-        Args:
-            calc_input: All input data for cost calculations
-
-        Returns:
-            OverheadCosts for the week
-        """
         rm_carrying = self.calculate_raw_materials_carrying(calc_input.inventory)
         ordering = self.calculate_ordering_cost(
             calc_input.expedited_orders_count,
@@ -380,16 +299,6 @@ class CostCalculator:
         self,
         calc_input: CostCalculationInput,
     ) -> WeeklyCostReport:
-        """Calculate all costs for a week.
-
-        This is the main entry point for weekly cost calculations.
-
-        Args:
-            calc_input: All input data for cost calculations
-
-        Returns:
-            WeeklyCostReport with all costs
-        """
         product_costs = self.calculate_product_costs(calc_input)
         overhead_costs = self.calculate_overhead_costs(calc_input)
 
@@ -411,17 +320,7 @@ class CostCalculator:
         current_cumulative: CumulativeCostReport | None,
         weekly_report: WeeklyCostReport,
     ) -> CumulativeCostReport:
-        """Add weekly costs to cumulative totals.
-
-        Args:
-            current_cumulative: Current cumulative totals (None for first week)
-            weekly_report: This week's cost report
-
-        Returns:
-            Updated cumulative cost report
-        """
         if current_cumulative is None:
-            # First week - cumulative equals weekly
             return CumulativeCostReport(
                 through_week=weekly_report.week,
                 product_costs={
@@ -454,7 +353,6 @@ class CostCalculator:
                 total_costs=weekly_report.total_costs,
             )
 
-        # Add weekly to cumulative
         new_product_costs = {}
         for pt in ["X", "Y", "Z"]:
             curr = current_cumulative.product_costs[pt]

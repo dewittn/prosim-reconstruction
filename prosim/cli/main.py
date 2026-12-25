@@ -1,10 +1,3 @@
-"""
-PROSIM Command-Line Interface.
-
-A complete CLI for playing the PROSIM production management simulation.
-Supports single-player mode with save/load functionality.
-"""
-
 import math
 import sys
 import uuid
@@ -86,7 +79,6 @@ def new(name: str, weeks: int, seed: int | None, slot: int | None) -> None:
     )
     console.print()
 
-    # Create game state
     game_id = str(uuid.uuid4())[:8]
     game_state = GameState.create_single_player(
         game_id=game_id,
@@ -103,7 +95,6 @@ def new(name: str, weeks: int, seed: int | None, slot: int | None) -> None:
         console.print(f"  Random Seed: {seed}")
     console.print()
 
-    # Save if slot specified
     if slot:
         try:
             save_game(game_state, slot)
@@ -111,7 +102,6 @@ def new(name: str, weeks: int, seed: int | None, slot: int | None) -> None:
         except SaveError as e:
             console.print(f"[red]Failed to save: {e}[/red]")
 
-    # Start interactive mode
     _play_game(game_state, slot)
 
 
@@ -130,7 +120,7 @@ def load(slot: int | None, file: str | None, from_autosave: bool) -> None:
     """
     try:
         if file:
-            saved = load_game(1)  # Placeholder - would need load_game_from_path
+            saved = load_game(1)
             console.print(f"[green]Loaded game from {file}[/green]")
         elif from_autosave:
             saved = load_autosave()
@@ -139,7 +129,6 @@ def load(slot: int | None, file: str | None, from_autosave: bool) -> None:
             saved = load_game(slot)
             console.print(f"[green]Loaded game from slot {slot}[/green]")
         else:
-            # Show available saves
             _show_saves()
             return
 
@@ -287,18 +276,15 @@ game, rebuilt for educational preservation and modern use.
 
 
 def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
-    """Main interactive game loop."""
     config = get_default_config()
     simulation = Simulation(config=config, random_seed=game_state.random_seed)
 
     while game_state.is_active and not game_state.is_complete:
         company = game_state.get_company(1)
 
-        # Show current state
         _display_game_state(company)
         _show_ranking(game_state)
 
-        # Get player choice
         console.print("\n[bold]What would you like to do?[/bold]")
         console.print("  [1] Enter decisions and process week")
         console.print("  [2] View last report")
@@ -314,19 +300,16 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
         )
 
         if choice == "1":
-            # Enter decisions
             decisions = _get_decisions_interactive(company, config)
             if decisions is None:
                 continue
 
-            # Store decisions for potential export
             game_state = (
                 game_state.model_copy(update={"_last_decisions": decisions})
                 if hasattr(game_state, "_last_decisions")
                 else game_state
             )
 
-            # Process week
             try:
                 result = simulation.process_week(company, decisions)
                 game_state = game_state.finish_week(result.updated_company)
@@ -359,7 +342,6 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
             updated_company = _settings_menu(company)
             if updated_company:
                 game_state = game_state.update_company(updated_company)
-                # Auto-save after settings change
                 try:
                     autosave(game_state, config=config)
                 except SaveError:
@@ -444,7 +426,6 @@ def _show_available_workers(workforce: Workforce) -> None:
 def _get_decisions_interactive(
     company: Company, config: ProsimConfig
 ) -> Decisions | None:
-    """Get weekly decisions from user input."""
     console.print()
     console.print(
         Panel.fit(
@@ -454,11 +435,9 @@ def _get_decisions_interactive(
     )
 
     try:
-        # Budgets
         quality_budget = _ask_amount("Quality Planning Budget ($)")
         maintenance_budget = _ask_amount("Plant Maintenance Budget ($)")
 
-        # Raw materials orders
         console.print("\n[bold]Raw Materials Orders:[/bold]")
         waits = config.logistics.lead_times
         rm_regular = _ask_amount(
@@ -468,7 +447,6 @@ def _get_decisions_interactive(
             f"  Expedited order ({waits['raw_materials_expedited']}-week lead)"
         )
 
-        # Parts orders
         console.print(
             "\n[bold]Purchased Parts Orders "
             f"({waits['purchased_parts']}-week lead):[/bold]"
@@ -477,7 +455,6 @@ def _get_decisions_interactive(
         parts_y = _ask_amount("  Y' parts")
         parts_z = _ask_amount("  Z' parts")
 
-        # Machine assignments
         console.print("\n[bold]Machine Assignments:[/bold]")
         console.print("[dim]Parts Dept (1-4): produce X'=1, Y'=2, Z'=3[/dim]")
         console.print("[dim]Assembly Dept (5-9): produce X=1, Y=2, Z=3[/dim]")
@@ -513,7 +490,6 @@ def _get_decisions_interactive(
                 )
             )
 
-        # Build decisions
         decisions = Decisions(
             week=company.current_week,
             company_id=company.company_id,
@@ -529,10 +505,8 @@ def _get_decisions_interactive(
             machine_decisions=machine_decisions,
         )
 
-        # Validate decisions
         validation_result = validate_decisions(decisions, company, config=config)
 
-        # Show any warnings
         if validation_result.warnings:
             console.print("\n[yellow]Warnings:[/yellow]")
             for warning in validation_result.warnings:
@@ -540,13 +514,11 @@ def _get_decisions_interactive(
                 if warning.suggestion:
                     console.print(f"    [dim]{warning.suggestion}[/dim]")
 
-        # Show errors and abort if invalid
         if not validation_result.valid:
             _show_validation_errors(validation_result)
             console.print("\n[red]Please correct errors and try again.[/red]")
             return None
 
-        # Confirm
         console.print()
         if not Confirm.ask("Submit these decisions?", default=True):
             return None
@@ -559,7 +531,6 @@ def _get_decisions_interactive(
 
 
 def _save_game_interactive(game_state: GameState, default_slot: int | None) -> None:
-    """Interactive save game dialog."""
     saves = list_saves()
 
     if saves:
@@ -591,7 +562,6 @@ def _save_game_interactive(game_state: GameState, default_slot: int | None) -> N
 
 
 def _display_game_state(company: Company) -> None:
-    """Display current game state summary."""
     console.print()
     console.print(
         Panel.fit(
@@ -602,7 +572,6 @@ def _display_game_state(company: Company) -> None:
         )
     )
 
-    # Inventory summary
     inv = company.inventory
     table = Table(title="Inventory Summary", box=None)
     table.add_column("Item")
@@ -640,23 +609,11 @@ def _write_printed(
 def _display_report(
     report: WeeklyReport, is_last: bool = False, use_authentic_format: bool = True
 ) -> None:
-    """Display a weekly report.
-
-    Args:
-        report: The WeeklyReport to display
-        is_last: If True, leave out the orders that would arrive after the game
-        use_authentic_format: If True, use the original PROSIM report format
-                              from week1.txt/report.doc (verified Dec 2025).
-                              This matches what students saw in 2004.
-    """
     console.print()
 
     if use_authentic_format:
-        # Use the authentic PROSIM format (verified against week1.txt and report.doc)
-        # This is the exact format students received in the original simulation
         report_text = printed_report(report, is_last)
 
-        # Display in a panel with monospace formatting preserved
         console.print(
             Panel(
                 report_text,
@@ -666,7 +623,6 @@ def _display_report(
             )
         )
     else:
-        # Legacy Rich-formatted display (kept for reference)
         _display_report_rich(report)
 
 
@@ -676,7 +632,6 @@ def _wait_for_enter() -> None:
 
 
 def _display_report_rich(report: WeeklyReport) -> None:
-    """Display a weekly report using Rich tables (legacy format)."""
     console.print(
         Panel.fit(
             f"[bold]Week {report.week} Report[/bold]",
@@ -684,7 +639,6 @@ def _display_report_rich(report: WeeklyReport) -> None:
         )
     )
 
-    # Costs summary
     costs = report.weekly_costs
     table = Table(title="Costs This Week", box=None)
     table.add_column("Category")
@@ -693,7 +647,6 @@ def _display_report_rich(report: WeeklyReport) -> None:
     table.add_column("Z", justify="right")
     table.add_column("Total", justify="right")
 
-    # Per-product costs
     x = costs.x_costs
     y = costs.y_costs
     z = costs.z_costs
@@ -736,7 +689,6 @@ def _display_report_rich(report: WeeklyReport) -> None:
 
     console.print(table)
 
-    # Overhead
     oh = costs.overhead
     overhead_total = oh.subtotal
     console.print(f"\n[bold]Overhead:[/bold] ${overhead_total:,.0f}")
@@ -747,11 +699,9 @@ def _display_report_rich(report: WeeklyReport) -> None:
         f"  Training: ${oh.training_cost:,.0f} | Fixed: ${oh.fixed_expense:,.0f}"
     )
 
-    # Grand total
     grand_total = x_total + y_total + z_total + overhead_total
     console.print(f"\n[bold green]Total Week Costs: ${grand_total:,.0f}[/bold green]")
 
-    # Production summary
     console.print()
     prod = report.production
     table = Table(title="Production", box=None)
@@ -781,7 +731,6 @@ def _display_report_rich(report: WeeklyReport) -> None:
 
     console.print(table)
 
-    # Inventory
     console.print()
     inv = report.inventory
     table = Table(title="Inventory", box=None)
@@ -833,7 +782,6 @@ def _display_report_rich(report: WeeklyReport) -> None:
 
 
 def _show_saves() -> None:
-    """Display list of saved games."""
     saves = list_saves()
 
     if not saves:
@@ -903,14 +851,6 @@ Products ship every {rules.simulation.shipping_frequency} weeks. Unfulfilled dem
 
 
 def _settings_menu(company: Company) -> Company | None:
-    """Display settings menu and handle worker renaming.
-
-    Args:
-        company: Current company state
-
-    Returns:
-        Updated Company if changes were made, None otherwise
-    """
     console.print()
     console.print(
         Panel.fit(
@@ -937,18 +877,9 @@ def _settings_menu(company: Company) -> Company | None:
 
 
 def _rename_workers_menu(company: Company) -> Company | None:
-    """Interactive menu for renaming workers.
-
-    Args:
-        company: Current company state
-
-    Returns:
-        Updated Company if changes were made, None otherwise
-    """
     console.print()
     console.print("[bold]Current Workers:[/bold]")
 
-    # Display workers in a table
     table = Table(box=None)
     table.add_column("ID", justify="right")
     table.add_column("Current Name")
@@ -977,7 +908,6 @@ def _rename_workers_menu(company: Company) -> Company | None:
     console.print(table)
     console.print()
 
-    # Get worker ID to rename
     try:
         worker_id = IntPrompt.ask(
             "Enter worker ID to rename (0 to cancel)",
@@ -999,13 +929,11 @@ def _rename_workers_menu(company: Company) -> Company | None:
             default="",
         )
 
-        # Update the workforce
         new_workforce = company.workforce.rename_operator(
             worker_id,
             new_name if new_name.strip() else None,
         )
 
-        # Update company with new workforce
         updated_company = company.model_copy(update={"workforce": new_workforce})
 
         new_display = new_workforce.operators[worker_id].display_name
@@ -1019,7 +947,6 @@ def _rename_workers_menu(company: Company) -> Company | None:
 
 
 def _display_workers(company: Company) -> None:
-    """Display all workers with their details."""
     console.print()
     console.print(
         Panel.fit(
@@ -1065,11 +992,6 @@ def _export_name(report: WeeklyReport, extension: str) -> str:
 
 
 def _export_files_interactive(company: Company) -> None:
-    """Interactive menu for exporting DECS/REPT files.
-
-    Args:
-        company: Current company state
-    """
     console.print()
     console.print(
         Panel.fit(
@@ -1100,7 +1022,6 @@ def _export_files_interactive(company: Company) -> None:
         return
 
     if choice in ["1", "2"]:
-        # Single week export
         try:
             week = IntPrompt.ask(
                 "Week to export",
@@ -1112,7 +1033,6 @@ def _export_files_interactive(company: Company) -> None:
                 console.print(f"[red]No report found for week {week}.[/red]")
                 return
 
-            # Get output filename
             default_name = _export_name(report, "txt" if choice == "2" else "DAT")
             filename = Prompt.ask("Output filename", default=default_name)
 
@@ -1129,7 +1049,6 @@ def _export_files_interactive(company: Company) -> None:
             console.print(f"[red]Error exporting: {e}[/red]")
 
     elif choice == "3":
-        # Export all weeks
         try:
             format_choice = Prompt.ask(
                 "Format",

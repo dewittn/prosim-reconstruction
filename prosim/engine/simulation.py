@@ -1,21 +1,3 @@
-"""
-Main simulation engine for PROSIM.
-
-This module orchestrates all the component engines to process a complete
-week of simulation:
-1. Apply decisions from DECS file
-2. Staff the machines (hiring, training, layoffs)
-3. Receive due orders
-4. Place new orders
-5. Draw breakdowns and calculate production (Parts and Assembly departments)
-6. Update inventory (consumption, production, shipping)
-7. Calculate costs
-8. Generate weekly report
-9. Advance to next week
-
-Everything that carries over from week to week lives in the company.
-"""
-
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -65,22 +47,17 @@ from prosim.models.report import WeeklyReport
 
 @dataclass
 class SimulationWeekResult:
-    """Results from processing a single week of simulation."""
-
     week: int
     company_id: int
 
-    # Component results
     staffing_result: StaffingResult
     production_result: ProductionResult
     workforce_cost_result: WorkforceCostResult
     weekly_cost_report: WeeklyCostReport
     cumulative_cost_report: CumulativeCostReport
 
-    # Shipping results (only on shipping weeks)
     fulfillment_result: DemandFulfillmentResult | None = None
 
-    # Updated state
     updated_company: Company = field(default=None)  # type: ignore
     weekly_report: WeeklyReport = field(default=None)  # type: ignore
 
@@ -93,22 +70,6 @@ class _Shipment:
 
 
 class Simulation:
-    """Main simulation engine that orchestrates all component engines.
-
-    This class manages the complete simulation flow for a PROSIM game.
-    It coordinates inventory, workforce, production, costs, and demand
-    across simulation weeks.
-
-    Usage:
-        simulation = Simulation()
-        company = Company.at_opening_week(company_id=1)
-        decisions = parse_decs("DECS01.DAT")
-
-        result = simulation.process_week(company, decisions)
-        # result.updated_company contains the new state
-        # result.weekly_report contains the generated report
-    """
-
     def __init__(
         self,
         config: ProsimConfig | None = None,
@@ -200,17 +161,6 @@ class Simulation:
         company: Company,
         decisions: Decisions,
     ) -> SimulationWeekResult:
-        """Process a complete week of simulation.
-
-        This is the main entry point for simulation processing.
-
-        Args:
-            company: Current company state
-            decisions: Decisions from DECS file
-
-        Returns:
-            SimulationWeekResult with updated state and report
-        """
         current_week = company.current_week
 
         if decisions.week != current_week:
@@ -400,19 +350,6 @@ def run_simulation(
     config: ProsimConfig | None = None,
     random_seed: int | None = None,
 ) -> list[SimulationWeekResult]:
-    """Run simulation for multiple weeks.
-
-    Convenience function to process multiple weeks of decisions.
-
-    Args:
-        company: Initial company state
-        decisions_list: List of decisions for each week
-        config: Simulation configuration
-        random_seed: Random seed for reproducibility
-
-    Returns:
-        List of SimulationWeekResult for each week
-    """
     simulation = Simulation(config=config, random_seed=random_seed)
     results = []
     current_company = company

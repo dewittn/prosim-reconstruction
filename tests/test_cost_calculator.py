@@ -1,13 +1,3 @@
-"""
-Tests for the cost calculator module.
-
-Tests cover:
-- Per-product cost calculations (all 9 categories)
-- Overhead cost calculations (all 8 categories)
-- Weekly cost reports
-- Cumulative cost tracking
-"""
-
 import pytest
 
 from prosim.config.schema import (
@@ -48,7 +38,6 @@ def create_mock_production_result(
     parts_by_type: dict[str, float] | None = None,
     assembly_by_type: dict[str, float] | None = None,
 ) -> ProductionResult:
-    """Helper to create mock production results."""
     if parts_by_type is None:
         parts_by_type = {}
     if assembly_by_type is None:
@@ -66,7 +55,7 @@ def create_mock_production_result(
                 setup_hours=0.0,
                 productive_hours=hours,
                 efficiency=1.0,
-                gross_production=hours * 60,  # Simplified
+                gross_production=hours * 60,
                 rejects=hours * 60 * 0.1514,
                 net_production=hours * 60 * 0.8486,
             )
@@ -84,7 +73,7 @@ def create_mock_production_result(
                 setup_hours=0.0,
                 productive_hours=hours,
                 efficiency=1.0,
-                gross_production=hours * 40,  # Simplified
+                gross_production=hours * 40,
                 rejects=hours * 40 * 0.1514,
                 net_production=hours * 40 * 0.8486,
             )
@@ -151,7 +140,6 @@ def create_mock_inventory(
     products_ending: dict[str, float] | None = None,
     parts_received: dict[str, float] | None = None,
 ) -> Inventory:
-    """Helper to create mock inventory."""
     if parts_ending is None:
         parts_ending = {"X'": 0.0, "Y'": 0.0, "Z'": 0.0}
     if products_ending is None:
@@ -198,7 +186,6 @@ def create_mock_workforce_costs(
     layoff: float = 0.0,
     termination: float = 0.0,
 ) -> WorkforceCostResult:
-    """Helper to create mock workforce costs."""
     return WorkforceCostResult(
         training_cost=training,
         hiring_cost=hiring,
@@ -213,10 +200,7 @@ def create_mock_workforce_costs(
 
 
 class TestProductCosts:
-    """Tests for ProductCosts dataclass."""
-
     def test_product_costs_total(self):
-        """Test ProductCosts total calculation."""
         costs = ProductCosts(
             product_type="X",
             labor=100.0,
@@ -234,10 +218,7 @@ class TestProductCosts:
 
 
 class TestOverheadCosts:
-    """Tests for OverheadCosts dataclass."""
-
     def test_overhead_costs_total(self):
-        """Test OverheadCosts total calculation."""
         costs = OverheadCosts(
             quality_planning=750.0,
             plant_maintenance=500.0,
@@ -253,10 +234,7 @@ class TestOverheadCosts:
 
 
 class TestLaborCosts:
-    """Tests for labor cost calculations."""
-
     def test_labor_costs_basic(self):
-        """Test basic labor cost calculation."""
         calculator = CostCalculator()
         production = create_mock_production_result(
             parts_by_type={"X'": 40.0},
@@ -265,15 +243,11 @@ class TestLaborCosts:
 
         costs = calculator.calculate_labor_costs(production)
 
-        # Parts: 40 hours * $10 = $400
-        # Assembly: 30 hours * $10 = $300
-        # Total X = $700
         assert costs["X"] == 700.0
         assert costs["Y"] == 0.0
         assert costs["Z"] == 0.0
 
     def test_labor_costs_all_products(self):
-        """Test labor costs for all product types."""
         calculator = CostCalculator()
         production = create_mock_production_result(
             parts_by_type={"X'": 40.0, "Y'": 30.0, "Z'": 20.0},
@@ -282,12 +256,11 @@ class TestLaborCosts:
 
         costs = calculator.calculate_labor_costs(production)
 
-        assert costs["X"] == 600.0  # 40 + 20 hours * $10
-        assert costs["Y"] == 550.0  # 30 + 25 hours * $10
-        assert costs["Z"] == 500.0  # 20 + 30 hours * $10
+        assert costs["X"] == 600.0
+        assert costs["Y"] == 550.0
+        assert costs["Z"] == 500.0
 
     def test_labor_costs_custom_rate(self):
-        """Test labor costs with custom hourly rate."""
         config = ProsimConfig(
             costs=CostsConfig(labor=LaborRatesConfig(regular_hourly=15.0))
         )
@@ -298,17 +271,13 @@ class TestLaborCosts:
 
         costs = calculator.calculate_labor_costs(production)
 
-        assert costs["X"] == 150.0  # 10 hours * $15
+        assert costs["X"] == 150.0
 
 
 class TestSetupCosts:
-    """Tests for setup cost calculations."""
-
     def test_setup_costs_with_setup_time(self):
-        """Test setup costs when setup time is incurred."""
         calculator = CostCalculator()
 
-        # Create production with setup time
         parts_result = DepartmentProductionResult(
             department=Department.PARTS,
             machine_results=[
@@ -318,7 +287,7 @@ class TestSetupCosts:
                     operator_id=1,
                     part_type="X'",
                     scheduled_hours=40.0,
-                    setup_hours=2.0,  # 2 hour setup
+                    setup_hours=2.0,
                     productive_hours=38.0,
                     efficiency=1.0,
                     gross_production=2280.0,
@@ -361,26 +330,21 @@ class TestSetupCosts:
 
         costs = calculator.calculate_setup_costs(production)
 
-        # 2 hours * $20/hour = $40
         assert costs["X"] == 40.0
 
 
 class TestRepairCosts:
-    """Tests for machine repair cost calculations."""
-
     def test_repair_costs_single_repair(self):
-        """Test repair costs with single repair."""
         calculator = CostCalculator()
         repairs = {"X": 1, "Y": 0, "Z": 0}
 
         costs = calculator.calculate_repair_costs(repairs)
 
-        assert costs["X"] == 400.0  # Default $400 per repair
+        assert costs["X"] == 400.0
         assert costs["Y"] == 0.0
         assert costs["Z"] == 0.0
 
     def test_repair_costs_multiple_repairs(self):
-        """Test repair costs with multiple repairs."""
         calculator = CostCalculator()
         repairs = {"X": 2, "Y": 1, "Z": 0}
 
@@ -391,7 +355,6 @@ class TestRepairCosts:
         assert costs["Z"] == 0.0
 
     def test_repair_costs_custom_rate(self):
-        """Test repair costs with custom rate."""
         config = ProsimConfig(
             equipment=EquipmentConfig(repair=MachineRepairConfig(cost_per_repair=500.0))
         )
@@ -404,10 +367,7 @@ class TestRepairCosts:
 
 
 class TestEquipmentCosts:
-    """Tests for equipment usage cost calculations."""
-
     def test_equipment_costs_basic(self):
-        """Test basic equipment cost calculation (per SCHEDULED hour)."""
         calculator = CostCalculator()
         production = create_mock_production_result(
             parts_by_type={"X'": 40.0},
@@ -419,7 +379,6 @@ class TestEquipmentCosts:
         assert costs["X"] == 1400.0
 
     def test_equipment_costs_custom_rates(self):
-        """Test equipment costs with a custom per-scheduled-hour rate."""
         config = ProsimConfig(
             equipment=EquipmentConfig(
                 rates=EquipmentRatesConfig(per_scheduled_hour=30.0)
@@ -433,15 +392,11 @@ class TestEquipmentCosts:
 
         costs = calculator.calculate_equipment_costs(production)
 
-        # 20 scheduled hours * $30/hr = $600
         assert costs["X"] == 600.0
 
 
 class TestCarryingCosts:
-    """Tests for inventory carrying cost calculations."""
-
     def test_parts_carrying_costs(self):
-        """Test parts carrying cost calculation."""
         calculator = CostCalculator()
         inventory = create_mock_inventory(
             parts_ending={"X'": 1000.0, "Y'": 500.0, "Z'": 200.0}
@@ -449,13 +404,11 @@ class TestCarryingCosts:
 
         costs = calculator.calculate_parts_carrying_costs(inventory)
 
-        # Value-scaled per-type rates (Discovery #19): X' 0.05, Y' 0.09, Z' 0.13
-        assert costs["X"] == pytest.approx(50.0)  # 1000 * 0.05
-        assert costs["Y"] == pytest.approx(45.0)  # 500 * 0.09
-        assert costs["Z"] == pytest.approx(26.0)  # 200 * 0.13
+        assert costs["X"] == pytest.approx(50.0)
+        assert costs["Y"] == pytest.approx(45.0)
+        assert costs["Z"] == pytest.approx(26.0)
 
     def test_products_carrying_costs(self):
-        """Test products carrying cost calculation."""
         calculator = CostCalculator()
         inventory = create_mock_inventory(
             products_ending={"X": 100.0, "Y": 200.0, "Z": 150.0}
@@ -463,22 +416,19 @@ class TestCarryingCosts:
 
         costs = calculator.calculate_products_carrying_costs(inventory)
 
-        # Value-scaled per-type rates (Discovery #19): X 0.10, Y 0.23, Z 0.42
-        assert costs["X"] == pytest.approx(10.0)  # 100 * 0.10
-        assert costs["Y"] == pytest.approx(46.0)  # 200 * 0.23
-        assert costs["Z"] == pytest.approx(63.0)  # 150 * 0.42
+        assert costs["X"] == pytest.approx(10.0)
+        assert costs["Y"] == pytest.approx(46.0)
+        assert costs["Z"] == pytest.approx(63.0)
 
     def test_raw_materials_carrying_costs(self):
-        """Test raw materials carrying cost calculation."""
         calculator = CostCalculator()
         inventory = create_mock_inventory(rm_ending=5000.0)
 
         cost = calculator.calculate_raw_materials_carrying(inventory)
 
-        assert cost == 150.0  # 5000 * 0.03
+        assert cost == 150.0
 
     def test_carrying_costs_custom_rates(self):
-        """Test carrying costs with custom rates."""
         config = ProsimConfig(
             costs=CostsConfig(
                 carrying=CarryingCostRatesConfig(
@@ -499,16 +449,13 @@ class TestCarryingCosts:
         products_costs = calculator.calculate_products_carrying_costs(inventory)
         rm_cost = calculator.calculate_raw_materials_carrying(inventory)
 
-        assert parts_costs["X"] == 10.0  # 100 * 0.10
-        assert products_costs["X"] == 10.0  # 50 * 0.20
-        assert rm_cost == 20.0  # 1000 * 0.02
+        assert parts_costs["X"] == 10.0
+        assert products_costs["X"] == 10.0
+        assert rm_cost == 20.0
 
 
 class TestDemandPenalty:
-    """Tests for demand penalty calculations."""
-
     def test_demand_penalty_basic(self):
-        """Test basic demand penalty calculation."""
         calculator = CostCalculator()
         shortage = {"X": 100.0, "Y": 50.0, "Z": 10.0}
 
@@ -517,7 +464,6 @@ class TestDemandPenalty:
         assert costs == {"X": 65.0, "Y": 75.0, "Z": 28.0}
 
     def test_demand_penalty_custom_rate(self):
-        """Test demand penalty with custom rate."""
         prices = CostsConfig(late_products={"X": 20.0, "Y": 0.0, "Z": 0.0})
         calculator = CostCalculator(ProsimConfig(costs=prices))
         shortage = {"X": 100.0}
@@ -528,10 +474,7 @@ class TestDemandPenalty:
 
 
 class TestOrderingCosts:
-    """Tests for ordering cost calculations."""
-
     def test_ordering_costs_basic(self):
-        """Test basic ordering cost calculation."""
         calculator = CostCalculator()
 
         cost = calculator.calculate_ordering_cost(
@@ -543,7 +486,6 @@ class TestOrderingCosts:
         assert cost == 3600.0
 
     def test_ordering_costs_no_expedited(self):
-        """Test ordering costs without expedited orders."""
         calculator = CostCalculator()
 
         cost = calculator.calculate_ordering_cost(
@@ -556,10 +498,7 @@ class TestOrderingCosts:
 
 
 class TestOverheadCalculation:
-    """Tests for complete overhead cost calculations."""
-
     def test_overhead_costs_complete(self):
-        """Test complete overhead cost calculation."""
         calculator = CostCalculator()
 
         production = create_mock_production_result()
@@ -590,17 +529,14 @@ class TestOverheadCalculation:
         assert overhead.plant_maintenance == 500.0
         assert overhead.training_cost == 2000.0
         assert overhead.hiring_cost == 2700.0
-        assert overhead.layoff_firing_cost == 600.0  # 200 + 400
-        assert overhead.raw_materials_carrying == 30.0  # 1000 * 0.03
-        assert overhead.ordering_cost == 3600.0  # See test above
+        assert overhead.layoff_firing_cost == 600.0
+        assert overhead.raw_materials_carrying == 30.0
+        assert overhead.ordering_cost == 3600.0
         assert overhead.fixed_expense == 1500.0
 
 
 class TestWeeklyCostReport:
-    """Tests for weekly cost report generation."""
-
     def test_weekly_cost_report(self):
-        """Test generating a complete weekly cost report."""
         calculator = CostCalculator()
 
         production = create_mock_production_result(
@@ -641,10 +577,7 @@ class TestWeeklyCostReport:
 
 
 class TestCumulativeCostReport:
-    """Tests for cumulative cost tracking."""
-
     def test_accumulate_first_week(self):
-        """Test accumulating first week (no previous cumulative)."""
         calculator = CostCalculator()
 
         weekly = WeeklyCostReport(
@@ -668,10 +601,8 @@ class TestCumulativeCostReport:
         assert cumulative.total_costs == 1950.0
 
     def test_accumulate_multiple_weeks(self):
-        """Test accumulating multiple weeks."""
         calculator = CostCalculator()
 
-        # Week 1
         week1 = WeeklyCostReport(
             week=1,
             product_costs={
@@ -687,7 +618,6 @@ class TestCumulativeCostReport:
 
         cumulative = calculator.accumulate_costs(None, week1)
 
-        # Week 2
         week2 = WeeklyCostReport(
             week=2,
             product_costs={
@@ -704,18 +634,16 @@ class TestCumulativeCostReport:
         cumulative = calculator.accumulate_costs(cumulative, week2)
 
         assert cumulative.through_week == 2
-        assert cumulative.product_costs["X"].labor == 220.0  # 100 + 120
-        assert cumulative.product_costs["X"].machine_repair == 400.0  # Only week 1
-        assert cumulative.product_costs["Y"].machine_repair == 400.0  # Only week 2
-        assert cumulative.overhead_costs.fixed_expense == 3000.0  # 1500 * 2
-        assert cumulative.overhead_costs.training_cost == 1000.0  # Only week 1
-        assert cumulative.overhead_costs.hiring_cost == 2700.0  # Only week 2
+        assert cumulative.product_costs["X"].labor == 220.0
+        assert cumulative.product_costs["X"].machine_repair == 400.0
+        assert cumulative.product_costs["Y"].machine_repair == 400.0
+        assert cumulative.overhead_costs.fixed_expense == 3000.0
+        assert cumulative.overhead_costs.training_cost == 1000.0
+        assert cumulative.overhead_costs.hiring_cost == 2700.0
         assert cumulative.total_costs == 3350.0 + 5060.0
 
 
 class TestIntegration:
-    """Integration tests for cost calculations."""
-
     def test_week_1_prices_give_the_printed_costs(self):
         calculator = CostCalculator()
 

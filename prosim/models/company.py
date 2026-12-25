@@ -1,10 +1,3 @@
-"""
-Company model for PROSIM simulation.
-
-The Company is the top-level container that holds all state
-for a single simulated manufacturing company.
-"""
-
 from pydantic import BaseModel, Field, field_validator
 
 from prosim.config.schema import ProsimConfig, get_default_config
@@ -18,28 +11,20 @@ from prosim.models.report import WeeklyReport
 
 
 class Company(BaseModel):
-    """Complete state for a single company in the simulation.
-
-    This is the main container that aggregates all component models.
-    """
-
     company_id: int = Field(ge=1, description="Unique company identifier")
     name: str = Field(default="", description="Company name (optional)")
     current_week: int = Field(default=1, ge=1, description="Current simulation week")
 
-    # Component models
     inventory: Inventory = Field(default_factory=Inventory)
     machines: MachineFloor = Field(default_factory=MachineFloor.create_default)
     workforce: Workforce = Field(default_factory=Workforce.create_initial)
     orders: OrderBook = Field(default_factory=OrderBook)
     demand: DemandSchedule = Field(default_factory=DemandSchedule)
 
-    # Historical data
     reports: list[WeeklyReport] = Field(
         default_factory=list, description="Historical weekly reports"
     )
 
-    # Cumulative tracking
     total_costs: float = Field(default=0.0, ge=0, description="Cumulative total costs")
     total_revenue: float = Field(default=0.0, ge=0, description="Cumulative revenue")
     total_units_shipped: dict[str, float] = Field(
@@ -49,33 +34,25 @@ class Company(BaseModel):
 
     @property
     def latest_report(self) -> WeeklyReport | None:
-        """Get the most recent weekly report."""
         if not self.reports:
             return None
         return self.reports[-1]
 
     @property
     def profit(self) -> float:
-        """Calculate cumulative profit (revenue - costs)."""
         return self.total_revenue - self.total_costs
 
     def get_report(self, week: int) -> WeeklyReport | None:
-        """Get report for a specific week."""
         for report in self.reports:
             if report.week == week:
                 return report
         return None
 
     def add_report(self, report: WeeklyReport) -> "Company":
-        """Add a weekly report to history."""
         new_reports = self.reports + [report]
         return self.model_copy(update={"reports": new_reports})
 
     def advance_week(self) -> "Company":
-        """Advance to the next week.
-
-        Prepares state for the next simulation week.
-        """
         return self.model_copy(
             update={
                 "current_week": self.current_week + 1,
@@ -111,11 +88,6 @@ class Company(BaseModel):
 
 
 class GameState(BaseModel):
-    """Complete game state for a simulation session.
-
-    Supports single-player (one company) or multiplayer (multiple companies).
-    """
-
     game_id: str = Field(description="Unique game identifier")
     companies: dict[int, Company] = Field(
         default_factory=dict, description="Map of company_id to Company"
@@ -133,16 +105,13 @@ class GameState(BaseModel):
         return new_seed() if seed is None else seed
 
     def get_company(self, company_id: int) -> Company | None:
-        """Get company by ID."""
         return self.companies.get(company_id)
 
     def add_company(self, company: Company) -> "GameState":
-        """Add a company to the game."""
         new_companies = {**self.companies, company.company_id: company}
         return self.model_copy(update={"companies": new_companies})
 
     def update_company(self, company: Company) -> "GameState":
-        """Update a company in the game."""
         return self.add_company(company)
 
     def finish_week(self, company: Company) -> "GameState":
@@ -155,11 +124,9 @@ class GameState(BaseModel):
 
     @property
     def is_complete(self) -> bool:
-        """Check if game has reached max weeks."""
         return self.current_week > self.max_weeks
 
     def advance_week(self) -> "GameState":
-        """Advance all companies to the next week."""
         new_companies = {cid: c.advance_week() for cid, c in self.companies.items()}
         new_week = self.current_week + 1
         is_active = new_week <= self.max_weeks

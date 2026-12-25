@@ -1,16 +1,3 @@
-"""
-PROSIM simulation engine.
-
-This module contains the core simulation logic:
-- Inventory management
-- Workforce/operator management
-- Production calculations (Parts and Assembly departments)
-- Cost calculations
-- Demand generation and fulfillment
-- Main simulation loop
-- Calibration utilities for parameter tuning
-"""
-
 from prosim.engine.calibration import (
     CALIBRATION_DATA,
     CalibrationReport,
@@ -61,7 +48,6 @@ from prosim.engine.workforce import (
 )
 
 __all__ = [
-    # Calibration
     "CALIBRATION_DATA",
     "CalibrationReport",
     "ProductionRateAnalysis",
@@ -72,36 +58,29 @@ __all__ = [
     "calculate_efficiency_statistics",
     "infer_training_status_from_efficiency",
     "verify_production_formula",
-    # Costs
     "CostCalculator",
     "CostCalculationInput",
     "WeeklyCostReport",
     "CumulativeCostReport",
     "ProductCosts",
     "OverheadCosts",
-    # Demand
     "DemandManager",
-    # Inventory
     "InventoryManager",
     "OrderReceiptResult",
     "ConsumptionResult",
     "DemandFulfillmentResult",
-    # Production
     "ProductionEngine",
     "ProductionInput",
     "ProductionResult",
     "DepartmentProductionResult",
     "MachineProductionResult",
     "MaterialsOnHand",
-    # Workforce
     "OperatorManager",
     "StaffingResult",
     "WorkforceCostResult",
-    # Simulation
     "Simulation",
     "SimulationWeekResult",
     "run_simulation",
-    # Validation
     "ValidationError",
     "ValidationResult",
     "validate_decisions",

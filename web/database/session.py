@@ -1,10 +1,3 @@
-"""
-Database session management for PROSIM web interface.
-
-Provides SQLAlchemy session factory and dependency injection
-helpers for FastAPI.
-"""
-
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,7 +9,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from web.config import get_settings
 from web.games.models import Base
 
-# Engine and session factory (initialized lazily)
 _engine = None
 _SessionLocal = None
 
@@ -39,12 +31,10 @@ def _enforce_foreign_keys(connection: Connection, _record: object) -> None:
 
 
 def get_engine():
-    """Get or create the SQLAlchemy engine."""
     global _engine
     if _engine is None:
         config = get_settings()
 
-        # Ensure data directory exists for SQLite
         if config.database_url.startswith("sqlite"):
             db_path = config.database_url.replace("sqlite:///", "")
             if db_path.startswith("./"):
@@ -64,7 +54,6 @@ def get_engine():
 
 
 def get_session_factory() -> sessionmaker:
-    """Get or create the session factory."""
     global _SessionLocal
     if _SessionLocal is None:
         _SessionLocal = sessionmaker(

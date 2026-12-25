@@ -67,14 +67,6 @@ class DemandManager:
         )
 
     def is_shipping_week(self, week: int) -> bool:
-        """Check if the given week is a shipping week.
-
-        Args:
-            week: Week number to check
-
-        Returns:
-            True if this is a shipping week
-        """
         frequency = self.config.simulation.shipping_frequency
         return week % frequency == 0
 
@@ -86,21 +78,10 @@ class DemandManager:
         start_week: int,
         periods_ahead: int = 2,
     ) -> DemandSchedule:
-        """Initialize demand schedule with forecasts for upcoming periods.
-
-        Args:
-            start_week: Starting week of simulation
-            periods_ahead: How many shipping periods ahead to forecast
-
-        Returns:
-            Initialized DemandSchedule
-        """
         schedule = DemandSchedule()
 
-        # Find the first shipping week at or after start_week
         first_shipping = self.next_shipping_week(start_week)
 
-        # Generate forecasts for each period
         for i in range(periods_ahead):
             shipping_week = first_shipping + (
                 i * self.config.simulation.shipping_frequency
@@ -123,29 +104,13 @@ class DemandManager:
         current_week: int,
         carryover: dict[str, float],
     ) -> DemandSchedule:
-        """Add forecasts for the next shipping period.
-
-        Called after processing a shipping week to add forecasts for the
-        newly visible period.
-
-        Args:
-            schedule: Current demand schedule
-            current_week: Current simulation week
-            carryover: Carryover from the just-completed shipping period
-
-        Returns:
-            Updated schedule with new forecasts
-        """
-        # Calculate the new shipping week to forecast
         frequency = self.config.simulation.shipping_frequency
 
-        # Find the furthest shipping week we already have forecasts for
         max_shipping_week = 0
         for forecast in schedule.forecasts:
             if forecast.shipping_week > max_shipping_week:
                 max_shipping_week = forecast.shipping_week
 
-        # Add forecasts for the next period after max
         new_shipping_week = max_shipping_week + frequency
 
         updated_schedule = schedule

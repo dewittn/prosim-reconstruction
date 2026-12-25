@@ -1,9 +1,3 @@
-"""
-Tests for the calibration module.
-
-These tests verify calibration functions and validate against original data.
-"""
-
 from pathlib import Path
 
 import pytest
@@ -28,7 +22,6 @@ from prosim.engine.calibration import (
 )
 from prosim.io.rept_parser import parse_rept
 
-# Test data paths
 ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
 
 
@@ -38,8 +31,6 @@ ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
 
 
 class TestRejectRateCalibration:
-    """Tests for reject rate calibration functions."""
-
     def test_calibration_data_reject_rates(self) -> None:
         assert CALIBRATION_DATA["reject_rates_by_company"] == {
             12: 0.106,
@@ -60,15 +51,11 @@ class TestRejectRateCalibration:
 
 
 class TestProductionRateAnalysis:
-    """Tests for production rate analysis functions."""
-
     @pytest.fixture
     def rept14(self):
-        """Load REPT14 for testing."""
         return parse_rept(ARCHIVE_DATA / "REPT14.DAT")
 
     def test_analyze_reject_rate_from_report(self, rept14) -> None:
-        """Test reject rate analysis from report."""
         analysis = analyze_reject_rate_from_report(rept14)
 
         assert analysis.company_id == 14
@@ -85,13 +72,10 @@ class TestProductionRateAnalysis:
         assert {rate.part_type for rate in analysis} == {"X'", "Y'", "X", "Y"}
 
     def test_analyze_production_rates_from_report(self, rept14) -> None:
-        """Test production rate analysis from report."""
         analysis = analyze_production_rates_from_report(rept14)
 
-        # Should have analysis for multiple part types
         assert len(analysis) > 0
 
-        # Each analysis should have valid data
         for rate_analysis in analysis:
             assert isinstance(rate_analysis, ProductionRateAnalysis)
             assert rate_analysis.total_productive_hours >= 0
@@ -105,25 +89,14 @@ class TestProductionRateAnalysis:
 
 
 class TestCostDerivation:
-    """Tests for cost derivation functions."""
-
     def test_derive_equipment_rate(self) -> None:
-        """Test equipment rate derivation from week1.txt data.
-
-        From week1.txt: $8,000 total / (9 machines * 40 hours) = $22.22/hr
-        Note: This varies from the derived $20/hr in the case study.
-        """
         rate = derive_equipment_rate_from_costs(
             total_equipment_cost=8000.0,
-            total_scheduled_hours=360.0,  # 9 * 40
+            total_scheduled_hours=360.0,
         )
         assert rate == pytest.approx(22.22, rel=0.01)
 
     def test_derive_raw_material_cost(self) -> None:
-        """Test raw material cost derivation from week1.txt data.
-
-        From week1.txt: $12,451 / 11,099 units = $1.12/unit
-        """
         cost = derive_raw_material_cost_per_unit(
             total_rm_cost=12451.0,
             total_rm_consumed=11099.0,
@@ -131,7 +104,6 @@ class TestCostDerivation:
         assert cost == pytest.approx(1.12, rel=0.01)
 
     def test_derive_raw_material_cost_zero_consumed(self) -> None:
-        """Test with zero consumption returns zero."""
         cost = derive_raw_material_cost_per_unit(
             total_rm_cost=1000.0,
             total_rm_consumed=0.0,
@@ -139,17 +111,11 @@ class TestCostDerivation:
         assert cost == 0.0
 
     def test_derive_carrying_cost_rates(self) -> None:
-        """Test carrying cost rate derivation from week1.txt data.
-
-        From week1.txt:
-        - Parts carrying: $298 (X: $57, Y: $44, Z: $197)
-        - Products carrying: $938 (X: $147, Y: $237, Z: $553)
-        """
         parts_rate, products_rate = derive_carrying_cost_rates(
             parts_carrying_cost=298.0,
             products_carrying_cost=938.0,
-            avg_parts_inventory=3000.0,  # Estimated
-            avg_products_inventory=3800.0,  # Estimated
+            avg_parts_inventory=3000.0,
+            avg_products_inventory=3800.0,
         )
         assert parts_rate > 0
         assert products_rate > 0
@@ -161,10 +127,7 @@ class TestCostDerivation:
 
 
 class TestProductionFormulaVerification:
-    """Tests for production formula verification."""
-
     def test_verify_production_formula_basic(self) -> None:
-        """Test basic production formula calculation."""
         result = verify_production_formula(
             scheduled_hours=40.0,
             setup_hours=0.0,
@@ -176,47 +139,44 @@ class TestProductionFormulaVerification:
         assert result["scheduled_hours"] == 40.0
         assert result["setup_hours"] == 0.0
         assert result["productive_hours"] == 40.0
-        assert result["gross_production"] == 2400.0  # 40 * 60
-        assert result["rejects"] == pytest.approx(427.2, rel=0.01)  # 2400 * 0.178
+        assert result["gross_production"] == 2400.0
+        assert result["rejects"] == pytest.approx(427.2, rel=0.01)
         assert result["net_production"] == pytest.approx(1972.8, rel=0.01)
 
     def test_verify_production_formula_with_setup(self) -> None:
-        """Test formula with setup time."""
         result = verify_production_formula(
             scheduled_hours=40.0,
-            setup_hours=2.0,  # 2 hour setup
+            setup_hours=2.0,
             efficiency=1.0,
             production_rate=60.0,
             reject_rate=0.178,
         )
 
         assert result["productive_hours"] == 38.0
-        assert result["gross_production"] == 2280.0  # 38 * 60
+        assert result["gross_production"] == 2280.0
 
     def test_verify_production_formula_with_efficiency(self) -> None:
-        """Test formula with efficiency factor."""
         result = verify_production_formula(
             scheduled_hours=40.0,
             setup_hours=0.0,
-            efficiency=0.80,  # 80% efficiency
+            efficiency=0.80,
             production_rate=60.0,
             reject_rate=0.178,
         )
 
         assert result["productive_hours"] == 40.0
-        assert result["gross_production"] == 1920.0  # 40 * 0.8 * 60
+        assert result["gross_production"] == 1920.0
 
     def test_verify_production_formula_assembly(self) -> None:
-        """Test formula for assembly department."""
         result = verify_production_formula(
             scheduled_hours=40.0,
             setup_hours=0.0,
             efficiency=1.0,
-            production_rate=40.0,  # X assembly rate
+            production_rate=40.0,
             reject_rate=0.178,
         )
 
-        assert result["gross_production"] == 1600.0  # 40 * 40
+        assert result["gross_production"] == 1600.0
         assert result["net_production"] == pytest.approx(1315.2, rel=0.01)
 
 
@@ -226,10 +186,7 @@ class TestProductionFormulaVerification:
 
 
 class TestCalibrationDataValidation:
-    """Tests to validate calibration data against original files."""
-
     def test_calibration_data_verified_costs(self) -> None:
-        """Verify cost constants match documentation."""
         costs = CALIBRATION_DATA["verified_costs"]
 
         assert costs["labor_hourly"] == 10.0
@@ -240,15 +197,12 @@ class TestCalibrationDataValidation:
         assert costs["fixed_expense"] == 1500.0
 
     def test_calibration_data_production_rates(self) -> None:
-        """Verify production rates match documentation."""
         rates = CALIBRATION_DATA["production_rates"]
 
-        # Parts department
         assert rates["parts"]["X'"] == 60
         assert rates["parts"]["Y'"] == 50
         assert rates["parts"]["Z'"] == 40
 
-        # Assembly department
         assert rates["assembly"]["X"] == 40
         assert rates["assembly"]["Y"] == 30
         assert rates["assembly"]["Z"] == 20
@@ -265,15 +219,11 @@ class TestCalibrationDataValidation:
 
 
 class TestOperatorEfficiencyCalibration:
-    """Tests for operator efficiency analysis functions."""
-
     @pytest.fixture
     def rept14(self):
-        """Load REPT14 for testing."""
         return parse_rept(ARCHIVE_DATA / "REPT14.DAT")
 
     def test_analyze_operator_efficiency_from_report(self, rept14) -> None:
-        """Test efficiency analysis from report."""
         efficiencies = analyze_operator_efficiency_from_report(rept14)
 
         assert "parts" in efficiencies
@@ -281,36 +231,31 @@ class TestOperatorEfficiencyCalibration:
         assert len(efficiencies["parts"]) > 0
         assert len(efficiencies["assembly"]) > 0
 
-        # All efficiencies should be in valid range
         for dept in ["parts", "assembly"]:
             for eff in efficiencies[dept]:
                 assert 0.0 <= eff <= 1.0
 
     def test_infer_training_status_trained(self) -> None:
-        """Test training status inference for trained operators."""
         assert infer_training_status_from_efficiency(1.0) == "trained"
         assert infer_training_status_from_efficiency(0.95) == "trained"
         assert infer_training_status_from_efficiency(0.97) == "trained"
 
     def test_infer_training_status_untrained(self) -> None:
-        """Test training status inference for untrained operators."""
         assert infer_training_status_from_efficiency(0.80) == "untrained"
         assert infer_training_status_from_efficiency(0.60) == "untrained"
         assert infer_training_status_from_efficiency(0.94) == "untrained"
 
     def test_calculate_efficiency_statistics_basic(self) -> None:
-        """Test efficiency statistics calculation."""
         efficiencies = [0.80, 0.85, 0.90, 1.0, 1.0]
         stats = calculate_efficiency_statistics(efficiencies)
 
         assert stats["min"] == 0.80
         assert stats["max"] == 1.0
         assert stats["mean"] == pytest.approx(0.91, rel=0.01)
-        assert stats["trained_count"] == 2  # Two at 1.0
+        assert stats["trained_count"] == 2
         assert stats["untrained_count"] == 3
 
     def test_calculate_efficiency_statistics_empty(self) -> None:
-        """Test statistics with empty list."""
         stats = calculate_efficiency_statistics([])
 
         assert stats["min"] == 0.0
@@ -320,7 +265,6 @@ class TestOperatorEfficiencyCalibration:
         assert stats["untrained_count"] == 0
 
     def test_observed_efficiencies_data_present(self) -> None:
-        """Verify observed efficiency data is present."""
         observed = CALIBRATION_DATA["observed_efficiencies"]
 
         assert "week1_parts_department" in observed
@@ -329,23 +273,18 @@ class TestOperatorEfficiencyCalibration:
         assert len(observed["week1_assembly_department"]) == 5
 
     def test_observed_efficiency_ranges(self) -> None:
-        """Verify observed efficiency ranges match documentation."""
         observed = CALIBRATION_DATA["observed_efficiencies"]
 
-        # Parts department efficiencies from week1.txt
         parts_effs = observed["week1_parts_department"]
         assert min(parts_effs) == pytest.approx(0.8325, rel=0.01)
         assert max(parts_effs) == pytest.approx(0.925, rel=0.01)
 
-        # Assembly department efficiencies (mostly trained)
         assembly_effs = observed["week1_assembly_department"]
         assert max(assembly_effs) == 1.0
         assert 0.90 in assembly_effs
 
 
 class TestOriginalDataValidation:
-    """Tests that validate calibration against original REPT files."""
-
     @pytest.mark.parametrize("company", [12, 13, 14])
     def test_reject_rate_matches_calibration(self, company: int) -> None:
         report = parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT")
@@ -355,13 +294,10 @@ class TestOriginalDataValidation:
         assert analysis.reject_rate == pytest.approx(expected, abs=0.001)
 
     def test_production_rates_in_expected_range(self) -> None:
-        """Verify observed production rates are within expected ranges."""
         report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
         analysis = analyze_production_rates_from_report(report)
 
         for rate_analysis in analysis:
-            # Observed rate should be within 30% of expected
-            # (accounting for efficiency variations)
             if (
                 rate_analysis.expected_rate > 0
                 and rate_analysis.total_productive_hours > 0
@@ -372,22 +308,13 @@ class TestOriginalDataValidation:
                 )
 
     def test_operator_efficiency_within_bounds(self) -> None:
-        """Verify operator efficiencies are within reasonable bounds.
-
-        Note: Original data shows efficiency as low as 58%, which is below
-        the documented 60% minimum for untrained operators. This suggests
-        either the documentation is approximate or there are additional
-        factors affecting efficiency (like new hires or machine issues).
-        """
         report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
         efficiencies = analyze_operator_efficiency_from_report(report)
 
         all_effs = efficiencies["parts"] + efficiencies["assembly"]
         stats = calculate_efficiency_statistics(all_effs)
 
-        # All efficiencies should be within reasonable range
-        # Note: Observed minimum is ~58%, slightly below documented 60%
-        assert stats["min"] >= 0.55  # Allow slight variance from documented 60%
+        assert stats["min"] >= 0.55
         assert stats["max"] <= 1.00
 
 
@@ -397,46 +324,34 @@ class TestOriginalDataValidation:
 
 
 class TestCostParameterCalibration:
-    """Tests for cost parameter derivation from original data."""
-
     @pytest.fixture
     def rept12(self):
-        """Load REPT12 for testing."""
         return parse_rept(ARCHIVE_DATA / "REPT12.DAT")
 
     @pytest.fixture
     def rept14(self):
-        """Load REPT14 for testing."""
         return parse_rept(ARCHIVE_DATA / "REPT14.DAT")
 
     def test_derive_labor_rate_from_report(self, rept12) -> None:
-        """Test labor rate derivation."""
         rate = derive_labor_rate_from_report(rept12)
 
-        # Should be approximately $10/hour based on documentation
         assert rate == pytest.approx(10.0, rel=0.15)
 
     def test_derive_cost_rates_from_report(self, rept12) -> None:
-        """Test all cost rates derivation."""
         rates = derive_cost_rates_from_report(rept12)
 
-        # Verify all expected keys present
         assert "labor_hourly" in rates
         assert "equipment_hourly" in rates
         assert "raw_materials_per_unit" in rates
         assert "fixed_expense" in rates
 
-        # Labor should be ~$10/hr
         assert rates["labor_hourly"] == pytest.approx(10.0, rel=0.15)
 
-        # Fixed expense should be $1,500
         assert rates["fixed_expense"] == pytest.approx(1500.0, rel=0.01)
 
     def test_verified_costs_match_documentation(self) -> None:
-        """Verify that CALIBRATION_DATA costs match documentation."""
         costs = CALIBRATION_DATA["verified_costs"]
 
-        # These are from the case study and week1.txt
         assert costs["labor_hourly"] == 10.0
         assert costs["repair_per_incident"] == 400.0
         assert costs["hiring_per_worker"] == 300.0
@@ -451,17 +366,13 @@ class TestCostParameterCalibration:
 
 
 class TestStochasticElementCalibration:
-    """Tests for stochastic element handling and calibration."""
-
     def test_estimate_repair_probability(self) -> None:
-        """Test machine repair probability estimation."""
         reports = [
             parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         prob = estimate_machine_repair_probability_from_reports(reports)
 
-        # Should be in reasonable range (5-20%)
         assert 0.0 <= prob <= 0.25
 
     def test_empty_machines_do_not_count_towards_repair_odds(self) -> None:
@@ -475,7 +386,6 @@ class TestStochasticElementCalibration:
         assert estimate_machine_repair_probability_from_reports([report]) == 1 / 8
 
     def test_get_stochastic_config_defaults(self) -> None:
-        """Test stochastic config with defaults."""
         config = get_stochastic_config()
 
         assert config["machine_repair_probability"] == 0.10
@@ -483,7 +393,6 @@ class TestStochasticElementCalibration:
         assert config["random_seed"] is None
 
     def test_get_stochastic_config_custom(self) -> None:
-        """Test stochastic config with custom values."""
         config = get_stochastic_config(
             repair_probability=0.15,
             demand_variance_enabled=False,
@@ -495,16 +404,13 @@ class TestStochasticElementCalibration:
         assert config["random_seed"] == 42
 
     def test_machine_repair_observed_in_data(self) -> None:
-        """Verify machine repairs are observed in original data."""
         report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
 
-        # Check for repair costs
         total_repair = (
             report.weekly_costs.x_costs.machine_repair
             + report.weekly_costs.y_costs.machine_repair
             + report.weekly_costs.z_costs.machine_repair
         )
 
-        # Repairs should be multiples of $400
         if total_repair > 0:
             assert total_repair % 400 == pytest.approx(0.0, abs=1.0)

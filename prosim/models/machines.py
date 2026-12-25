@@ -1,13 +1,3 @@
-"""
-Machine models for PROSIM simulation.
-
-Machines are assigned to departments:
-- Parts Department: Machines 1-4 (produce parts X', Y', Z')
-- Assembly Department: Machines 5-9 (produce products X, Y, Z)
-
-Each machine can be assigned an operator and scheduled for production.
-"""
-
 from enum import Enum
 
 from pydantic import BaseModel, Field
@@ -16,22 +6,17 @@ from prosim.models.operators import Department
 
 
 class PartType(str, Enum):  # noqa: UP042
-    """Part types produced in Parts Department."""
-
     X_PRIME = "X'"
     Y_PRIME = "Y'"
     Z_PRIME = "Z'"
 
 
 class ProductType(str, Enum):  # noqa: UP042
-    """Product types produced in Assembly Department."""
-
     X = "X"
     Y = "Y"
     Z = "Z"
 
 
-# Maps part type code (from DECS file) to PartType/ProductType
 PART_TYPE_CODES = {
     1: PartType.X_PRIME,
     2: PartType.Y_PRIME,
@@ -47,11 +32,6 @@ CODES_BY_PRODUCT = {product.value: code for code, product in PRODUCT_TYPE_CODES.
 
 
 class MachineAssignment(BaseModel):
-    """Represents a machine's assignment for a week.
-
-    Includes operator, part/product type, and scheduled hours.
-    """
-
     operator_id: int | None = Field(
         default=None, description="Assigned operator ID (None if unassigned)"
     )
@@ -69,13 +49,6 @@ class MachineAssignment(BaseModel):
 
 
 class Machine(BaseModel):
-    """Represents a single machine.
-
-    Machines are identified by number and assigned to departments.
-    Parts machines: 1-4
-    Assembly machines: 5-9 (or 1-5 in some numbering schemes)
-    """
-
     machine_id: int = Field(ge=1, description="Unique machine identifier")
     department: Department = Field(description="Department this machine belongs to")
     assignment: MachineAssignment | None = Field(
@@ -93,17 +66,14 @@ class Machine(BaseModel):
 
     @property
     def is_parts_machine(self) -> bool:
-        """Check if this is a Parts Department machine."""
         return self.department == Department.PARTS
 
     @property
     def is_assembly_machine(self) -> bool:
-        """Check if this is an Assembly Department machine."""
         return self.department == Department.ASSEMBLY
 
     @property
     def is_assigned(self) -> bool:
-        """Check if machine has an assignment this week."""
         return self.assignment is not None and self.assignment.scheduled_hours > 0
 
     def assign(
@@ -113,7 +83,6 @@ class Machine(BaseModel):
         scheduled_hours: float,
         send_for_training: bool = False,
     ) -> "Machine":
-        """Create assignment for this machine."""
         return self.model_copy(
             update={
                 "assignment": MachineAssignment(
@@ -126,7 +95,6 @@ class Machine(BaseModel):
         )
 
     def clear_assignment(self) -> "Machine":
-        """Clear current assignment."""
         return self.model_copy(update={"assignment": None})
 
     def leave_empty(self) -> "Machine":
@@ -142,43 +110,30 @@ class Machine(BaseModel):
 
 
 class MachineFloor(BaseModel):
-    """Manages all machines in the factory.
-
-    Default configuration:
-    - Parts Department: 4 machines (IDs 1-4)
-    - Assembly Department: 5 machines (IDs 5-9)
-    """
-
     machines: dict[int, Machine] = Field(
         default_factory=dict, description="Map of machine_id to Machine"
     )
 
     def get_machine(self, machine_id: int) -> Machine | None:
-        """Get machine by ID."""
         return self.machines.get(machine_id)
 
     @property
     def parts_machines(self) -> list[Machine]:
-        """Get all Parts Department machines."""
         return [m for m in self.machines.values() if m.is_parts_machine]
 
     @property
     def assembly_machines(self) -> list[Machine]:
-        """Get all Assembly Department machines."""
         return [m for m in self.machines.values() if m.is_assembly_machine]
 
     @property
     def assigned_machines(self) -> list[Machine]:
-        """Get all machines with assignments."""
         return [m for m in self.machines.values() if m.is_assigned]
 
     def update_machine(self, machine: Machine) -> "MachineFloor":
-        """Update a machine in the floor."""
         new_machines = {**self.machines, machine.machine_id: machine}
         return self.model_copy(update={"machines": new_machines})
 
     def advance_week(self) -> "MachineFloor":
-        """Prepare all machines for next week."""
         new_machines = {mid: m.advance_week() for mid, m in self.machines.items()}
         return self.model_copy(update={"machines": new_machines})
 
@@ -188,22 +143,11 @@ class MachineFloor(BaseModel):
         num_parts_machines: int = 4,
         num_assembly_machines: int = 5,
     ) -> "MachineFloor":
-        """Create default machine floor configuration.
-
-        Args:
-            num_parts_machines: Number of Parts Department machines
-            num_assembly_machines: Number of Assembly Department machines
-
-        Returns:
-            MachineFloor with the specified configuration
-        """
         machines = {}
 
-        # Parts Department machines (1 to num_parts_machines)
         for i in range(1, num_parts_machines + 1):
             machines[i] = Machine(machine_id=i, department=Department.PARTS)
 
-        # Assembly Department machines (starts after parts machines)
         start_id = num_parts_machines + 1
         for i in range(start_id, start_id + num_assembly_machines):
             machines[i] = Machine(machine_id=i, department=Department.ASSEMBLY)
@@ -216,15 +160,6 @@ def product_for(part_type: str) -> str:
 
 
 def part_type_from_code(code: int, department: Department) -> str:
-    """Convert numeric part type code to string.
-
-    Args:
-        code: Numeric code (1, 2, or 3)
-        department: Department to determine if part or product
-
-    Returns:
-        Part type string (X', Y', Z') or product type (X, Y, Z)
-    """
     if department == Department.PARTS:
         return PART_TYPE_CODES.get(code, PartType.X_PRIME).value
     else:
