@@ -1,3 +1,4 @@
+import { whenLeavingByLink } from "./leaving.js";
 import { recall, remember } from "./remembering.js";
 
 const PLAN = "week 1 practice";
@@ -36,8 +37,5 @@ export function forgetPractice() {
   for (const place of [PLAN, READING]) remember(place, []);
 }
 
-export function forgetWhenLeaving(goodbye) {
-  goodbye.addEventListener("click", ({ target }) => {
-    if (target.closest("a")) forgetPractice();
-  });
-}
+export const forgetWhenLeaving = (goodbye) =>
+  whenLeavingByLink(goodbye, forgetPractice);

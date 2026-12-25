@@ -1,9 +1,9 @@
 import re
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
-from tests.browser.floors import let_time_pass, pick, type_in
+from tests.browser.floors import let_time_pass, pick, type_in, wait_until
 from tests.browser.hands import cell, drag_from_the_gate
 from tests.browser.pages import OUT_OF_SIGHT, open_page, wait_for_script
 from tests.guided import week_1_plan
@@ -280,6 +280,11 @@ def test_week_1_by_keyboard_without_motion(open_browser) -> None:
     keys.press("Enter")
     lou_says(page, "The regular order says 100000. Make it 10000.")
     go_to("Show me")
+    keys.type("5")
+    expect(page.locator("[data-says]")).not_to_contain_text("The regular order says")
+    keys.press("Enter")
+    lou_says(page, "The regular order says 5. Make it 10000.")
+    go_to("Show me")
     keys.type("1000")
     page.evaluate("timesLouSpoke = 0")
     keys.type("0")
@@ -404,3 +409,91 @@ def test_moving_on_in_practice_and_starting_over_on_a_phone(open_browser) -> Non
     wait_for_script(page)
     scrolled(page)
     expect(page.locator(".lou .bar")).to_be_in_viewport()
+
+
+def test_leaving_the_report_waits_for_no_place(open_browser) -> None:
+    page = new_game(open_browser, width=1440, height=900)
+    form = {**week_1_plan(), "do": "send", "based_on": "0"}
+    page.request.post(f"{page.url}/plan", form=form)
+    page.request.post(f"{page.url}/watched")
+    page.reload()
+    expect(page).to_have_url(re.compile("/week-1/report$"))
+    wait_for_script(page)
+    asked = []
+    page.route("**/reading", lambda route: asked.append(route.request.post_data))
+    for _ in range(4):
+        press(page, "Next")
+    lou_says(page, "Try it for Mabel")
+    press(page, "Skip to week 2")
+    expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
+    assert asked == ["place=cost&answer="]
+
+
+def test_only_the_newest_place_is_sent_after_the_first(open_browser) -> None:
+    page = new_game(open_browser, width=1440, height=900)
+    form = {**week_1_plan(), "do": "send", "based_on": "0"}
+    page.request.post(f"{page.url}/plan", form=form)
+    page.request.post(f"{page.url}/watched")
+    page.reload()
+    expect(page).to_have_url(re.compile("/week-1/report$"))
+    wait_for_script(page)
+    asked: list[Route] = []
+
+    def hold_the_first(route: Route) -> None:
+        asked.append(route)
+        if len(asked) > 1:
+            route.continue_()
+
+    page.route("**/reading", hold_the_first)
+    for _ in range(4):
+        press(page, "Next")
+    lou_says(page, "Try it for Mabel")
+    assert len(asked) == 1
+    with page.expect_response(
+        lambda answer: "place=sum" in str(answer.request.post_data)
+    ):
+        asked[0].continue_()
+    assert len(asked) == 2
+    page.reload()
+    wait_for_script(page)
+    lou_says(page, "Try it for Mabel")
+
+
+def test_a_link_opened_beside_practice_changes_nothing_in_it(open_browser) -> None:
+    page = open_page(open_browser, "/week-1/file?worker=5", width=1440, height=900)
+    wait_for_script(page)
+
+    def open_beside(name: str) -> None:
+        with page.context.expect_page() as opened:
+            link = page.locator(".lou").get_by_role("link", name=name)
+            link.click(modifiers=["ControlOrMeta"])
+        opened.value.close()
+
+    open_beside("Back to the rules")
+    page.get_by_label("Your estimate").fill("65")
+    let_time_pass(page, 1500)
+    lou_says(page, "This was practice, so nothing is kept.")
+    open_beside("Play alone")
+    page.reload()
+    wait_for_script(page)
+    expect(page.get_by_label("Your estimate")).to_have_value("65")
+
+
+def test_the_browser_asks_before_a_file_is_lost(open_browser, trouble) -> None:
+    page = new_game(open_browser, width=1440, height=900)
+    cell(page, 5).click()
+    page.get_by_label("Your estimate").fill("900")
+    let_time_pass(page, 1500)
+    expect(page.locator(".file")).to_contain_text("Enter a whole number from 5 to 200")
+    asked = []
+
+    def stay(dialog) -> None:
+        asked.append(dialog.type)
+        dialog.dismiss()
+
+    page.once("dialog", stay)
+    page.close(run_before_unload=True)
+    wait_until(lambda: page.evaluate("1") and asked == ["beforeunload"], "No question")
+    trouble[:] = [each for each in trouble if "422" not in each]
+    press(page, "Skip to week 2")
+    expect(page.get_by_role("button", name="Run week 2")).to_be_visible()

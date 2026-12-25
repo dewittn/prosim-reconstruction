@@ -58,7 +58,7 @@ let now = {
   place: report.place,
   answer: report.answer,
 };
-let line = Promise.resolve();
+let saving = null;
 const leaving = new AbortController();
 
 const pause = (milliseconds) =>
@@ -67,28 +67,36 @@ const pause = (milliseconds) =>
   });
 
 async function send({ place, answer }) {
-  const body = new URLSearchParams({ place, answer });
   const { signal } = leaving;
+  const body = new URLSearchParams({ place, answer });
   const options = { method: "POST", body, keepalive: true, signal };
   try {
     const { status } = await ask(`${home}/reading`, LONGEST_WAIT, options);
-    if (status === WEEK_1_IS_OVER) location.reload();
-    if (status < 400) return;
+    if (status === WEEK_1_IS_OVER && !signal.aborted) location.reload();
+    return status < 400;
   } catch (trouble) {
-    if (signal.aborted) return;
     console.debug("The place in the report isn't saved yet.", trouble);
+    return false;
   }
-  await pause(MILLISECONDS_BEFORE_TRYING_AGAIN);
-  await send(now);
+}
+
+async function sendNewest() {
+  let sent;
+  while (sent !== now && !leaving.signal.aborted) {
+    const newest = now;
+    if (await send(newest)) sent = newest;
+    else await pause(MILLISECONDS_BEFORE_TRYING_AGAIN);
+  }
+  saving = null;
 }
 
 function keep() {
   if (isPractice) rememberReading(now);
-  else line = line.then(() => send(now));
+  else saving ??= sendNewest();
 }
 
 async function openTheirFile() {
-  await line;
+  await saving;
   if (viewReading(now) !== "file") return;
   theirFile.href = theirFile.dataset.theirFile;
   theirFile.classList.add("link");
@@ -147,6 +155,9 @@ function goTo(next) {
 }
 
 waysOut.addEventListener("submit", () => leaving.abort());
+addEventListener("pageshow", ({ persisted }) => {
+  if (persisted && leaving.signal.aborted) location.reload();
+});
 sum.addEventListener("submit", (event) => {
   event.preventDefault();
   const box = sum.elements.pace;

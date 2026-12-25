@@ -42,3 +42,19 @@ test("a request can be stopped before its time", async () => {
   control.abort();
   await expect(asked).rejects.toThrow();
 });
+
+test("nothing is asked once the asking is called off", async () => {
+  const control = new AbortController();
+  control.abort();
+  const usual = globalThis.fetch;
+  globalThis.fetch = async (_, { signal }) => {
+    signal.throwIfAborted();
+    return new Response("Too late");
+  };
+  try {
+    const asking = ask("/", 1000, { signal: control.signal });
+    await expect(asking).rejects.toThrow();
+  } finally {
+    globalThis.fetch = usual;
+  }
+});

@@ -19,6 +19,7 @@ import { placesOf } from "./week-1-places.js";
 const week1 = facts.week_1;
 const ROOMS_TO_OPEN = ["office", "truck"];
 let step;
+let told;
 
 const find = (page) => firstInSight(placesOf(step, page, week1));
 
@@ -30,8 +31,7 @@ function showIt() {
 const isTypingIn = ({ boxes }, field) =>
   boxes.includes(field) && document.activeElement.dataset.field === field;
 
-function tellStep(values) {
-  const { says, waits } = whatLouSays(step, facts, values);
+function tell({ says, waits }) {
   speak(
     html`<p data-key="says">${says}</p>
       ${waits && html`<p class="waits" data-key="waits">${waits}</p>`}`,
@@ -47,7 +47,9 @@ function follow(page) {
     const isStillTyping =
       next.name === step?.name && isTypingIn(next, page.typing);
     step = next;
-    if (!isStillTyping) tellStep(page.values);
+    if (!isStillTyping) told = whatLouSays(step, facts, page.values);
+    else if (told.isAboutTheBox) told = { ...told, waits: "" };
+    tell(told);
   }
   if (step) ringAround(find(page));
 }

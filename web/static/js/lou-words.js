@@ -146,7 +146,11 @@ export function whatLouSays(step, facts, values) {
   const waiting =
     wait && (kept || isTaken) ? `I'm still waiting for ${wait}.` : "";
   const waits = instead || waiting;
-  return { says: SAYS[name](known, others), waits: waits && kept + waits };
+  return {
+    says: SAYS[name](known, others),
+    waits: waits && kept + waits,
+    isAboutTheBox: Boolean(instead),
+  };
 }
 
 const stockWords = (amount) => (amount ? count(amount) : "no");

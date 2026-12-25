@@ -91,6 +91,8 @@ def test_only_the_worker_of_the_sum_ends_the_reading(client) -> None:
     bring_to(client, plant, "planning")
     client.post(f"{home}/workers", data={"worker": "5", "estimate": "90"})
     send(client, home)
+    client.post(f"{home}/watched")
+    assert facts_of(client.get(f"{home}/report").text)["place"] == "made"
     note_place(client, home, "file", "65")
     for form in (
         {"worker": "3", "estimate": "80"},
