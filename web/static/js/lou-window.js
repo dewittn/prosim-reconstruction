@@ -13,15 +13,18 @@ let isPressing = false;
 
 export const isBeingPressed = () => isPressing;
 
-export const key = (act, words, look = "") =>
+export const key = (act, words, look = "", isOff = false) =>
   html`<button
     class="key ${look}"
     type="button"
     data-key="${act}"
     data-lou-act="${act}"
+    ${isOff && html`disabled`}
   >
     ${words}
   </button>`;
+
+export const backKey = (before) => key("back", "Back", "", !before);
 
 export function speak(words, buttons) {
   mergeInto(says, words);
@@ -86,7 +89,9 @@ export function listenToKeys(acts) {
     const button = target.closest("[data-lou-act]");
     if (!button) return;
     acts[button.dataset.louAct]();
-    if (!button.isConnected && !lou.contains(document.activeElement)) {
+    const { activeElement } = document;
+    const isGone = button.disabled || !button.isConnected;
+    if (isGone && (activeElement === button || !lou.contains(activeElement))) {
       lou.focus({ preventScroll: true });
     }
   });
@@ -102,7 +107,8 @@ export function afterEachPress(follow) {
 }
 
 document.addEventListener("focusin", ({ target }) => {
-  if (isPressing || lou.contains(target) || !isUnderLou(target)) return;
+  const isByPress = isPressing || !target.matches(":focus-visible");
+  if (isByPress || lou.contains(target) || !isUnderLou(target)) return;
   target.scrollIntoView({ block: "center", inline: "nearest" });
 });
 new ResizeObserver(() => {

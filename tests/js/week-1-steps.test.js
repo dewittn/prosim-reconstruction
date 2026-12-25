@@ -1,10 +1,13 @@
 import { expect, test } from "bun:test";
+import { lookFrom } from "../../web/static/js/looking-back.js";
 import { placesIn, whatLouSays } from "../../web/static/js/lou-words.js";
 import { placesOf } from "../../web/static/js/week-1-places.js";
 import {
   asItWas,
   markShown,
+  pathTo,
   stepsOf,
+  viewAgain,
   viewStep,
 } from "../../web/static/js/week-1-steps.js";
 
@@ -260,4 +263,34 @@ test("Lou says what a box holds instead", () => {
     "The hours for assembly machine 5 say 4020. Make them 40.",
   );
   expect(waitsAt(hours)).toBe("");
+});
+
+test("every step before this one can be seen again, and no later one", () => {
+  let values = start;
+  ORDER.forEach((name, index) => {
+    const path = pathTo(viewStep(values, week1), 9);
+    expect(path).toEqual(ORDER.slice(0, index + 1));
+    expect(lookFrom(path, name)).toEqual({
+      before: ORDER[index - 1],
+      after: undefined,
+    });
+    values = done(values, name);
+  });
+  expect(pathTo(viewStep(values, week1), 9)).toEqual([...ORDER, "send"]);
+  const changed = viewStep({ ...values, m1_hours: "50" }, week1);
+  expect(pathTo(changed, 9)).toEqual([...ORDER, "differs"]);
+});
+
+test("a step seen again says what was done and asks for nothing", () => {
+  for (const name of ORDER) {
+    const step = viewAgain(name, 9);
+    const { says, waits } = whatLouSays(step, facts, finished);
+    expect(step.isTask).toBe(false);
+    expect(`${says} ${waits}`).not.toMatch(
+      /undefined|NaN|null|waiting|\[object/,
+    );
+    expect(waits.startsWith("Done: ")).toBe(Boolean(does[name]));
+  }
+  const { says } = whatLouSays(viewAgain("worker", 9), facts, finished);
+  expect(says).toStartWith("You put Pim on assembly machine 5.");
 });

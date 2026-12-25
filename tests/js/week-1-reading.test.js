@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { lookFrom } from "../../web/static/js/looking-back.js";
 import { whatLouReads } from "../../web/static/js/lou-words.js";
 import {
   afterWriting,
@@ -6,7 +7,9 @@ import {
   goOn,
   isWrittenIn,
   moveOn,
+  pathTo,
   readAnswer,
+  sumAgain,
   tryAgain,
   viewReading,
   workingOf,
@@ -14,7 +17,8 @@ import {
 import report from "./week-1-report.json";
 
 const { worker } = report;
-const NAMES = "made cost stock coming sum wrong file write goodbye".split(" ");
+const NAMES =
+  "made cost stock coming sum wrong solved file write goodbye".split(" ");
 const numbersIn = (text) =>
   (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((each) =>
     Number(each.replaceAll(",", "")),
@@ -127,7 +131,9 @@ test("Lou has something finished to say at every stop", () => {
           /undefined|NaN|null|\[object/,
         );
         expect(says).toMatch(/^[A-Z"].*[.:]$/);
-        expect(lines).toHaveLength(["sum", "wrong"].includes(name) ? 3 : 0);
+        expect(lines).toHaveLength(
+          ["sum", "wrong", "solved"].includes(name) ? 3 : 0,
+        );
       }
     }
   }
@@ -147,4 +153,27 @@ test("the goodbye says what goes along", () => {
   expect(said("write", { is_practice: true, answer: "65" })).toContain(
     "the file isn't kept",
   );
+});
+
+test("the way back through the report depends on how the sum went", () => {
+  const read = ["made", "cost", "stock", "coming"];
+  const pathAt = (place, answer) => pathTo({ place, answer }, worker);
+  expect(pathAt("made", "")).toEqual(["made"]);
+  expect(pathAt("coming", "")).toEqual(read);
+  expect(pathAt("sum", "")).toEqual([...read, "sum"]);
+  expect(pathAt("sum", "80")).toEqual([...read, "wrong"]);
+  expect(pathAt("file", "65")).toEqual([...read, "solved", "file"]);
+  const finished = [...read, "solved", "file", "goodbye"];
+  expect(pathAt("goodbye", "65")).toEqual(finished);
+  expect(pathAt("goodbye", "")).toEqual([...read, "sum", "goodbye"]);
+  expect(pathAt("goodbye", "80")).toEqual([...read, "sum", "goodbye"]);
+  expect(lookFrom(finished, "solved")).toEqual({
+    before: "coming",
+    after: "file",
+  });
+});
+
+test("the sum can be tried after moving on from it", () => {
+  const movedOn = moveOn({ place: "sum", answer: "80" });
+  expect(viewReading(sumAgain(movedOn))).toBe("sum");
 });

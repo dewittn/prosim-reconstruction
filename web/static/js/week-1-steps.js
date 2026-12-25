@@ -40,6 +40,20 @@ export function viewStep(values, { plan, machine }) {
   return { name, isTask: true, boxes: [], others };
 }
 
+export function pathTo(live, machine) {
+  const names = stepsOf(machine).map(({ name }) => name);
+  const at = names.indexOf(live.name);
+  return [...(at < 0 ? names : names.slice(0, at)), live.name];
+}
+
+export const viewAgain = (name, machine) => ({
+  boxes: [],
+  others: [],
+  ...stepsOf(machine).find((step) => step.name === name),
+  isTask: false,
+  isSeenAgain: true,
+});
+
 export const markShown = (values, name) =>
   [...new Set([...shownOn(values), name])].join(" ");
 

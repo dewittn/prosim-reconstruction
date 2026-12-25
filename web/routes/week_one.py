@@ -340,6 +340,7 @@ def file_after_week_1(request: Request, visit: OnVisit, db: Database) -> Respons
     )
     worker = view_worker(plant.company.reports[0])
     week_1 = {
+        "home": visit.home,
         "place": now.place,
         "answer": now.answer,
         "worker": worker,

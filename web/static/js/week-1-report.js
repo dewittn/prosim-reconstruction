@@ -1,5 +1,6 @@
 import { ask } from "./asking.js";
 import {
+  backKey,
   firstInSight,
   goodbye,
   isFixed,
@@ -16,6 +17,7 @@ import {
   wayToScroll,
 } from "./lou-window.js";
 import { afterEachChange } from "./live.js";
+import { lookFrom } from "./looking-back.js";
 import { whatLouReads } from "./lou-words.js";
 import {
   forgetWhenLeaving,
@@ -27,7 +29,9 @@ import {
   giveAnswer,
   goOn,
   moveOn,
+  pathTo,
   readAnswer,
+  sumAgain,
   tryAgain,
   viewReading,
 } from "./week-1-reading.js";
@@ -50,6 +54,7 @@ const PLACES = {
   coming: ["#coming"],
   sum: [THEIR_ROW],
   wrong: [THEIR_ROW],
+  solved: [THEIR_ROW],
   file: ["[data-their-file][href]", THEIR_ROW],
   goodbye: [],
 };
@@ -58,8 +63,12 @@ let now = {
   place: report.place,
   answer: report.answer,
 };
+let seenAgain = null;
 let saving = null;
 const leaving = new AbortController();
+
+const shown = () => seenAgain ?? viewReading(now);
+const around = () => lookFrom(pathTo(now, worker), shown());
 
 const pause = (milliseconds) =>
   new Promise((resolve) => {
@@ -97,7 +106,7 @@ function keep() {
 
 async function openTheirFile() {
   await saving;
-  if (viewReading(now) !== "file") return;
+  if (shown() !== "file") return;
   theirFile.href = theirFile.dataset.theirFile;
   theirFile.classList.add("link");
   ringAround(firstInSight(PLACES.file));
@@ -118,7 +127,8 @@ function tellStep(name) {
         </ol>`
       }
       ${after && html`<p data-key="after">${after}</p>`}`,
-    html`${STEPS_WITH_NEXT.includes(name) && key("next", "Next", "go")}
+    html`${backKey(around().before)}
+    ${(seenAgain || STEPS_WITH_NEXT.includes(name)) && key("next", "Next", "go")}
     ${name === "wrong" && key("try again", "Try again", "go")}
     ${hasPlace && key("show me", "Show me")}
     ${["sum", "wrong"].includes(name) && key("move on", "Move on")}`,
@@ -126,7 +136,7 @@ function tellStep(name) {
 }
 
 function tell() {
-  const name = viewReading(now);
+  const name = shown();
   book.dataset.reading = name;
   tellStep(name);
   sum.hidden = name !== "sum";
@@ -136,7 +146,7 @@ function tell() {
 }
 
 function bringIntoView() {
-  const place = firstInSight(PLACES[viewReading(now)]);
+  const place = firstInSight(PLACES[shown()]);
   const target = place && document.querySelector(place);
   if (isFixed()) {
     if (target) scrollTo(target);
@@ -149,7 +159,18 @@ function bringIntoView() {
 
 function goTo(next) {
   now = next;
+  seenAgain = null;
   keep();
+  tell();
+  bringIntoView();
+}
+
+function lookAt(name) {
+  if (name === "sum" && now.place !== "sum") {
+    goTo(sumAgain(now));
+    return;
+  }
+  seenAgain = name === viewReading(now) ? null : name;
   tell();
   bringIntoView();
 }
@@ -171,9 +192,9 @@ sum.addEventListener("submit", (event) => {
   lou.focus({ preventScroll: true });
 });
 listenToKeys({
-  next: () => goTo(goOn(now)),
-  "show me": () =>
-    show(document.querySelector(firstInSight(PLACES[viewReading(now)]))),
+  back: () => lookAt(around().before),
+  next: () => (seenAgain ? lookAt(around().after) : goTo(goOn(now))),
+  "show me": () => show(document.querySelector(firstInSight(PLACES[shown()]))),
   "move on": () => goTo(moveOn(now)),
   "try again"() {
     goTo(tryAgain(now));
@@ -188,4 +209,8 @@ if (isPractice) {
 }
 afterEachChange(tell);
 tell();
+if (location.hash === "#back" && now.place === "goodbye") {
+  history.replaceState(null, "", location.pathname);
+  lookAt(around().before);
+}
 if (now.place !== "made" || isFixed() || !isInView()) bringIntoView();
