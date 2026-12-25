@@ -1,14 +1,16 @@
 {% extends "look/plant/book.html" %}
 {% import "look/teacher/parts.html" as parts %}
+{% import "look/plant/week_1.html" as week_1 %}
+{% set opens_files = not game.is_over and not guide %}
 {% block title %}{% if report %}Week {{ shown_week }} report{% else %}No report{% endif %} - {{ plant.shown_name }} - PROSIM{% endblock %}
 {% block tab %}report{% endblock %}
-{% block scripts %}<script type="module" src="/static/js/report.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/report.js"></script>{% if guide and guide.is_practice %}<script type="module" src="/static/js/forget-practice.js"></script>{% endif %}{% endblock %}
 
 {% macro number(value) %}{{ "{:,}".format(value) if value is not none }}{% endmacro %}
 {% macro chip(what) %}<i class="chip {{ what[0] }}">{{ what }}</i>{% endmacro %}
 {% macro worker(row) -%}
 {% if row.worker in crew %}<canvas class="face" style="--size: 2" data-worker="{{ row.worker }}" width="14" height="14" aria-hidden="true"></canvas>{% endif -%}
-{% if row.worker in crew and not game.is_over %}<a class="link" href="{{ home }}?worker={{ row.worker }}">{{ row.worker }} {{ row.name }}</a>{% elif row.worker in crew %}{{ row.worker }} {{ row.name }}{% else %}{{ row.name }}{% endif %}
+{% if row.worker in crew and opens_files %}<a class="link" href="{{ home }}?worker={{ row.worker }}">{{ row.worker }} {{ row.name }}</a>{% elif row.worker in crew %}{{ row.worker }} {{ row.name }}{% else %}{{ row.name }}{% endif %}
 {%- endmacro %}
 
 {% macro look_back() %}
@@ -49,7 +51,7 @@
       {% if view.output %}<p>{{ view.output }}</p>{% endif %}
       <p id="place">{{ view.place }}</p>
       <div class="row">
-        {% if not game.is_over %}<a class="key go" href="{{ plan_page }}">Plan week {{ game.week }}</a>{% endif %}
+        {% if guide %}{{ week_1.goodbye(guide) }}{% elif not game.is_over %}<a class="key go" href="{{ plan_page }}">Plan week {{ game.week }}</a>{% endif %}
         {% if view.can_watch %}<a class="key replay" href="{{ watch_link }}">Watch week {{ view.week }} again</a>{% endif %}
         {% if weeks_played | length > 1 and not game.is_over %}
         {{ look_back() }}
@@ -66,7 +68,7 @@
   </div>
 </section>
 <section class="win full" id="production">
-  <header class="bar"><h2>Production</h2>{% if not game.is_over %}<span>Click a worker to open their file</span>{% endif %}</header>
+  <header class="bar"><h2>Production</h2>{% if opens_files %}<span>Click a worker to open their file</span>{% endif %}</header>
   <div class="in departments">
     {% for title, rows in view.departments %}
     <div>

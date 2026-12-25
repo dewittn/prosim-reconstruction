@@ -1,0 +1,90 @@
+.lot:has(.lou) {
+  --ring: 4px solid var(--amber);
+  --ring-gap: 4px;
+  --beckon: beckon 1.2s steps(1) infinite;
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: "plant lou" "plant file" "dock file";
+}
+.lou {
+  grid-area: lou;
+  align-self: start;
+  margin-top: 14px;
+}
+.lou:focus {
+  outline: none;
+}
+.lou + * + .file {
+  margin-top: 0;
+}
+.lou .in {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 14px;
+}
+.lou .in > .row {
+  grid-column: 1 / -1;
+}
+.lou .row:empty {
+  display: none;
+}
+.lou form {
+  margin-left: auto;
+}
+.says {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.waits {
+  color: var(--amber);
+}
+.cell {
+  --ring-gap: -6px;
+}
+.lou ~ .plant {
+  --ring: none;
+}
+.lou ~ .plant .cell {
+  --ring: 4px solid var(--amber);
+}
+@keyframes beckon {
+  50% {
+    outline-color: var(--brick);
+  }
+}
+
+@media (max-width: 1180px) {
+  .lot:has(.lou) {
+    grid-template-rows: auto;
+    grid-template-areas: "plant plant" "lou lou" "file dock";
+  }
+  .lou {
+    margin-top: 0;
+  }
+}
+@media (max-width: 700px) {
+  .lot:has(.lou) {
+    grid-template-areas: "plant" "file" "dock";
+    padding-bottom: calc(var(--lou, 0px) + 24px);
+  }
+  :root:has(.lou) {
+    scroll-padding-bottom: var(--lou, 0px);
+  }
+  .lou {
+    position: fixed;
+    right: 4px;
+    bottom: 4px;
+    left: 4px;
+    z-index: 20;
+  }
+  .lou .in {
+    padding: 8px 10px;
+  }
+  :root:has(.lou) .toast {
+    bottom: calc(var(--lou, 0px) + 16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lot:has(.lou) {
+    --beckon: none;
+  }
+}

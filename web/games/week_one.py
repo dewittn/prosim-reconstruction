@@ -1,0 +1,147 @@
+from collections.abc import Mapping
+from typing import Annotated
+
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+
+from prosim.config.schema import get_default_config
+from prosim.models.company import Company
+from prosim.models.decisions import Decisions
+from prosim.models.opening import opening_plan, opening_report
+from web.games.crew import CREW
+from web.games.models import (
+    Game,
+    Kind,
+    NamesShown,
+    PlanningHelp,
+    Plant,
+    PlantView,
+    View,
+    WorkerFile,
+    WorkerPace,
+)
+from web.games.plan_form import read_plan, values_from_plan
+from web.games.plans import read_work
+from web.games.problems import NotWeekOneYet, PlanProblem
+from web.games.worker_files import (
+    HIGHEST_ESTIMATE,
+    LONGEST_NOTE,
+    LOWEST_ESTIMATE,
+    check_changes,
+)
+
+ONLY_COMPANY = 1
+PART_OF_THE_HOURS_SET = 0.5
+LONGEST_LIST_OF_STEPS = 100
+SHOWN, FILES = "shown", "files"
+Sheet = dict[str, str]
+
+
+class KeptFile(BaseModel):
+    estimate: Annotated[
+        int | None, Field(ge=LOWEST_ESTIMATE, le=HIGHEST_ESTIMATE, strict=True)
+    ] = None
+    note: Annotated[str, Field(max_length=LONGEST_NOTE)] = ""
+
+
+KEPT_FILES = TypeAdapter(dict[int, KeptFile])
+
+
+def plan_of_week_1() -> Decisions:
+    return opening_plan(opening_report(ONLY_COMPANY), get_default_config())
+
+
+def last_machine() -> int:
+    return len(plan_of_week_1().machine_decisions)
+
+
+def starting_sheet() -> Sheet:
+    plan, machine = plan_of_week_1(), last_machine()
+    hours = plan.machine_decisions[-1].scheduled_hours * PART_OF_THE_HOURS_SET
+    return {
+        **values_from_plan(plan),
+        "raw_materials_regular": "0",
+        f"m{machine}_operator": "0",
+        f"m{machine}_training": "0",
+        f"m{machine}_hours": f"{hours:g}",
+        SHOWN: "",
+        FILES: "{}",
+    }
+
+
+def read_sheet(typed: Mapping[str, str]) -> Sheet:
+    return {
+        **starting_sheet(),
+        **read_work(typed),
+        SHOWN: typed.get(SHOWN, "")[:LONGEST_LIST_OF_STEPS],
+        FILES: _written(files_on(typed)),
+    }
+
+
+def files_on(sheet: Mapping[str, str]) -> dict[int, KeptFile]:
+    try:
+        files = KEPT_FILES.validate_json(sheet.get(FILES) or "{}")
+    except ValidationError:
+        return {}
+    return {worker: files[worker] for worker in CREW if worker in files}
+
+
+def change_file(
+    sheet: Mapping[str, str], worker: int, estimate: str | None, note: str | None
+) -> tuple[KeptFile, str]:
+    new_estimate = check_changes(worker, estimate, note)
+    files = files_on(sheet)
+    old = files.get(worker, KeptFile())
+    new = KeptFile(
+        estimate=old.estimate if estimate is None else new_estimate,
+        note=old.note if note is None else note,
+    )
+    return new, _written({**files, worker: new})
+
+
+def _written(files: dict[int, KeptFile]) -> str:
+    return KEPT_FILES.dump_json(files).decode()
+
+
+def check_it_is_week_1(sheet: Mapping[str, str]) -> None:
+    plan = plan_of_week_1()
+    try:
+        sent = read_plan(sheet, plan.week, Company.before_opening_week(ONLY_COMPANY))
+    except PlanProblem as problem:
+        raise NotWeekOneYet from problem
+    if sent != plan:
+        raise NotWeekOneYet
+
+
+def plant_before_week_1(name: str, weeks: int, sheet: Mapping[str, str]) -> Plant:
+    company = Company.before_opening_week(ONLY_COMPANY, name)
+    files = [
+        WorkerFile(worker=worker, estimate=file.estimate, note=file.note, saves=0)
+        for worker, file in files_on(sheet).items()
+    ]
+    return _stand_in(company, weeks, files)
+
+
+def plant_after_week_1(name: str, weeks: int) -> Plant:
+    return _stand_in(Company.at_opening_week(ONLY_COMPANY, name), weeks, [])
+
+
+def _stand_in(company: Company, weeks: int, files: list[WorkerFile]) -> Plant:
+    game = Game(
+        kind=Kind.SOLO,
+        name=company.name,
+        weeks=weeks,
+        week=company.current_week,
+        names_shown=NamesShown.COMPANY,
+        planning_help=PlanningHelp.SHOW,
+        worker_pace=WorkerPace.SECRET,
+        plant_view=PlantView.FLOOR,
+    )
+    return Plant(
+        number=ONLY_COMPANY,
+        company_name=company.name,
+        company=company,
+        view=View.FLOOR,
+        watched_week=0,
+        game=game,
+        worker_files=files,
+    )

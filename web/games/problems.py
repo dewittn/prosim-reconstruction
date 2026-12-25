@@ -77,6 +77,20 @@ class WeekBeingRun(Problem):
         )
 
 
+class WalkthroughOver(Problem):
+    def __init__(self, key: str) -> None:
+        super().__init__("You've left week 1 in another window.")
+        self.key = key
+
+
+class NotWeekOneYet(Problem):
+    def __init__(self) -> None:
+        super().__init__(
+            "Week 1 wasn't run, because this isn't its plan yet. Lou says what's"
+            " still missing."
+        )
+
+
 class PlanAlreadySent(Problem):
     def __init__(self, week: int) -> None:
         super().__init__(

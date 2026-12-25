@@ -83,13 +83,15 @@ class WeekPlayed:
 
 def view_week_played(plant: Plant, week: int) -> WeekPlayed | None:
     report = plant.company.get_report(week) if has_playback(plant, week) else None
-    if report is None:
-        return None
+    return view_playback(plant, report) if report else None
+
+
+def view_playback(plant: Plant, report: WeeklyReport) -> WeekPlayed:
     expected = expected_of(plant, report)
     raw, truck = report.inventory.raw_materials, truck_of(report)
     spent = report.weekly_costs.overhead
     return WeekPlayed(
-        week=week,
+        week=report.week,
         machines=[
             _machine(
                 row,

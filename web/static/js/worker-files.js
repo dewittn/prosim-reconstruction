@@ -28,7 +28,13 @@ const openFiles = (workers) =>
     ]),
   );
 
-export function keepWorkerFiles({ address, workers, onSaved, onNews }) {
+export function keepWorkerFiles({
+  address,
+  workers,
+  sendAlong = () => ({}),
+  onSaved,
+  onNews,
+}) {
   let files = openFiles(workers);
   let line = Promise.resolve();
   let timer;
@@ -36,13 +42,13 @@ export function keepWorkerFiles({ address, workers, onSaved, onNews }) {
   const canSave = (file) =>
     Object.keys(file.typed).length > 0 && !file.newer && !file.isBad;
 
-  function noteSaved(file, work, saved) {
-    file.saved = asTyped(saved);
+  function noteSaved(file, work, answer) {
+    file.saved = asTyped(answer.file);
     for (const [what, value] of Object.entries(work)) {
       if (file.typed[what] === value) delete file.typed[what];
     }
     file.says = "Saved.";
-    onSaved();
+    onSaved(answer);
   }
 
   async function save(worker) {
@@ -53,13 +59,14 @@ export function keepWorkerFiles({ address, workers, onSaved, onNews }) {
       worker,
       ...work,
       based_on: file.saved.mark,
+      ...sendAlong(),
     });
     try {
       const options = { method: "POST", body, keepalive: true };
       const { status, text } = await ask(address, LONGEST_WAIT, options);
       if (status >= SITE_TROUBLE) throw new Error("No answer");
       const answer = JSON.parse(text);
-      if (status < 400) noteSaved(file, work, answer.file);
+      if (status < 400) noteSaved(file, work, answer);
       else {
         file.says = Object.values(answer.mistakes ?? {})[0] ?? answer.problem;
         if (status === CHANGED_ELSEWHERE && answer.file) {

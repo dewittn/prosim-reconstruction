@@ -8,6 +8,8 @@ OLD_ADDRESSES = {"/new", "/help", "/theme", "/game", "/teacher"}
 OLD_ADDRESSES |= {"/game/{rest:path}", "/teacher/{rest:path}"}
 OPEN_TO_ANYONE = {"/", "/rules", "/class/new", "/solo/new", "/health"}
 OPEN_TO_ANYONE |= {"/static", "/s", "/t", *OLD_ADDRESSES}
+PARTS = ["plan", "forecast", "workers", "news", "watched", "watch", "report"]
+PRACTICE = ["/week-1", *(f"/week-1/{part}" for part in PARTS)]
 NO_SUCH_METHOD = 405
 VALUES = {"week": ["1", "2"]}
 THE_REST = "{rest:path}"
@@ -21,6 +23,8 @@ def addresses(key: str) -> list[str]:
             found += [path, f"{path}/{key}", f"{path}/{key}/anything"]
             continue
         assert isinstance(route, Route), route
+        if path in PRACTICE:
+            continue
         names = set(route.param_convertors) - {"rest"}
         assert names <= {"key", *VALUES}, f"Say what {path} should be tried with"
         assert "key" in names or path in OPEN_TO_ANYONE, (
@@ -58,6 +62,8 @@ def tries(client, key: str, week: int = 3) -> list:
         {"worker": "3", "estimate": "91", "note": "Quick", "based_on": "0"},
         {"worker": "3", "estimate": "92", "based_on": "9"},
         {"view": "classic"},
+        {"do": "start"},
+        {"do": "leave"},
         {"week": "2"},
         {"plant": "2", "number": "2", "student": "Ben", "company_id": "2"},
     ]

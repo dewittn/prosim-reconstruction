@@ -204,12 +204,14 @@ def show_plant_page(
     facts: dict[str, object],
     here: str = "",
     status_code: int = 200,
+    home: str = "",
 ) -> Response:
+    home = home or f"/s/{plant.key}"
     common = {
         "plant": plant,
         "game": plant.game,
-        "home": f"/s/{plant.key}",
-        "here": f"/s/{plant.key}{here}",
+        "home": home,
+        "here": f"{home}{here}",
         "head": view_head(plant),
         "hud": view_hud(plant, this_week),
         "can_switch": can_switch(plant),

@@ -66,6 +66,7 @@ def test_no_figure_is_typed_into_the_page() -> None:
     assert not re.search(r"\$\d", page)
     typed = re.sub(r"{%.*?%}|{{.*?}}|<[^>]*>", " # ", page, flags=re.DOTALL)
     assert re.findall(r"(?:\S+ +)?[^\s\w]*\d[\d.,]*", typed) == [
+        "week 1",
         "Week 1",
         "week 2.",
         "or 0",

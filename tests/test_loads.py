@@ -8,6 +8,7 @@ from tests.site import (
     every_route,
     new_class,
     new_solo,
+    new_solo_with_offer,
     student_links,
     typed_plan,
 )
@@ -70,6 +71,8 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
     client.post(f"{solo_floor}/plan", data=typed_plan(2))
     client.post(f"{solo_floor}/watched", data={"week": "2"})
     finished, finished_class = a_finished_class()
+    offered, guided = new_solo_with_offer(client), new_solo_with_offer(client)
+    client.post(f"{guided}/week-1", data={"do": "start"})
     pages = {
         "/": ["/"],
         "/class/new": ["/class/new"],
@@ -84,7 +87,15 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/t/{key}/results.csv": [f"{finished_class}/results.csv"],
         "/t/{key}/winners": [f"{finished_class}/winners"],
         "/s/{key}/game": [f"{finished}/game"],
-        "/s/{key}": [solo, ana, ben, cal, solo_floor],
+        "/s/{key}": [solo, ana, ben, cal, solo_floor, offered],
+        "/week-1": ["/week-1"],
+        "/week-1/watch": ["/week-1/watch"],
+        "/week-1/report": ["/week-1/report"],
+        "/week-1/news": [],
+        "/s/{key}/week-1": [f"{guided}/week-1"],
+        "/s/{key}/week-1/watch": [],
+        "/s/{key}/week-1/report": [],
+        "/s/{key}/week-1/news": [],
         "/s/{key}/plan": [],
         "/s/{key}/standings": [
             f"{plant}/standings" for plant in [solo, ana, solo_floor]

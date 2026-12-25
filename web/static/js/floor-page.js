@@ -80,6 +80,9 @@ let isOpen;
 let scene;
 let tick = 0;
 let typing = "";
+const followers = [];
+
+export const afterEachDraw = (follow) => followers.push(follow);
 
 export function readPage(values = readSheet()) {
   const stations = viewStations(values, floor.workers);
@@ -169,6 +172,7 @@ export function draw() {
   drawPictures();
   scene = viewScene(page);
   paint();
+  for (const follow of followers) follow(page);
 }
 
 function paintPlant() {

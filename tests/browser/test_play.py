@@ -82,6 +82,7 @@ def test_a_solo_game_from_start_to_finish(open_browser) -> None:
     page.get_by_role("link", name="Play alone").click()
     page.get_by_label("Company name").fill("Harbor Works")
     page.get_by_role("button", name="Start the game").click()
+    page.get_by_role("button", name="Go to week 2").click()
     use_classic(page)
     expect(page.get_by_text("week 2 of 8")).to_be_visible()
     link = page.url

@@ -10,7 +10,7 @@ from prosim.config.schema import get_default_config
 from web.config import get_settings
 from web.database.session import init_db
 from web.forms import TooMuchSent
-from web.games.problems import LinkProblem
+from web.games.problems import LinkProblem, WalkthroughOver
 from web.private_pages import (
     PRIVATE_AREAS,
     Site,
@@ -30,6 +30,7 @@ from web.routes import (
     rulebook,
     rules,
     teacher,
+    week_one,
 )
 
 FOLDER = Path(__file__).parent
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
         openapi_url=None,
     )
     app.add_exception_handler(LinkProblem, show_link_problem)
+    app.add_exception_handler(WalkthroughOver, week_one.leave_week_1)
     app.add_exception_handler(TooMuchSent, show_too_much)
     app.add_exception_handler(Exception, show_server_problem)
     app.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
@@ -76,6 +78,7 @@ def create_app() -> FastAPI:
         plan,
         ending,
         floor,
+        week_one,
         old_addresses,
     ):
         app.include_router(routes.router)

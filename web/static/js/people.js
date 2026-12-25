@@ -45,6 +45,16 @@ export const TEACHER = {
   shirt: ["#8C5A3C", "#6E442C"],
 };
 
+export const LOU = {
+  cut: "hardhat",
+  extras: ["muffs"],
+  skin: ["#C98F62", "#A66F46"],
+  hair: ["#6B6A72"],
+  shirt: ["#F4F7EF", "#C5C9BD"],
+  overalls: ["#FFC13B", "#B77D12"],
+  hat: ["#A63C2A", "#6D2218"],
+};
+
 const CUTS = ["short", "long", "bun", "side", "curly"];
 const SKINS = [
   ["#F0CBB0", "#CDA084"],

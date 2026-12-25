@@ -1,13 +1,13 @@
-from prosim.models.company import Company
-from prosim.models.decisions import Decisions, MachineDecision, PartOrders
-from prosim.models.machines import CODES_BY_PRODUCT, product_for
+from prosim.config.schema import get_default_config
+from prosim.models.decisions import Decisions, PartOrders
+from prosim.models.opening import opening_plan
 from web.games.models import FillIn, Plant
 from web.games.plans import last_plan
 
 
 def fill_in_plan(plant: Plant, week: int, how: FillIn) -> Decisions:
-    company = plant.company
-    last = last_plan(plant) or _opening_plan(company)
+    rules = get_default_config()
+    last = last_plan(plant) or opening_plan(plant.company.reports[0], rules)
     plan = last.model_copy(
         update={
             "week": week,
@@ -30,26 +30,4 @@ def _stand_idle(plan: Decisions) -> Decisions:
                 row.model_copy(update=nobody) for row in plan.machine_decisions
             ],
         }
-    )
-
-
-def _opening_plan(company: Company) -> Decisions:
-    report = company.reports[0]
-    budgets = report.weekly_costs.overhead
-    return Decisions(
-        week=report.week,
-        company_id=company.company_id,
-        quality_budget=budgets.quality_planning,
-        maintenance_budget=budgets.plant_maintenance,
-        machine_decisions=[
-            MachineDecision(
-                operator_id=row.operator_id,
-                send_for_training=row.operator_id in report.trained_workers,
-                part_type=CODES_BY_PRODUCT[product_for(row.part_type)],
-                scheduled_hours=row.scheduled_hours,
-            )
-            for row in sorted(
-                report.production.all_machines, key=lambda row: row.machine_id
-            )
-        ],
     )

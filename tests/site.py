@@ -18,7 +18,13 @@ def new_class(client: TestClient, **changes: str) -> str:
 
 
 def new_solo(client: TestClient, **changes: object) -> str:
-    return in_classic(client, _start(client, "/solo/new", {**SOLO_FORM, **changes}))
+    plant = new_solo_with_offer(client, **changes)
+    assert client.post(f"{plant}/week-1", data={"do": "leave"}).status_code == 303
+    return in_classic(client, plant)
+
+
+def new_solo_with_offer(client: TestClient, **changes: object) -> str:
+    return _start(client, "/solo/new", {**SOLO_FORM, **changes})
 
 
 def in_classic(client: TestClient, plant: str) -> str:

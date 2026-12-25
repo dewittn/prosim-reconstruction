@@ -16,6 +16,7 @@
   </div>
   {{ parts.calendar(hud.when, hud.calendar) }}
   {% block sign %}{% if hud.sign %}<p class="well due-sign"><span>{{ hud.sign.label }}</span> <b>{{ hud.sign.words }}</b></p>{% endif %}{% endblock %}
+  {% if guide %}{% block way_out %}{% endblock %}{% else %}
   <nav class="tools" aria-label="Pages">
     {% if game.is_over %}
     {{ parts.tab(home ~ "/game", "standings", "How it went", chosen, "game") }}
@@ -27,6 +28,7 @@
     {{ parts.tab(home ~ "/standings", "standings", "Standings", chosen) }}
     {% endif %}
   </nav>
+  {% endif %}
   {% if can_switch %}
   <div class="flip" role="group" aria-label="How the plant looks">
     <button class="key" type="button" data-scripted data-view="floor" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="true">Floor</button>

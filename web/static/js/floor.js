@@ -16,6 +16,7 @@ import {
   note,
   openFloor,
 } from "./floor-page.js";
+import { filesOnSheet } from "./files-on-sheet.js";
 import { listen } from "./floor-hands.js";
 import { followForecast, tryPlans } from "./forecasts.js";
 import { useHands } from "./hands.js";
@@ -56,10 +57,13 @@ function refresh() {
   askAgain();
 }
 
+const onSheet = filesOnSheet(sheet);
 const files = keepWorkerFiles({
   address: `${homePage}/workers`,
-  workers: floor.workers,
-  onSaved() {
+  workers: onSheet.addTo(floor.workers),
+  sendAlong: onSheet.sendAlong,
+  onSaved(answer) {
+    onSheet.keep(answer);
     refresh();
     askInHandAgain();
   },

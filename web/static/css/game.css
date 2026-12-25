@@ -361,6 +361,12 @@ input[type="radio"]:checked {
   color: var(--cream);
   cursor: var(--cursor-hand, pointer);
 }
+.offer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
 .rivals {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

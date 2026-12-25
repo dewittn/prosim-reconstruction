@@ -49,7 +49,7 @@ def create_solo(request: Request, db: Database, form: Form) -> Response:
     weeks = whole_number(text(form, "weeks"))
     chosen = texts(form, "rivals")
     try:
-        plant = start_solo(db, company_name, weeks, chosen)
+        plant = start_solo(db, company_name, weeks, chosen, has_a_guide=True)
     except FieldProblem as problem:
         return _solo_form(
             request, problem, company_name=company_name, weeks=weeks, chosen=chosen

@@ -1,0 +1,180 @@
+import { expect, test } from "bun:test";
+import { placesIn, whatLouSays } from "../../web/static/js/lou-words.js";
+import {
+  asItWas,
+  markShown,
+  stepsOf,
+  viewStep,
+} from "../../web/static/js/week-1-steps.js";
+
+const MACHINES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const plan = {
+  quality_budget: "750",
+  maintenance_budget: "500",
+  raw_materials_regular: "10000",
+  raw_materials_expedited: "10000",
+  part_orders_x: "600",
+  part_orders_y: "500",
+  part_orders_z: "400",
+};
+for (const machine of MACHINES) {
+  plan[`m${machine}_operator`] = String(machine);
+  plan[`m${machine}_training`] = "0";
+  plan[`m${machine}_part_type`] = "3";
+  plan[`m${machine}_hours`] = "40";
+}
+plan.m9_training = "1";
+const week1 = { plan, machine: 9, worker: 9 };
+const start = {
+  ...plan,
+  raw_materials_regular: "0",
+  m9_operator: "0",
+  m9_training: "0",
+  m9_part_type: "1",
+  m9_hours: "20",
+  shown: "",
+  files: "{}",
+};
+const facts = {
+  week_1: week1,
+  floor: {
+    week: 1,
+    truck_week: 4,
+    starting_guess: 75,
+    workers: { 9: { name: "Pim" } },
+  },
+  rules: {
+    waits: { raw_materials_regular: 3 },
+    raw_material_order_cost: 1200,
+    hiring_cost: 300,
+    training_cost: 200,
+    regular_hours: 40,
+    weeks_between_trucks: 4,
+    late_products: { X: 0.65, Y: 1.5, Z: 2.8 },
+  },
+};
+const does = {
+  material: { raw_materials_regular: "10000" },
+  worker: { m9_operator: "9" },
+  product: { m9_part_type: "3" },
+  hours: { m9_hours: "40" },
+  training: { m9_training: "1" },
+};
+const ORDER = [
+  "place",
+  "material",
+  "worker",
+  "product",
+  "hours",
+  "training",
+  "office",
+  "truck",
+  "forecast",
+];
+const nameOf = (values) => viewStep(values, week1).name;
+const done = (values, name) => ({
+  ...values,
+  ...(does[name] ?? { shown: markShown(values, name) }),
+});
+const finished = ORDER.reduce(done, start);
+
+test("the steps come one after another", () => {
+  expect(stepsOf(9).map(({ name }) => name)).toEqual(ORDER);
+  let values = start;
+  for (const name of ORDER) {
+    expect(nameOf(values)).toBe(name);
+    values = done(values, name);
+  }
+  expect(nameOf(values)).toBe("send");
+});
+
+test("a step done early counts, whichever it is", () => {
+  for (const early of ORDER) {
+    let values = done(start, early);
+    const asked = [];
+    while (nameOf(values) !== "send") {
+      asked.push(nameOf(values));
+      values = done(values, nameOf(values));
+    }
+    expect(asked).toEqual(ORDER.filter((name) => name !== early));
+  }
+});
+
+test("a step that is undone is asked for again", () => {
+  for (const [name, boxes] of Object.entries(does)) {
+    const [field] = Object.keys(boxes);
+    expect(nameOf({ ...finished, [field]: start[field] })).toBe(name);
+    expect(nameOf({ ...finished, [field]: "" })).toBe(name);
+  }
+});
+
+test("a step done differently is still waited for", () => {
+  const otherwise = {
+    material: { raw_materials_regular: "9000" },
+    worker: { m9_operator: "10" },
+    product: { m9_part_type: "2" },
+    hours: { m9_hours: "45" },
+    training: { m9_training: "0" },
+  };
+  for (const [name, boxes] of Object.entries(otherwise))
+    expect(nameOf({ ...finished, ...boxes })).toBe(name);
+});
+
+test("the same number can be written another way, but not as something else", () => {
+  for (const same of ["10000.0", " 10000 ", "010000"])
+    expect(nameOf({ ...finished, raw_materials_regular: same })).toBe("send");
+  for (const other of ["1e4", "0x2710", "10,000", "-10000", "ten"])
+    expect(nameOf({ ...finished, raw_materials_regular: other })).toBe(
+      "material",
+    );
+});
+
+test("any other change is found at the end, and only that is put back", () => {
+  const asked = Object.values(does).flatMap(Object.keys);
+  const others = Object.keys(plan).filter((field) => !asked.includes(field));
+  expect(others).toHaveLength(Object.keys(plan).length - 5);
+  for (const field of others) {
+    const changed = { ...finished, [field]: "77" };
+    const step = viewStep(changed, week1);
+    expect(step).toEqual({ name: "differs", isTask: true, others: [field] });
+    expect(asItWas(plan, step.others)).toEqual({ [field]: plan[field] });
+    expect(nameOf({ ...changed, ...asItWas(plan, step.others) })).toBe("send");
+  }
+});
+
+test("a change elsewhere does not stop a step, and Lou says what is waited for", () => {
+  const step = viewStep({ ...start, shown: "place", m1_hours: "50" }, week1);
+  expect(step).toEqual({
+    name: "material",
+    isTask: true,
+    others: ["m1_hours"],
+  });
+  expect(whatLouSays(step, facts).waits).toBe(
+    "Your other changes are kept. I'm still waiting for 10,000 in the regular order.",
+  );
+});
+
+test("Lou has something finished to say at every step", () => {
+  for (const name of [...ORDER, "send", "differs"]) {
+    const step = { name, isTask: Boolean(does[name]), others: ["m1_hours"] };
+    const { says, waits } = whatLouSays(step, facts);
+    expect(`${says} ${waits}`).not.toMatch(/undefined|NaN|null|\[object/);
+    expect(says).toMatch(/^[A-Z].*[.]$/);
+    const sentences = says.split(/[.?!](?: |$)/).filter(Boolean);
+    expect(sentences.length).toBeLessThanOrEqual(3);
+    expect(Boolean(waits)).toBe(Boolean(does[name]));
+  }
+});
+
+test("the places that differ are named in words, and only the first few", () => {
+  expect(placesIn(["m1_hours"])).toBe("the hours on parts machine 1");
+  expect(placesIn(["m5_operator", "quality_budget"])).toBe(
+    "the quality checks and the worker on assembly machine 1",
+  );
+  expect(placesIn(["m2_operator", "m2_training"])).toBe(
+    "the worker and training on parts machine 2",
+  );
+  expect(placesIn(MACHINES.map((machine) => `m${machine}_hours`))).toBe(
+    "the hours on parts machine 1, the hours on parts machine 2, the hours on parts machine 3 and 6 more",
+  );
+});
