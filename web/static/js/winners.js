@@ -27,8 +27,11 @@ function nameTheKey() {
     : "Full screen";
 }
 
-for (const plate of plates) plate.classList.toggle("wait", !wasStill);
-showPodium(room, {
+function showEveryPlate() {
+  for (const plate of plates) plate.classList.remove("wait");
+}
+
+const isOn = showPodium(room, {
   pace: { wait: 0, gap: 1900 },
   groundFrom: (scale) => {
     const down =
@@ -36,7 +39,11 @@ showPodium(room, {
     return Math.floor(down / scale) - GROUND_ABOVE_THE_PLATES;
   },
   onLanding: showPlates,
+  onFailure: showEveryPlate,
 });
+if (isOn && !wasStill) {
+  for (const plate of plates) plate.classList.add("wait");
+}
 
 wholeScreen.hidden = !document.fullscreenEnabled;
 wholeScreen.addEventListener("click", async () => {
@@ -48,4 +55,7 @@ wholeScreen.addEventListener("click", async () => {
   }
 });
 document.addEventListener("fullscreenchange", nameTheKey);
+addEventListener("pageshow", ({ persisted }) => {
+  if (persisted) location.reload();
+});
 page.classList.add("listening");

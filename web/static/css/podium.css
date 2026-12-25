@@ -42,7 +42,7 @@
   text-align: center;
 }
 .banner h1 {
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   font:
     40px/42px "Jersey 20",
     sans-serif;
@@ -74,7 +74,7 @@
   display: grid;
   grid-row: 1;
   gap: 4px;
-  align-content: center;
+  align-content: start;
   min-height: 92px;
   margin: 0 2px;
   padding: 6px 4px 8px;
@@ -118,8 +118,9 @@
 }
 .plates .wait .nth {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
   display: grid;
+  height: min(100%, 136px);
   place-items: center;
   font: var(--sign);
 }

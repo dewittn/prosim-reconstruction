@@ -3,7 +3,13 @@ import re
 import pytest
 from sqlalchemy import inspect, select
 
-from tests.rounds import a_class, plan_of, play_weeks, send_all
+from tests.rounds import (
+    a_class,
+    choose_for_missing,
+    plan_of,
+    play_weeks,
+    send_all,
+)
 from tests.saved_games import a_plan, every_row
 from tests.site import CLASS_FORM, new_class, words
 from tests.test_at_once import at_once_for
@@ -13,10 +19,11 @@ from tests.visits import tries
 from web.database.session import get_db_context
 from web.games.classes import CLASS_LENGTHS, start_class
 from web.games.links import find_plant
-from web.games.models import Game, Plan, Plant, View, WorkerFile
-from web.games.running import run_week, undo_run
+from web.games.models import Game, Plan, Plant, View, WhenRun, WorkerFile
+from web.games.running import run_week, send_results, undo_run
 from web.games.sending import send_plan, take_back
 from web.games.solo import SOLO_LENGTHS, play_again, play_week, start_solo
+from web.routes.rules import CHOICES
 
 HOW_SOMEONE_LOOKS = {"last_visit", "view", "watched_week", "key"}
 RIVALS = ["conservative", "aggressive"]
@@ -116,6 +123,86 @@ def test_nothing_changes_a_finished_solo_game(client, db) -> None:
     before = kept(player.game_id)
     tries(client, player.key, 9)
     assert kept(player.game_id) == before
+
+
+def every_choice(page: str) -> dict[str, set[str]]:
+    forms = re.findall(r'<form class="field".*?</form>', page, re.DOTALL)
+    return {
+        part(form, 'name="rule" value="', '">'): set(
+            re.findall(r'type="radio" name="\w+" value="(\w+)"', form)
+        )
+        for form in forms
+    }
+
+
+@pytest.mark.parametrize("is_due", [False, True])
+@pytest.mark.parametrize("when_run", list(WhenRun))
+def test_no_rule_of_a_finished_class_can_be_changed(
+    client, db, is_due, when_run
+) -> None:
+    game = finished(db, [70, 60])
+    game.when_run = when_run
+    if is_due:
+        game.due_weekday, game.due_time, game.time_zone = 2, "09:00", "Europe/Paris"
+    db.commit()
+    rules = f"/t/{game.teacher_key}/rules"
+    before = kept(game.id)
+    offered = every_choice(client.get(rules).text)
+    assert set(offered) == {*CHOICES, "due"}
+    for rule, values in offered.items():
+        assert len(values) > 1, rule
+        for value in values:
+            form = {"rule": rule, rule: value, "weekday": "4", "time": "17:00"}
+            assert client.post(rules, data=form).status_code == 409, (rule, value)
+            assert kept(game.id) == before, (rule, value)
+
+
+def test_what_belongs_to_the_end_waits_for_it(client, db) -> None:
+    game = a_class(db, 2)
+    game.weeks = 4
+    db.commit()
+    send_all(db, game, but=(1,))
+    run_week(db, game, 2, choose_for_missing(game))
+    send_results(db, game, 2)
+    link = f"/s/{game.plants[0].key}"
+    solo = start_solo(db, "Harbor Works", 8, RIVALS, view=View.CLASSIC)
+    for page in [link, f"{link}/standings", f"/s/{solo.key}/standings"]:
+        shown = client.get(page).text
+        assert "not-sent" not in shown and "without a plan from you" not in shown
+        assert "Play again" not in shown and "/again" not in shown
+    for view in View:
+        for plant in (game.plants[0], solo):
+            plant.view = view
+        db.commit()
+        for key in (game.plants[0].key, solo.key):
+            assert "Play again" not in client.get(f"/s/{key}/standings").text
+    standings = client.get(f"/t/{game.teacher_key}/standings").text
+    for early in ["results.csv", "Download results", "Start a new class"]:
+        assert early not in standings
+
+
+def test_a_finished_page_answers_a_preview_and_notes_a_visit(client, db) -> None:
+    game = finished(db, [70, 60])
+    ana = game.plants[0]
+    link, teacher = f"/s/{ana.key}/game", f"/t/{game.teacher_key}"
+    ana.last_visit = None
+    db.commit()
+    for address in [
+        link,
+        *(f"{teacher}/{page}" for page in ("weeks/2", "results.csv", "winners")),
+    ]:
+        assert client.head(address).status_code == 200, address
+    db.expire_all()
+    assert ana.last_visit is None
+    client.get(link)
+    db.expire_all()
+    assert ana.last_visit is not None
+
+
+def test_the_last_report_gives_the_final_efficiency(client, db) -> None:
+    game = finished(db, [71.84, 60])
+    report = client.get(f"/s/{game.plants[0].key}/reports/2").text
+    assert "You finished 1st, at 71.8%." in words(report)
 
 
 def test_a_finished_class_says_why_a_rule_stays(client, db) -> None:

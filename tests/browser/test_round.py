@@ -4,9 +4,20 @@ from playwright.sync_api import Page, expect
 
 from tests.browser.floors import let_time_pass, pick, type_in
 from tests.browser.hands import drag
-from tests.browser.pages import let_it_look, open_page, use_classic, wait_for_script
+from tests.browser.pages import (
+    in_one_step,
+    let_it_look,
+    open_page,
+    use_classic,
+    wait_for_script,
+)
 from tests.browser.test_play import copied
+from tests.rounds import play_weeks
 from tests.site import words
+from web.database.session import get_db_context
+from web.games.links import find_class
+
+WEEKS_PLAYED_FOR_THEM = 8
 
 
 def open_class(open_browser, length: str = "") -> tuple[Page, dict[str, str]]:
@@ -135,14 +146,18 @@ def test_a_class_of_three_plays_two_weeks(open_browser) -> None:
 
 def send_from_the_floor(student: Page, week: int, budget: str) -> None:
     wait_for_script(student)
-    if week > 2:
-        student.get_by_role("link", name="Skip to the report").click()
-        expect(student.locator("#measures")).to_contain_text(f"Week {week - 1}")
-        student.get_by_role("link", name=f"Plan week {week}").click()
+    student.get_by_role("link", name="Skip to the report").click()
+    expect(student.locator("#measures")).to_contain_text(f"Week {week - 1}")
+    student.get_by_role("link", name=f"Plan week {week}").click()
     pick(student, "Office")
     student.get_by_label("Quality checks", exact=True).fill(budget)
     student.get_by_role("button", name=f"Send week {week} plan").click()
     expect(student.locator(".timecard")).to_contain_text(f"Week {week} plan")
+
+
+def play_on_the_server(teacher_key: str, weeks: int) -> None:
+    with get_db_context() as db, in_one_step(db):
+        play_weeks(db, find_class(db, teacher_key), weeks)
 
 
 def test_a_class_of_three_plays_to_the_end(open_browser) -> None:
@@ -152,7 +167,8 @@ def test_a_class_of_three_plays_to_the_end(open_browser) -> None:
     ben = open_classic(open_browser, links["Ben Okoro"], "Best")
     chi = open_plant(open_browser, links["Chi Park"], "Chimera")
     addresses = list(links.values())
-    for week in range(2, 13):
+    play_on_the_server(week_page.rsplit("/", 1)[1], WEEKS_PLAYED_FOR_THEM)
+    for week in range(2 + WEEKS_PLAYED_FOR_THEM, 13):
         for student, address in zip([ana, ben, chi], addresses, strict=True):
             student.goto(address)
         send_from_the_floor(ana, week, "600")
@@ -168,9 +184,8 @@ def test_a_class_of_three_plays_to_the_end(open_browser) -> None:
         else:
             wait_for_script(chi)
             chi.get_by_role("button", name="Classic").click()
-            if week > 2:
-                expect(chi.locator("pre")).to_be_visible()
-                chi.get_by_role("link", name=f"Week {week} plan").click()
+            expect(chi.locator("pre")).to_be_visible()
+            chi.get_by_role("link", name=f"Week {week} plan").click()
             send_plan(chi, week, "700")
         teacher.goto(week_page)
         expect(teacher.get_by_text("Everyone is in.")).to_be_visible()

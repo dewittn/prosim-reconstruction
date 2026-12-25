@@ -28,6 +28,13 @@ def big_screen(client, game: Game) -> str:
     return page.text
 
 
+def after_asking(client, game: Game) -> str:
+    address = f"/t/{game.teacher_key}/winners"
+    answer = client.post(address, data={"do": "show"})
+    assert (answer.status_code, answer.headers["location"]) == (303, address)
+    return big_screen(client, game)
+
+
 def plates(page: str) -> list[str]:
     listed = part(page, '<ol class="plates', "</ol>")
     return [words(each) for each in re.findall(r"<li.*?</li>", listed, re.S)]
@@ -72,7 +79,7 @@ def test_students_are_named_only_when_the_class_rule_says_so(client, db, names) 
     game = finished(db, [70, 60, 50], names=names)
     game.plants[1].company_name = None
     db.commit()
-    page = client.post(f"/t/{game.teacher_key}/winners", data={"do": "show"}).text
+    page = after_asking(client, game)
     if names == NamesShown.STUDENT:
         assert plates(page)[0] == "1st place Company 1 Student 1 70.0%"
         assert plates(page)[1] == "2nd place Student 2 60.0%"
@@ -93,8 +100,8 @@ def test_the_own_place_rule_asks_before_it_shows_anyone(client, db) -> None:
     unsure = client.post(address, data={"do": "anything"})
     assert (unsure.status_code, unsure.headers["location"]) == (303, address)
     before = kept(game.id)
-    shown = client.post(address, data={"do": "show"})
-    assert [each[:3] for each in plates(shown.text)] == ["1st", "2nd", "3rd"]
+    shown = after_asking(client, game)
+    assert [each[:3] for each in plates(shown)] == ["1st", "2nd", "3rd"]
     assert kept(game.id) == before
     assert "Company" not in big_screen(client, game)
     for plant in game.plants:
@@ -105,13 +112,36 @@ def test_the_own_place_rule_asks_before_it_shows_anyone(client, db) -> None:
 @pytest.mark.parametrize("names", list(NamesShown))
 def test_the_projected_pages_hold_no_key(client, db, names) -> None:
     game = finished(db, [70, 60, 50], names=names)
-    address = f"/t/{game.teacher_key}/winners"
-    pages = [client.get(address), client.post(address, data={"do": "show"})]
-    for page in pages:
-        assert page.status_code == 200
+    for page in [big_screen(client, game), after_asking(client, game)]:
         for key in [game.teacher_key, *(plant.key for plant in game.plants)]:
-            assert key not in page.text
-        assert 'action="standings"' in page.text
+            assert key not in page
+        assert 'action="standings"' in page
+
+
+def test_a_preview_does_not_use_up_the_answer(client, db) -> None:
+    game = finished(db, [70, 60], names=NamesShown.OWN_PLACE)
+    address = f"/t/{game.teacher_key}/winners"
+    client.post(address, data={"do": "show"})
+    assert "data-podium" not in client.head(address).text
+    assert len(plates(big_screen(client, game))) == 2
+
+
+@pytest.mark.parametrize(
+    ("scores", "is_crowded", "is_alone"),
+    [
+        ([70] * 3, False, False),
+        ([70] * 4, True, True),
+        ([70, *[60] * 4], True, False),
+        ([70], False, False),
+    ],
+)
+def test_a_crowded_place_gets_smaller_letters_and_the_room_there_is(
+    client, db, scores, is_crowded, is_alone
+) -> None:
+    page = big_screen(client, finished(db, scores))
+    [look] = re.findall(r'<ol class="(plates[^"]*)"', page)
+    assert ("alone" in look) == is_alone
+    assert (" crowded" in page) == is_crowded
 
 
 def test_there_are_no_winners_before_the_end(client, db) -> None:

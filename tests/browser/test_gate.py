@@ -10,6 +10,7 @@ from tests.browser.floors import (
     open_floor,
     pick,
     saved_work,
+    says,
     wait_until,
 )
 from tests.browser.hands import (
@@ -192,8 +193,11 @@ def test_the_gate_warns_before_someone_leaves_for_good(open_browser) -> None:
     pick(page, "Pim, assembly machine 5")
     expect(page.locator(".file")).to_contain_text("Pim leaves for good this week")
 
+    let_time_pass(page)
+    says(page, "Saved.")
+    page.goto("about:blank")
     change(key, play_without_pim)
-    page.reload()
+    page.goto(f"/s/{key}")
     pick(page, "Gate")
     expect(page.locator(".file")).to_contain_text("Left for good: Pim.")
     expect(card(page, 9)).to_have_count(0)

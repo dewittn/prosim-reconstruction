@@ -223,6 +223,21 @@ def test_the_game_stops_after_its_last_week(tmp_path, monkeypatch) -> None:
     assert not saved.is_active
 
 
+@pytest.mark.parametrize(("weeks", "is_listed"), [("2", False), ("3", True)])
+def test_only_the_last_report_leaves_out_orders_on_the_way(
+    tmp_path, monkeypatch, weeks, is_listed
+) -> None:
+    orders_of_600 = ["", "", "600", "600", "600", "600", "600"]
+    answers = ["1", *orders_of_600, *MACHINE_AT_DEFAULTS * 9, "y", ""]
+    result = play(
+        tmp_path, monkeypatch, answers + QUIT_WITHOUT_SAVING, "--weeks", weeks
+    )
+
+    assert result.exit_code == 0, result.output
+    assert load_autosave().game_state.companies[1].latest_report.pending_orders
+    assert ("(Reg)" in result.output) == is_listed
+
+
 @pytest.fixture
 def saved_game(tmp_path, monkeypatch) -> GameState:
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "saves"))

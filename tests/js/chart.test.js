@@ -110,3 +110,21 @@ test("one week, all level, still has a scale", () => {
   expect(plot.levels.map(({ value }) => value)).toEqual([60, 65]);
   expect(Number.isFinite(plot.lines[0].points[0][0])).toBe(true);
 });
+
+test("week numbers never touch, and the last week is always there", () => {
+  const widthOfTwoDigits = 18;
+  for (const length of [1, 2, 8, 12, 16, 20, 24]) {
+    const weeks = Array.from({ length }, (_, index) => index + 1);
+    const efficiency = weeks.map(() => 60);
+    const data = { ...few, weeks, lines: [line(1, efficiency)] };
+    for (let width = 260; width <= 1200; width += 20) {
+      const { ticks } = plotChart(data, width);
+      expect(ticks.at(-1).week).toBe(length);
+      for (let index = 1; index < ticks.length; index++) {
+        const apart = ticks[index].x - ticks[index - 1].x;
+        expect(apart).toBeGreaterThan(widthOfTwoDigits + 6);
+      }
+    }
+    expect(plotChart(data, 1200).ticks).toHaveLength(length);
+  }
+});

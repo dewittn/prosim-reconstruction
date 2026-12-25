@@ -154,3 +154,60 @@ test("a computer rival is drawn shorter and still stands on its step", () => {
   expect(robot[0]).toBeGreaterThan(person[0]);
   expect(robot[1]).toBe(person[1]);
 });
+
+const placesOf = (drawn) =>
+  drawn.map((each) => {
+    const [color, ...place] = each.split(" ");
+    return [color, ...place.map(Number)];
+  });
+
+test("each step carries its own number", () => {
+  const dots = (place) => {
+    const [{ middle, top }] = view([step(place, "student-1")], 0).steps;
+    return placesOf(draw([step(place, "student-1")], 0))
+      .filter(([color, , , width, height]) => {
+        return color === "#101a24" && width === 2 && height === 2;
+      })
+      .map(([, x, y]) => [(x - middle + 3) / 2, (y - top - 7) / 2].join());
+  };
+  const [one, two, three] = [1, 2, 3].map(dots);
+  expect(one).toEqual(["1,0", "0,1", "1,1", "1,2", "1,3", "0,4", "1,4", "2,4"]);
+  expect(two).toContain("0,3");
+  expect(two).not.toContain("2,3");
+  expect(three).toContain("2,3");
+  expect(three).not.toContain("0,3");
+});
+
+test("each who shares first place gets a trophy above their head", () => {
+  const cup = "#b8432e";
+  const cupsAt = (steps) =>
+    placesOf(draw(steps, 100_000, 0, true))
+      .filter(([color, , y]) => color === cup && y < 102 - 48)
+      .map(([, x]) => x);
+  const alone = cupsAt([step(1, "student-1")]);
+  const shared = cupsAt([step(1, "student-1", "student-2")]);
+  expect(alone.length).toBeGreaterThan(0);
+  expect(shared).toEqual([
+    ...alone.map((x) => x - 10),
+    ...alone.map((x) => x + 10),
+  ]);
+});
+
+test("ninety squares of paper fall, and none with less motion", () => {
+  const papers = (tick, isStill = false) => {
+    const drawn = draw(three, 100_000, tick, isStill);
+    return placesOf(drawn).slice(drawn.length - 90);
+  };
+  const [now, next] = [papers(1), papers(2)];
+  for (const [, x, , width, height] of now) {
+    expect([1, 2]).toContain(width);
+    expect(height).toBe(2);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x).toBeLessThan(SIZE.width);
+  }
+  const falling = now.filter(([, , y], index) => next[index][2] > y);
+  expect(falling.length).toBeGreaterThan(80);
+  const still = draw(three, 100_000, 1, true);
+  expect(draw(three, 100_000, 1).length).toBeGreaterThan(still.length);
+  expect(papers(1, true)).toEqual(papers(2, true));
+});

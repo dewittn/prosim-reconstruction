@@ -8,6 +8,9 @@ from web.games.snapshot import Seat, Snapshot
 from web.games.standings import class_standings
 
 STARTS_A_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+UNSEEN_KINDS = {"Cc", "Cf", "Mc", "Me", "Mn", "Zl", "Zp", "Zs"}
+BLANK_LETTERS = "\u115f\u1160\u2800\u3164\uffa0"
+SPLITS_A_LINE = ";"
 NOT_IN_A_FILE_NAME = r'[\\/:*?"<>|\s]+'
 
 
@@ -15,7 +18,7 @@ def results_file(snapshot: Snapshot) -> bytes:
     standings = class_standings(snapshot)
     weeks = [f"Efficiency after week {week} (%)" for week in standings.chart.weeks]
     written = io.StringIO(newline="")
-    sheet = csv.writer(written)
+    sheet = csv.writer(written, quoting=csv.QUOTE_NONNUMERIC)
     sheet.writerow(
         ["Name", "Company", "Place", "Final efficiency (%)", "Total spent ($)", *weeks]
     )
@@ -26,7 +29,7 @@ def results_file(snapshot: Snapshot) -> bytes:
                 as_text(seat.student_name or ""),
                 as_text(seat.company_name or ""),
                 row.place,
-                f"{row.efficiency:.1f}",
+                float(f"{row.efficiency:.1f}"),
                 *_figures(seat),
             ]
         )
@@ -34,8 +37,22 @@ def results_file(snapshot: Snapshot) -> bytes:
 
 
 def as_text(name: str) -> str:
-    first = unicodedata.normalize("NFKC", name[:1])
-    return f"'{name}" if first in STARTS_A_FORMULA else name
+    parts = name.split(SPLITS_A_LINE)
+    return SPLITS_A_LINE.join(
+        f"'{part}" if _may_be_a_formula(part) else part for part in parts
+    )
+
+
+def _may_be_a_formula(part: str) -> bool:
+    first = next((letter for letter in part if not _is_passed_over(letter)), "")
+    return unicodedata.normalize("NFKC", first).startswith(STARTS_A_FORMULA)
+
+
+def _is_passed_over(letter: str) -> bool:
+    if letter in STARTS_A_FORMULA:
+        return False
+    is_unseen = unicodedata.category(letter) in UNSEEN_KINDS
+    return is_unseen or letter == '"' or letter in BLANK_LETTERS
 
 
 def offered_as(class_name: str) -> str:
@@ -44,12 +61,12 @@ def offered_as(class_name: str) -> str:
     return f"attachment; filename=\"results.csv\"; filename*=UTF-8''{whole}"
 
 
-def _figures(seat: Seat) -> list[str]:
+def _figures(seat: Seat) -> list[float]:
     reports = seat.company.reports
     return [
-        f"{reports[-1].cumulative_costs.total_costs:.0f}",
+        round(reports[-1].cumulative_costs.total_costs),
         *(
-            f"{report.cumulative_performance.percent_efficiency:.1f}"
+            float(f"{report.cumulative_performance.percent_efficiency:.1f}")
             for report in reports
         ),
     ]

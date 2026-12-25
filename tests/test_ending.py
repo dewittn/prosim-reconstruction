@@ -105,10 +105,11 @@ def test_the_own_place_rule_names_nobody(client, db, scores) -> None:
     for secret in [ben.company_name, ben.student_name, ben.key]:
         assert secret not in unescape(page)
     if scores[0] != scores[1]:
-        assert str(scores[1]) not in page.replace(str(scores[0]), "")
+        assert f"{scores[1]:.1f}%" not in words(page)
     [chart] = re.findall(r'data-chart="(.*?)"', page)
     drawn = json.loads(unescape(chart))
     assert [line["number"] for line in drawn["lines"]] == [1]
+    assert drawn["lines"][0]["efficiency"][-1] == scores[0]
     assert drawn["lowest"] is drawn["highest"] is drawn["middle"] is None
 
 

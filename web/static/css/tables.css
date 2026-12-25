@@ -101,7 +101,7 @@
 .tight :is(td, th):first-child {
   padding-left: 0;
 }
-.tight td:first-child {
+.tight td {
   white-space: nowrap;
 }
 .tight small {

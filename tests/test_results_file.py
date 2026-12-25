@@ -110,6 +110,40 @@ def test_a_formula_becomes_text(start) -> None:
     assert as_text("") == ""
 
 
+@pytest.mark.parametrize(
+    "unseen",
+    ["\u200b", "\u200d", "\u2060", "\ufeff", "\u202e", "\u0301", "\ufe0f"]
+    + ["\u00a0", "\x00", "\u3164", "\u2800", "\u115f", "\u200b\u0301 "],
+)
+def test_nothing_unseen_hides_a_formula(unseen) -> None:
+    assert as_text(f"{unseen}=1+1") == f"'{unseen}=1+1"
+    assert as_text(f"{unseen}Ana=") == f"{unseen}Ana="
+    assert as_text(unseen) == unseen
+
+
+@pytest.mark.parametrize(
+    ("typed", "kept"),
+    [
+        ("a;=1+1;", "a;'=1+1;"),
+        ('a; "=1+1', "a;' \"=1+1"),
+        ("a;\u200b@x;+2", "a;'\u200b@x;'+2"),
+        ("Bolts; Nuts", "Bolts; Nuts"),
+    ],
+)
+def test_no_formula_starts_after_a_semicolon(typed, kept) -> None:
+    assert as_text(typed) == kept
+
+
+def test_every_text_is_quoted_and_every_figure_is_a_number(client, db) -> None:
+    game = finished(db, [70, 60])
+    game.plants[0].company_name = "a;=1+1;"
+    db.commit()
+    answer = client.get(f"/t/{game.teacher_key}/results.csv")
+    heading, first, _ = answer.content.decode("utf-8-sig").splitlines()
+    assert all(re.fullmatch('"[^"]+"', each) for each in heading.split(","))
+    assert re.fullmatch(r'"Student 1","a;\'=1\+1;",1,70\.0,\d+,\d+\.\d,70\.0', first)
+
+
 def test_a_name_can_not_break_out_of_the_header() -> None:
     offered = offered_as('../a"b;\u2028\u202e.. c')
     assert offered.isascii()

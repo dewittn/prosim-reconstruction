@@ -13,6 +13,9 @@ from web.routes.teacher import OwnClass, address, show
 
 router = APIRouter()
 
+HAS_ANSWERED = "show_winners"
+SECONDS_TO_SHOW_THEM = 60
+
 
 @router.api_route("/t/{key}/weeks/{week}", methods=["GET", "HEAD"])
 def past_week(request: Request, game: OwnClass, db: Database, week: str) -> Response:
@@ -46,18 +49,29 @@ def results(game: OwnClass, db: Database) -> Response:
 def winners(request: Request, game: OwnClass, db: Database) -> Response:
     if not game.is_over:
         return RedirectResponse(address(game), status_code=303)
-    if game.names_shown == NamesShown.OWN_PLACE:
+    if game.names_shown != NamesShown.OWN_PLACE:
+        return _show_winners(request, game, db)
+    if request.method != "GET" or HAS_ANSWERED not in request.cookies:
         return _ask_first(request)
-    return _show_winners(request, game, db)
+    page = _show_winners(request, game, db)
+    page.delete_cookie(HAS_ANSWERED, path=f"{address(game)}/winners")
+    return page
 
 
 @router.post("/t/{key}/winners")
-def winners_after_asking(
-    request: Request, game: OwnClass, db: Database, form: Form
-) -> Response:
-    if not game.is_over or text(form, "do") != "show":
-        return RedirectResponse(f"{address(game)}/winners", status_code=303)
-    return _show_winners(request, game, db)
+def winners_after_asking(game: OwnClass, form: Form) -> Response:
+    page = f"{address(game)}/winners"
+    answer = RedirectResponse(page, status_code=303)
+    if game.is_over and text(form, "do") == "show":
+        answer.set_cookie(
+            HAS_ANSWERED,
+            "yes",
+            max_age=SECONDS_TO_SHOW_THEM,
+            path=page,
+            httponly=True,
+            samesite="lax",
+        )
+    return answer
 
 
 def _ask_first(request: Request) -> Response:
