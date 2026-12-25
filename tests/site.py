@@ -1,6 +1,7 @@
 import re
 from collections.abc import Iterator
 from html import unescape
+from html.parser import HTMLParser
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -45,6 +46,46 @@ def rows(page: str, heading: str) -> list[list[str]]:
         [words(cell) for cell in re.findall(r"<td[^>]*>(.*?)</td>", row, re.DOTALL)]
         for row in table.split("</tbody>")[0].split("</tr>")[:-1]
     ]
+
+
+class _Sheet(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.boxes: dict[str, str] = {}
+        self.wrong: dict[str, str] = {}
+        self.menu = ""
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        about = {name: value or "" for name, value in attrs}
+        name = about.get("name", "")
+        if tag == "input":
+            self.boxes[name] = about["value"]
+        elif tag == "select":
+            self.menu = name
+        elif tag == "option" and "selected" in about:
+            self.boxes[self.menu] = about["value"]
+        if "aria-invalid" in about:
+            self.wrong[name] = about["aria-describedby"]
+
+
+def _read_sheet(page: str) -> _Sheet:
+    sheet = _Sheet()
+    sheet.feed(page.split('class="sheet"')[1].split("</form>")[0])
+    return sheet
+
+
+def sheet_values(page: str) -> dict[str, str]:
+    boxes = _read_sheet(page).boxes
+    return {name: boxes[name] for name in boxes if name != "based_on"}
+
+
+def sheet_mistakes(page: str) -> dict[str, str]:
+    found = {}
+    for name, described_by in _read_sheet(page).wrong.items():
+        [told] = re.findall(rf'<p id="{described_by}">(.*?)</p>', page)
+        found[name] = words(told)
+    assert page.count('-problem">') == len(found)
+    return found
 
 
 def typed_plan(week: int, **changes: str) -> dict[str, str]:

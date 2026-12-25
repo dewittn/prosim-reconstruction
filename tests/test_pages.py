@@ -29,20 +29,12 @@ def test_the_front_page_offers_two_choices_and_no_games(client) -> None:
     client.post("/solo/new", data=SOLO_FORM)
     page = client.get("/").text
 
-    assert re.findall(r'<a [^>]*href="([^"]*)"', page) == ["/class/new", "/solo/new"]
+    assert re.findall(r'<a [^>]*href="([^"]*)"', page) == [
+        *["/class/new", "/solo/new", "/rules"]
+    ]
     for private in ["Monday class", "Ana", "Harbor Works", teacher_link, "/s/", "/t/"]:
         assert private not in page
     assert "Use the link from your teacher" in page
-
-
-@pytest.mark.parametrize(
-    "address",
-    ["/new", "/games", "/game/any", "/game/any/teacher", "/docs", "/redoc"]
-    + ["/openapi.json", "/docs/oauth2-redirect"],
-)
-def test_old_pages_and_the_page_of_addresses_are_gone(client, address) -> None:
-    for method in ["GET", "POST", "DELETE"]:
-        assert client.request(method, address).status_code == 404
 
 
 def test_starting_a_class_opens_the_teachers_page(client) -> None:
@@ -182,7 +174,7 @@ def test_a_students_first_visit_names_their_company(client) -> None:
     assert named.headers["location"] == ana
     plant = client.get(ana).text
     assert "Acme &lt;Works&gt;" in plant
-    assert "Week 2 of 16" in plant
+    assert "Ana, week 2 of 16, the truck leaves in 2 weeks" in plant
 
     again = client.post(ana, data={"company_name": "Other"})
     assert again.status_code == 303
@@ -205,7 +197,7 @@ def test_playing_alone_starts_with_every_rival_ticked(client) -> None:
     link = client.post("/solo/new", data=SOLO_FORM).headers["location"]
     page = client.get(link).text
     assert "Harbor Works" in page
-    assert "Week 2 of 8" in page
+    assert "Single player, week 2 of 8, the truck leaves in 2 weeks" in page
 
 
 @pytest.mark.parametrize(

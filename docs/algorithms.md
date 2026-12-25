@@ -418,8 +418,8 @@ from prosim.io import (
     parse_decs,
     write_decs,
     parse_rept,
+    printed_report,
     write_rept,
-    write_rept_human_readable,
     save_game,
     load_game,
     list_saves,
@@ -434,8 +434,8 @@ write_decs(decisions, "output.DAT")
 # Parse REPT file
 report = parse_rept("REPT14.DAT")
 
-# Write human-readable report
-text = write_rept_human_readable(report)
+# Lay out a report the way the original printed it
+text = printed_report(report)
 
 # Save/load game state
 save_game(game_state, slot=1, save_name="Week 5")

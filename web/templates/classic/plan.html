@@ -1,0 +1,97 @@
+{% extends "classic/layout.html" %}
+{% import "classic/parts.html" as parts %}
+{% set locked = not is_open %}
+{% set count = sheet.mistakes | length %}
+{% block title %}Week {{ game.week }} plan - {{ plant.shown_name }}{% endblock %}
+{% block script %}{{ "plan" if is_open else "plant" }}{% endblock %}
+{% block tab %}plan{% endblock %}
+
+{% macro marked(field) -%}
+{% if field in sheet.mistakes %}aria-invalid="true" aria-describedby="{{ field }}-problem"{% endif %}
+{%- endmacro %}
+
+{% macro number(field, width, label="") -%}
+<input class="c" style="width: {{ width }}ch" type="text" inputmode="decimal" maxlength="{{ longest }}" id="{{ field }}" name="{{ field }}" value="{{ sheet.values[field] }}" {% if label %}aria-label="{{ label }}"{% endif %} {{ marked(field) }} {% if locked %}disabled{% endif %}>
+{%- endmacro %}
+
+{% macro choice(field, label, choices) -%}
+<select class="c" id="{{ field }}" name="{{ field }}" aria-label="{{ label }}" {{ marked(field) }} {% if locked %}disabled{% endif %}>
+  {% for value, words in choices.items() %}<option value="{{ value }}" {% if value == sheet.values[field] %}selected{% endif %}>{{ words }}</option>{% endfor %}
+</select>
+{%- endmacro %}
+
+{% macro department(title, what, machine, first, last, kinds) %}
+<div class="dept">
+  <h3>{{ title }}</h3>
+  <table class="wide">
+    <thead><tr><th scope="col">Machine</th><th scope="col">Operator</th><th scope="col">Work/<wbr>Train</th><th scope="col">{{ what }}</th><th scope="col">Hours</th></tr></thead>
+    <tbody>
+      {% for number_of in range(first, last + 1) %}
+      {% set row = "m%d_"|format(number_of) %}
+      {% set name = "%s machine %d"|format(machine, loop.index) %}
+      {% set columns = {"operator": "Operator", "part_type": what, "hours": "Hours"} %}
+      {% set is_wrong = sheet.has_mistake_on(number_of) %}
+      <tr {% if is_wrong %}class="bad"{% endif %}>
+        <th scope="row">{{ loop.index }}</th>
+        <td>{{ number(row ~ "operator", 5, name ~ " operator") }}</td>
+        <td>{{ choice(row ~ "training", name ~ " work or train", {"0": "Work", "1": "Train"}) }}</td>
+        <td>{{ choice(row ~ "part_type", name ~ " " ~ what|lower, kinds) }}</td>
+        <td>{{ number(row ~ "hours", 5, name ~ " hours") }}</td>
+      </tr>
+      {% if is_wrong %}
+      <tr class="mistake"><td colspan="5">{% for column, words in columns.items() if row ~ column in sheet.mistakes %}<p id="{{ row }}{{ column }}-problem">{{ words }}: {{ sheet.mistakes[row ~ column] }}.</p>{% endfor %}</td></tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}
+
+{% block content %}
+{% if sheet.was_changed %}
+<p class="note alert" role="alert" tabindex="-1" autofocus id="plan-problem">{{ problem.message }} <a href="{{ home }}">See the newer plan</a></p>
+{% elif count %}
+<p class="note alert" role="alert" tabindex="-1" autofocus id="mistakes"><b>{% if not sheet.is_saved %}Your week {{ game.week }} plan wasn't saved or sent.{% elif game.kind == "solo" %}Week {{ game.week }} wasn't run.{% else %}Your week {{ game.week }} plan wasn't sent.{% endif %}</b> {% if count == 1 %}1 box needs a change. It's marked below.{% else %}{{ count }} boxes need a change. Each is marked below.{% endif %}</p>
+{% else %}
+{{ parts.told(problem) }}
+{% endif %}
+<div data-status>{% include "classic/status.html" %}</div>
+{% if this_week.stage == "being run" and not this_week.sent and sheet.is_saved %}
+<p class="note" id="draft"><b>This is the plan you started.</b> It wasn't sent.</p>
+{% elif sheet.offers_unsent and is_open %}
+<p class="note">You started a week {{ game.week - 1 }} plan and didn't send it. <a href="{{ home }}?start=unsent">Start from that plan</a></p>
+{% elif missed_last_week and is_open and not sheet.is_saved %}
+<p class="note">You didn't send a week {{ game.week - 1 }} plan. Your teacher ran the week without it.</p>
+{% endif %}
+<div class="paper">
+  <form class="sheet" {% if is_open %}method="post" action="{{ home }}/plan" autocomplete="off" data-plan data-home-page="{{ home }}" data-news="{{ home }}/news?week={{ game.week }}" data-mark="{{ this_week.mark }}"{% if sheet.is_saved %} data-saved{% endif %}{% if sheet.was_changed %} data-waits{% endif %}{% else %}data-locked{% endif %}>
+    {% if is_open %}
+    <input type="hidden" name="week" value="{{ game.week }}">
+    <input type="hidden" name="based_on" value="{{ based_on }}">
+    {% endif %}
+    <h2>{{ plant.shown_name }}, decisions for week {{ game.week }}</h2>
+    <div class="cols">
+      <table class="budgets">
+        <tbody>
+          {% for field, label in amounts.items() %}
+          <tr {% if field in sheet.mistakes %}class="bad"{% endif %}><th scope="row"><label for="{{ field }}">{{ label }}</label></th><td>{{ number(field, 7) }}</td></tr>
+          {% if field in sheet.mistakes %}
+          <tr class="mistake"><td colspan="2"><p id="{{ field }}-problem">{{ sheet.mistakes[field] }}.</p></td></tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+      {{ department("Part Department", "Part", "Part", 1, limits.parts_machines, {"1": "X'", "2": "Y'", "3": "Z'"}) }}
+      {{ department("Assembly Department", "Product", "Assembly", limits.parts_machines + 1, limits.parts_machines + limits.assembly_machines, {"1": "X", "2": "Y", "3": "Z"}) }}
+    </div>
+    {% if is_open %}
+    <div class="foot">
+      <button class="btn quiet" name="do" value="save">Save for later</button>
+      <button class="btn main" name="do" value="send">{% if game.kind == "solo" %}Run week {{ game.week }}{% else %}Send week {{ game.week }} plan{% endif %}</button>
+      <p class="save-state" role="status" data-save-state>{% if sheet.is_saved %}Saved.{% endif %}</p>
+    </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}
+{% block keep %}{{ parts.keep_link(game) }}{% endblock %}

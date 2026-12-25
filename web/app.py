@@ -5,9 +5,6 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
-from starlette.responses import Response
 
 from prosim.config.schema import get_default_config
 from web.config import get_settings
@@ -22,19 +19,9 @@ from web.private_pages import (
     show_server_problem,
     show_too_much,
 )
-from web.routes import front, help, plan, plant, rules, teacher, theme
-from web.theme import DEFAULT_THEME, THEME_COOKIE_NAME, VALID_THEMES
+from web.routes import front, old_addresses, plan, plant, rulebook, rules, teacher
 
 FOLDER = Path(__file__).parent
-
-
-class ThemeMiddleware(BaseHTTPMiddleware):
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
-        chosen = request.cookies.get(THEME_COOKIE_NAME, DEFAULT_THEME)
-        request.state.theme = chosen if chosen in VALID_THEMES else DEFAULT_THEME
-        return await call_next(request)
 
 
 @asynccontextmanager
@@ -57,7 +44,6 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
-    app.add_middleware(ThemeMiddleware)
     app.add_exception_handler(LinkProblem, show_link_problem)
     app.add_exception_handler(TooMuchSent, show_too_much)
     app.add_exception_handler(Exception, show_server_problem)
@@ -69,7 +55,7 @@ def create_app() -> FastAPI:
     templates.env.globals["limits"] = game_rules.simulation
     app.state.templates = templates
 
-    for routes in (front, teacher, rules, plant, plan, help, theme):
+    for routes in (front, rulebook, teacher, rules, plant, plan, old_addresses):
         app.include_router(routes.router)
     app.get("/health")(health_check)
     for area in PRIVATE_AREAS:

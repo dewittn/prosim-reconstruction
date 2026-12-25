@@ -3,7 +3,13 @@ import pytest
 from prosim.models.company import Company
 from tests.saved_games import a_plan
 from tests.site import typed_plan
-from web.games.plan_form import AMOUNTS, read_plan, starting_values, worker_choices
+from web.games.plan_form import (
+    AMOUNTS,
+    find_mistakes,
+    read_plan,
+    values_from_plan,
+    values_from_work,
+)
 from web.games.problems import PlanProblem
 
 COMPANY = Company.at_opening_week(company_id=1, name="Test")
@@ -21,66 +27,68 @@ def test_a_typed_plan_is_read_as_it_was_typed() -> None:
     assert plan.part_orders.y_prime == 600
 
 
-@pytest.mark.parametrize("field", [*AMOUNTS, "m4_hours"])
 @pytest.mark.parametrize("typed", ["-5", "-inf", "inf", "nan", "1e999", "lots", ""])
+@pytest.mark.parametrize("field", [*AMOUNTS, "m4_hours"])
 def test_amounts_that_make_no_sense_are_refused_in_plain_words(field, typed) -> None:
-    label = AMOUNTS.get(field, "Machine 4 hours")
-    with pytest.raises(PlanProblem) as problem:
-        read_plan(typed_plan(2, **{field: typed}), 2, COMPANY)
-    assert problem.value.details == [f"{label}: enter a number, 0 or more"]
+    told = "Enter a number, 0 or more, like 10000"
+    if field == "m4_hours":
+        told = "Enter 0, or 20 to 60"
+    form = typed_plan(2, **{field: typed})
+    assert find_mistakes(form, 2, COMPANY) == {field: told}
 
 
 @pytest.mark.parametrize(
-    ("changes", "message"),
+    ("field", "typed", "told"),
     [
-        ({"m3_operator": "bob"}, "Machine 3: pick a worker from the list"),
-        ({"m3_operator": "-1"}, "Machine 3: pick a worker from the list"),
-        ({"m3_operator": "9" * 5000}, "Machine 3: pick a worker from the list"),
-        ({"m9_part_type": "4"}, "Machine 9: pick what it makes from the list"),
-        ({"m9_part_type": ""}, "Machine 9: pick what it makes from the list"),
+        ("quality_budget", "1e308", "Enter 1000000000 or less"),
+        ("part_orders_z", "1000000001", "Enter 1000000000 or less"),
+        ("m2_hours", "19.9", "Enter 0, or 20 to 60"),
+        ("m2_hours", "61", "Enter 0, or 20 to 60"),
+        ("m3_operator", "bob", "Enter a whole number, or 0 for nobody"),
+        ("m3_operator", "", "Enter a whole number, or 0 for nobody"),
+        ("m3_operator", "2.5", "Enter a whole number, or 0 for nobody"),
+        ("m3_operator", "-1", "Enter a whole number, or 0 for nobody"),
+        ("m3_operator", "9" * 5000, "Enter a whole number, or 0 for nobody"),
+        ("m9_part_type", "4", "Pick one from the list"),
+        ("m9_part_type", "", "Pick one from the list"),
     ],
 )
-def test_choices_that_are_not_on_the_list_are_refused(changes, message) -> None:
-    with pytest.raises(PlanProblem) as problem:
-        read_plan(typed_plan(2, **changes), 2, COMPANY)
-    assert problem.value.details == [message]
+def test_a_mistake_is_told_for_the_box_it_is_in(field, typed, told) -> None:
+    form = typed_plan(2, **{field: typed})
+    assert find_mistakes(form, 2, COMPANY) == {field: told}
+
+
+@pytest.mark.parametrize("typed", ["0", "3", " 7 ", "26", "82", "007"])
+def test_any_whole_number_is_a_worker_even_twice(typed) -> None:
+    form = typed_plan(2, m1_operator=typed, m2_operator=typed)
+    plan = read_plan(form, 2, COMPANY)
+    workers = [row.operator_id for row in plan.machine_decisions[:2]]
+    assert workers == [int(typed)] * 2
 
 
 def test_every_problem_is_listed_at_once() -> None:
     with pytest.raises(PlanProblem) as problem:
         read_plan({}, 2, COMPANY)
-    assert len(problem.value.details) == len(AMOUNTS) + 9 * 3
-
-
-def test_a_first_plan_starts_with_the_usual_workers_at_40_hours() -> None:
-    values = starting_values(COMPANY, None)
-    machines = range(1, 10)
-    assert [values[f"m{n}_operator"] for n in machines] == [str(n) for n in machines]
-    assert {values[f"m{n}_hours"] for n in machines} == {"40"}
-    assert read_plan(values, 2, COMPANY).week == 2
-
-
-def test_a_first_plan_makes_what_each_machine_is_set_up_for() -> None:
-    rows = read_plan(starting_values(COMPANY, None), 2, COMPANY).machine_decisions
-    assert [row.part_type for row in rows] == [1, 2, 3, 1, 3, 2, 1, 3, 3]
+    assert len(problem.value.mistakes) == len(AMOUNTS) + 9 * 3
 
 
 @pytest.mark.parametrize("machine_off", [1, 9])
-def test_the_next_plan_starts_from_the_last_one(machine_off) -> None:
-    last_plan = a_plan(2, quality_budget=0, raw_materials_regular=12345678.5)
-    last_plan.machine_decisions[machine_off - 1].scheduled_hours = 0
-    last_plan.machine_decisions[4].send_for_training = True
+def test_a_plan_is_shown_exactly_as_it_was(machine_off) -> None:
+    plan = a_plan(2, quality_budget=0, raw_materials_regular=12345678.5)
+    plan.machine_decisions[machine_off - 1].scheduled_hours = 0
+    plan.machine_decisions[4].send_for_training = True
 
-    values = starting_values(COMPANY, last_plan)
+    values = values_from_plan(plan)
 
     assert values["quality_budget"] == "0"
     assert values["raw_materials_regular"] == "12345678.5"
-    assert read_plan(values, 2, COMPANY) == last_plan
+    assert read_plan(values, 2, COMPANY) == plan
 
 
-def test_the_workers_offered_say_nothing_about_their_speed() -> None:
-    choices = worker_choices(COMPANY.workforce)
-    assert list(choices) == [str(number) for number in range(29)]
-    assert choices["0"] == "Nobody"
-    assert choices["3"] == "Operator 3"
-    assert choices["10"] == "Operator 10 (new hire)"
+def test_work_saved_before_the_sheet_had_a_choice_for_training_trains_nobody() -> None:
+    plan = a_plan(2)
+    plan.machine_decisions[4].send_for_training = True
+    old_work = typed_plan(2, m1_training="1")
+    values = values_from_work(old_work, values_from_plan(plan))
+    trained = [n for n in range(1, 10) if values[f"m{n}_training"] == "1"]
+    assert trained == [1]

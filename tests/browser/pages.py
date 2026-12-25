@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from unittest.mock import patch
 
-from playwright.sync_api import Page, Request, Route
+from playwright.sync_api import Page, Request, Route, expect
 from sqlalchemy.orm import Session
 
 from tests.rounds import a_class, play_weeks, send_all
@@ -48,6 +48,10 @@ def open_page(open_browser, address: str, **sizes: int) -> Page:
     page.clock.install()
     page.goto(address)
     return page
+
+
+def wait_for_script(page: Page) -> None:
+    expect(page.locator("html.listening")).to_be_attached()
 
 
 def only_presses(route: Route) -> None:

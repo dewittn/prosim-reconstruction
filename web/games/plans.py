@@ -21,7 +21,6 @@ from web.games.problems import (
 from web.games.saving import claim
 from web.games.snapshot import Seat
 
-LARGEST_AMOUNT = 1_000_000_000
 MACHINES = 9
 MACHINE_FIELDS = ("operator", "training", "part_type", "hours")
 PLAN_FIELDS = (
@@ -117,28 +116,20 @@ def mark_of(plan: Plan | None) -> str:
 
 def read_work(typed: Mapping[str, str]) -> dict[str, str]:
     work = {field: typed[field] for field in PLAN_FIELDS if field in typed}
-    if any(len(value) > MOST_TYPED_IN_ONE_BOX for value in work.values()):
-        raise PlanProblem(
-            [f"One box can hold at most {MOST_TYPED_IN_ONE_BOX} characters"]
-        )
+    too_long = f"Enter at most {MOST_TYPED_IN_ONE_BOX} characters"
+    mistakes = {
+        field: too_long
+        for field, value in work.items()
+        if len(value) > MOST_TYPED_IN_ONE_BOX
+    }
+    if mistakes:
+        raise PlanProblem(mistakes)
     return work
 
 
 def check_plan(decisions: Decisions, plant: Plant, config: ProsimConfig) -> Decisions:
     plan = decisions.model_copy(update={"company_id": plant.number})
-    problems = [
-        f"{error.field.split('.')[0].replace('_', ' ').capitalize()}: {error.message}"
-        for error in validate_decisions(plan, plant.company, config=config).errors
-    ]
-    amounts = [
-        plan.quality_budget,
-        plan.maintenance_budget,
-        plan.raw_materials_regular,
-        plan.raw_materials_expedited,
-        *plan.part_orders.model_dump().values(),
-    ]
-    if max(amounts) > LARGEST_AMOUNT:
-        problems.append(f"{LARGEST_AMOUNT:,} is the most for one budget or order")
-    if problems:
-        raise PlanProblem(problems)
+    errors = validate_decisions(plan, plant.company, config=config).errors
+    if errors:
+        raise PlanProblem({error.field: error.message for error in errors})
     return plan

@@ -16,7 +16,7 @@ TRUCKS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
 GROUPS = {1: "one worker", 2: "two workers"}
 
 
-@router.get("/")
+@router.api_route("/", methods=["GET", "HEAD"])
 def front_page(request: Request) -> Response:
     return get_templates(request).TemplateResponse(request, "look/front.html")
 

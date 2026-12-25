@@ -105,9 +105,9 @@ def test_work_is_kept_as_it_was_typed(db) -> None:
 def test_a_plan_with_mistakes_is_kept_but_not_sent(db) -> None:
     plant = a_class(db, 1).plants[0]
     for changes, message in [
-        ({"m3_hours": "61"}, "60 is the most"),
-        ({"quality_budget": "1e300"}, "is the most for one budget"),
-        ({"quality_budget": "lots"}, "enter a number"),
+        ({"m3_hours": "61"}, "m3_hours: Enter 0, or 20 to 60"),
+        ({"quality_budget": "1e300"}, "quality_budget: Enter 1000000000 or less"),
+        ({"quality_budget": "lots"}, "quality_budget: Enter a number"),
     ]:
         with pytest.raises(PlanProblem, match=message):
             send_plan(db, plant, 2, typed_plan(2, **changes))

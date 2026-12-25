@@ -87,6 +87,7 @@
 | 28 | [Workers Were the Same People in Every Plant, and Hiring Meant Writing a New Number](#28-workers-were-the-same-people-in-every-plant-and-hiring-meant-writing-a-new-number) | Dec 2026 | **CRITICAL** - 28 numbered workers. Applied |
 | 29 | [Running Short of Material Cut Everyone's Hours by the Same Share](#29-running-short-of-material-cut-everyones-hours-by-the-same-share) | Dec 2026 | **CRITICAL** - Explains every machine's hours in all four reports. Applied |
 | 30 | [The Demand Estimate Moved Every Week](#30-the-demand-estimate-moved-every-week) | Dec 2026 | Important - Applied. The spread of the real order is an assumption |
+| 31 | [Week 1 Printed a Standard Cost That the Next Week Did Not Carry On](#31-week-1-printed-a-standard-cost-that-the-next-week-did-not-carry-on) | Dec 2026 | Minor - The printed week 1 now equals the original line for line. Scores unchanged |
 
 ---
 
@@ -493,7 +494,7 @@ COST ITEM              X         Y         Z        TOTAL        TOTAL
 3. **Two formats exist**: Machine-readable (.DAT) and human-readable (.txt)
 
 ### References
-- `prosim/io/rept_parser.py:write_rept_human_readable()`
+- `prosim/io/printed_report.py`
 - `archive/data/week1.txt`
 - `IMPLEMENTATION_PLAN.md` "Authentic Report Format Verification"
 
@@ -1402,7 +1403,7 @@ Finished products net of rejects, against the "Total Std. Costs" on each report:
 | `REPT13.DAT` | 1333 | 931 | 948 | $24,536 | $24,540 | 58.61 | 58.62 |
 | `REPT14.DAT` | 2527 | 1597 | 0 | $20,210 | $20,214 | 54.86 | 54.86 |
 
-The three amounts are also in the 2004 spreadsheet. The standard costs on the `Eff` tab divide exactly: 1923 x 3.22 = 6192.06, 2136 x 7.56 = 16148.16, 2563 x 13.93 = 35702.59. The reports run $2 to $4 higher, so the original amounts probably had more decimals (a fit gives about 3.222, 7.559 and 13.931).
+The three amounts are also in the 2004 spreadsheet. The standard costs on the `Eff` tab divide exactly: 1923 x 3.22 = 6192.06, 2136 x 7.56 = 16148.16, 2563 x 13.93 = 35702.59. The reports run $2 to $4 higher (for week 1, see #31), so the original amounts probably had more decimals (a fit gives about 3.222, 7.559 and 13.931).
 
 The cumulative score is total standard cost over total actual cost, not an average of the weekly scores: 53304 / 89631 = 59.47% on `REPT12.DAT`.
 
@@ -1648,6 +1649,54 @@ An instructor's slide on the sales forecast gives the spread: "300, 200 the 100 
 
 ---
 
+## 31. Week 1 Printed a Standard Cost That the Next Week Did Not Carry On
+
+**Date Discovered**: December 2026
+
+**Category**: Data Integrity
+
+> **Engine status**: applied (December 2026) to the printed report only. Scores are unchanged.
+
+### The Discovery
+
+`week1.txt` prints a total standard cost of $28,913. All three week 2 reports count on from $28,909. The files can't say which figure is the odd one. The order in which the reports list regular raw material orders fits a table of three reused slots. That is inferred from two different cases.
+
+### Evidence
+
+Standard cost since week 1, less the standard cost of week 2, is what each company brought from week 1:
+
+| Report | Since week 1 | Week 2 | Brought from week 1 |
+|---|---|---|---|
+| `REPT12.DAT` | 53,304 | 24,395 | 28,909 |
+| `REPT13.DAT` | 53,449 | 24,540 | 28,909 |
+| `REPT14.DAT` | 49,123 | 20,214 | 28,909 |
+
+The amounts behind the standard costs had more decimals than we know (see #25), and the week 2 reports don't settle which figure they lead to. Solving for the three amounts from those reports gives, for week 1:
+
+| Products counted from | Week 1 comes to |
+|---|---|
+| The machine lines | $28,913.1 to $28,914.6 |
+| The stock lines | $28,909.4 to $28,910.9 |
+
+The two differ by one X on `REPT13.DAT` (1333 or 1334) and one Y on `REPT14.DAT` (1597 or 1598), which looks like rounding in the reports. That alone moves the answer from one figure to the other.
+
+$28,909 is what the products of week 1 come to at the round amounts, X $3.22, Y $7.56 and Z $13.93. Why week 1 and the week 2 reports differ by $4 is unknown.
+
+`week1.txt` lists the regular order due in week 4 before the one due in week 2. The three week 2 reports all list week 4 before week 5, so there are two different cases, not four. Sorting by `(week due - 1) mod 3` fits both. A regular order takes 3 weeks, so a table of three reused slots is inferred, not shown.
+
+### Implications
+
+1. The engine keeps $28,909 as the figure for week 1, so later scores match the originals.
+2. The printed week 1 shows $28,913 (`printed_standard_costs` in `opening_week.json`). Every line of it now equals `week1.txt`.
+3. The slot rule is a guess that fits the two cases there are. No surviving report has three regular orders on the way.
+
+### References
+
+- `archive/data/week1.txt`, `REPT12.DAT`, `REPT13.DAT`, `REPT14.DAT`
+- `prosim/io/printed_report.py`, `tests/test_printed_report.py`
+
+---
+
 ## Future Discoveries Needed
 
 ### High Priority
@@ -1698,6 +1747,7 @@ An instructor's slide on the sales forecast gives the spread: "300, 200 the 100 
 | Dec 2026 | Added #24: operator efficiency was calculated by students, not reported (instructor slide formula, 2004 spreadsheets). |
 | Dec 2026 | #20 to #23 and #25 to #29 applied to the engine, parsers and documents (feature 001). |
 | Dec 2026 | #30 applied to the engine. The spread of the real order (300) is an assumption. |
+| Dec 2026 | Added #31: week 1 printed $28,913 but week 2 counts on from $28,909, and the order of regular orders fits three reused slots (inferred). Applied to the printed report. |
 
 ---
 

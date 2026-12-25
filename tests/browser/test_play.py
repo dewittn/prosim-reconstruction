@@ -66,12 +66,11 @@ def test_a_teacher_and_a_student(open_browser, trouble) -> None:
 
 
 def send_plan(page: Page, week: int) -> None:
-    page.get_by_role("button", name=f"Plan week {week}").click()
-    page.get_by_label("Quality budget").fill("800")
-    page.get_by_label("Machine 1 hours").fill("45")
-    page.get_by_role("button", name=f"Send the week {week} plan").click()
-    expect(page.get_by_role("heading", level=1)).to_have_text(f"Week {week} Report")
-    page.get_by_role("link", name="Back to your plant").click()
+    page.get_by_role("link", name=f"Week {week} plan").click()
+    page.get_by_label("Quality Planning").fill("800")
+    page.get_by_label("Part machine 1 hours").fill("45")
+    page.get_by_role("button", name=f"Run week {week}").click()
+    expect(page.locator("pre")).to_have_accessible_name(f"Week {week} report")
 
 
 def test_a_solo_game_from_start_to_finish(open_browser) -> None:
@@ -81,7 +80,7 @@ def test_a_solo_game_from_start_to_finish(open_browser) -> None:
     page.get_by_role("link", name="Play alone").click()
     page.get_by_label("Company name").fill("Harbor Works")
     page.get_by_role("button", name="Start the game").click()
-    expect(page.get_by_text("Week 2 of 8")).to_be_visible()
+    expect(page.get_by_text("week 2 of 8")).to_be_visible()
     link = page.url
     for week in [2, 3, 4]:
         send_plan(page, week)
@@ -89,30 +88,17 @@ def test_a_solo_game_from_start_to_finish(open_browser) -> None:
 
     page = open_browser().new_page()
     page.goto(link)
-    expect(page.get_by_text("Week 5 of 8")).to_be_visible()
-    expect(page.get_by_text("(real order)")).to_have_count(3)
+    expect(page.get_by_text("week 5 of 8")).to_be_visible()
     for week in [5, 6, 7, 8]:
         send_plan(page, week)
 
-    expect(page.get_by_text("Finished after 8 weeks")).to_be_visible()
-    expect(page.get_by_role("button", name="Plan week")).to_have_count(0)
+    expect(page.get_by_text("finished after 8 weeks")).to_be_visible()
+    expect(page.get_by_role("link", name="plan")).to_have_count(0)
+    page.get_by_role("link", name="Final standings").click()
     expect(page.get_by_role("row", name="Harbor Works (you)")).to_be_visible()
-    for week in range(1, 9):
-        page.get_by_role("link", name=f"Week {week} report").click()
+    page.get_by_role("link", name="Reports").click()
+    expect(page.locator("pre")).to_have_accessible_name("Week 8 report")
+    for week in range(1, 8):
+        page.get_by_label("Look back at week").select_option(str(week))
+        expect(page.locator("pre")).to_have_accessible_name(f"Week {week} report")
         expect(page.locator("pre")).to_contain_text("[Performance Measures]")
-        page.get_by_role("link", name="Back to your plant").click()
-
-
-STYLE_IN_USE = "look => document.styleSheets[2]?.href?.endsWith(`theme-${look}.css`)"
-
-
-def test_the_old_looks_change_at_once(open_browser) -> None:
-    page = open_browser().new_page()
-    page.goto("/help")
-    for look in ["industrial", "academic", "win95"]:
-        page.get_by_label("Look").select_option(look)
-        page.wait_for_function(STYLE_IN_USE, arg=look)
-        expect(page.locator("body")).to_have_class(f"theme-{look}")
-        page.reload()
-        page.wait_for_function(STYLE_IN_USE, arg=look)
-        expect(page.locator("body")).to_have_class(f"theme-{look}")

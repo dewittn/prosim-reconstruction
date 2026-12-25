@@ -1,0 +1,117 @@
+.world {
+  position: fixed;
+}
+.rulebook {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.rulebook .win {
+  scroll-margin-top: 8px;
+}
+.rulebook .in > * {
+  max-width: 100%;
+}
+.rulebook :is(p, ol) {
+  max-width: 72ch;
+}
+.rulebook b {
+  color: var(--amber);
+}
+.rulebook ul {
+  gap: 4px 20px;
+  list-style: none;
+}
+.rulebook a {
+  color: var(--amber);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: var(--cursor-hand, pointer);
+}
+.rulebook ol {
+  display: grid;
+  gap: 8px;
+  padding-left: 24px;
+}
+.rulebook .table {
+  overflow-wrap: break-word;
+}
+.rulebook .table tbody th {
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .rulebook .table :is(th, td) {
+    padding: 6px 8px;
+  }
+  .rulebook .table :is(th, td):first-child {
+    padding-left: 0;
+  }
+  .rulebook .table :is(th, td):last-child {
+    padding-right: 0;
+  }
+  .rulebook .table thead th {
+    white-space: normal;
+  }
+}
+
+@page {
+  margin: 14mm;
+}
+@media print {
+  :root {
+    --cream: #000;
+    --amber: #000;
+    --quiet: #000;
+    --steel-dark: #999;
+  }
+  body,
+  .yard {
+    display: block;
+    overflow: visible;
+    background: none;
+  }
+  .world,
+  .logo,
+  .rulebook nav,
+  .win::after {
+    display: none;
+  }
+  .title {
+    width: auto;
+    padding: 0;
+  }
+  .rulebook {
+    display: block;
+  }
+  .win,
+  .bar,
+  .well {
+    margin: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .bar,
+  .title .in {
+    padding-inline: 0;
+  }
+  .title .in {
+    display: block;
+    padding-block: 0 14px;
+  }
+  .rulebook .in > * + * {
+    margin-top: 8px;
+  }
+  .bar {
+    break-after: avoid;
+  }
+  .bar :is(h1, h2) {
+    text-shadow: none;
+  }
+  .rulebook :is(p, li, table) {
+    break-inside: avoid;
+  }
+  .rulebook .table :is(th, td) {
+    padding-block: 3px;
+  }
+}

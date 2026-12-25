@@ -8,10 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- A plant's pages look and work like the 1996 original: the decision sheet with its boxes in the original order, the printed report, and the standings, each on its own tab. A sheet starts from the last plan as it stood, with nothing ordered. Any whole number can be written in as a worker
+- A plan with mistakes shows all of them at once, each beside its box, and going back or reloading works as usual
+- Reports have the exact columns of the original, on the web and in the terminal. The finished week 1 equals `week1.txt` line for line (Discovery #31). A report prints on its own, on A4 or Letter paper
 - The website has a new front page with two choices, start a class or play alone. It lists nobody's games
 - A plant is opened by its private link. Its page, plan form and reports all sit under that link
-- The plant's page shows orders as estimated until the truck has left, then the real order
-- Standings show place, company, efficiency and places won or lost since last week, with a chart by week. Companies that are level share a place
+- Standings show place, company, efficiency, and the places and points won or lost since last week, with a chart by week. Companies that are level share a place
 - The website no longer shows how fast a worker really is. The reports show what each one made
 - Web games are kept in a new file, `data/classes.db`. Games saved in `data/prosim.db` are not carried over, and that file is left alone
 - The plant runs by the original 1996 rules and prices: recipes, hiring by number, training while working, no-shows, 20 to 60 hours on a machine, setup, ordering, bought parts, storage and late products (Discoveries #20 to #23, #27, #28)
@@ -23,13 +25,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Decision and report files are read and written with the company first and the week second (Discovery #26). In decision files, a training flag of 1 means train
 - Luck depends only on the game's seed, so a saved game plays out the same after it is loaded
 - Computer rivals plan with the same rules, prices and checks as students, and from their own reports. They now play each week along with the student
-- The game manual and help page list the rules and prices, without playing advice. The checks on a plan no longer give any
+- The game manual and the website list the rules and prices, without playing advice. The checks on a plan no longer give any
 - Rivals know the last week of the game and order nothing that would arrive too late
 - The reject rate comes only from the quality budget. The separate `reject_rate` setting did nothing and is gone
-- The first plan on the web offers what week 1 left on each machine, and the plan form shows what each machine is set up for
 - The settings `PROSIM_SECRET_KEY` and `PROSIM_HOST` did nothing and are gone. `PROSIM_PORT` only picks the port Docker opens on your computer
 
 ### Added
+- A rules page at `/rules`, open to anyone and linked from the front page and every plant. Every price and rate on it comes from the game's settings. It also shows how to work out a worker's pace from a report
 - A class plays each week together. Students send their plans and can take them back until the week is run. The teacher sees who is in, runs the week for everyone, checks the results, can undo the run, and sends each student their own report. The next week opens at the same moment
 - When plans are missing, the teacher chooses whether those plants repeat the week before or stand idle. The student's report says so, and work they had started is offered as a start for the next plan
 - Class rules: when plans are due, who sees the standings, what a missing plan does, and whether the week runs by itself at the due time
@@ -56,7 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - The public list of games, and deleting games from it
 - The old teacher page, with its rivals list and automatic weeks
-- Everything the website loaded from other hosts: htmx, web fonts and the hosted copy of Simple.css, now served from the site
+- Everything the website loaded from other hosts, web fonts included
+- The three old looks and the switch between them, the help page and the old page layout. Addresses from the old site lead to the front page
 - The `--lang` option, which changed nothing. The game is in English
 
 ### Added earlier

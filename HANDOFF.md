@@ -1,5 +1,7 @@
 # Agent Handoff — PROSIM Web Continuation
 
+> Written in February 2026 and kept as a record. The website it describes was replaced in December 2026, and its themes, pages and `ai_competitors` table are gone.
+
 ## Immediate Issue: Docker Container Failing
 
 The container is crash-looping with a **SQLAlchemy table creation error**. The `ai_competitors` table (added by the teacher mode agent) is causing a conflict during startup.

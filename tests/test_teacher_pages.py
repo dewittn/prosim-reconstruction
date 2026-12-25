@@ -295,7 +295,7 @@ def test_sent_times_are_told_in_the_zone_of_the_class(client, db, monkeypatch) -
     send_all(db, game)
     assert "Mon 10:05 am" in rack(client.get(link(game)).text, "in")
     student = words(client.get(f"/s/{game.plants[0].key}").text)
-    assert "You sent it on Monday at 10:05 am." in student
+    assert "In, Mon 10:05 am" in student
 
 
 def test_only_the_week_just_sent_is_told_as_sent(client, db) -> None:

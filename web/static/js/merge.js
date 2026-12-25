@@ -21,11 +21,30 @@ function matchAttributes(old, next) {
   }
 }
 
-function matchUsualOption(old, next) {
-  [...old.options].forEach((option, index) => {
-    const isUsual = next.options[index]?.defaultSelected ?? false;
-    if (option.defaultSelected !== isUsual) option.defaultSelected = isUsual;
+function matchOptions(old, next) {
+  const chosen = old.value;
+  const usual = [...old.options].find((option) => option.defaultSelected);
+  const isOwnChoice = chosen !== (usual ?? old.options[0])?.value;
+  let isNewList = false;
+  [...next.options].forEach((option, index) => {
+    let match = [...old.options].find(({ value }) => value === option.value);
+    if (!match) match = document.importNode(option, true);
+    if (old.options[index] !== match) {
+      old.insertBefore(match, old.options[index] ?? null);
+      isNewList = true;
+    }
+    if (match.text !== option.text) match.textContent = option.textContent;
+    if (match.defaultSelected !== option.defaultSelected) {
+      match.defaultSelected = option.defaultSelected;
+    }
   });
+  while (old.options.length > next.options.length) {
+    old.options[next.options.length].remove();
+    isNewList = true;
+  }
+  if (!isNewList) return;
+  const canKeep = [...old.options].some(({ value }) => value === chosen);
+  old.value = isOwnChoice && canKeep ? chosen : next.value;
 }
 
 function matchChoice(old, next) {
@@ -77,7 +96,7 @@ export function merge(old, next) {
   }
   matchAttributes(old, next);
   if (old.tagName === "INPUT") matchChoice(old, next);
-  else if (old.tagName === "SELECT") matchUsualOption(old, next);
+  else if (old.tagName === "SELECT") matchOptions(old, next);
   else if (!old.matches("textarea, [data-chart]")) {
     mergeChildren(old, next);
   }

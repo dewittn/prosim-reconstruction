@@ -21,8 +21,14 @@ from web.games.models import NamesShown
 
 BEN = 2
 WEEKS_SENT = 3
-STANDINGS = re.compile(r'<section id="standings">.*?</section>', re.DOTALL)
+STANDINGS = re.compile(
+    r'<section class="stand" id="standings">.*?</section>', re.DOTALL
+)
 CHART = re.compile(r'(?<=data-chart=")[^"]*')
+PLACE = re.compile(
+    r'<td>[1-3](<span class="mv (up|dn)"><svg[^>]*><path[^>]*/></svg>'
+    r" (up|down) [12]</span>)?</td>"
+)
 ONE_WAY = typed_plan(2, quality_budget="7391")
 OTHER_WAY = typed_plan(
     2,
@@ -88,7 +94,7 @@ def without_bens_score(page: str) -> str:
 
 def _without_bens_score(section: str) -> str:
     section = CHART.sub(lambda chart: _chart_without_ben(chart[0]), section)
-    section = re.sub(r"in place <strong>[1-3]<", "in place <strong>some<", section)
+    section = re.sub(r"in place <b>[1-3]<", "in place <b>some<", section)
     body = re.sub(r"</?t(head|body)>", "", section)
     return "</tr>".join(sorted(_row_without_ben(row) for row in body.split("</tr>")))
 
@@ -108,13 +114,11 @@ def _row_without_ben(row: str) -> str:
     if not key:
         return row.strip()
     if key[1] == "place":
-        row = re.sub(r"<td>[1-3]</td>", "<td>place</td>", row, count=1)
-        row = re.sub(
-            r"<td>((Up|Down) [12]|No change)</td>", "<td>moved</td>", row, count=1
-        )
+        row = PLACE.sub("<td>place</td>", row, count=1)
     if int(key[2]) == BEN:
         cells = 1 if key[1] == "place" else WEEKS_SENT
         row = re.sub(r"<td>\d+\.\d%</td>", "<td>efficiency</td>", row, count=cells)
+        row = re.sub(r"<td>[+−]\d+\.\d</td>", "<td>change</td>", row, count=1)
     return row.strip()
 
 
@@ -159,7 +163,7 @@ def test_only_bens_score_and_the_order_are_left_out(tmp_path, monkeypatch) -> No
         assert line.removesuffix("</tr>") in left
     best_row = re.search(r'<tr data-key="place-2">.*?</tr>', page, re.S)
     assert best_row
-    for extra in ["$91,524", "7", "<td>12.3%</td>"]:
+    for extra in ["$91,524", "7", "<td>12.3%</td>", "<td>+4.5</td>"]:
         leaked = page.replace(
             best_row[0], best_row[0].replace("</tr>", f"{extra}</tr>")
         )

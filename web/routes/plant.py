@@ -1,14 +1,10 @@
-import io
 from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
-from prosim.config.schema import get_default_config
-from prosim.io.rept_parser import write_rept_human_readable
-from prosim.models.company import Company
-from prosim.models.orders import DemandForecast
+from prosim.io.printed_report import printed_report
 from web.dependencies import Database, get_templates
 from web.forms import Form, text, whole_number
 from web.games.classes import name_company
@@ -18,7 +14,9 @@ from web.games.problems import CompanyAlreadyNamed, FieldProblem, Problem
 from web.games.running import settle
 from web.games.snapshot import take_snapshot
 from web.games.standings import student_standings
+from web.student_head import view_head
 from web.student_week import (
+    StudentWeek,
     view_student_week,
     what_was_filled_in,
     why_plan_is_closed,
@@ -45,13 +43,6 @@ def _plant_of(request: Request, plant: SettledPlant, db: Database) -> Plant:
 OwnPlant = Annotated[Plant, Depends(_plant_of)]
 
 
-@router.api_route("/s/{key}", methods=["GET", "HEAD"])
-def plant_page(request: Request, plant: OwnPlant, db: Database) -> Response:
-    if plant.company_name is None:
-        return _naming_page(request, plant)
-    return show_plant(request, plant, db)
-
-
 @router.post("/s/{key}")
 def choose_company_name(
     request: Request, plant: OwnPlant, db: Database, form: Form
@@ -62,7 +53,7 @@ def choose_company_name(
     except CompanyAlreadyNamed:
         pass
     except FieldProblem as problem:
-        return _naming_page(request, plant, problem, typed)
+        return show_naming_page(request, plant, problem, typed)
     return back_to_plant(plant)
 
 
@@ -74,27 +65,79 @@ def news(plant: SettledPlant, db: Database, week: str = "") -> dict[str, str]:
     }
 
 
+@router.api_route("/s/{key}/reports", methods=["GET", "HEAD"])
+def look_back(plant: OwnPlant, week: str = "") -> Response:
+    if plant.company_name is None:
+        return back_to_plant(plant)
+    chosen = whole_number(week) or plant.game.week - 1
+    return RedirectResponse(f"/s/{plant.key}/reports/{chosen}", status_code=303)
+
+
 @router.api_route("/s/{key}/reports/{week}", methods=["GET", "HEAD"])
 def report_page(request: Request, plant: OwnPlant, db: Database, week: str) -> Response:
     if plant.company_name is None:
         return back_to_plant(plant)
-    report = plant.company.get_report(whole_number(week))
-    if report is None:
-        return get_templates(request).TemplateResponse(
-            request, "pages/no_report.html", {"plant": plant}, status_code=404
-        )
-    printed = io.StringIO()
-    write_rept_human_readable(report, printed)
-    return get_templates(request).TemplateResponse(
+    company = plant.company
+    report = company.get_report(whole_number(week))
+    return show_classic(
         request,
-        "pages/report.html",
+        "report",
+        plant,
+        view_student_week(db, plant),
         {
-            "plant": plant,
-            "week": report.week,
-            "report": printed.getvalue(),
-            "can_plan": view_student_week(db, plant).can_plan,
-            "filled_in": what_was_filled_in(plant, report.week),
+            "report": printed_report(report) if report else "",
+            "shown_week": report.week if report else 0,
+            "weeks_played": [each.week for each in company.reports],
+            "filled_in": what_was_filled_in(plant, report.week) if report else "",
         },
+        status_code=200 if report else 404,
+    )
+
+
+@router.api_route("/s/{key}/standings", methods=["GET", "HEAD"])
+def standings_page(request: Request, plant: OwnPlant, db: Database) -> Response:
+    if plant.company_name is None:
+        return back_to_plant(plant)
+    return show_standings(request, plant, db)
+
+
+def show_standings(
+    request: Request, plant: Plant, db: Database, problem: Problem | None = None
+) -> Response:
+    standings = student_standings(take_snapshot(db, plant.game), plant.number)
+    shows_all = request.query_params.get("show") == "all"
+    return show_classic(
+        request,
+        "standings",
+        plant,
+        view_student_week(db, plant),
+        {
+            "standings": standings,
+            "standings_shown": standings.rows if shows_all else standings.nearest,
+            "chart_data": {**asdict(standings.chart), "picked": plant.number},
+            "problem": problem,
+        },
+        status_code=409 if problem else 200,
+    )
+
+
+def show_classic(
+    request: Request,
+    page: str,
+    plant: Plant,
+    this_week: StudentWeek,
+    facts: dict[str, object],
+    status_code: int = 200,
+) -> Response:
+    common = {
+        "plant": plant,
+        "game": plant.game,
+        "home": f"/s/{plant.key}",
+        "head": view_head(plant),
+        "this_week": this_week,
+    }
+    return get_templates(request).TemplateResponse(
+        request, f"classic/{page}.html", {**common, **facts}, status_code=status_code
     )
 
 
@@ -102,7 +145,7 @@ def back_to_plant(plant: Plant) -> Response:
     return RedirectResponse(f"/s/{plant.key}", status_code=303)
 
 
-def _naming_page(
+def show_naming_page(
     request: Request,
     plant: Plant,
     problem: FieldProblem | None = None,
@@ -113,46 +156,4 @@ def _naming_page(
         "look/name_company.html",
         {"plant": plant, "problem": problem, "company_name": typed},
         status_code=422 if problem else 200,
-    )
-
-
-def show_plant(
-    request: Request, plant: Plant, db: Database, problem: Problem | None = None
-) -> Response:
-    snapshot = take_snapshot(db, plant.game)
-    company = snapshot.seat(plant.number).company
-    standings = student_standings(snapshot, plant.number)
-    shows_all = request.query_params.get("standings") == "all"
-    return get_templates(request).TemplateResponse(
-        request,
-        "pages/plant.html",
-        {
-            "plant": plant,
-            "game": plant.game,
-            "company": company,
-            "this_week": view_student_week(db, plant),
-            "standings": standings,
-            "standings_shown": standings.rows if shows_all else standings.nearest,
-            "chart_data": {**asdict(standings.chart), "picked": plant.number},
-            "orders": customer_orders(company, plant.game.weeks),
-            "weeks_to_truck": weeks_to_truck(plant.game.week),
-            "problem": problem,
-        },
-        status_code=409 if problem else 200,
-    )
-
-
-def weeks_to_truck(week: int) -> int:
-    return get_default_config().simulation.next_shipping_week(week) - week
-
-
-def customer_orders(company: Company, last_week: int) -> list[DemandForecast]:
-    forecasts = company.demand.forecasts
-    last_truck = max(
-        (each.shipping_week for each in forecasts if each.actual_demand is not None),
-        default=0,
-    )
-    return sorted(
-        (each for each in forecasts if last_truck <= each.shipping_week <= last_week),
-        key=lambda each: (each.shipping_week, each.product_type),
     )
