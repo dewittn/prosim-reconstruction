@@ -1,25 +1,40 @@
-{% macro way_out(guide, words, look="") %}
+{% macro way_out(guide, words) %}
 {% if guide.is_practice %}
 <a class="key" href="/rules">Back to the rules</a>
 {% else %}
-<form method="post" action="{{ guide.home }}"><button class="key {{ look }}" name="do" value="leave">{{ words }}</button></form>
+<form method="post" action="{{ guide.home }}"><button class="key" name="do" value="leave">{{ words }}</button></form>
 {% endif %}
 {% endmacro %}
 
 {% macro goodbye(guide) %}
-{{ way_out(guide, "Start week 2", "go") }}
-{% if guide.is_practice %}<a class="key go" href="/solo/new">Play alone</a>{% endif %}
+{% if guide.is_practice %}
+<a class="key" href="/rules">Back to the rules</a>
+<a class="key go" href="/solo/new">Play alone</a>
+{% else %}
+<form method="post" action="{{ guide.home }}"><button class="key go" name="do" value="leave">Start week 2</button></form>
+{% endif %}
 {% endmacro %}
 
-{% macro lou(guide) %}
+{% macro sum(worker) %}
+<form class="sum" autocomplete="off" hidden data-sum>
+  <label for="pace">{{ worker.name }}'s pace</label>
+  <span><input type="text" inputmode="decimal" maxlength="10" id="pace" name="pace"> %</span>
+  <button class="key go">Check</button>
+  <p class="problem" role="alert" data-sum-problem></p>
+</form>
+{% endmacro %}
+
+{% macro lou(guide, asks_about=none) %}
 <section class="win lou" aria-labelledby="lou" tabindex="-1" data-own data-lou>
   <header class="bar"><h2 id="lou">Lou, the foreman</h2></header>
   <div class="in">
     <canvas class="face" data-face="lou" width="14" height="14" aria-hidden="true"></canvas>
     <div class="says" aria-live="polite" data-says></div>
-    <div class="row">
+    {% if asks_about %}{{ sum(asks_about) }}{% endif %}
+    <div class="row" data-ways>
       <div class="row" data-keys></div>
-      {{ way_out(guide, "Skip to week 2") }}
+      <div class="ways" data-way-out>{{ way_out(guide, "Skip to week 2") }}</div>
+      <div class="row ways" data-goodbye hidden>{{ goodbye(guide) }}</div>
     </div>
   </div>
 </section>

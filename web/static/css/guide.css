@@ -1,7 +1,9 @@
-.lot:has(.lou) {
+:is(.lot, .book):has(.lou) {
   --ring: 4px solid var(--amber);
   --ring-gap: 4px;
   --beckon: beckon 1.2s steps(1) infinite;
+}
+.lot:has(.lou) {
   grid-template-rows: auto auto 1fr;
   grid-template-areas: "plant lou" "plant file" "dock file";
 }
@@ -26,8 +28,28 @@
 .lou .row:empty {
   display: none;
 }
-.lou form {
+.lou .ways {
   margin-left: auto;
+}
+.says ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2em;
+}
+.sum {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 8px;
+  align-items: center;
+}
+.sum input {
+  width: 72px;
+  text-align: right;
+}
+.sum .problem:empty {
+  display: none;
 }
 .says {
   display: grid;
@@ -46,12 +68,37 @@
 .lou ~ .plant .cell {
   --ring: 4px solid var(--amber);
 }
+.book .lou {
+  grid-area: auto;
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+.book:has(.lou) > .stack {
+  order: 2;
+}
+.book[data-reading="stock"] .lou,
+.book[data-reading="coming"] .lou {
+  order: 1;
+}
+.figures tr,
+.figures a,
+.file input {
+  --ring-gap: 0px;
+}
 @keyframes beckon {
   50% {
     outline-color: var(--brick);
   }
 }
 
+@media (max-width: 1100px) {
+  .book:has(.lou) > .stack:last-child {
+    order: 4;
+  }
+  .book[data-reading="coming"] .lou {
+    order: 3;
+  }
+}
 @media (max-width: 1180px) {
   .lot:has(.lou) {
     grid-template-rows: auto;
@@ -63,28 +110,41 @@
 }
 @media (max-width: 700px) {
   .lot:has(.lou) {
+    grid-template-areas: "plant" "lou" "file" "dock";
+  }
+  .lou .in {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 700px) and (min-height: 480px) {
+  .lot:has(.lou) {
     grid-template-areas: "plant" "file" "dock";
+  }
+  :is(.lot, .book):has(.lou) {
     padding-bottom: calc(var(--lou, 0px) + 24px);
   }
   :root:has(.lou) {
     scroll-padding-bottom: var(--lou, 0px);
   }
-  .lou {
+  .lou,
+  .book .lou {
     position: fixed;
     right: 4px;
     bottom: 4px;
     left: 4px;
     z-index: 20;
   }
-  .lou .in {
-    padding: 8px 10px;
-  }
   :root:has(.lou) .toast {
     bottom: calc(var(--lou, 0px) + 16px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lot:has(.lou) {
+  :is(.lot, .book):has(.lou) {
     --beckon: none;
+  }
+}
+@media print {
+  .lou {
+    display: none;
   }
 }

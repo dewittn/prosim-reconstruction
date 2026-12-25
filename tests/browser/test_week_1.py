@@ -7,7 +7,8 @@ from tests.browser.hands import cell, drag_from_the_gate
 from tests.browser.pages import OUT_OF_SIGHT, open_page, wait_for_script
 
 RINGED = """() => [...document.querySelectorAll('main *')]
-  .filter(each => getComputedStyle(each).outlineColor === 'rgb(255, 193, 59)')
+  .filter(each => getComputedStyle(each).animationName === 'beckon'
+    || getComputedStyle(each).outlineColor === 'rgb(255, 193, 59)')
   .filter(each => getComputedStyle(each).outlineStyle === 'solid')
   .map(each => each.id || each.dataset.room || each.dataset.machine
     || each.dataset.check || each.className)"""
@@ -17,6 +18,8 @@ COUNT_WHAT_LOU_SAYS = """() => {
     document.querySelector('[data-says]'),
     { childList: true, characterData: true, subtree: true });
 }"""
+LOU_IS_FIXED = """() =>
+  getComputedStyle(document.querySelector('.lou')).position === 'fixed'"""
 UNDER_LOU = """() => {
   const box = document.activeElement.getBoundingClientRect();
   const lou = document.querySelector('.lou').getBoundingClientRect();
@@ -46,11 +49,48 @@ def fits(page: Page) -> None:
     assert page.evaluate(OUT_OF_SIGHT) == []
 
 
-def explained(page: Page) -> None:
-    for text in ["The office has two budgets", "A truck collects", "a forecast of"]:
+def scrolled(page: Page) -> None:
+    before = None
+    while (now := page.evaluate("scrollY")) != before:
+        before = now
+        page.wait_for_timeout(100)
+
+
+def saved_place(page: Page) -> None:
+    page.wait_for_load_state("networkidle")
+
+
+def read_the_report(page: Page, use) -> None:
+    for text, place in [
+        ("parts machine 2 was set for 40 hours and worked 33.3", "production"),
+        ("The week cost $44,693.", "measures"),
+        ("There's no raw material left.", "stock"),
+        ("10,000 in week 4", "coming"),
+    ]:
         lou_says(page, text)
+        assert page.evaluate(RINGED) == [place]
         fits(page)
-        press(page, "Next")
+        use("Next")
+        scrolled(page)
+    lou_says(page, "Try it for Mabel")
+    fits(page)
+
+
+def explained(page: Page, use) -> None:
+    for text, window, place in [
+        ("The office has two budgets", "Office", "office"),
+        ("A truck collects", "Truck, week 4", "truck"),
+        ("a forecast of", "", "dock"),
+    ]:
+        lou_says(page, text)
+        if window:
+            assert page.evaluate(RINGED) == [place]
+            use("Show me")
+            expect(page.locator(".file h2")).to_have_text(window)
+        else:
+            assert place in page.evaluate(RINGED)[0]
+        fits(page)
+        use("Next")
     lou_says(page, "That's the whole plan for week 1.")
 
 
@@ -58,7 +98,7 @@ def test_week_1_by_mouse_with_a_change_put_back(open_browser) -> None:
     page = new_game(open_browser, width=1440, height=900)
     lou_says(page, "I'm Lou.")
     press(page, "Next")
-    lou_says(page, "10,000 in the regular order")
+    lou_says(page, "10000 in the regular order")
     assert page.evaluate(RINGED) == ["store"]
     pick(page, "Storeroom")
     type_in(page, "Regular order, arrives week 4", "10000")
@@ -79,6 +119,7 @@ def test_week_1_by_mouse_with_a_change_put_back(open_browser) -> None:
     page.locator('[data-check="m9_training"]').click()
     for _ in range(3):
         press(page, "Next")
+    assert page.evaluate(RINGED) == ["1"]
     lou_says(page, "Still to change: the hours on parts machine 1.")
     page.get_by_role("button", name="Run week 1").click()
     expect(page.get_by_text("Week 1 wasn't run")).to_be_visible()
@@ -89,9 +130,37 @@ def test_week_1_by_mouse_with_a_change_put_back(open_browser) -> None:
     expect(page).to_have_url(re.compile("/week-1/watch$"))
     wait_for_script(page)
     page.clock.run_for(9500)
-    expect(page.locator("#measures")).to_contain_text("$44,693")
+    wait_for_script(page)
+    read_the_report(page, lambda name: press(page, name))
+    page.get_by_label("Mabel's pace").fill("fast")
+    press(page, "Check")
+    expect(page.get_by_role("alert")).to_have_text("Type your answer as a number.")
+    page.get_by_label("Mabel's pace").fill("80")
+    press(page, "Check")
+    lou_says(page, "It isn't 80%.")
+    saved_place(page)
+    page.reload()
+    wait_for_script(page)
+    lou_says(page, "It isn't 80%.")
+    press(page, "Try again")
+    expect(page.get_by_label("Mabel's pace")).to_be_focused()
+    page.get_by_label("Mabel's pace").fill("65")
+    press(page, "Check")
+    lou_says(page, "That's right: 65%.")
+    scrolled(page)
+    page.get_by_role("link", name="5 Mabel").click()
+    expect(page).to_have_url(re.compile("/week-1/file$"))
+    wait_for_script(page)
+    lou_says(page, "In Mabel's file, type 65")
+    expect(page.get_by_label("Hours", exact=True)).to_be_disabled()
+    page.get_by_label("Your estimate").fill("65")
+    page.get_by_label("Your estimate").blur()
+    lou_says(page, "What you wrote in the workers' files goes with you")
+    fits(page)
     page.get_by_role("button", name="Start week 2").click()
     expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
+    cell(page, 5).click()
+    expect(page.get_by_label("Your estimate")).to_have_value("65")
     expect(page.locator(".lou")).to_have_count(0)
 
 
@@ -103,9 +172,13 @@ def test_practice_by_touch_on_a_phone(open_browser) -> None:
     page.locator(".lou").get_by_role("button", name="Next").tap()
     show = page.locator(".lou").get_by_role("button", name="Show me")
 
+    def tap(name: str) -> None:
+        page.locator(".lou").get_by_role("button", name=name).tap()
+
     def tap_what_lou_shows() -> None:
         show.tap()
         let_time_pass(page)
+        scrolled(page)
         page.wait_for_function(f"!({UNDER_LOU})()")
         page.locator(":focus").tap()
 
@@ -114,6 +187,7 @@ def test_practice_by_touch_on_a_phone(open_browser) -> None:
     page.reload()
     wait_for_script(page)
     lou_says(page, "Pim is at the gate")
+    expect(page.locator("[data-save-state]")).to_have_text("Kept in this browser tab.")
     for _ in range(4):
         fits(page)
         tap_what_lou_shows()
@@ -124,13 +198,36 @@ def test_practice_by_touch_on_a_phone(open_browser) -> None:
         control.focus()
         assert not page.evaluate(UNDER_LOU), control
     tap_what_lou_shows()
-    explained(page)
+    explained(page, tap)
     page.get_by_role("button", name="Run week 1").tap()
     expect(page).to_have_url(re.compile("/week-1/watch$"))
     wait_for_script(page)
     page.get_by_role("link", name="Skip to the report").tap()
-    expect(page.get_by_role("link", name="Play alone")).to_be_visible()
-    expect(page.locator("#measures")).to_contain_text("$44,693")
+    expect(page).to_have_url(re.compile("/week-1/report$"))
+    wait_for_script(page)
+    read_the_report(page, tap)
+    page.get_by_label("Mabel's pace").fill("65,2")
+    tap("Check")
+    lou_says(page, "That's right: 65.2%.")
+    let_time_pass(page, 9000)
+    scrolled(page)
+    page.get_by_role("link", name="5 Mabel").tap()
+    expect(page).to_have_url(re.compile("/week-1/file$"))
+    page.goto("/week-1")
+    expect(page).to_have_url(re.compile("/week-1/file$"))
+    wait_for_script(page)
+    lou_says(page, "This is practice, so the file isn't kept.")
+    fits(page)
+    tap_what_lou_shows()
+    page.keyboard.type("65")
+    let_time_pass(page, 1500)
+    lou_says(page, "This was practice, so nothing is kept.")
+    expect(page.locator(".file")).to_contain_text(
+        "This is practice, so the file isn't kept."
+    )
+    expect(page.get_by_role("link", name="Back to the rules")).to_have_count(1)
+    page.get_by_role("link", name="Play alone").tap()
+    expect(page).to_have_url(re.compile("/solo/new$"))
     page.goto("/week-1")
     wait_for_script(page)
     lou_says(page, "I'm Lou.")
@@ -151,7 +248,7 @@ def test_week_1_by_keyboard_without_motion(open_browser) -> None:
 
     go_to("Next")
     expect(page.locator(".lou")).to_be_focused()
-    lou_says(page, "10,000 in the regular order")
+    lou_says(page, "10000 in the regular order")
     use_what_lou_shows()
     go_to("Show me")
     expect(page.locator("#raw_materials_regular")).to_be_focused()
@@ -172,11 +269,54 @@ def test_week_1_by_keyboard_without_motion(open_browser) -> None:
     keys.type("40")
     lou_says(page, "Train while working")
     use_what_lou_shows("Space")
-    explained(page)
+    explained(page, go_to)
     motion = "getComputedStyle(document.querySelector('.dock .go')).animationName"
     assert page.evaluate(motion) == "none"
     use_what_lou_shows()
-    expect(page.locator("#measures")).to_contain_text("$44,693")
+    expect(page).to_have_url(re.compile("/week-1/report$"))
+    wait_for_script(page)
+    page.evaluate(COUNT_WHAT_LOU_SAYS)
+    let_time_pass(page, 9000)
+    assert page.evaluate("timesLouSpoke") == 0
+    read_the_report(page, go_to)
+    page.get_by_label("Mabel's pace").focus()
+    keys.type("13")
+    keys.press("Enter")
+    lou_says(page, "It isn't 13%.")
+    expect(page.locator(".lou")).to_be_focused()
+    go_to("Move on")
+    lou_says(page, "Your game starts at week 2")
     page.get_by_role("button", name="Start week 2").focus()
     keys.press("Enter")
     expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
+
+
+def test_steps_wait_for_the_end_of_a_press_and_files_are_saved_first(
+    open_browser, trouble
+) -> None:
+    page = new_game(open_browser, width=667, height=375)
+    assert page.evaluate(LOU_IS_FIXED) is False
+    press(page, "Next")
+    pick(page, "Storeroom")
+    page.evaluate("dispatchEvent(new PointerEvent('pointerdown'))")
+    type_in(page, "Regular order, arrives week 4", "10000")
+    lou_says(page, "Parts are made from raw material")
+    page.evaluate("dispatchEvent(new PointerEvent('pointerup'))")
+    lou_says(page, "Pim is at the gate")
+
+    cell(page, 5).click()
+    hours = page.get_by_label("Hours", exact=True)
+    hours.fill("5")
+    hours.press("Tab")
+    let_time_pass(page, 1000)
+    expect(page.locator("#m5_hours-problem")).to_be_visible()
+    trouble[:] = [each for each in trouble if "422" not in each]
+    hours.press("ControlOrMeta+A")
+    hours.press("0")
+    expect(hours).to_be_focused()
+    expect(hours).to_have_value("0")
+    page.get_by_label("Notes").fill("Steady")
+    press(page, "Skip to week 2")
+    expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
+    cell(page, 5).click()
+    expect(page.get_by_label("Notes")).to_have_value("Steady")

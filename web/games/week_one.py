@@ -7,6 +7,7 @@ from prosim.config.schema import get_default_config
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
 from prosim.models.opening import opening_plan, opening_report
+from prosim.models.report import MachineProduction, WeeklyReport
 from web.games.crew import CREW
 from web.games.models import (
     Game,
@@ -88,14 +89,23 @@ def files_on(sheet: Mapping[str, str]) -> dict[int, KeptFile]:
 def change_file(
     sheet: Mapping[str, str], worker: int, estimate: str | None, note: str | None
 ) -> tuple[KeptFile, str]:
-    new_estimate = check_changes(worker, estimate, note)
     files = files_on(sheet)
+    new_estimate = check_changes(worker, estimate, note)
     old = files.get(worker, KeptFile())
     new = KeptFile(
         estimate=old.estimate if estimate is None else new_estimate,
         note=old.note if note is None else note,
     )
     return new, _written({**files, worker: new})
+
+
+def worker_to_work_out(report: WeeklyReport) -> MachineProduction:
+    return next(
+        row
+        for row in report.production.all_machines
+        if row.productive_hours == row.scheduled_hours
+        and row.operator_id not in report.trained_workers
+    )
 
 
 def _written(files: dict[int, KeptFile]) -> str:
@@ -114,18 +124,15 @@ def check_it_is_week_1(sheet: Mapping[str, str]) -> None:
 
 def plant_before_week_1(name: str, weeks: int, sheet: Mapping[str, str]) -> Plant:
     company = Company.before_opening_week(ONLY_COMPANY, name)
-    files = [
-        WorkerFile(worker=worker, estimate=file.estimate, note=file.note, saves=0)
-        for worker, file in files_on(sheet).items()
-    ]
-    return _stand_in(company, weeks, files)
+    return _stand_in(company, weeks, files_on(sheet))
 
 
-def plant_after_week_1(name: str, weeks: int) -> Plant:
-    return _stand_in(Company.at_opening_week(ONLY_COMPANY, name), weeks, [])
+def plant_after_week_1(name: str, weeks: int, sheet: Mapping[str, str]) -> Plant:
+    company = Company.at_opening_week(ONLY_COMPANY, name)
+    return _stand_in(company, weeks, files_on(sheet))
 
 
-def _stand_in(company: Company, weeks: int, files: list[WorkerFile]) -> Plant:
+def _stand_in(company: Company, weeks: int, files: Mapping[int, KeptFile]) -> Plant:
     game = Game(
         kind=Kind.SOLO,
         name=company.name,
@@ -143,5 +150,8 @@ def _stand_in(company: Company, weeks: int, files: list[WorkerFile]) -> Plant:
         view=View.FLOOR,
         watched_week=0,
         game=game,
-        worker_files=files,
+        worker_files=[
+            WorkerFile(worker=worker, estimate=file.estimate, note=file.note, saves=0)
+            for worker, file in files.items()
+        ],
     )

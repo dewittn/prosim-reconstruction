@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { placesIn, whatLouSays } from "../../web/static/js/lou-words.js";
+import { placesOf } from "../../web/static/js/week-1-places.js";
 import {
   asItWas,
   markShown,
@@ -39,14 +40,14 @@ const facts = {
   week_1: week1,
   floor: {
     week: 1,
-    truck_week: 4,
+    truck_week: 7,
     starting_guess: 75,
-    workers: { 9: { name: "Pim" } },
+    workers: { 9: { name: "Pim" }, 10: { name: "Otis" } },
   },
   rules: {
     waits: { raw_materials_regular: 3 },
     raw_material_order_cost: 1200,
-    hiring_cost: 300,
+    hiring_cost: 310,
     training_cost: 200,
     regular_hours: 40,
     weeks_between_trucks: 4,
@@ -149,15 +150,15 @@ test("a change elsewhere does not stop a step, and Lou says what is waited for",
     isTask: true,
     others: ["m1_hours"],
   });
-  expect(whatLouSays(step, facts).waits).toBe(
-    "Your other changes are kept. I'm still waiting for 10,000 in the regular order.",
+  expect(whatLouSays(step, facts, start).waits).toBe(
+    "Your other changes are kept. I'm still waiting for 10000 in the regular order.",
   );
 });
 
 test("Lou has something finished to say at every step", () => {
   for (const name of [...ORDER, "send", "differs"]) {
     const step = { name, isTask: Boolean(does[name]), others: ["m1_hours"] };
-    const { says, waits } = whatLouSays(step, facts);
+    const { says, waits } = whatLouSays(step, facts, start);
     expect(`${says} ${waits}`).not.toMatch(/undefined|NaN|null|\[object/);
     expect(says).toMatch(/^[A-Z].*[.]$/);
     const sentences = says.split(/[.?!](?: |$)/).filter(Boolean);
@@ -177,4 +178,60 @@ test("the places that differ are named in words, and only the first few", () => 
   expect(placesIn(MACHINES.map((machine) => `m${machine}_hours`))).toBe(
     "the hours on parts machine 1, the hours on parts machine 2, the hours on parts machine 3 and 6 more",
   );
+});
+
+const saysAt = (changes) => {
+  const values = { ...start, shown: "place", ...does.material, ...changes };
+  return whatLouSays(viewStep(values, week1), facts, values);
+};
+
+test("Lou says who really stands where", () => {
+  const empty = saysAt({});
+  expect(empty.says).toStartWith(
+    "Assembly machine 5 has nobody on it, and Pim is at the gate. Open the gate, choose Pim,",
+  );
+  expect(empty.waits).toBe("");
+
+  const taken = saysAt({ m9_operator: "10" });
+  expect(taken.says).toStartWith(
+    "Otis is on assembly machine 5, and Pim is at the gate. Open the gate,",
+  );
+  expect(taken.waits).toBe("I'm still waiting for Pim on assembly machine 5.");
+
+  const elsewhere = saysAt({ m3_operator: "9" });
+  expect(elsewhere.says).toStartWith(
+    "Assembly machine 5 has nobody on it, and Pim is on parts machine 3. Open Pim's machine,",
+  );
+  expect(elsewhere.waits).toBe(
+    "Your other changes are kept. I'm still waiting for Pim on assembly machine 5.",
+  );
+  expect(saysAt({ m9_operator: "10", m3_operator: "9" }).says).toStartWith(
+    "Otis is on assembly machine 5, and Pim is on parts machine 3.",
+  );
+});
+
+test("Lou's prices and weeks come from the game", () => {
+  const says = (name) =>
+    whatLouSays({ name, others: ["m1_hours"] }, facts, start).says;
+  expect(says("material")).toContain("put 10000 in the regular order");
+  expect(says("material")).toContain("arrives in week 4,");
+  expect(says("material")).toContain("costs $1,200,");
+  expect(says("worker")).toContain("Hiring costs $310.");
+  expect(says("training")).toContain("costs $200,");
+  expect(says("truck")).toContain("at the end of week 7.");
+  expect(says("truck")).toContain("every 4 weeks");
+  expect(says("forecast")).toContain("75%");
+});
+
+test("every step points somewhere", () => {
+  const page = { hand: null };
+  for (const name of [...ORDER, "send"]) {
+    const [first] = placesOf({ name, others: [] }, page, week1);
+    expect(first).toBeTruthy();
+  }
+  const pointsAt = (field) =>
+    placesOf({ name: "differs", others: [field] }, page, week1).at(-1);
+  expect(pointsAt("m1_hours")).toBe('.station[data-machine="1"]');
+  expect(pointsAt("quality_budget")).toBe('.cell[data-room="office"]');
+  expect(pointsAt("part_orders_x")).toStartWith(".cell[data-room=");
 });

@@ -65,9 +65,25 @@ function findMatch(at, next) {
   return null;
 }
 
+const isText = (node) => node?.nodeType === Node.TEXT_NODE;
+
+function dropWhatLeft(old, next) {
+  const names = new Set([...next.childNodes].map(nameOf));
+  for (const child of [...old.children]) {
+    const hasLeft = nameOf(child) && !names.has(nameOf(child));
+    if (hasLeft && !staysWithoutBeingAsked(child)) child.remove();
+  }
+}
+
 function mergeChildren(old, next) {
+  dropWhatLeft(old, next);
   let at = old.firstChild;
   for (const child of [...next.childNodes]) {
+    while (child.nodeType === Node.ELEMENT_NODE && isText(at)) {
+      const spare = at;
+      at = at.nextSibling;
+      spare.remove();
+    }
     const match = findMatch(at, child);
     if (!match) {
       old.insertBefore(document.importNode(child, true), at);

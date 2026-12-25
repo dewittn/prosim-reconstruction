@@ -32,6 +32,7 @@ export function keepWorkerFiles({
   address,
   workers,
   sendAlong = () => ({}),
+  savedWords = "Saved.",
   onSaved,
   onNews,
 }) {
@@ -47,8 +48,8 @@ export function keepWorkerFiles({
     for (const [what, value] of Object.entries(work)) {
       if (file.typed[what] === value) delete file.typed[what];
     }
-    file.says = "Saved.";
-    onSaved(answer);
+    file.says = savedWords;
+    onSaved(answer, work);
   }
 
   async function save(worker) {
@@ -93,11 +94,13 @@ export function keepWorkerFiles({
 
   function read(worker) {
     const { saved, typed, says, newer, isBad } = files.get(worker);
-    return { ...saved, ...typed, says, newer, isBad };
+    const isSaved = Object.keys(typed).length === 0;
+    return { ...saved, ...typed, says, newer, isBad, isSaved };
   }
 
   function type(worker, what, text, isDone) {
     const file = files.get(worker);
+    if (!(what in file.typed) && text === file.saved[what]) return;
     file.typed[what] = text;
     file.isBad = false;
     if (!file.newer) file.says = "";

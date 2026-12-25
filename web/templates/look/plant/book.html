@@ -7,7 +7,7 @@
 {% block scripts %}{% endblock %}
 {% endblock %}
 {% block plant %}
-<main class="yard" data-tab="look-{{ self.tab() }}" data-week="{{ this_week.week }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news"{% if shown_week is defined %} data-shown="{{ shown_week or "" }}"{% endif %}>
+<main class="yard" data-tab="look-{{ self.tab() }}" data-week="{{ this_week.week }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news{% if guide and guide.is_practice %}?week={{ this_week.week }}{% endif %}"{% if shown_week is defined %} data-shown="{{ shown_week or "" }}"{% endif %}>
   <canvas class="world" data-own data-backdrop="harbour" aria-hidden="true"></canvas>
   <div class="book">{% block book %}{% endblock %}</div>
 </main>

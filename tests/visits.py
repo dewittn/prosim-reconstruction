@@ -9,6 +9,7 @@ OLD_ADDRESSES |= {"/game/{rest:path}", "/teacher/{rest:path}"}
 OPEN_TO_ANYONE = {"/", "/rules", "/class/new", "/solo/new", "/health"}
 OPEN_TO_ANYONE |= {"/static", "/s", "/t", *OLD_ADDRESSES}
 PARTS = ["plan", "forecast", "workers", "news", "watched", "watch", "report"]
+PARTS += ["reading", "file"]
 PRACTICE = ["/week-1", *(f"/week-1/{part}" for part in PARTS)]
 NO_SUCH_METHOD = 405
 VALUES = {"week": ["1", "2"]}

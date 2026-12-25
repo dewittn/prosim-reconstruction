@@ -56,7 +56,7 @@ export let facts;
 export let floor;
 export let rules;
 const now = {
-  selection: { room: "truck" },
+  selection: { room: "truck", isUnchosen: false },
   gateShows: "gate",
   mistakes: {},
   checked: {},
@@ -74,9 +74,11 @@ export function readFacts() {
   Object.assign(now, { mistakes, forecast, checked: readSheet() });
 }
 readFacts();
+now.selection.isUnchosen = Boolean(facts.week_1);
 
 let fileOf;
 let isOpen;
+let keepsFiles;
 let scene;
 let tick = 0;
 let typing = "";
@@ -100,6 +102,7 @@ export function readPage(values = readSheet()) {
     isSolo: facts.is_solo,
     showsForecasts: floor.shows_forecasts,
     isOpen,
+    keepsFiles,
     fileOf,
     values,
     stations,
@@ -241,7 +244,7 @@ function whoWasAskedFor() {
 }
 
 export function openFloor(options) {
-  ({ isOpen, fileOf } = options);
+  ({ isOpen, fileOf, keepsFiles = isOpen } = options);
   const worker = whoWasAskedFor();
   const [mistaken] = whereMistakesAre(viewPage());
   if (mistaken) now.selection = mistaken;

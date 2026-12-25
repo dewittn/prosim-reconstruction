@@ -181,5 +181,5 @@ server {
 - **Nothing is loaded from other hosts.** Fonts, scripts and styles come from the site itself. The fonts' licence is in `web/static/fonts/OFL.txt`
 - **No external services** required (no Redis, Postgres, etc.)
 - **Single process** is sufficient -- SQLite handles concurrent reads well, and writes are small: a plan is saved as it is filled in, and a week is run in one step
-- **Open to anyone:** the front page, `/class/new`, `/solo/new`, the rules at `/rules`, and `/health`. Everything else needs a private link. Addresses from versions before this one, such as `/help` and `/game/...`, lead to the front page
+- **Open to anyone:** the front page, `/class/new`, `/solo/new`, the rules at `/rules`, the practice week at `/week-1` and the pages under it, and `/health`. The practice week stores nothing on the server. Everything else needs a private link. Addresses from versions before this one, such as `/help` and `/game/...`, lead to the front page
 - The `/health` endpoint returns `{"status": "healthy"}` for monitoring

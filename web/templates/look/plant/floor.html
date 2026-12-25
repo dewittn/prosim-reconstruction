@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="/static/css/floor.css">
 <link rel="stylesheet" href="/static/css/floor-windows.css">
 {% if guide %}<link rel="stylesheet" href="/static/css/guide.css">{% endif %}
-<script type="module" src="/static/js/{{ "week-1" if guide else "floor" if is_open else "floor-locked" }}.js"></script>
+<script type="module" src="/static/js/{{ ("week-1" if is_open else "week-1-file") if guide else "floor" if is_open else "floor-locked" }}.js"></script>
 {% endblock %}
 {% block plant %}
-<main class="yard" data-tab="{{ "floor" if is_open else "floor-locked" }}" data-week="{{ week }}" data-stage="{{ stage }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news">
+<main class="yard" data-tab="{{ "floor" if is_open else "floor-locked" }}" data-week="{{ week }}" data-stage="{{ stage }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news{% if guide and guide.is_practice %}?week={{ this_week.week }}{% endif %}">
   <canvas class="world" data-own data-world aria-hidden="true"></canvas>
   <div class="notices">
     {% if guide and problem and not count %}<p class="win notice" role="alert"{% if is_closed %} data-closed{% endif %}>{{ problem.message }}{% if sheet.was_changed %} <a class="link" href="{{ home }}">See the newer plan</a>{% endif %}</p>{% endif %}
@@ -59,14 +59,14 @@
         <p class="msg save-state" role="status" data-save-state>{% if sheet.is_saved %}Saved.{% endif %}</p>
         {% elif stage == "being run" %}
         <p class="msg">{% if this_week.sent %}Week {{ week }} is being run. {% endif %}Plans are locked. Results arrive when your teacher sends them.</p>
-        {% else %}
+        {% elif not guide %}
         <p class="msg">{% if this_week.companies == 1 %}Your teacher can run the week now.{% elif this_week.plans_in == this_week.companies %}All {{ this_week.companies }} companies are in. Your teacher can run the week now.{% else %}{{ this_week.plans_in }} of {{ this_week.companies }} companies are in. Your teacher runs the week once everyone is ready.{% endif %}</p>
         {% endif %}
       </div>
     </section>
   </div>
   <template data-keep-link>{% if guide and guide.is_practice %}<b>This is practice.</b> It stays in this browser tab, and closing the tab starts it over.{% else %}{{ plant_parts.keep_link(game) }}{% endif %} <a class="link" href="/rules" target="_blank">Rules of the game (opens in a new tab)</a></template>
-  <form id="plan" hidden {% if is_open %}method="post" action="{{ home }}/plan" autocomplete="off" data-plan data-home-page="{{ home }}" data-view="floor" data-news="{{ home }}/news?week={{ week }}" data-mark="{{ this_week.mark }}"{% if sheet.is_saved %} data-saved{% endif %}{% if sheet.is_chosen %} data-chosen{% endif %}{% if sheet.was_changed %} data-waits{% endif %}{% if guide and guide.is_practice %} data-kept-in-tab data-saved-words="Kept in this browser tab."{% endif %}{% else %}data-locked{% endif %}>
+  <form id="plan" hidden {% if is_open %}method="post" action="{{ home }}/plan" autocomplete="off" data-plan data-home-page="{{ home }}" data-view="floor" data-news="{{ home }}/news?week={{ week }}" data-mark="{{ this_week.mark }}"{% if sheet.is_saved %} data-saved{% endif %}{% if sheet.is_chosen %} data-chosen{% endif %}{% if sheet.was_changed %} data-waits{% endif %}{% if guide and guide.is_practice %} data-kept-in-tab data-saved-words="Kept in this browser tab."{% endif %}{% else %}data-locked{% if guide %} data-files-at="{{ files_at }}"{% endif %}{% endif %}{% if guide and guide.is_practice %} data-file-words="This is practice, so the file isn't kept."{% endif %}>
     <input type="hidden" name="week" value="{{ week }}">
     <input type="hidden" name="based_on" value="{{ based_on }}">
     {% for field, value in sheet.values.items() %}

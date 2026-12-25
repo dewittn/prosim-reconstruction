@@ -1,0 +1,63 @@
+{
+  "actual_cost": "$44,693",
+  "answer": "",
+  "coming": [
+    {
+      "amount": 12000,
+      "week": 2,
+      "what": "Raw material"
+    },
+    {
+      "amount": 10000,
+      "week": 4,
+      "what": "Raw material"
+    },
+    {
+      "amount": 10000,
+      "week": 2,
+      "what": "Raw material, rush"
+    },
+    {
+      "amount": 600,
+      "week": 2,
+      "what": "Bought X'"
+    },
+    {
+      "amount": 500,
+      "week": 2,
+      "what": "Bought Y'"
+    },
+    {
+      "amount": 400,
+      "week": 2,
+      "what": "Bought Z'"
+    }
+  ],
+  "efficiency": "64.7%",
+  "has_files": false,
+  "home": "/week-1",
+  "is_practice": true,
+  "place": "made",
+  "products": {
+    "X": 1472,
+    "Y": 1032,
+    "Z": 1317
+  },
+  "raw_materials": 0,
+  "slowed": {
+    "hours": 40.0,
+    "hours_worked": 33.3,
+    "machine": 2
+  },
+  "standard_cost": "$28,913",
+  "worker": {
+    "good": 442,
+    "hours": 40.0,
+    "machine": 5,
+    "makes": "Z",
+    "name": "Mabel",
+    "number": 5,
+    "rate": 20,
+    "rejects": 79
+  }
+}
