@@ -126,8 +126,8 @@ class TestOperators:
         assert workforce.let_go == [1]
 
     def test_training_status_follows_the_level(self) -> None:
-        workforce = Workforce.create_initial().hire_operator(12)
-        assert workforce.operators[12].training_status == TrainingStatus.UNTRAINED
+        workforce = Workforce.create_initial().hire_operator(13)
+        assert workforce.operators[13].training_status == TrainingStatus.UNTRAINED
         assert workforce.operators[1].training_status == TrainingStatus.TRAINED
 
 

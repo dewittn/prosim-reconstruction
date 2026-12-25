@@ -156,7 +156,7 @@ An earlier version of this section treated productive ÷ scheduled hours as part
 - A worker left off the plan costs $200. After two weeks off in a row they leave, for $400, and can't come back.
 - A machine stands empty if its worker has left, doesn't exist, or is on another machine too.
 
-Each worker's tier, starting level and proficiency are in `prosim/config/defaults.py:WORKERS`. All are marked as estimates.
+Each worker's tier, starting level and proficiency are in `prosim/config/defaults.py:WORKERS`. All are marked as estimates. Workers 1 to 9 are fitted to `week1.txt`. Workers 10 to 28 come from SIMPRO's worker table (Discovery #32): days worked without training give the tier, days of training give the starting level, and the rating gives the proficiency (0.80, 0.90, 1.00, 1.05 or 1.10). For 13, 18 and 26 the proficiency is set to match their first week in the 2004 reports.
 
 #### XTC Game State File Verification (Dec 2025)
 

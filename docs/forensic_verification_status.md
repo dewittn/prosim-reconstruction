@@ -116,7 +116,7 @@ To measure **DECS→REPT accuracy** (not component accuracy) beyond the one repl
 | Pace = training matrix × proficiency | ⚠️ PARTIAL | 80% | Each worker's pace is the same in every company (Discovery #28). How it splits into tier, level and proficiency is an estimate |
 | Fixed operator profiles (ops 1-9) | ✅ VERIFIED | 90% | Cross-game REPT analysis + XTC constants (note: both XTC files are the SAME game — see key_discoveries.md #14) |
 | Starting operator pace (61% to 122% in week 1) | ✅ VERIFIED | 95% | week1.txt (Discovery #23). Starting levels are estimates |
-| Hired workers (numbers 10 to 28) | ⚠️ PARTIAL | 90% | The same person in every company, hired by number for $300 (Discovery #28). First-week pace known for 13, 18 and 26 only; the other abilities are estimates. SIMPRO lists likely ones for all of them, not applied (Discovery #32) |
+| Hired workers (numbers 10 to 28) | ⚠️ PARTIAL | 90% | The same person in every company, hired by number for $300 (Discovery #28). First-week pace known for 13, 18 and 26 only; the others follow SIMPRO's worker table (Discovery #32) |
 | XTC Float2 component meaning | 🟡 PARTIAL | 60% | Fixed-at-hire efficiency-band coefficient (Jul 2026, see #14); exact formula open |
 | Training progression (one level for each week of training) | ⚠️ PARTIAL | 65% | Inferred from matrix |
 
@@ -322,7 +322,7 @@ Pace         = Training matrix [tier][level] × Proficiency
 - Workers 1 to 9 start part-trained. Their first-week pace is known from `week1.txt` (Discovery #23).
 - Workers 10 to 28 are hired by scheduling their number. Only 13, 18 and 26 have a known first week.
 - Tier, starting level and proficiency can't be separated from the reports, so every profile in `prosim/config/defaults.py:WORKERS` is marked as an estimate.
-- SIMPRO's worker table predicts all twelve known first paces within 2.2 points (Discovery #32). The engine doesn't use it yet.
+- SIMPRO's worker table predicts all twelve known first paces within 2.2 points (Discovery #32). The engine uses it for workers 10 to 28.
 
 **Cross-Reference**: `docs/algorithms.md` Section 3
 
@@ -757,6 +757,7 @@ For multi-week simulations, errors compound. A 95% accurate model could be 90% a
 | Jul 2026 | Documentation consistency pass per Discovery #19: corrected reject rate (17.8%→15.14% of gross), labor/equipment/carrying cost bases, "different games" framing for REPT12/13/14, and updated Path to End-to-End Validation (Phase 2 now ACHIEVED) | Claude Code |
 | Dec 2026 | Corrected bill of materials, equipment and training cost rows per Discoveries #20-#22 | Claude Code |
 | Dec 2026 | Feature 001 applied Discoveries #20-#23 and #25-#29 to the engine. Rows, records and procedures they overturn corrected here | Claude Code |
+| Dec 2026 | Workers 10 to 28 set from SIMPRO's worker table (Discovery #32) | Claude Code |
 
 ---
 
