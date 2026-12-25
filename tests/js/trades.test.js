@@ -7,6 +7,8 @@ import {
 } from "../../web/static/js/trade-words.js";
 import {
   changesFor,
+  memoriesThatHold,
+  memoriesToKeep,
   placeOf,
   whatTheyReplaced,
 } from "../../web/static/js/trades.js";
@@ -182,18 +184,39 @@ test("undoing a hire gives the machine its own worker back", () => {
   const page = pageWith({ m5_operator: "27", m9_operator: "26" });
   const undone = dropOn(page, 26, "gate");
   const on = (number) => ({ number, wasOff: false });
-  expect(undone.changes).toEqual({ m9_operator: "9" });
+  expect(undone.changes).toEqual({ m9_operator: "9", m9_hours: "0" });
   expect(undone.told).toEqual([
     "Zeb isn't hired after all",
+    "The machine is switched off",
+  ]);
+  const known = pageWith({ ...page.values, m9_operator: "9" });
+  const hand = { worker: 26, from: 9, to: "gate" };
+  expect(tellTrade(page, known, hand).notes).toEqual([
     "Pim takes the machine back",
   ]);
-  expect(undone.said).toBe(
+  expect(saidOfDrop(page, known, hand)).toBe(
     "Zeb isn't hired after all. Pim is now on assembly machine 5.",
   );
   expect(changesFor(page, 26, "gate", on(5))).toEqual({ m9_operator: "5" });
   expect(changesFor(page, 26, "gate", on(3))).toEqual({ m9_operator: "9" });
   const moved = pageWith({ m9_operator: "3", m3_operator: "26" });
-  expect(changesFor(moved, 26, "gate")).toEqual({ m3_operator: "9" });
+  expect(changesFor(moved, 26, "gate", on(9))).toEqual({ m3_operator: "9" });
+});
+
+test("a hire is remembered as long as they stay on that machine", () => {
+  const memory = { number: 3, wasOff: true };
+  const memories = new Map([
+    [26, memory],
+    [27, { number: 5, wasOff: false }],
+  ]);
+  const page = pageWith({ m3_operator: "26" });
+  const kept = JSON.parse(JSON.stringify(memoriesToKeep(memories, page)));
+  expect([...memoriesThatHold(kept, page)]).toEqual([[26, memory]]);
+  const elsewhere = pageWith({ m4_operator: "26" });
+  expect(memoriesThatHold(kept, elsewhere).size).toBe(0);
+  const people = { 26: { ...crewOf()[1], name: "Zeb" } };
+  const nextWeek = pageWith({ m3_operator: "26" }, { people });
+  expect(memoriesThatHold(kept, nextWeek).size).toBe(0);
 });
 
 test("nobody else is pulled in when a hire is undone", () => {

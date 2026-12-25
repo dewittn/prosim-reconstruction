@@ -22,6 +22,7 @@ import {
   truckWindow,
 } from "./room-windows.js";
 import { readSheet, writeOnSheet } from "./sheet.js";
+import { html } from "./tags.js";
 import {
   freeWorkerWindow,
   gateWindow,
@@ -30,7 +31,7 @@ import {
 
 const MILLISECONDS_A_FRAME = 160;
 const WINDOW_BELOW = 760;
-const ONLY_ONCE = ["worker", "sent"];
+const ONLY_ONCE = ["worker", "sent", "stay"];
 export const stillness = matchMedia("(prefers-reduced-motion: reduce)");
 const at = (name) => document.querySelector(`[data-${name}]`);
 const places = {
@@ -142,10 +143,11 @@ function matchBoxes(page) {
 }
 
 function handWords({ hand }) {
-  if (!hand) return "";
+  if (!hand) return html``;
   const { name } = floor.workers[hand.worker];
   const why = hand.from ? " to trade places" : "";
-  return `${name} is in your hand. Drop them on a machine${why}, or press Escape.`;
+  return html`${name} is in your hand. Drop them on a machine${why}, or press
+  Escape.`;
 }
 
 export function draw() {
@@ -158,9 +160,9 @@ export function draw() {
   if (places.cost) mergeInto(places.cost, costBoard(page));
   if (places.hand) mergeInto(places.hand, handWords(page));
   if (places.forecast && !page.hand) {
-    const words = `${forecastWords(page)}`;
-    if (places.forecast.dataset.words !== words) {
-      places.forecast.dataset.words = words;
+    const words = forecastWords(page);
+    if (places.forecast.dataset.words !== `${words}`) {
+      places.forecast.dataset.words = `${words}`;
       mergeInto(places.forecast, words);
     }
   }

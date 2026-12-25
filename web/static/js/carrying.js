@@ -23,6 +23,8 @@ import {
 import {
   GATE,
   changesFor,
+  memoriesThatHold,
+  memoriesToKeep,
   placeOf,
   whatTheyReplaced,
   whoIsMoved,
@@ -30,8 +32,8 @@ import {
 } from "./trades.js";
 
 const NO_TRIALS = { ask() {}, stop() {} };
-const whoTheyReplaced = new Map();
 let hand = null;
+let whoTheyReplaced;
 let trials = NO_TRIALS;
 
 const nameOf = (number) => floor.workers[number].name;
@@ -40,6 +42,19 @@ export const comesFrom = () => hand?.from ?? 0;
 
 export function useTrials(asker) {
   trials = asker;
+}
+
+const placeForMemories = () =>
+  `hired ${location.pathname} ${readPage().values.week}`;
+
+export function rememberHires() {
+  const kept = JSON.parse(sessionStorage.getItem(placeForMemories()) ?? "[]");
+  whoTheyReplaced = memoriesThatHold(kept, readPage());
+}
+
+function keepMemories() {
+  const kept = memoriesToKeep(whoTheyReplaced, readPage());
+  sessionStorage.setItem(placeForMemories(), JSON.stringify(kept));
 }
 
 export function lift({ worker, mode, hasFist, x, y }) {
@@ -170,6 +185,7 @@ function carryOut(mine, after) {
   const selection = to === GATE ? { room: GATE } : { machine: to };
   note({ selection, ...(forecast && { forecast }) });
   write(changes, true);
+  keepMemories();
   speak(saidOfDrop(before, after, mine));
   settle(before, after, mine);
 }

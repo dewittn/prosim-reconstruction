@@ -67,7 +67,7 @@ function takeOff(page, number, remembered) {
   if (!isNew(page.floor.workers[number])) return switchOff;
   const operator = fieldOf(machine, "operator");
   const back = whoComesBack(page, machine, remembered);
-  const isOff = remembered ? remembered.wasOff : !back;
+  const isOff = remembered?.wasOff ?? true;
   return { ...(isOff && switchOff), [operator]: String(back || NOBODY) };
 }
 
@@ -77,6 +77,19 @@ export function whatTheyReplaced({ stations, floor }, machine, memories) {
   if (isHire) return memories.get(number);
   return { number: why ? 0 : number, wasOff: hours <= 0 };
 }
+
+export const memoriesToKeep = (memories, { stations }) =>
+  [...memories]
+    .map(([hire, memory]) => [hire, memory, worksAt(stations, hire)])
+    .filter(([, memory, machine]) => memory && machine);
+
+export const memoriesThatHold = (kept, { stations, floor }) =>
+  new Map(
+    kept.filter(
+      ([hire, , machine]) =>
+        isNew(floor.workers[hire]) && worksAt(stations, hire) === machine,
+    ),
+  );
 
 export function changesFor(page, number, place, remembered) {
   const changes =

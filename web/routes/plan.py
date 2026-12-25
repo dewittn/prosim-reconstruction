@@ -39,6 +39,8 @@ from web.student_week import (
 
 router = APIRouter()
 
+FROM_OUR_SCRIPTS = "X-From-Script"
+
 
 @dataclass(frozen=True)
 class Sheet:
@@ -66,10 +68,10 @@ def plan_page(request: Request, plant: OwnPlant, db: Database) -> Response:
 
 
 def _shows_news_first(request: Request, plant: Plant) -> bool:
-    asked = set(request.query_params)
-    if asked == {"check"} and plant.plan_for(plant.game.week) is None:
-        asked = set()
-    return not asked and is_unseen(plant) and is_on_the_floor(request, plant)
+    if FROM_OUR_SCRIPTS in request.headers or plant.plan_for(plant.game.week):
+        return False
+    asks_for_more = set(request.query_params) - {"check"}
+    return not asks_for_more and is_unseen(plant) and is_on_the_floor(request, plant)
 
 
 @router.api_route("/s/{key}/plan", methods=["GET", "HEAD"])

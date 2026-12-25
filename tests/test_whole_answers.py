@@ -131,6 +131,8 @@ def test_a_played_week_is_told_as_its_report_has_it(client, db) -> None:
     assert {each["makes"]: each["units"] for each in missed} == {
         product: load["short"] for product, load in loads.items() if load["short"]
     }
+    before = client.get(f"/s/{plant.key}/weeks/3").json()["machines"]
+    assert [row["worker"] for row in before if row["in_training"]] == [2]
     assert missed and 0 < told["truck"]["percent_full"] < 100
     assert told["parts"]["X'"]["came_in"] == 300
     assert told["parts"]["X'"]["taken"] and told["products"]["Z"]["start"]

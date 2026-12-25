@@ -8,8 +8,17 @@ from tests.browser.floors import (
     let_time_pass,
     new_plant,
     open_floor,
+    pick,
+    says,
+    type_in,
+    wait_until,
 )
-from tests.browser.pages import OUT_OF_SIGHT, wait_for_script
+from tests.browser.pages import (
+    OUT_OF_SIGHT,
+    let_it_look,
+    open_page,
+    wait_for_script,
+)
 from tests.rounds import choose_for_missing, play_weeks, send_all
 from web.database.session import get_db_context
 from web.games.links import find_plant
@@ -56,10 +65,13 @@ def test_the_week_plays_once_from_monday_to_friday(open_browser) -> None:
     page = open_floor(open_browser, key)
     expect(page).to_have_url(re.compile(r"/weeks/2/watch$"))
     expect(page.locator(".dock h2")).to_have_text("Monday")
+    log = page.locator("[data-log] li")
+    expect(log.first).to_contain_text("Monday")
     expect(page.locator("[data-log]")).not_to_contain_text("Tuesday")
     for day in ["Tuesday", "Wednesday", "Thursday"]:
         let_time_pass(page, A_DAY)
         expect(page.locator(".dock h2")).to_have_text(day)
+        expect(log.filter(has_text=day)).to_have_count(1)
         if day == "Wednesday":
             expect(page.locator("[data-line]")).to_contain_text(stopped)
     assert watched(key) == 0
@@ -96,6 +108,9 @@ def test_it_ends_with_the_reports_stock_and_a_loaded_truck(open_browser) -> None
     expect(page.locator('[data-stock="raw"]')).to_have_text(
         f"{played.raw_materials.end:,}"
     )
+    for product, load in played.truck.loads.items():
+        row = page.locator("[data-loads] > *").filter(has_text=f"{load.ordered:,}")
+        expect(row.first).to_contain_text(product)
     short = played.truck.loads["X"].short
     expect(page.locator("[data-loads]")).to_contain_text(f"{short:,} short")
     expect(page.locator("[data-line]")).to_contain_text(
@@ -107,8 +122,10 @@ def test_only_the_latest_of_several_weeks_plays(open_browser) -> None:
     key = new_plant(1, weeks=3, is_watched=False)
     page = open_floor(open_browser, key)
     expect(page).to_have_url(re.compile(r"/weeks/4/watch$"))
+    pages = page.evaluate("history.length")
     page.get_by_role("link", name=SKIP).click()
     on_the_report(page, 4)
+    assert page.evaluate("history.length") == pages
     page.goto(f"/s/{key}")
     expect(page.get_by_role("button", name="Send week 5 plan")).to_be_visible()
 
@@ -145,7 +162,102 @@ def test_reduced_motion_goes_straight_to_the_result(open_browser) -> None:
     page.goto(f"/s/{key}")
     on_the_report(page, 2)
     expect(page.get_by_role("link", name="Watch week 2 again")).to_be_hidden()
-    assert watched(key) == 2
+    wait_until(lambda: watched(key) == 2, "Never marked")
+
+
+def test_reduced_motion_shows_the_way_on_a_slow_site(open_browser) -> None:
+    key = new_plant(1, weeks=1, is_watched=False)
+    page = open_browser().new_page()
+    page.clock.install()
+    page.emulate_media(reduced_motion="reduce")
+    page.route("**/watched", lambda route: None)
+    page.route("**/reports/2", lambda route: route.fulfill(status=204))
+    page.goto(f"/s/{key}", wait_until="commit")
+    way = page.get_by_role("link", name="Open the report")
+    expect(way).to_be_visible()
+    expect(page.locator(".dock h2")).to_have_text("Results are in")
+    expect(page.locator(".plant")).to_be_hidden()
+    page.unroute("**/reports/2")
+    way.click()
+    on_the_report(page, 2)
+
+
+def test_a_link_opened_in_a_new_tab_is_left_to_the_browser(open_browser) -> None:
+    key = new_plant(1, weeks=1, is_watched=False)
+    page = open_floor(open_browser, key)
+    for keys in ["ControlOrMeta", "Shift"]:
+        with page.context.expect_page() as opened:
+            page.get_by_role("link", name=SKIP).click(modifiers=[keys])
+        expect(opened.value.locator("#measures")).to_be_visible()
+    expect(page).to_have_url(re.compile(r"/weeks/2/watch$"))
+    assert watched(key) == 0
+
+
+def test_a_plan_is_changed_after_looking_back_at_new_results(open_browser) -> None:
+    key = new_plant(1, weeks=1)
+    page = open_page(open_browser, f"/s/{key}/reports/2")
+    change(key, lambda db, plant: play_weeks(db, plant.game, 1))
+    let_it_look(page)
+    page.get_by_label("Look back at").select_option("3")
+    on_the_report(page, 3)
+    page.get_by_role("link", name="Rosa").first.click()
+    change_rosas_hours(page, key)
+
+
+def change_rosas_hours(page: Page, key: str) -> None:
+    wait_for_script(page)
+    type_in(page, "Hours", "45")
+    let_time_pass(page)
+    says(page, "Saved.")
+    with get_db_context() as db:
+        plant = find_plant(db, key)
+        plan = plant.plan_for(plant.game.week)
+        assert plan and plan.work and plan.work["m3_hours"] == "45"
+        assert plant.watched_week < plant.game.week - 1
+
+
+def run_without_plans(db, plant: Plant) -> None:
+    game = plant.game
+    run_week(db, game, game.week, choose_for_missing(game))
+
+
+def test_a_plan_left_alone_gives_way_to_the_results(open_browser) -> None:
+    key = new_plant(1)
+    page = open_floor(open_browser, key)
+    change(key, run_without_plans)
+    change(key, lambda db, plant: send_results(db, plant.game, 2))
+    let_it_look(page)
+    expect(page).to_have_url(re.compile(r"/(weeks/2/watch|reports/2)$"))
+
+
+def test_a_plan_closed_for_the_run_stays_on_screen(open_browser) -> None:
+    key = new_plant(1, weeks=1, is_watched=False)
+    page = open_page(open_browser, f"/s/{key}?stay=1")
+    wait_for_script(page)
+    change(key, run_without_plans)
+    let_it_look(page)
+    expect(page.locator("#plan[data-locked]")).to_be_attached()
+    expect(page).to_have_url(re.compile(rf"/s/{key}$"))
+
+
+def test_the_last_results_play_for_someone_who_is_waiting(open_browser) -> None:
+    key = new_plant(1)
+
+    def shorten(db, plant: Plant) -> None:
+        plant.game.weeks = 2
+
+    change(key, shorten)
+    change(key, lambda db, plant: send_all(db, plant.game))
+    page = open_floor(open_browser, key)
+
+    def end_it(db, plant: Plant) -> None:
+        run_week(db, plant.game, 2)
+        send_results(db, plant.game, 2)
+
+    change(key, end_it)
+    let_it_look(page)
+    expect(page).to_have_url(re.compile(r"/(weeks/2/watch|reports/2)$"))
+    expect(page.get_by_role("link", name="Plan", exact=True)).to_have_count(0)
 
 
 def test_motion_reduced_halfway_ends_the_week(open_browser) -> None:
@@ -200,6 +312,12 @@ def test_the_page_goes_on_when_the_mark_is_not_answered(open_browser, trouble) -
     page.route("**/watched", lambda route: route.abort())
     page.get_by_role("link", name=SKIP).click()
     on_the_report(page, 2)
+    page.unroute("**/watched")
+    page.get_by_role("link", name="Plan week 3").click()
+    expect(page.get_by_role("button", name="Send week 3 plan")).to_be_visible()
+    wait_for_script(page)
+    pick(page, "Rosa")
+    change_rosas_hours(page, key)
     assert trouble
     trouble.clear()
 

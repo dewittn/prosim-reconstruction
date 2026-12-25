@@ -4,6 +4,7 @@ import {
   askInHandAgain,
   noteForecast,
   noteTrial,
+  rememberHires,
   useTrials,
 } from "./carrying.js";
 import {
@@ -66,6 +67,7 @@ const files = keepWorkerFiles({
 });
 
 openFloor({ isOpen: true, fileOf: files.read });
+rememberHires();
 const main = document.querySelector("main");
 listen(main, files);
 useHands(main, sheet);

@@ -130,6 +130,7 @@ def watch_page(request: Request, plant: OwnPlant, db: Database, week: str) -> Re
             "filled_in": what_was_filled_in(plant, number),
             "played": {"week": asdict(played), "names": CREW},
             "next_page": report_link(plant, number),
+            "plan_page": f"/s/{plant.key}?stay=1",
             "without_scripts": f"/s/{plant.key}?view={View.CLASSIC}",
         },
         here=f"/reports/{number}",

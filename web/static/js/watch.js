@@ -45,7 +45,7 @@ let elapsed = 0;
 let before = null;
 let frame = -1;
 let shownDay = -1;
-let isLeaving = false;
+let destination = "";
 
 async function markWatched() {
   const body = new URLSearchParams({ week: shown });
@@ -58,10 +58,23 @@ async function markWatched() {
 }
 
 async function leaveFor(address) {
-  if (isLeaving) return;
-  isLeaving = true;
-  await markWatched();
-  location.replace(address);
+  const isLeaving = destination !== "";
+  destination = address;
+  if (!isLeaving) {
+    const isMarked = markWatched();
+    if (stillness.matches) showTheWay();
+    else await isMarked;
+  }
+  if (destination === address) location.replace(address);
+}
+
+function showTheWay() {
+  main.classList.add("still");
+  for (const each of document.querySelectorAll("[data-day]")) {
+    each.textContent = "Results are in";
+  }
+  places.line.textContent = "Opening the report.";
+  document.getElementById("skip").textContent = "Open the report";
 }
 
 function sign(place, body) {
@@ -196,7 +209,7 @@ function show() {
 }
 
 function play(now) {
-  if (isLeaving) return;
+  if (destination) return;
   elapsed += Math.min(LONGEST_STEP, now - (before ?? now));
   before = now;
   show();
@@ -206,7 +219,9 @@ function play(now) {
 
 document.addEventListener("click", (event) => {
   const link = event.target.closest(".tools a, #skip");
-  if (!link) return;
+  const isForTheBrowser =
+    event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  if (!link || isForTheBrowser) return;
   event.preventDefault();
   leaveFor(link.href);
 });

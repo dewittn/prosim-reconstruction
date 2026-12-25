@@ -115,10 +115,12 @@ export function forecastWords(page) {
     >`;
   }
   if (page.isWaiting) {
-    return "The site can't be reached, so this forecast is waiting. You can still change the plan.";
+    return html`The site can't be reached, so this forecast is waiting. You can
+    still change the plan.`;
   }
-  if (page.forecastProblem) return page.forecastProblem;
+  if (page.forecastProblem) return html`${page.forecastProblem}`;
   const short = page.forecast && runningShort(page);
   if (short) return html`<b class="bad">${short}</b>`;
-  return "This forecast uses your estimate of each worker, so it's only as good as those.";
+  return html`This forecast uses your estimate of each worker, so it's only as
+  good as those.`;
 }

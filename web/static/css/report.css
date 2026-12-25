@@ -184,22 +184,30 @@
     flex-basis: 100%;
   }
   .figures {
-    font-size: 16px;
+    font-size: 15px;
   }
   .figures :is(th, td) {
-    padding-left: 4px;
+    padding-left: 9px;
+  }
+  .figures thead th {
+    font-size: 13px;
+    line-height: 16px;
   }
   .departments .face {
     display: none;
   }
-  .departments .figures {
-    font-size: 15px;
-  }
-  .departments .figures :is(th, td) {
-    padding-left: 3px;
+  .departments .figures .machine {
+    width: 20px;
+    padding-inline: 0;
+    background: var(--well);
+    color: var(--quiet);
+    text-align: center;
   }
   .figures td:has(small) {
     white-space: normal;
+  }
+  .figures small {
+    white-space: nowrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {

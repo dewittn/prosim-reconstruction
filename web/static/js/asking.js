@@ -1,3 +1,5 @@
+const FROM_OUR_SCRIPTS = { "X-From-Script": "1" };
+
 export async function ask(address, limit, { signal, ...options } = {}) {
   const control = new AbortController();
   const stop = () => control.abort();
@@ -7,6 +9,7 @@ export async function ask(address, limit, { signal, ...options } = {}) {
     const answer = await fetch(address, {
       cache: "no-store",
       ...options,
+      headers: FROM_OUR_SCRIPTS,
       signal: control.signal,
     });
     const text = await answer.text();

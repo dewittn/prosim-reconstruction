@@ -22,7 +22,7 @@ from tests.browser.hands import (
     pick_up,
     sheet_of,
 )
-from tests.browser.pages import use_classic
+from tests.browser.pages import use_classic, wait_for_script
 from tests.rounds import plan_of
 from tests.site import typed_plan
 from web.games.models import PlanningHelp, Plant
@@ -138,6 +138,10 @@ def test_undoing_a_hire_leaves_the_machine_off(open_browser) -> None:
     drag_from_the_gate(page, 27, 5)
     drag_from_the_gate(page, 26, 3)
     assert sheet_of(page)["m3_hours"] == "40"
+    wait_until(lambda: saved_work(key).get("m3_operator") == "26", "Never saved")
+    page.reload()
+    wait_for_script(page)
+    pick(page, "June")
     page.get_by_role("button", name="Undo").click()
     expect(cell(page, 3)).to_have_accessible_name("Rosa, parts machine 3, not working")
     drag(page, 5, "gate")

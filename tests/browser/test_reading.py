@@ -80,6 +80,14 @@ def test_the_switch_goes_both_ways_on_every_tab(open_browser) -> None:
             assert page.url.endswith(tab), name
 
 
+PLAYS_AGAIN = """card => [card, card.querySelector('b')].flatMap(each => {
+  each.style.animation = 'none';
+  each.getAnimations();
+  each.style.animation = '';
+  return each.getAnimations().map(({ animationName }) => animationName);
+})"""
+
+
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("tab", ["reports/1", "reports/4", "standings"])
 def test_the_pages_fit_the_screen(open_browser, size, tab) -> None:
@@ -170,6 +178,7 @@ def test_sending_shows_the_card_only_once_it_is_sent(open_browser) -> None:
     card = page.locator(".timecard.just-sent")
     expect(card).to_contain_text("Week 2 plan")
     expect(card).to_be_in_viewport()
+    assert card.evaluate(PLAYS_AGAIN) == ["punch", "stamp"]
     wait_for_script(page)
     assert "sent" not in page.url
     page.reload()

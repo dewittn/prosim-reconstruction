@@ -115,7 +115,7 @@ async function look(news) {
       if (await hasNews(news, signal)) {
         const found = await fetchPage(address, LONGEST_LOOK, { signal });
         if (tabOf(found.page) === tabOf(document)) show(found.page);
-        else location.assign(found.address);
+        else location.assign(address);
       }
       noteReached();
     });

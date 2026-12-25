@@ -1,8 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
 import { factoryRooms } from "../../web/static/js/floor-rooms.js";
 import { followForecast } from "../../web/static/js/forecasts.js";
+import { forecastWords } from "../../web/static/js/load-board.js";
 import { viewCrew, viewStations } from "../../web/static/js/plan-view.js";
 import { truckWindow } from "../../web/static/js/room-windows.js";
+import { html } from "../../web/static/js/tags.js";
 import { stationWindow } from "../../web/static/js/worker-windows.js";
 
 const realFetch = globalThis.fetch;
@@ -135,6 +137,39 @@ test("the truck tells the new order and what is owed apart", () => {
   expect(plain(truckWindow(pageWith({}, { keepLink: "" })))).toContain(
     "New order Owed Late, each X 6,000 70",
   );
+});
+
+test("a worker nobody has seen has an empty file and a starting guess", () => {
+  const file = machine3(pageWith());
+  expect(file).toContain("Just a starting guess");
+  expect(file).toContain("Nobody has seen Rosa work yet.");
+  expect(file).not.toContain("Worked out");
+});
+
+test("a known worker's file holds the record and the pace shown by the rule", () => {
+  const page = pageWith({}, { fileOf: () => ({ estimate: "90", says: "" }) });
+  page.floor.workers[3].last_weeks = [
+    { week: 1, makes: "Z'", hours_worked: 38, good: 1201, rejects: 9 },
+  ];
+  page.floor.workers[3].worked_out = { week: 1, percent: 87 };
+  const file = machine3(page);
+  expect(file).toContain("of standard pace");
+  expect(file).toContain("1,201");
+  expect(file).not.toMatch(/Just a starting guess|Nobody has seen/);
+  expect(file).toContain("Worked out from week 1: 87%");
+});
+
+test("the words about the forecast are safe to put on the page", () => {
+  const told = (more) => {
+    const words = forecastWords(pageWith({}, more));
+    expect(words).toBeObject();
+    return `${html`${words}`}`.replace(/\s+/g, " ");
+  };
+  expect(told({ isWaiting: true })).toContain("The site can't be reached");
+  expect(told({ forecast: null })).toContain("it's only as good as those");
+  expect(told({ forecastProblem: "<i>No & no" })).toBe("&lt;i&gt;No &amp; no");
+  const machines = [{ worker: 3, runs_out_of: "raw materials" }];
+  expect(told({ forecast: { machines } })).toContain('<b class="bad">Rosa');
 });
 
 test("a forecast of an older plan is never used", async () => {

@@ -48,6 +48,10 @@
   color: var(--bad);
 }
 
+.still :is(.plant, .file, .loads, .days) {
+  display: none;
+}
+
 @media (max-width: 1180px) {
   .watching {
     grid-template-areas: "plant plant" "dock file";

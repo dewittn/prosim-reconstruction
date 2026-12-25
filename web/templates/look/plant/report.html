@@ -45,7 +45,7 @@
       {% if view.output %}<p>{{ view.output }}</p>{% endif %}
       <p id="place">{{ view.place }}</p>
       <div class="row">
-        {% if not game.is_over %}<a class="key go" href="{{ home }}">Plan week {{ game.week }}</a>{% endif %}
+        {% if not game.is_over %}<a class="key go" href="{{ home }}{% if view.week == game.week - 1 %}?stay=1{% endif %}">Plan week {{ game.week }}</a>{% endif %}
         {% if view.can_watch %}<a class="key replay" href="{{ watch_link }}">Watch week {{ view.week }} again</a>{% endif %}
         {% if weeks_played | length > 1 %}
         {{ look_back() }}
@@ -71,7 +71,7 @@
           <thead><tr><th scope="col"><span class="vh">Machine</span></th><th scope="col">Worker</th><th scope="col">Makes</th><th scope="col">Sched. hours</th><th scope="col">Hours worked</th><th scope="col">Good</th><th scope="col">Rejects</th>{% if view.has_expected %}<th scope="col">You expected</th>{% endif %}</tr></thead>
           <tbody>
             {% for row in rows %}
-            <tr><td>{{ row.number }}</td><th scope="row">{{ worker(row) }}</th><td>{{ chip(row.makes) }}</td><td>{{ "%g" | format(row.hours) }}</td><td{% if row.hours_worked < row.hours %} class="low"{% endif %}>{{ "%.1f" | format(row.hours_worked) }}</td><td class="main">{{ number(row.good) }}</td><td>{{ number(row.rejects) }}</td>{% if view.has_expected %}<td class="quiet">{{ number(row.expected) }}</td>{% endif %}</tr>
+            <tr><td class="machine">{{ row.number }}</td><th scope="row">{{ worker(row) }}</th><td>{{ chip(row.makes) }}</td><td>{{ "%g" | format(row.hours) }}</td><td{% if row.hours_worked < row.hours %} class="low"{% endif %}>{{ "%.1f" | format(row.hours_worked) }}</td><td class="main">{{ number(row.good) }}</td><td>{{ number(row.rejects) }}</td>{% if view.has_expected %}<td class="quiet">{{ number(row.expected) }}</td>{% endif %}</tr>
             {% endfor %}
           </tbody>
         </table>
