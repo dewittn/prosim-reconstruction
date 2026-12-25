@@ -92,6 +92,11 @@ const SAYS = {
     `The plan for week ${floor.week} was different from yours. Still to change: ${placesIn(others)}. Put it back, or change it yourself.`,
 };
 
+const SAYS_AGAIN = {
+  worker: ({ name, place, rules }) =>
+    `You put ${name} on ${place}. Anyone can be moved the same way: open their machine, press "Pick up", then choose where they go (with a mouse, you can just drag them). Hiring costs ${money(rules.hiring_cost)}.`,
+};
+
 const INSTEAD = {
   material: ({ amount }, typed) =>
     `The regular order ${typed.trim() ? `says ${typed.trim()}` : "is empty"}. Make it ${amount}.`,
@@ -140,6 +145,13 @@ export function whatLouSays(step, facts, values) {
   const { name, others } = step;
   const known = about(facts, values);
   const wait = WAITS_FOR[name]?.(known);
+  if (step.isSeenAgain) {
+    return {
+      says: (SAYS_AGAIN[name] ?? SAYS[name])(known, others),
+      waits: wait ? `Done: ${wait}.` : "",
+      isAboutTheBox: true,
+    };
+  }
   const isTaken = name === "worker" && known.isSomeoneElseThere;
   const kept = others.length ? "Your other changes are kept. " : "";
   const instead = whatIsThereNow(step, known, facts.week_1, values);
@@ -166,6 +178,17 @@ function orderWords({ coming }) {
 
 const hoursIn = (hours) => Number(hours.toFixed(1));
 
+function workingLines(worker) {
+  const { good, rejects, hours, rate } = worker;
+  const { made, anHour, pace } = workingOf(worker);
+  const inAnHour = Number(anHour.toFixed(2));
+  return [
+    `${good} + ${rejects} = ${made} pieces.`,
+    `${made} ÷ ${hoursIn(hours)} = ${inAnHour} an hour.`,
+    `${inAnHour} ÷ ${rate} × 100 = ${pace}% of standard pace.`,
+  ];
+}
+
 const READS = {
   made: ({ slowed }) => ({
     says: `This is week 1's report. Good pieces can be used, and rejects are lost. A machine can lose hours to changing over, repairs or missing material: ${placeName(slowed.machine)} was set for ${slowed.hours} hours and worked ${slowed.hours_worked}.`,
@@ -187,18 +210,14 @@ const READS = {
       `Divide by the standard pace for ${worker.makes}, ${worker.rate} an hour, and multiply by 100.`,
     ],
   }),
-  wrong: ({ worker, answer }) => {
-    const { made, anHour, pace } = workingOf(worker);
-    const inAnHour = Number(anHour.toFixed(2));
-    return {
-      says: `It isn't ${answer}%. Here's the working:`,
-      lines: [
-        `${worker.good} + ${worker.rejects} = ${made} pieces.`,
-        `${made} ÷ ${hoursIn(worker.hours)} = ${inAnHour} an hour.`,
-        `${inAnHour} ÷ ${worker.rate} × 100 = ${pace}% of standard pace.`,
-      ],
-    };
-  },
+  wrong: ({ worker, answer }) => ({
+    says: `It isn't ${answer}%. Here's the working:`,
+    lines: workingLines(worker),
+  }),
+  solved: ({ worker }) => ({
+    says: `Here's how ${worker.name}'s pace works out:`,
+    lines: workingLines(worker),
+  }),
   file: ({ worker, answer }) => ({
     says: `That's right: ${answer}%. Every worker has a file for your own estimate, and the forecast uses it. Choose ${worker.name} in the table to open the file.`,
   }),

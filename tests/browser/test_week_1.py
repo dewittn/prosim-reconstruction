@@ -4,16 +4,11 @@ import pytest
 from playwright.sync_api import Page, Route, expect
 
 from tests.browser.floors import let_time_pass, pick, type_in, wait_until
+from tests.browser.guide import RINGED, fits, lou_says, new_game, press, scrolled
 from tests.browser.hands import cell, drag_from_the_gate
-from tests.browser.pages import OUT_OF_SIGHT, open_page, wait_for_script
+from tests.browser.pages import open_page, wait_for_script
 from tests.guided import week_1_plan
 
-RINGED = """() => [...document.querySelectorAll('main *')]
-  .filter(each => getComputedStyle(each).animationName === 'beckon'
-    || getComputedStyle(each).outlineColor === 'rgb(255, 193, 59)')
-  .filter(each => getComputedStyle(each).outlineStyle === 'solid')
-  .map(each => each.id || each.dataset.room || each.dataset.machine
-    || each.dataset.check || each.className)"""
 COUNT_WHAT_LOU_SAYS = """() => {
   window.timesLouSpoke = 0;
   new MutationObserver(() => { window.timesLouSpoke += 1; }).observe(
@@ -39,40 +34,13 @@ SHOWN_ABOVE_LOU = """place => {
   const lou = document.querySelector('.lou').getBoundingClientRect().top;
   return Math.min(bottom, lou) - Math.max(top, 0);
 }"""
+FOCUSED = "document.activeElement.outerHTML"
 UNDER_LOU = """() => {
   const box = document.activeElement.getBoundingClientRect();
   const lou = document.querySelector('.lou').getBoundingClientRect();
   return box.bottom > lou.top && box.top < lou.bottom
     && box.right > lou.left && box.left < lou.right;
 }"""
-
-
-def new_game(open_browser, **options) -> Page:
-    page = open_page(open_browser, "/solo/new", **options)
-    page.get_by_label("Company name").fill("Harbor Works")
-    page.get_by_role("button", name="Start the game").click()
-    page.get_by_role("button", name="Show me around").click()
-    wait_for_script(page)
-    return page
-
-
-def lou_says(page: Page, text: str) -> None:
-    expect(page.locator("[data-says]")).to_contain_text(text)
-
-
-def press(page: Page, name: str) -> None:
-    page.locator(".lou").get_by_role("button", name=name).click()
-
-
-def fits(page: Page) -> None:
-    assert page.evaluate(OUT_OF_SIGHT) == []
-
-
-def scrolled(page: Page) -> None:
-    before = None
-    while (now := page.evaluate("scrollY")) != before:
-        before = now
-        page.wait_for_timeout(100)
 
 
 def saved_place(page: Page) -> None:
@@ -214,9 +182,11 @@ def test_practice_by_touch_on_a_phone(open_browser) -> None:
     lou_says(page, "set the hours to 40")
     type_in(page, "Hours", "40")
     lou_says(page, "Train while working")
-    for control in page.locator(".file :is(button, input), .dock button").all():
-        control.focus()
-        assert not page.evaluate(UNDER_LOU), control
+    page.locator(".file :is(button, input)").first.focus()
+    run = page.get_by_role("button", name="Run week 1")
+    while not run.evaluate("button => button === document.activeElement"):
+        page.keyboard.press("Tab")
+        assert not page.evaluate(UNDER_LOU), page.evaluate(FOCUSED)
     tap_what_lou_shows()
     explained(page, tap)
     page.get_by_role("button", name="Run week 1").tap()

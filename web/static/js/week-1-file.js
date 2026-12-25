@@ -11,6 +11,7 @@ import {
 } from "./floor-page.js";
 import {
   afterEachPress,
+  backKey,
   bringLouIntoView,
   firstInSight,
   goodbye,
@@ -39,8 +40,9 @@ import { keepWorkerFiles } from "./worker-files.js";
 
 const main = document.querySelector("main");
 const sheet = document.getElementById("plan");
-const { worker, is_practice: isPractice } = facts.week_1;
+const { home, worker, is_practice: isPractice } = facts.week_1;
 let now = { place: facts.week_1.place, answer: facts.week_1.answer };
+let isLookingBack = false;
 
 if (isPractice) {
   sheet.elements.files.value = recallFiles();
@@ -69,8 +71,10 @@ const isDone = () => {
   return isSaved && isWrittenIn(now, estimate);
 };
 
+const isAtTheEnd = () => isDone() && !isLookingBack;
+
 const find = () =>
-  isDone()
+  isAtTheEnd()
     ? ""
     : firstInSight([
         `#estimate-${worker.number}`,
@@ -79,8 +83,9 @@ const find = () =>
 
 function follow() {
   if (!isBeingPressed()) {
-    const hasEstimate = isDone();
-    const { says } = whatLouReads(hasEstimate ? "goodbye" : "write", {
+    if (!isDone()) isLookingBack = false;
+    const isOver = isAtTheEnd();
+    const { says } = whatLouReads(isOver ? "goodbye" : "write", {
       worker,
       answer: now.answer,
       is_practice: isPractice,
@@ -88,11 +93,26 @@ function follow() {
     });
     speak(
       html`<p data-key="says">${says}</p>`,
-      html`${!hasEstimate && key("show me", "Show me")}`,
+      html`${backKey(true)} ${isLookingBack && key("next", "Next", "go")}
+      ${!isOver && key("show me", "Show me")}`,
     );
-    sayGoodbye(hasEstimate);
+    sayGoodbye(isOver);
   }
   ringAround(find());
+}
+
+function lookBack(isBack) {
+  isLookingBack = isBack;
+  follow();
+}
+
+async function goBack() {
+  if (isAtTheEnd()) {
+    lookBack(true);
+    return;
+  }
+  await files.saveBeforeLeaving();
+  location.assign(`${home}/report#back`);
 }
 
 sendAlong(waysOut, files);
@@ -100,7 +120,11 @@ openFloor({ isOpen: false, keepsFiles: true, fileOf: files.read });
 if (viewPage().selection.isUnchosen) look({ worker: worker.number });
 bringLouIntoView();
 listen(main, files);
-listenToKeys({ "show me": () => show(document.querySelector(find())) });
+listenToKeys({
+  back: goBack,
+  next: () => lookBack(false),
+  "show me": () => show(document.querySelector(find())),
+});
 afterEachPress(follow);
 afterEachDraw(follow);
 follow();

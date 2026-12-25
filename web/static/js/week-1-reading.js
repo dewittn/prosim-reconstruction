@@ -42,8 +42,21 @@ export const tryAgain = (now) => ({ ...now, answer: "" });
 
 export const moveOn = (now) => ({ ...now, place: "goodbye", answer: "" });
 
+const isRight = (worker, answer) =>
+  Math.abs(answer - workingOf(worker).pace) <= CLOSE_ENOUGH;
+
+export function pathTo(now, worker) {
+  const before = PLACES.slice(0, PLACES.indexOf(now.place));
+  const isSolved = now.answer !== "" && isRight(worker, Number(now.answer));
+  const seen = isSolved
+    ? before.map((place) => (place === "sum" ? "solved" : place))
+    : before.filter((place) => place !== "file");
+  return [...seen, viewReading(now)];
+}
+
+export const sumAgain = (now) => ({ ...now, place: "sum", answer: "" });
+
 export function giveAnswer(now, worker, answer) {
-  const isRight = Math.abs(answer - workingOf(worker).pace) <= CLOSE_ENOUGH;
-  const place = isRight ? "file" : "sum";
+  const place = isRight(worker, answer) ? "file" : "sum";
   return { ...now, place, answer: String(answer).slice(0, LONGEST_ANSWER) };
 }

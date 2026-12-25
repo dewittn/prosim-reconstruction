@@ -84,7 +84,7 @@ uvicorn web.app:app
 Then open http://localhost:8000. There are two ways to play:
 
 - **Start a class.** A teacher names the class, picks 12, 16, 20 or 24 weeks and pastes the students' names. Every student gets their own plant and a private link to it, and the teacher gets a link to a page with all of them. Each week the students send their plans, the teacher runs the week for everyone, checks the results and sends them back. The teacher also sets the class rules: when plans are due, who sees the standings, what a missing plan does, whether the week runs by itself, whether students see forecasts, whether they are told how fast each worker is, and whether they use the floor, Classic or both.
-- **Play alone** against one to three computer rivals, for 8 or 16 weeks. A new game offers to show you around: Lou, the foreman, sets up week 1 with you, plays it and reads its report with you, down to working out how fast one worker is. It takes about five minutes and can be left at any time. Your game starts at week 2 either way. Pressing the button runs the week, plays it on the floor and opens the report.
+- **Play alone** against one to three computer rivals, for 8 or 16 weeks. A new game offers to show you around: Lou, the foreman, sets up week 1 with you, plays it and reads its report with you, down to working out how fast one worker is. You can step back to anything you missed. It takes about five minutes and can be left at any time. Your game starts at week 2 either way. Pressing the button runs the week, plays it on the floor and opens the report.
 
 A plant can be run in two ways, with a switch between them on every page. Both edit the same plan:
 
