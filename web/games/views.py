@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from web.games.classes import FIRST_WEEK
-from web.games.models import Plant, PlantView, View
+from web.games.models import PlanningHelp, Plant, PlantView, View
 from web.games.problems import FieldProblem, NoResults, ViewIsFixed
 from web.games.saving import all_or_nothing, wait_for_turn
 
@@ -12,6 +12,13 @@ def can_switch(plant: Plant) -> bool:
 
 def view_of(plant: Plant) -> View:
     return View(plant.view if can_switch(plant) else plant.game.plant_view)
+
+
+def has_forecasts(plant: Plant) -> bool:
+    game = plant.game
+    return (
+        game.planning_help == PlanningHelp.SHOW and game.plant_view != PlantView.CLASSIC
+    )
 
 
 def choose_view(db: Session, plant: Plant, choice: str) -> None:

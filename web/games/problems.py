@@ -99,7 +99,7 @@ class FileChangedElsewhere(Problem):
 
 class ForecastsHidden(Problem):
     def __init__(self) -> None:
-        super().__init__("Your teacher has turned forecasts off for this class.")
+        super().__init__("This class plays without forecasts.")
 
 
 class ViewIsFixed(Problem):

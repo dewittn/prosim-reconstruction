@@ -1,9 +1,12 @@
 import json
+import re
 from collections.abc import Iterator
+from html import unescape
 
 import pytest
 
 from prosim.config import defaults
+from prosim.config.schema import get_default_config
 from prosim.models import operators
 from tests.rounds import a_class, play_weeks, send_all, set_clock
 from tests.saved_games import use_new_database
@@ -12,10 +15,12 @@ from web.database.session import get_db_context
 from web.games import student_forecasts, teacher_forecasts
 from web.games.links import find_plant
 from web.games.running import run_week
+from web.student_floor import work_out
 
 KEY = "a-key-for-this-test"
 OTHER_WORKER = {"quality_tier": 1, "training_level": 9, "proficiency": 0.63}
 OTHER_LUCK = 77
+FIRST_PACE = 7300
 SECRET_NAMES = {
     "pace",
     "efficiency",
@@ -81,11 +86,14 @@ def names_in(value: object) -> Iterator[str]:
             yield from names_in(each)
 
 
-@pytest.mark.parametrize(
+STAGES = pytest.mark.parametrize(
     ("weeks", "is_run", "last_week"),
     [(1, False, 16), (2, False, 16), (1, True, 16), (3, False, 4)],
     ids=["open", "truck week", "being run", "over"],
 )
+
+
+@STAGES
 def test_no_answer_to_a_student_depends_on_a_secret(
     client, tmp_path, monkeypatch, weeks, is_run, last_week
 ) -> None:
@@ -108,14 +116,72 @@ def test_no_answer_to_a_student_depends_on_a_secret(
         assert first == second
 
 
-def test_nothing_told_to_a_student_is_named_after_a_secret(client) -> None:
-    play(1, False, 16)
-    facts = 0
-    for answer in tries(client, KEY):
-        if answer.headers.get("content-type") == "application/json" and answer.text:
+def give_everyone_a_pace_of_their_own() -> dict[int, int]:
+    rules = get_default_config().production
+    rates = {**rules.parts_rates, **rules.assembly_rates}
+    with get_db_context() as db:
+        plant = find_plant(db, KEY)
+        company = plant.company
+        for report in company.reports:
+            for row in report.production.all_machines:
+                if row.operator_id:
+                    row.production, row.rejects = 9000.0, 1000.0
+                    pace = (FIRST_PACE + row.operator_id) / 100
+                    row.productive_hours = 10_000 / rates[row.part_type] / pace
+        plant.company = company
+        return {
+            number: worked.percent
+            for number in company.workforce.operators
+            if (worked := work_out(company, number))
+        }
+
+
+def facts_in(said: str) -> Iterator[object]:
+    held = re.findall(r"<script[^>]*data-facts>(.*?)</script>", said, re.DOTALL)
+    yield from map(json.loads, held)
+    for chart in re.findall(r'data-chart="(.*?)"', said):
+        drawn = json.loads(unescape(chart))
+        for company in drawn["lines"]:
+            del company["efficiency"]
+        yield drawn
+
+
+def paces_in(value: object) -> Iterator[object]:
+    if isinstance(value, dict):
+        yield from (value[name] for name in value if name == "worked_out")
+        value = list(value.values())
+    if isinstance(value, list):
+        for each in value:
+            yield from paces_in(each)
+
+
+@STAGES
+def test_no_pace_and_no_secret_is_told_even_after_the_game(
+    client, weeks, is_run, last_week
+) -> None:
+    play(weeks, is_run, last_week)
+    paces = give_everyone_a_pace_of_their_own()
+    assert len(set(paces.values())) == len(paces) >= 9
+    assert min(paces.values()) > FIRST_PACE
+    written = [f"{pace:,}" for pace in paces.values()] + [
+        text
+        for pace in paces.values()
+        for text in (str(pace), f"{pace / 100:.2f}", f"{pace / 100:.1f}")
+    ]
+    a_pace = re.compile(rf"(?<![\d.,])({'|'.join(map(re.escape, written))})(?!\d)")
+    told, facts = [], 0
+    for answer in tries(client, KEY, 2 + weeks):
+        if not answer.url.path.startswith("/s/") or not answer.text:
+            continue
+        found = a_pace.search(answer.text)
+        assert not found, (str(answer.url), answer.text[found.start() - 80 :][:120])
+        is_json = answer.headers.get("content-type") == "application/json"
+        for value in [answer.json()] if is_json else facts_in(answer.text):
             facts += 1
-            assert not SECRET_NAMES & set(names_in(json.loads(answer.text)))
+            told += paces_in(value)
+            assert not SECRET_NAMES & set(names_in(value)), answer.url
     assert facts > 20
+    assert told and set(told) == {None}
 
 
 def test_a_students_link_never_asks_for_the_teachers_forecast(

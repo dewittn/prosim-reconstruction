@@ -5,12 +5,13 @@ from typing import Any
 from prosim.config.schema import get_default_config
 from web.game_calendar import CalendarWeek, calendar_of, when_line
 from web.games import clock
-from web.games.models import Kind, PlanningHelp, Plant
+from web.games.models import Kind, Plant
 from web.games.plan_form import read_plan
 from web.games.plans import MOST_TYPED_IN_ONE_BOX
 from web.games.problems import PlanProblem
 from web.games.running import is_past_due
 from web.games.student_forecasts import forecast_plan
+from web.games.views import has_forecasts
 from web.games.worker_files import LONGEST_NOTE, estimates_of
 from web.student_floor import view_floor
 from web.student_week import Stage, StudentWeek
@@ -84,7 +85,7 @@ def _sign(plant: Plant, this_week: StudentWeek) -> Sign | None:
 
 
 def _forecast(plant: Plant, values: Mapping[str, str]) -> dict[str, Any] | None:
-    if plant.game.planning_help == PlanningHelp.HIDE:
+    if not has_forecasts(plant):
         return None
     company = plant.company
     try:

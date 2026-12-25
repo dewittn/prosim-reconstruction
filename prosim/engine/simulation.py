@@ -348,6 +348,7 @@ class Simulation:
             weekly_costs=build_cost_report(weekly_cost_report),
             cumulative_costs=build_cost_report(cumulative_cost_report),
             production=build_production_report(production_result),
+            trained_workers=staffing.trained,
             inventory=build_inventory_report(inventory),
             pending_orders=build_pending_orders_report(order_book),
             demand_x=build_demand_report(demand_schedule, shipping_week, "X"),

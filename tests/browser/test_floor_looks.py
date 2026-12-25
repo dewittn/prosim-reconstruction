@@ -15,11 +15,10 @@ from tests.browser.floors import (
 from tests.browser.pages import (
     wait_for_script,
 )
-from tests.rounds import plan_of
+from tests.rounds import keep_file, plan_of
 from tests.site import typed_plan
 from web.games.models import Plant
 from web.games.sending import save_work, send_plan
-from web.games.worker_files import save_file
 
 SEND = "Send week 2 plan"
 OUT_OF_PLACE = """() => {
@@ -51,7 +50,7 @@ def name_it_long(db, plant: Plant) -> None:
     plant.company_name = "W" * 40
     plant.student_name = "Maximiliana " * 5
     for worker in range(1, 10):
-        save_file(db, plant, worker, estimate="200", note="W" * 60)
+        keep_file(db, plant, worker, estimate="200", note="W" * 60)
 
 
 def make_mistakes(db, plant: Plant) -> None:

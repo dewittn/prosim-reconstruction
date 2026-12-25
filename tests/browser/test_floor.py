@@ -18,7 +18,7 @@ from tests.browser.pages import (
     use_classic,
     wait_for_script,
 )
-from tests.rounds import choose_for_missing, plan_of
+from tests.rounds import choose_for_missing, keep_file, plan_of
 from tests.site import typed_plan
 from web.database.session import get_db_context
 from web.games.links import find_plant
@@ -27,7 +27,6 @@ from web.games.plans import PLAN_FIELDS
 from web.games.rules import choose_planning_help
 from web.games.running import run_week, send_results
 from web.games.sending import save_work, send_plan
-from web.games.worker_files import save_file
 
 SEND = "Send week 2 plan"
 
@@ -259,7 +258,7 @@ def test_two_windows_never_lose_a_worker_file(open_browser, trouble) -> None:
     page = open_floor(open_browser, key)
     pick(page, "Rosa, parts machine 3")
     estimate = page.get_by_label("Your estimate")
-    change(key, lambda db, plant: save_file(db, plant, 3, estimate="130", note="Hm"))
+    change(key, lambda db, plant: keep_file(db, plant, 3, estimate="130", note="Hm"))
     estimate.fill("90")
     estimate.blur()
     news = page.locator(".file-news")
@@ -268,7 +267,7 @@ def test_two_windows_never_lose_a_worker_file(open_browser, trouble) -> None:
     page.get_by_role("button", name="Keep mine").click()
     wait_until(lambda: file_on(key, 3) == (90, "Hm"), "Mine was not kept")
 
-    change(key, lambda db, plant: save_file(db, plant, 3, estimate="131"))
+    change(key, lambda db, plant: keep_file(db, plant, 3, estimate="131"))
     estimate.fill("91")
     estimate.blur()
     page.get_by_role("button", name="Use the other").click()

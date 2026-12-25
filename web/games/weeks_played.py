@@ -4,10 +4,10 @@ from enum import StrEnum
 from prosim.config.schema import get_default_config
 from prosim.models.report import MachineProduction, WeeklyReport
 from web.games.forecasting import what_ran_out
-from web.games.models import PlanningHelp, Plant
+from web.games.models import Plant
 from web.games.results import PRODUCTS, truck_fill
 from web.games.student_forecasts import PARTS, expected_output
-from web.games.views import has_playback
+from web.games.views import has_forecasts, has_playback
 
 
 class What(StrEnum):
@@ -106,9 +106,7 @@ def view_week_played(plant: Plant, week: int) -> WeekPlayed | None:
 
 def _expected(plant: Plant, report: WeeklyReport) -> dict[int, int]:
     plan = plant.plan_for(report.week)
-    if plan is None or plan.estimates is None:
-        return {}
-    if plant.game.planning_help == PlanningHelp.HIDE:
+    if plan is None or plan.estimates is None or not has_forecasts(plant):
         return {}
     return expected_output(report, plan.estimates)
 

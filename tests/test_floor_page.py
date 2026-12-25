@@ -4,7 +4,14 @@ import re
 import pytest
 
 from prosim.config.schema import get_default_config
-from tests.rounds import a_class, choose_for_missing, play_weeks, send_all, set_clock
+from tests.rounds import (
+    a_class,
+    choose_for_missing,
+    keep_file,
+    play_weeks,
+    send_all,
+    set_clock,
+)
 from tests.site import new_solo, typed_plan, words
 from web.database.session import get_db_context
 from web.games.models import PlanningHelp, PlantView, View
@@ -15,7 +22,6 @@ from web.games.rules import (
 )
 from web.games.running import run_week, send_results
 from web.games.sending import save_work
-from web.games.worker_files import save_file
 
 
 @pytest.fixture
@@ -97,7 +103,7 @@ def test_a_refused_plan_opens_with_its_mistakes(client, db) -> None:
 
 def test_the_first_forecast_is_the_one_the_site_gives(client, db) -> None:
     [plant] = a_class(db, 1, View.FLOOR).plants
-    save_file(db, plant, 3, estimate="131")
+    keep_file(db, plant, 3, estimate="131")
     page = open_floor(client, plant)
     asked = client.post(f"/s/{plant.key}/forecast", data={"week": 2, **boxes_on(page)})
     assert facts_on(page)["forecast"] == asked.json()
@@ -184,7 +190,7 @@ def test_prices_and_waits_come_from_the_settings(client, db) -> None:
 def test_names_cannot_break_out_of_the_facts(client, db) -> None:
     [plant] = a_class(db, 1, View.FLOOR).plants
     play_weeks(db, plant.game, 1)
-    save_file(db, plant, 3, note="</script><script>alert(1)</script>")
+    keep_file(db, plant, 3, note="</script><script>alert(1)</script>")
     page = open_floor(client, plant)
     assert "<script>alert" not in page
     assert facts_on(page)["floor"]["workers"]["3"]["note"].startswith("</script>")

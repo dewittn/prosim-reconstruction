@@ -8,7 +8,7 @@ from prosim.engine.simulation import Simulation
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
 from prosim.models.operators import Department, Operator, Workforce
-from tests.rounds import SAME_LUCK, a_class
+from tests.rounds import SAME_LUCK, a_class, keep_file, play_weeks
 from tests.saved_games import a_plan, every_row
 from tests.site import new_solo, typed_plan
 from web.database.session import get_db_context
@@ -16,11 +16,10 @@ from web.games import running
 from web.games.crew import CREW
 from web.games.forecasting import rules_without_breakdowns
 from web.games.models import Plant
-from web.games.rules import choose_planning_help
+from web.games.rules import choose_planning_help, choose_plant_view
 from web.games.running import run_week, send_results
 from web.games.sending import send_plan, take_back
 from web.games.student_forecasts import forecast_plan, foresee, what_a_student_knows
-from web.games.worker_files import save_file
 
 ORDER_OF_A_TRUCK = {"demand_this_week", "ending_inventory"}
 COST_OF_AN_ORDER = {"demand_penalty", "products_carrying"}
@@ -231,7 +230,7 @@ def ask(client, plant: Plant, **changes: str):
 
 def test_the_address_answers_for_any_plan_and_saves_nothing(client, db) -> None:
     [plant] = a_class(db, 1).plants
-    save_file(db, plant, 3, estimate="90")
+    keep_file(db, plant, 3, estimate="90")
     before = every_row()
     answer = ask(client, plant, m9_operator="26", m1_training="1")
     assert answer.status_code == 200
@@ -258,10 +257,38 @@ def test_an_answer_that_cannot_be_given_says_why(client, db) -> None:
         409,
         True,
     )
-    choose_planning_help(db, game, "hide")
-    hidden = ask(client, plant)
+    for week in ["", "0", "-1", "soon"]:
+        unclear = client.post(
+            f"/s/{plant.key}/forecast", data={**typed_plan(2), "week": week}
+        )
+        assert unclear.status_code == 422
+        assert unclear.json()["mistakes"] == {
+            "week": "Say which week this plan is for."
+        }
+
+
+@pytest.mark.parametrize(
+    ("choose", "choice"),
+    [(choose_planning_help, "hide"), (choose_plant_view, "classic")],
+)
+def test_a_class_without_forecasts_is_told_none(client, db, choose, choice) -> None:
+    game = a_class(db, 1)
+    [plant] = game.plants
+    play_weeks(db, game, 1)
+    played = f"/s/{plant.key}/weeks/2"
+    plan = typed_plan(3)
+    address = f"/s/{plant.key}/forecast"
+    assert client.post(address, data=plan).status_code == 200
+    rows = client.get(played).json()["machines"]
+    assert None not in {row["expected"] for row in rows}
+    choose(db, game, choice)
+    hidden = client.post(address, data=plan)
     assert hidden.status_code == 403
-    assert set(hidden.json()) == {"problem"}
+    assert hidden.json() == {"problem": "This class plays without forecasts."}
+    rows = client.get(played).json()["machines"]
+    assert {row["expected"] for row in rows} == {None}
+    floor = client.get(f"/s/{plant.key}/floor").json()
+    assert floor["shows_forecasts"] is False
 
 
 def give_whole_paces(plant: Plant) -> dict[int, int]:
@@ -283,13 +310,13 @@ def test_a_right_guess_is_what_happens_on_the_site(client, db, monkeypatch) -> N
     paces = give_whole_paces(plant)
     db.commit()
     for worker, pace in paces.items():
-        save_file(db, plant, worker, estimate=str(pace))
+        keep_file(db, plant, worker, estimate=str(pace))
     monkeypatch.setattr(running, "get_default_config", rules_without_breakdowns)
     plan = typed_plan(2, raw_materials_regular="0", m2_part_type="3", m5_hours="60")
     forecast = client.post(f"/s/{plant.key}/forecast", data=plan).json()
     send_plan(db, plant, 2, plan)
     for worker in paces:
-        save_file(db, plant, worker, estimate="40")
+        keep_file(db, plant, worker, estimate="40")
     run_week(db, game, 2)
     send_results(db, game, 2)
 
@@ -302,16 +329,12 @@ def test_a_right_guess_is_what_happens_on_the_site(client, db, monkeypatch) -> N
     assert any(row["runs_out_of"] for row in forecast["machines"])
     assert any(row["setup_hours"] for row in forecast["machines"])
 
-    choose_planning_help(db, game, "hide")
-    played = client.get(f"/s/{plant.key}/weeks/2").json()
-    assert {row["expected"] for row in played["machines"]} == {None}
-
 
 def test_a_sent_plan_keeps_the_estimates_it_was_sent_with(client, db) -> None:
     [plant] = a_class(db, 1).plants
-    save_file(db, plant, 3, estimate="90")
+    keep_file(db, plant, 3, estimate="90")
     send_plan(db, plant, 2, typed_plan(2))
-    save_file(db, plant, 3, estimate="60")
+    keep_file(db, plant, 3, estimate="60")
     db.expire_all()
     assert plant.plan_for(2).estimates == {3: 90}
     take_back(db, plant, 2)
@@ -322,9 +345,13 @@ def test_a_sent_plan_keeps_the_estimates_it_was_sent_with(client, db) -> None:
 
 def test_a_solo_plan_keeps_its_estimates_too(client, db) -> None:
     link = new_solo(client)
-    client.post(f"{link}/workers", data={"worker": "3", "estimate": "90"})
+    client.post(
+        f"{link}/workers", data={"worker": "3", "estimate": "90", "based_on": "0"}
+    )
     assert client.post(f"{link}/plan", data=typed_plan(2)).status_code == 303
-    client.post(f"{link}/workers", data={"worker": "3", "estimate": "60"})
+    client.post(
+        f"{link}/workers", data={"worker": "3", "estimate": "60", "based_on": "1"}
+    )
     plant = db.scalars(select(Plant).where(Plant.key == link[3:])).one()
     assert json.loads(plant.plan_for(2).estimates_json) == {"3": 90}
     assert client.get(f"{link}/weeks/2").json()["machines"][2]["expected"] > 0

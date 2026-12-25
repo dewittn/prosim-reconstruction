@@ -37,9 +37,11 @@ def save(client, plant: Plant, **form: str):
 
 
 def test_the_crew_is_28_people_with_their_own_names() -> None:
-    assert list(CREW) == list(range(1, 29))
-    assert len(set(CREW.values())) == 28
-    assert (CREW[1], CREW[26]) == ("Walt", "June")
+    names = (
+        "Walt Ines Rosa Gus Mabel Theo Nadia Earl Pim Otis Fern Hank Dot Cruz Vera"
+        " Moe Lena Rudy Opal Bert Gwen Ray Sal Iris Abe June Kip Nell"
+    )
+    assert dict(enumerate(names.split(), start=1)) == CREW
 
 
 def test_the_floor_starts_from_week_1(client, db) -> None:
@@ -91,6 +93,32 @@ def test_the_gate_knows_who_is_off_and_who_has_left(client, db) -> None:
     assert (walt["weeks_worked"], walt["weeks_in_training"]) == (3, 2)
 
 
+def test_only_those_who_were_in_training_are_told_as_trained(client, db) -> None:
+    game = a_class(db, 1)
+    [plant] = game.plants
+    twice = {"m1_operator": "3", "m3_hours": "0", "m3_training": "1"}
+    missing = {"m4_operator": "82", "m4_training": "1", "m5_training": "1"}
+    send_plan(db, plant, 2, typed_plan(2, **twice, **missing))
+    run_week(db, game, 2)
+    send_results(db, game, 2)
+    company = plant.company
+    report = company.reports[-1]
+    assert report.weekly_costs.overhead.training_cost == 200
+    before = floor(client, plant)["workers"]
+    last = {number: worker["last_weeks"] for number, worker in before.items()}
+    assert last["3"][-1]["machine"] == 1
+    trained = {
+        number
+        for number, weeks in last.items()
+        if weeks and weeks[-1]["week"] == 2 and weeks[-1]["in_training"]
+    }
+    assert trained == {"5"}
+    report.trained_workers = None
+    plant.company = company
+    db.commit()
+    assert floor(client, plant)["workers"] == before
+
+
 def test_only_the_last_three_weeks_are_on_file(client, db) -> None:
     game = a_class(db, 1)
     play_weeks(db, game, 4)
@@ -101,6 +129,8 @@ def test_only_the_last_three_weeks_are_on_file(client, db) -> None:
 
 def test_a_file_keeps_an_estimate_and_a_note(client, db) -> None:
     [ana, ben] = a_class(db, 2).plants
+    save(client, ben, worker="3", estimate="70", note="Mine", based_on="0")
+    bens = floor(client, ben)["workers"]["3"]
     first = save(client, ana, worker="3", estimate="90", note="Fast?", based_on="0")
     assert first.json()["file"] == {
         "worker": 3,
@@ -108,16 +138,18 @@ def test_a_file_keeps_an_estimate_and_a_note(client, db) -> None:
         "note": "Fast?",
         "mark": "1",
     }
-    assert save(client, ana, worker="3", note="Slow").json()["file"]["estimate"] == 90
+    noted = save(client, ana, worker="3", note="Slow", based_on="1")
+    assert noted.json()["file"]["estimate"] == 90
     rosa = floor(client, ana)["workers"]["3"]
     assert (rosa["estimate"], rosa["note"], rosa["mark"]) == (90, "Slow", "2")
-    assert floor(client, ben)["workers"]["3"]["estimate"] is None
-    cleared = save(client, ana, worker="3", estimate="").json()["file"]
+    cleared = save(client, ana, worker="3", estimate="", based_on="2").json()["file"]
     assert (cleared["estimate"], cleared["note"]) == (None, "Slow")
+    assert floor(client, ben)["workers"]["3"] == bens
+    assert (bens["estimate"], bens["note"], bens["mark"]) == (70, "Mine", "1")
 
 
 def test_an_older_window_never_covers_a_newer_file(client, db) -> None:
-    [plant] = a_class(db, 1, view=View.FLOOR).plants
+    [plant] = a_class(db, 1).plants
     save(client, plant, worker="3", estimate="90", based_on="0")
     refused = save(client, plant, worker="3", estimate="60", based_on="0")
     assert refused.status_code == 409
@@ -129,6 +161,13 @@ def test_an_older_window_never_covers_a_newer_file(client, db) -> None:
     mark = refused.json()["file"]["mark"]
     pressed_again = save(client, plant, worker="3", estimate="60", based_on=mark)
     assert pressed_again.json()["file"]["estimate"] == 60
+    unmarked = save(client, plant, worker="3", estimate="70")
+    assert (unmarked.status_code, list(unmarked.json()["mistakes"])) == (
+        422,
+        ["based_on"],
+    )
+    assert "Nothing was saved" in unmarked.json()["problem"]
+    assert floor(client, plant)["workers"]["3"]["estimate"] == 60
 
 
 @pytest.mark.parametrize(
@@ -141,8 +180,8 @@ def test_an_older_window_never_covers_a_newer_file(client, db) -> None:
     ],
 )
 def test_a_file_refuses_what_it_cannot_use(client, db, form, field) -> None:
-    [plant] = a_class(db, 1, view=View.FLOOR).plants
-    answer = save(client, plant, **form)
+    [plant] = a_class(db, 1).plants
+    answer = save(client, plant, **form, based_on="0")
     assert (answer.status_code, list(answer.json()["mistakes"])) == (422, [field])
     assert plant.worker_files == []
 

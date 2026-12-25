@@ -31,9 +31,9 @@ def save_file(
     db: Session,
     plant: Plant,
     worker: int,
+    based_on: str,
     estimate: str | None = None,
     note: str | None = None,
-    based_on: str | None = None,
 ) -> None:
     if worker not in CREW:
         raise FieldProblem("worker", f"Pick a worker from 1 to {max(CREW)}.")
@@ -50,7 +50,7 @@ def save_file(
         )
         if new == old:
             return
-        if based_on is not None and based_on != mark_of_file(file):
+        if based_on != mark_of_file(file):
             raise FileChangedElsewhere
         if file is None:
             file = WorkerFile(worker=worker, saves=0)

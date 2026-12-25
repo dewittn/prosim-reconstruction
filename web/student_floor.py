@@ -7,8 +7,8 @@ from prosim.models.opening import trained_in_opening_week
 from prosim.models.report import MachineProduction, WeeklyReport
 from web.games.classes import FIRST_WEEK
 from web.games.crew import CREW
-from web.games.models import PlanningHelp, Plant, WorkerPace
-from web.games.views import can_switch, view_of
+from web.games.models import Plant, WorkerPace
+from web.games.views import can_switch, has_forecasts, view_of
 from web.games.worker_files import STARTING_GUESS, file_of, mark_of_file
 
 WEEKS_ON_FILE = 3
@@ -95,7 +95,7 @@ def view_floor(plant: Plant) -> Floor:
         weeks=game.weeks,
         view=view_of(plant),
         can_switch=can_switch(plant),
-        shows_forecasts=game.planning_help == PlanningHelp.SHOW,
+        shows_forecasts=has_forecasts(plant),
         watched_week=plant.watched_week,
         starting_guess=STARTING_GUESS,
         raw_materials=round(stock.raw_materials.beginning),
@@ -146,7 +146,7 @@ def _workers(plant: Plant, company: Company) -> dict[int, Worker]:
             last_weeks=record[-WEEKS_ON_FILE:],
             weeks_worked=len(record),
             weeks_in_training=sum(week.in_training for week in record),
-            worked_out=_work_out(company, number) if shows_pace else None,
+            worked_out=work_out(company, number) if shows_pace else None,
         )
     return workers
 
@@ -162,7 +162,7 @@ def _standing(company: Company, number: int) -> Standing:
 def _records(plant: Plant, company: Company) -> dict[int, list[WeekOfWork]]:
     records: dict[int, list[WeekOfWork]] = {}
     for report in company.reports:
-        trained = _sent_to_training(plant, report)
+        trained = _trained(plant, report)
         for row in report.production.all_machines:
             if row.operator_id:
                 records.setdefault(row.operator_id, []).append(
@@ -179,15 +179,23 @@ def _records(plant: Plant, company: Company) -> dict[int, list[WeekOfWork]]:
     return records
 
 
-def _sent_to_training(plant: Plant, report: WeeklyReport) -> frozenset[int]:
+def _trained(plant: Plant, report: WeeklyReport) -> frozenset[int]:
     if report.week < FIRST_WEEK:
         return trained_in_opening_week()
+    if report.trained_workers is not None:
+        return frozenset(report.trained_workers)
     plan = plant.plan_for(report.week)
-    decisions = plan.decisions if plan else None
-    return frozenset(decisions.operators_training if decisions else ())
+    if plan is None or plan.decisions is None:
+        return frozenset()
+    rows = report.production.all_machines
+    return frozenset(
+        row.operator_id
+        for row, asked in zip(rows, plan.decisions.machine_decisions, strict=True)
+        if asked.send_for_training
+    )
 
 
-def _work_out(company: Company, number: int) -> WorkedOut | None:
+def work_out(company: Company, number: int) -> WorkedOut | None:
     for report in reversed(company.reports):
         for row in report.production.all_machines:
             if row.operator_id == number and row.productive_hours:

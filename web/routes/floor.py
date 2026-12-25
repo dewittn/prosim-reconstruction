@@ -9,7 +9,7 @@ from starlette.datastructures import FormData
 
 from web.dependencies import Database
 from web.forms import Form, text, whole_number
-from web.games.models import PlanningHelp, Plant
+from web.games.models import Plant
 from web.games.plan_form import read_plan
 from web.games.plans import why_not_open
 from web.games.problems import (
@@ -21,7 +21,7 @@ from web.games.problems import (
     Problem,
 )
 from web.games.student_forecasts import forecast_plan
-from web.games.views import choose_view, mark_watched, view_of
+from web.games.views import choose_view, has_forecasts, mark_watched, view_of
 from web.games.weeks_played import view_week_played
 from web.games.worker_files import estimates_of, file_of, mark_of_file, save_file
 from web.routes.plant import SettledPlant
@@ -94,10 +94,12 @@ def week_played(plant: SettledPlant, week: str) -> Response:
 @_answers
 def forecast(plant: SettledPlant, form: Form) -> Response:
     game = plant.game
-    if game.planning_help == PlanningHelp.HIDE:
+    if not has_forecasts(plant):
         raise ForecastsHidden
     typed = {field: text(form, field) for field in form}
     week = whole_number(typed.get("week", ""))
+    if week < 1:
+        raise FieldProblem("week", "Say which week this plan is for.")
     if week != game.week or game.is_over:
         raise why_not_open(game, week)
     company = plant.company
@@ -109,6 +111,11 @@ def forecast(plant: SettledPlant, form: Form) -> Response:
 @_answers
 def change_worker_file(plant: SettledPlant, db: Database, form: Form) -> Response:
     worker = whole_number(text(form, "worker"))
+    based_on = _if_sent(form, "based_on")
+    if based_on is None:
+        raise FieldProblem(
+            "based_on", "Nothing was saved. Open this page again, then try once more."
+        )
     try:
         save_file(
             db,
@@ -116,7 +123,7 @@ def change_worker_file(plant: SettledPlant, db: Database, form: Form) -> Respons
             worker,
             estimate=_if_sent(form, "estimate"),
             note=_if_sent(form, "note"),
-            based_on=_if_sent(form, "based_on"),
+            based_on=based_on,
         )
     except FileChangedElsewhere as problem:
         newer = {"problem": problem.message, "file": _file(plant, worker)}
