@@ -1550,7 +1550,7 @@ There were 28 numbered workers. Every company started with 1 to 9 and could hire
 
 ### Still Open
 
-- The abilities of the other 16 workers. The 2004 sheets hold figures for 10, 11, 13 and 19 (82%, 67%, 76%, 91%), after an unknown amount of training.
+- The abilities of the other 16 workers (#32 has a likely answer). The 2004 sheets hold figures for 10, 11, 13 and 19 (82%, 67%, 76%, 91%), after an unknown amount of training.
 - The highest hours the original allowed.
 
 ### References
@@ -1697,6 +1697,91 @@ $28,909 is what the products of week 1 come to at the round amounts, X $3.22, Y 
 
 ---
 
+## 32. A Spanish Descendant of PROSIM Survives, and Its Worker Table Fits Our 28 Workers
+
+**Date Discovered**: December 2026
+
+**Category**: Core Mechanic
+
+> **Engine status**: NOT applied. The engine still uses the older estimates for workers 10 to 28.
+
+### The Discovery
+
+SIMPRO, a Spanish-language simulator sold by Michelsen Labsag, is PROSIM under another name. Its public user manual lists all 28 workers, with the days each had worked, the days each had trained and a rating. Together with our training table, that list predicts the pace of all twelve workers the 2004 files give a first pace for.
+
+The manual names neither PROSIM nor its authors. That one comes from the other is inferred from the rules they share.
+
+### Evidence
+
+**1. The same game at other prices.** SIMPRO plays in days, PROSIM III in weeks.
+
+| Rule | SIMPRO | PROSIM III |
+|---|---|---|
+| Products and parts | X, Y, Z from X', Y', Z' | The same |
+| Raw material per part | 1, 2, 3 | 1, 2, 3 |
+| Regular and rush orders | 3 periods, 1 period | The same |
+| Truck | Every 3rd period, with fines and backorders | The same |
+| Workers | 28, hired by writing their number | The same |
+| Left off the sheet | Suspended, then let go on the 3rd day | Laid off, then let go in the 2nd week |
+| Least and most hours | 4 and 12 of a normal 8 | 20 of a normal 40. 60 is the most seen |
+| Efficiency | Standard cost / actual cost | The same (#25) |
+| Machines | 4 and 4 | 4 and 5 |
+| One finished product takes | Its own part only | Nested parts (#20) |
+
+**2. The worker table.** The two columns of days are the row and column of the training matrix (#4): days worked without training pick the row, and days of training pick the column. The rating is a factor on top.
+
+| Worker | Days without, with training | Rating | Matrix | Predicted | Seen |
+|---|---|---|---|---|---|
+| 1 | 1, 2 | Average | 81 | 81% | 83% |
+| 2 | 8, 1 | Good | 67 | 70% | 71% |
+| 3 | 5, 6 | Excellent | 111 | 122% | 122% |
+| 4 | 4, 1 | Good | 65 | 68% | 67% |
+| 5 | 4, 1 | Average | 65 | 65% | 65% |
+| 6 | 5, 7 | Poor | 114 | 91% | 91% |
+| 7 | 7, 7 | Fair | 115 | 104% | 104% |
+| 8 | 1, 1 | Average | 63 | 63% | 61% |
+| 9 | 1, 1 | Average | 63 | 63% | 64% |
+| 13 | 3, 0 | Excellent | 21 | 23% | 25% |
+| 18 | 1, 1 | Excellent | 63 | 69% | 68% |
+| 26 | 3, 1 | Excellent | 64 | 70% | 72% |
+
+The average miss is 1.1 points. With the 28 people shuffled at random, none of 20,000 tries came as close, and the average miss was 22.5 points.
+
+The factors are fitted to these twelve workers: poor 0.80, fair 0.90, average 1.00, good 1.05, excellent 1.10. The days are not fitted. Worker 13 is the only one of the three hired who had never been trained, and the only one who started at about 25%.
+
+**3. The other 16 workers**, days without and with training:
+
+| Worker | Days | Rating | Worker | Days | Rating |
+|---|---|---|---|---|---|
+| 10 | 3, 2 | Average | 20 | 4, 2 | Average |
+| 11 | 8, 0 | Average | 21 | 3, 1 | Average |
+| 12 | 4, 2 | Poor | 22 | 2, 1 | Good |
+| 14 | 0, 2 | Fair | 23 | 5, 1 | Fair |
+| 15 | 2, 4 | Poor | 24 | 1, 1 | Average |
+| 16 | 3, 1 | Good | 25 | 0, 5 | Poor |
+| 17 | 7, 1 | Fair | 27 | 5, 2 | Average |
+| 19 | 2, 2 | Good | 28 | 3, 3 | Fair |
+
+### Implications
+
+1. The rows of the training matrix, which we called quality tiers, look like days or weeks already worked without training.
+2. Workers 10 to 28 could be set from evidence instead of estimates.
+3. SIMPRO's manual gives period Spanish wording for the game's terms.
+4. SIMPRO's prices, machines and recipes differ, so its other rules are hints, not evidence for PROSIM III.
+
+### Still Open
+
+- Whether the workers without a 2004 pace were the same in PROSIM III.
+- The exact factor for each rating. Within a rating, the seen factors spread by up to 0.11.
+- How SIMPRO came from PROSIM. The advanced manual, which this one refers to for worker ratings and training, has not been found.
+
+### References
+
+- Michelsen Labsag Ltd., *Gerencia de Operaciones, Manual del Usuario, Básico* (SIMPRO), figure 2.3: https://labsag.co.uk/manuales_v6/Manual_Simpro_Basico_Usuario.pdf (read December 2026. It is copyrighted, so no copy is kept here)
+- Discoveries #4, #23, #25, #28; `prosim/config/defaults.py` (`TRAINING_MATRIX`, `WORKERS`)
+
+---
+
 ## Future Discoveries Needed
 
 ### High Priority
@@ -1709,7 +1794,7 @@ $28,909 is what the products of week 1 come to at the round amounts, X $3.22, Y 
 
 ### Medium Priority
 
-5. **Hired operator generation**: Each number from 10 to 28 is a fixed person (#28). What are the abilities of the 16 nobody left first-week data for?
+5. **Hired operator generation**: Each number from 10 to 28 is a fixed person (#28). What are the abilities of the 16 nobody left first-week data for? #32 has a likely answer
 6. **Training progression**: Exact weeks required per training level
 7. **Demand generation seed**: How is randomness seeded?
 8. **Contact Chao-Hsien Chu**: Author may have source code or documentation
@@ -1748,6 +1833,7 @@ $28,909 is what the products of week 1 come to at the round amounts, X $3.22, Y 
 | Dec 2026 | #20 to #23 and #25 to #29 applied to the engine, parsers and documents (feature 001). |
 | Dec 2026 | #30 applied to the engine. The spread of the real order (300) is an assumption. |
 | Dec 2026 | Added #31: week 1 printed $28,913 but week 2 counts on from $28,909, and the order of regular orders fits three reused slots (inferred). Applied to the printed report. |
+| Dec 2026 | Added #32: SIMPRO, a Spanish descendant of PROSIM, lists all 28 workers, and the list fits the twelve we can check. Engine NOT changed. |
 
 ---
 

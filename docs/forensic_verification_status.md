@@ -116,7 +116,7 @@ To measure **DECS→REPT accuracy** (not component accuracy) beyond the one repl
 | Pace = training matrix × proficiency | ⚠️ PARTIAL | 80% | Each worker's pace is the same in every company (Discovery #28). How it splits into tier, level and proficiency is an estimate |
 | Fixed operator profiles (ops 1-9) | ✅ VERIFIED | 90% | Cross-game REPT analysis + XTC constants (note: both XTC files are the SAME game — see key_discoveries.md #14) |
 | Starting operator pace (61% to 122% in week 1) | ✅ VERIFIED | 95% | week1.txt (Discovery #23). Starting levels are estimates |
-| Hired workers (numbers 10 to 28) | ⚠️ PARTIAL | 90% | The same person in every company, hired by number for $300 (Discovery #28). First-week pace known for 13, 18 and 26 only; the other abilities are estimates |
+| Hired workers (numbers 10 to 28) | ⚠️ PARTIAL | 90% | The same person in every company, hired by number for $300 (Discovery #28). First-week pace known for 13, 18 and 26 only; the other abilities are estimates. SIMPRO lists likely ones for all of them, not applied (Discovery #32) |
 | XTC Float2 component meaning | 🟡 PARTIAL | 60% | Fixed-at-hire efficiency-band coefficient (Jul 2026, see #14); exact formula open |
 | Training progression (one level for each week of training) | ⚠️ PARTIAL | 65% | Inferred from matrix |
 
@@ -322,6 +322,7 @@ Pace         = Training matrix [tier][level] × Proficiency
 - Workers 1 to 9 start part-trained. Their first-week pace is known from `week1.txt` (Discovery #23).
 - Workers 10 to 28 are hired by scheduling their number. Only 13, 18 and 26 have a known first week.
 - Tier, starting level and proficiency can't be separated from the reports, so every profile in `prosim/config/defaults.py:WORKERS` is marked as an estimate.
+- SIMPRO's worker table predicts all twelve known first paces within 2.2 points (Discovery #32). The engine doesn't use it yet.
 
 **Cross-Reference**: `docs/algorithms.md` Section 3
 
@@ -556,7 +557,7 @@ uv run pytest tests/validation/test_against_original.py -v -k "reject"
 
 ### Medium Priority (Edge Cases)
 
-5. **Hired Operator Stats**: Each number from 10 to 28 is a fixed person (Discovery #28). What are the abilities of the 16 with no known first week?
+5. **Hired Operator Stats**: Each number from 10 to 28 is a fixed person (Discovery #28). What are the abilities of the 16 with no known first week? Discovery #32 has a likely answer.
 6. **Training Progression**: Exact formula for advancing training levels (weeks required per level?)
 7. ~~**Equipment Usage per-department split**~~ **RESOLVED (Discovery #22)**: $20 per scheduled hour, $40 on assembly machine 5.
 8. **Raw-material per-type prices**: Only the weighted-average unit price (~$1.1416) is derived; the individual X'/Y'/Z' RM prices remain unresolved.
