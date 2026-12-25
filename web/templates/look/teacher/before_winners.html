@@ -1,0 +1,14 @@
+{% extends "look/base.html" %}
+{% block title %}Show the winners? - PROSIM{% endblock %}
+{% block window %}
+<section class="win">
+  <header class="bar"><h1>Show the winners?</h1></header>
+  <div class="in">
+    <p>Your class rule is that students see only their own place. The next page shows everyone who can see this screen which companies came first, second and third, with their efficiency. It doesn't show students' names.</p>
+    <div class="row">
+      <form method="post" action="winners"><button class="key go" name="do" value="show">Show the winners</button></form>
+      <form action="standings"><button class="key">Go back</button></form>
+    </div>
+  </div>
+</section>
+{% endblock %}

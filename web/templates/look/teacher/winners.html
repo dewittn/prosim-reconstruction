@@ -1,0 +1,32 @@
+{% extends "look/base.html" %}
+{% block title %}Winners - {{ game.name }} - PROSIM{% endblock %}
+{% block extras %}
+<link rel="stylesheet" href="/static/css/hud.css">
+<link rel="stylesheet" href="/static/css/podium.css">
+<script type="module" src="/static/js/winners.js"></script>
+{% endblock %}
+{% block page %}
+<main class="stage" data-podium="{{ podium | tojson | forceescape }}">
+  <canvas data-stage aria-hidden="true"></canvas>
+  <div class="leave">
+    <button class="key" type="button" data-scripted data-whole-screen>Full screen</button>
+    <form action="standings"><button class="key">Leave</button></form>
+  </div>
+  <header class="banner">
+    <h1>{{ game.name }}</h1>
+    <p>{% set companies = game.plants | length %}{{ companies }} {{ "company" if companies == 1 else "companies" }}, {{ game.weeks }} weeks</p>
+  </header>
+  <ol class="plates{% if steps | length == 1 and steps[0].is_crowded %} alone{% endif %}" style="--steps: {{ steps | length }}" data-plates>
+    {% for step in steps %}
+    <li class="place-{{ step.place }}{% if step.is_crowded %} crowded{% endif %}" data-plate="{{ step.place }}" data-said="{{ step.said }}">
+      <p class="nth">{{ step.title }}</p>
+      <div class="who">
+        {% for winner in step.winners %}<p><b>{{ winner.name }}</b>{% if winner.student %}<span>{{ winner.student }}</span>{% endif %}</p>{% endfor %}
+        <strong>{{ "%.1f" | format(step.efficiency) }}%</strong>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="vh" role="status" data-said-aloud></p>
+</main>
+{% endblock %}

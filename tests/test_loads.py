@@ -82,6 +82,7 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/t/{key}/rules": [f"{teacher_link}/rules"],
         "/t/{key}/weeks/{week}": [f"{finished_class}/weeks/2"],
         "/t/{key}/results.csv": [f"{finished_class}/results.csv"],
+        "/t/{key}/winners": [f"{finished_class}/winners"],
         "/s/{key}/game": [f"{finished}/game"],
         "/s/{key}": [solo, ana, ben, cal, solo_floor],
         "/s/{key}/plan": [],

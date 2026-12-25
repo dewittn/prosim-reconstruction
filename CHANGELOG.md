@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - An end to the game. On the floor, a finished plant opens on "How it went": the place, the efficiency by week, every truck and its fine, and a key for each week's report. Classic opens on the final standings. Both say which weeks were run without the student's plan
+- A podium at the end of the game. A crane lowers third, second and first place onto their steps, then come night and fireworks. It opens "How it went", in a class and in a solo game, and the teacher can put the winners on the big screen. It follows the class rule on names: if students see only their own place, "How it went" has no podium, and the big screen asks the teacher first. On a device set to less motion it appears finished
 - A finished class's teacher can download the results as a CSV file, look back at any week, and start a new class
 - Play again, for a solo game: a new game with the same company, rivals and length, new luck and its own link
 - The floor: a picture of the factory that runs the plant. Every box of the Classic sheet can be set from it. Workers trade places by dragging, by touch or with the keyboard, and are hired and laid off at the gate

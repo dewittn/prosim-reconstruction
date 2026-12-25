@@ -87,7 +87,7 @@ export function studentLooks(number) {
   };
 }
 
-export function drawPerson(pen, { hasGlasses, ...looks }) {
+export function drawPerson(pen, { hasGlasses, ...looks }, x, y) {
   const extras = hasGlasses ? ["glasses"] : [];
-  drawFigure(pen, { ...looks, extras, overalls: looks.shirt }, -1, 0);
+  drawFigure(pen, { ...looks, extras, overalls: looks.shirt }, x, y);
 }

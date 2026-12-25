@@ -9,6 +9,7 @@ const CRATES = {
 
 export const PRODUCTS = ["X", "Y", "Z"];
 export const productColor = (product) => CRATES[product].base;
+export const lightColor = (product) => CRATES[product].light;
 
 export function fill(pen, color, x, y, width = 1, height = 1) {
   pen.fillStyle = color;

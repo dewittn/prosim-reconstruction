@@ -11,26 +11,33 @@ const RIVALS = {
   aggressive: { light: "#DDBE8E", dark: "#B79764", coat: "#8F6E3C" },
 };
 
-function drawRobot(pen, { light, dark, coat }) {
-  fill(pen, LINE, 6, 0, 2, 3);
-  fill(pen, ANTENNA, 6, 0, 2, 1);
-  fill(pen, LINE, 1, 3, 12, 8);
-  fill(pen, light, 2, 4, 10, 6);
-  fill(pen, dark, 2, 9, 10, 1);
-  fill(pen, LINE, 3, 5, 8, 3);
-  fill(pen, EYES, 4, 6, 2, 1);
-  fill(pen, EYES, 8, 6, 2, 1);
-  fill(pen, LINE, 2, 11, 10, 8);
-  fill(pen, coat, 3, 12, 8, 6);
-  fill(pen, light, 5, 13, 4, 2);
+function drawRobot(pen, { light, dark, coat }, x, y) {
+  fill(pen, LINE, x + 7, y, 2, 3);
+  fill(pen, ANTENNA, x + 7, y, 2, 1);
+  fill(pen, LINE, x + 2, y + 3, 12, 8);
+  fill(pen, light, x + 3, y + 4, 10, 6);
+  fill(pen, dark, x + 3, y + 9, 10, 1);
+  fill(pen, LINE, x + 4, y + 5, 8, 3);
+  fill(pen, EYES, x + 5, y + 6, 2, 1);
+  fill(pen, EYES, x + 9, y + 6, 2, 1);
+  fill(pen, LINE, x + 3, y + 11, 10, 8);
+  fill(pen, coat, x + 4, y + 12, 8, 6);
+  fill(pen, light, x + 6, y + 13, 4, 2);
+}
+
+export const isShort = (who) => who in RIVALS;
+
+export function drawSomeone(pen, who, x, y) {
+  const [kind, number] = who.split("-");
+  if (isShort(who)) drawRobot(pen, RIVALS[who], x, y);
+  else {
+    const looks = kind === "teacher" ? TEACHER : studentLooks(Number(number));
+    drawPerson(pen, looks, x, y);
+  }
 }
 
 export function drawFace(canvas, who) {
   canvas.width = 14;
   canvas.height = 14;
-  const pen = canvas.getContext("2d");
-  const [kind, number] = who.split("-");
-  if (kind === "student") drawPerson(pen, studentLooks(Number(number)));
-  else if (kind === "teacher") drawPerson(pen, TEACHER);
-  else drawRobot(pen, RIVALS[who]);
+  drawSomeone(canvas.getContext("2d"), who, -1, 0);
 }

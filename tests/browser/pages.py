@@ -17,7 +17,7 @@ HIDE = (
     " {{value: '{}', configurable: true}})"
 )
 OUT_OF_SIGHT = """() => [...document.querySelectorAll('.hud *, .win, .win *')]
-  .filter(each => !each.closest('.scroll, .vh, svg'))
+  .filter(each => !each.closest('.scroll, .vh, svg, .finish > canvas'))
   .filter(each => each.getBoundingClientRect().right > innerWidth)
   .map(each => each.outerHTML.slice(0, 80))"""
 
