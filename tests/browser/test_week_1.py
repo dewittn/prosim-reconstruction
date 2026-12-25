@@ -419,14 +419,21 @@ def test_leaving_the_report_waits_for_no_place(open_browser) -> None:
     page.reload()
     expect(page).to_have_url(re.compile("/week-1/report$"))
     wait_for_script(page)
-    asked = []
-    page.route("**/reading", lambda route: asked.append(route.request.post_data))
+    asked: list[Route] = []
+    leaving: list[Route] = []
+    page.route("**/reading", asked.append)
+    page.route("**/week-1", leaving.append)
     for _ in range(4):
         press(page, "Next")
     lou_says(page, "Try it for Mabel")
-    press(page, "Skip to week 2")
+    skip = page.locator(".lou").get_by_role("button", name="Skip to week 2")
+    skip.click(no_wait_after=True)
+    page.wait_for_timeout(100)
+    asked[0].fulfill(json={"place": "cost"})
+    page.wait_for_timeout(300)
+    leaving[0].continue_()
     expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
-    assert asked == ["place=cost&answer="]
+    assert [route.request.post_data for route in asked] == ["place=cost&answer="]
 
 
 def test_only_the_newest_place_is_sent_after_the_first(open_browser) -> None:
@@ -483,6 +490,7 @@ def test_the_browser_asks_before_a_file_is_lost(open_browser, trouble) -> None:
     page = new_game(open_browser, width=1440, height=900)
     cell(page, 5).click()
     page.get_by_label("Your estimate").fill("900")
+    page.get_by_label("Your estimate").press("Tab")
     let_time_pass(page, 1500)
     expect(page.locator(".file")).to_contain_text("Enter a whole number from 5 to 200")
     asked = []
@@ -491,9 +499,10 @@ def test_the_browser_asks_before_a_file_is_lost(open_browser, trouble) -> None:
         asked.append(dialog.type)
         dialog.dismiss()
 
-    page.once("dialog", stay)
+    page.on("dialog", stay)
     page.close(run_before_unload=True)
     wait_until(lambda: page.evaluate("1") and asked == ["beforeunload"], "No question")
     trouble[:] = [each for each in trouble if "422" not in each]
     press(page, "Skip to week 2")
     expect(page.get_by_role("button", name="Run week 2")).to_be_visible()
+    assert asked == ["beforeunload"]
