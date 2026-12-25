@@ -1,10 +1,3 @@
-"""
-Decision validation for PROSIM.
-
-Validates weekly decisions before they are processed by the simulation.
-Provides helpful error messages for invalid inputs.
-"""
-
 from dataclasses import dataclass, field
 
 from prosim.config.schema import ProsimConfig, SimulationConfig, get_default_config
@@ -14,8 +7,6 @@ from prosim.models.decisions import Decisions, MachineDecision
 
 @dataclass
 class ValidationError:
-    """A single validation error."""
-
     field: str
     message: str
     value: str | None = None
@@ -32,33 +23,26 @@ class ValidationError:
 
 @dataclass
 class ValidationResult:
-    """Result of validating decisions."""
-
     valid: bool
     errors: list[ValidationError] = field(default_factory=list)
     warnings: list[ValidationError] = field(default_factory=list)
 
     @classmethod
     def success(cls) -> "ValidationResult":
-        """Create a successful validation result."""
         return cls(valid=True)
 
     @classmethod
     def failure(cls, errors: list[ValidationError]) -> "ValidationResult":
-        """Create a failed validation result."""
         return cls(valid=False, errors=errors)
 
     def add_error(self, error: ValidationError) -> None:
-        """Add an error and mark as invalid."""
         self.errors.append(error)
         self.valid = False
 
     def add_warning(self, warning: ValidationError) -> None:
-        """Add a warning (doesn't affect validity)."""
         self.warnings.append(warning)
 
     def merge(self, other: "ValidationResult") -> None:
-        """Merge another result into this one."""
         self.errors.extend(other.errors)
         self.warnings.extend(other.warnings)
         if not other.valid:
@@ -87,7 +71,6 @@ def validate_decisions(
 
 
 def _validate_week(decisions: Decisions, company: Company) -> ValidationResult:
-    """Validate decision week matches company week."""
     result = ValidationResult(valid=True)
 
     if decisions.week != company.current_week:
@@ -113,10 +96,8 @@ def _validate_week(decisions: Decisions, company: Company) -> ValidationResult:
 
 
 def _validate_budgets(decisions: Decisions) -> ValidationResult:
-    """Validate budget values."""
     result = ValidationResult(valid=True)
 
-    # Quality budget validation
     if decisions.quality_budget < 0:
         result.add_error(
             ValidationError(
@@ -134,7 +115,6 @@ def _validate_budgets(decisions: Decisions) -> ValidationResult:
             )
         )
 
-    # Maintenance budget validation
     if decisions.maintenance_budget < 0:
         result.add_error(
             ValidationError(
@@ -156,10 +136,8 @@ def _validate_budgets(decisions: Decisions) -> ValidationResult:
 
 
 def _validate_orders(decisions: Decisions, company: Company) -> ValidationResult:
-    """Validate order quantities."""
     result = ValidationResult(valid=True)
 
-    # Raw materials validation
     if decisions.raw_materials_regular < 0:
         result.add_error(
             ValidationError(
@@ -178,7 +156,6 @@ def _validate_orders(decisions: Decisions, company: Company) -> ValidationResult
             )
         )
 
-    # Parts orders validation
     parts = decisions.part_orders
     for part_type, value in [
         ("x_prime", parts.x_prime),
@@ -271,17 +248,6 @@ def validate_decisions_with_messages(
     decisions: Decisions,
     company: Company,
 ) -> tuple[bool, list[str]]:
-    """Validate decisions and return simple message list.
-
-    Convenience function for CLI usage.
-
-    Args:
-        decisions: Decisions to validate
-        company: Current company state
-
-    Returns:
-        Tuple of (valid, list of error/warning messages)
-    """
     result = validate_decisions(decisions, company)
 
     messages = []

@@ -1,22 +1,3 @@
-"""
-REPT file parser for PROSIM simulation.
-
-Parses report output files in the original PROSIM format.
-
-File format (space-separated values, reconstructed from original files):
-    Line 1: [Company] [Week] [Parts_machines] [Assembly_machines] [?]
-    Lines 2-11: Cost data (weekly X, Y, Z, Total; cumulative X, Y, Z, Total)
-        - Labor, Setup, Repair, RM, Parts, Equip, Parts Carrying, Products Carrying, Demand Penalty, Subtotal
-    Line 12: [Weekly Total] [Cumulative Total]
-    Lines 13-14: Overhead costs (weekly 8 values; cumulative 8 values)
-    Lines 15-23: Production per machine (9 lines)
-    Line 24: Raw materials (Beginning, Received, Used, Ending)
-    Lines 25-31: Pending orders (WeekDue, Amount pairs)
-    Lines 32-37: Parts and products inventory
-    Lines 38-40: Demand estimates
-    Lines 41-42: Performance metrics (weekly, cumulative)
-"""
-
 from pathlib import Path
 from typing import TextIO
 
@@ -46,8 +27,6 @@ EMPTY_MACHINE_ROW = "0 1 0 0. 0. 0."
 
 
 class REPTParseError(Exception):
-    """Error parsing a REPT file."""
-
     def __init__(self, message: str, line_number: int | None = None) -> None:
         self.line_number = line_number
         if line_number is not None:
@@ -56,12 +35,10 @@ class REPTParseError(Exception):
 
 
 def _parse_floats(line: str) -> list[float]:
-    """Parse a line of space-separated float values."""
     return [float(x.strip().rstrip(".")) for x in line.split() if x.strip()]
 
 
 def _parse_ints(line: str) -> list[int]:
-    """Parse a line of space-separated int values."""
     return [int(float(x.strip().rstrip("."))) for x in line.split() if x.strip()]
 
 
@@ -100,36 +77,14 @@ def _machine_rows(machines: list[MachineProduction], count: int) -> list[str]:
 
 
 def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
-    """Parse a REPT file into a WeeklyReport object.
-
-    Args:
-        source: File path, path object, or file-like object containing REPT data
-
-    Returns:
-        Parsed WeeklyReport object
-
-    Raises:
-        REPTParseError: If the file format is invalid
-        FileNotFoundError: If source is a path and file doesn't exist
-
-    Example:
-        >>> report = parse_rept("archive/data/REPT12.DAT")
-        >>> report.company_id
-        12
-        >>> report.week
-        2
-    """
-    # Get lines from source
     if isinstance(source, (str, Path)):
         with open(source, encoding="utf-8") as f:
             lines = f.read().splitlines()
     else:
         lines = source.read().splitlines()
 
-    # Strip carriage returns (Windows line endings)
     lines = [line.replace("\r", "").strip() for line in lines]
 
-    # Filter out empty lines
     lines = [line for line in lines if line]
 
     if len(lines) < 42:
@@ -141,11 +96,8 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
     company_id = header[0]
     week = header[1]
 
-    # Lines 2-11: Cost data (10 cost categories)
-    # Each line has 8 values: Weekly(X, Y, Z, Total), Cumulative(X, Y, Z, Total)
     cost_lines = [_parse_floats(lines[i]) for i in range(1, 11)]
 
-    # Create product costs from cost lines
     weekly_x = ProductCosts(
         product_type="X",
         labor=cost_lines[0][0],
@@ -220,11 +172,8 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
         demand_penalty=cost_lines[8][6],
     )
 
-    # Line 12: Total costs [Weekly, Cumulative]
     totals = _parse_floats(lines[11])
 
-    # Lines 13-14: Overhead costs
-    # 8 values each: Quality, Maint, Training, Hiring, Layoff, RM Carry, Order, Fixed
     weekly_overhead_values = _parse_floats(lines[12])
     cumulative_overhead_values = _parse_floats(lines[13])
 
@@ -271,7 +220,6 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
         assembly_department=machine_rows[SIMULATION["parts_machines"] :],
     )
 
-    # Line 24: Raw materials [Beginning, Received, Used, Ending]
     rm_values = _parse_floats(lines[23])
     raw_materials = RawMaterialsReport(
         beginning_inventory=rm_values[0],
@@ -280,8 +228,6 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
         ending_inventory=rm_values[3],
     )
 
-    # Lines 25-31: Pending orders (7 order slots)
-    # Format: [WeekDue] [Amount] pairs (0 if empty)
     pending_orders: list[PendingOrderReport] = []
     order_types = [
         "Raw Materials (Exp)",
@@ -304,8 +250,6 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
                 )
             )
 
-    # Lines 32-37: Parts and products inventory
-    # Parts X': Beginning, Received, Used, Produced, Ending
     parts_x_values = _parse_floats(lines[31])
     products_x_values = _parse_floats(lines[32])
     parts_y_values = _parse_floats(lines[33])
@@ -369,7 +313,6 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
         products_z=products_z,
     )
 
-    # Lines 38-40: Demand estimates (X, Y, Z)
     demand_x_values = _parse_floats(lines[37])
     demand_y_values = _parse_floats(lines[38])
     demand_z_values = _parse_floats(lines[39])
@@ -393,7 +336,6 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
         total_demand=demand_z_values[2],
     )
 
-    # Lines 41-42: Performance metrics (weekly, cumulative)
     weekly_perf_values = _parse_floats(lines[40])
     cumulative_perf_values = _parse_floats(lines[41])
 
@@ -431,20 +373,10 @@ def parse_rept(source: str | Path | TextIO) -> WeeklyReport:
 
 
 def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
-    """Write a WeeklyReport object to a REPT file.
-
-    Args:
-        report: WeeklyReport object to write
-        destination: File path, path object, or file-like object to write to
-
-    Example:
-        >>> write_rept(report, "output/REPT01.DAT")
-    """
     lines: list[str] = []
 
     lines.append(f"{report.company_id} {report.week} 4 4 5")
 
-    # Lines 2-11: Cost data
     wc = report.weekly_costs
     cc = report.cumulative_costs
 
@@ -463,7 +395,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             f"{c_x:.1f} {c_y:.1f} {c_z:.1f} {c_t:.1f}"
         )
 
-    # Labor
     lines.append(
         fmt_cost_line(
             wc.x_costs.labor,
@@ -476,7 +407,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             cc.x_costs.labor + cc.y_costs.labor + cc.z_costs.labor,
         )
     )
-    # Setup
     lines.append(
         fmt_cost_line(
             wc.x_costs.machine_setup,
@@ -493,7 +423,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             + cc.z_costs.machine_setup,
         )
     )
-    # Repair
     lines.append(
         fmt_cost_line(
             wc.x_costs.machine_repair,
@@ -510,7 +439,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             + cc.z_costs.machine_repair,
         )
     )
-    # Raw Materials
     lines.append(
         fmt_cost_line(
             wc.x_costs.raw_materials,
@@ -527,7 +455,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             + cc.z_costs.raw_materials,
         )
     )
-    # Purchased Parts
     lines.append(
         fmt_cost_line(
             wc.x_costs.purchased_parts,
@@ -544,7 +471,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             + cc.z_costs.purchased_parts,
         )
     )
-    # Equipment Usage
     lines.append(
         fmt_cost_line(
             wc.x_costs.equipment_usage,
@@ -561,7 +487,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             + cc.z_costs.equipment_usage,
         )
     )
-    # Parts Carrying
     lines.append(
         fmt_cost_line(
             wc.x_costs.parts_carrying,
@@ -578,7 +503,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             + cc.z_costs.parts_carrying,
         )
     )
-    # Products Carrying
     lines.append(
         fmt_cost_line(
             wc.x_costs.products_carrying,
@@ -595,7 +519,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             + cc.z_costs.products_carrying,
         )
     )
-    # Demand Penalty
     lines.append(
         fmt_cost_line(
             wc.x_costs.demand_penalty,
@@ -612,7 +535,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
             + cc.z_costs.demand_penalty,
         )
     )
-    # Subtotal
     lines.append(
         fmt_cost_line(
             wc.x_costs.subtotal,
@@ -626,10 +548,8 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
         )
     )
 
-    # Line 12: Total costs
     lines.append(f"{wc.total_costs:.1f} {cc.total_costs:.1f}")
 
-    # Lines 13-14: Overhead costs
     wo = wc.overhead
     co = cc.overhead
     lines.append(
@@ -654,7 +574,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
         )
     )
 
-    # Line 24: Raw materials
     rm = report.inventory.raw_materials
     lines.append(
         f"{rm.beginning_inventory:.1f} {rm.orders_received:.1f} "
@@ -676,7 +595,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
         ]
         lines.extend((rows + ["0. 0."] * slots)[:slots])
 
-    # Lines 32-37: Parts and products inventory
     inv = report.inventory
     lines.append(
         f"{inv.parts_x.beginning_inventory:.1f} {inv.parts_x.orders_received:.1f} "
@@ -706,7 +624,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
         f"{inv.products_z.demand_this_week:.1f} {inv.products_z.ending_inventory:.1f}"
     )
 
-    # Lines 38-40: Demand estimates
     lines.append(
         f"{report.demand_x.estimated_demand:.1f} {report.demand_x.carryover:.1f} "
         f"{report.demand_x.total_demand:.1f}"
@@ -720,7 +637,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
         f"{report.demand_z.total_demand:.1f}"
     )
 
-    # Lines 41-42: Performance metrics
     wp = report.weekly_performance
     cp = report.cumulative_performance
     lines.append(
@@ -734,7 +650,6 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
 
     content = "\n".join(lines) + "\n"
 
-    # Write to destination
     if isinstance(destination, (str, Path)):
         with open(destination, "w", encoding="utf-8") as f:
             f.write(content)
@@ -743,31 +658,15 @@ def write_rept(report: WeeklyReport, destination: str | Path | TextIO) -> None:
 
 
 class REPTParser:
-    """Parser for batch processing multiple REPT files.
-
-    Provides validation and batch parsing capabilities.
-    """
-
     def __init__(self, strict: bool = True) -> None:
-        """Initialize parser.
-
-        Args:
-            strict: If True, raise errors on validation failures.
-        """
         self.strict = strict
 
     def parse_file(self, path: str | Path) -> WeeklyReport:
-        """Parse a single REPT file."""
         return parse_rept(path)
 
     def parse_directory(
         self, directory: str | Path, pattern: str = "REPT*.DAT"
     ) -> list[WeeklyReport]:
-        """Parse all REPT files in a directory.
-
-        Returns:
-            List of parsed WeeklyReport objects, sorted by company, then week
-        """
         directory = Path(directory)
         reports: list[WeeklyReport] = []
 

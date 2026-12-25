@@ -1,18 +1,3 @@
-"""
-Inventory management for PROSIM simulation.
-
-This module handles:
-- Raw material tracking and order receiving
-- Parts inventory (X', Y', Z') - manufactured and purchased
-- Products inventory (X, Y, Z) - assembled goods
-- Consumption calculations throughout the production chain
-
-The flow is:
-    Raw Materials → Parts Department → Parts (X', Y', Z')
-    Parts → Assembly Department → Products (X, Y, Z)
-    Products → Shipped to meet demand
-"""
-
 from dataclasses import dataclass
 
 from prosim.config.defaults import ROUNDING_DUST
@@ -27,58 +12,34 @@ from prosim.models.orders import Order, OrderBook, OrderType
 
 @dataclass
 class OrderReceiptResult:
-    """Result of receiving orders for a week."""
-
     raw_materials_received: float
-    parts_received: dict[str, float]  # Part type -> quantity
+    parts_received: dict[str, float]
     orders_processed: list[Order]
 
 
 @dataclass
 class ConsumptionResult:
-    """Result of consumption calculations."""
-
     raw_materials_consumed: float
-    parts_consumed: dict[str, float]  # Part type -> quantity consumed
-    raw_materials_shortage: float  # Amount that couldn't be consumed
-    parts_shortage: dict[str, float]  # Part type -> shortage
+    parts_consumed: dict[str, float]
+    raw_materials_shortage: float
+    parts_shortage: dict[str, float]
 
 
 @dataclass
 class ProductionInput:
-    """Input for production calculations (from production engine)."""
-
-    parts_produced: dict[str, float]  # Part type -> gross production
-    products_assembled: dict[str, float]  # Product type -> gross production
+    parts_produced: dict[str, float]
+    products_assembled: dict[str, float]
 
 
 @dataclass
 class DemandFulfillmentResult:
-    """Result of fulfilling demand."""
-
-    units_shipped: dict[str, float]  # Product type -> shipped
-    units_short: dict[str, float]  # Product type -> unfulfilled
-    carryover: dict[str, float]  # Product type -> carryover to next period
+    units_shipped: dict[str, float]
+    units_short: dict[str, float]
+    carryover: dict[str, float]
 
 
 class InventoryManager:
-    """Manages all inventory operations for a company.
-
-    This class coordinates inventory updates across the production chain:
-    1. Receive orders (raw materials and purchased parts)
-    2. Consume raw materials during parts production
-    3. Track parts produced in Parts Department
-    4. Consume parts during assembly
-    5. Track products assembled in Assembly Department
-    6. Ship products to fulfill demand
-    """
-
     def __init__(self, config: ProsimConfig | None = None):
-        """Initialize inventory manager.
-
-        Args:
-            config: Simulation configuration (uses defaults if None)
-        """
         self.config = config or get_default_config()
 
     def receive_orders(
@@ -87,23 +48,8 @@ class InventoryManager:
         order_book: OrderBook,
         current_week: int,
     ) -> tuple[Inventory, OrderBook, OrderReceiptResult]:
-        """Receive all orders due in the current week.
-
-        Updates inventory with received raw materials and purchased parts,
-        and removes fulfilled orders from the order book.
-
-        Args:
-            inventory: Current inventory state
-            order_book: Current order book with pending orders
-            current_week: Current simulation week
-
-        Returns:
-            Tuple of (updated inventory, updated order book, receipt details)
-        """
-        # Get orders due this week
         due_orders = order_book.get_due_orders(current_week)
 
-        # Track what was received
         raw_materials_received = 0.0
         parts_received: dict[str, float] = {"X'": 0.0, "Y'": 0.0, "Z'": 0.0}
 
@@ -113,7 +59,6 @@ class InventoryManager:
             elif order.is_parts and order.part_type:
                 parts_received[order.part_type] += order.amount
 
-        # Update raw materials inventory
         new_rm = inventory.raw_materials.model_copy(
             update={
                 "orders_received": inventory.raw_materials.orders_received
@@ -121,7 +66,6 @@ class InventoryManager:
             }
         )
 
-        # Update parts inventory
         new_x_prime = inventory.parts.x_prime.model_copy(
             update={
                 "orders_received": inventory.parts.x_prime.orders_received
@@ -147,14 +91,12 @@ class InventoryManager:
             z_prime=new_z_prime,
         )
 
-        # Create updated inventory
         new_inventory = Inventory(
             raw_materials=new_rm,
             parts=new_parts,
             products=inventory.products,
         )
 
-        # Remove fulfilled orders from order book
         new_order_book, _ = order_book.receive_orders(current_week)
 
         result = OrderReceiptResult(
@@ -196,21 +138,10 @@ class InventoryManager:
         self,
         gross_parts_production: dict[str, float],
     ) -> float:
-        """Calculate raw materials consumed for parts production.
-
-        Raw materials are consumed based on gross production (before rejects).
-
-        Args:
-            gross_parts_production: Parts produced by type (before reject removal)
-
-        Returns:
-            Total raw materials consumed
-        """
         rm_per_part = self.config.production.raw_materials_per_part
         total = 0.0
 
         for part_type, quantity in gross_parts_production.items():
-            # Normalize part type (allow both "X'" and "X")
             lookup_key = part_type if part_type.endswith("'") else f"{part_type}'"
             rate = rm_per_part.get(lookup_key, 1.0)
             total += quantity * rate
@@ -221,17 +152,6 @@ class InventoryManager:
         self,
         gross_products_production: dict[str, float],
     ) -> dict[str, float]:
-        """Calculate parts consumed for product assembly.
-
-        Parts are consumed based on the bill of materials (BOM).
-        Consumption is based on gross production (before rejects).
-
-        Args:
-            gross_products_production: Products assembled by type (before rejects)
-
-        Returns:
-            Parts consumed by type
-        """
         bom = self.config.production.bom
         consumption: dict[str, float] = {"X'": 0.0, "Y'": 0.0, "Z'": 0.0}
 
@@ -247,31 +167,17 @@ class InventoryManager:
         inventory: Inventory,
         gross_parts_production: dict[str, float],
     ) -> tuple[Inventory, ConsumptionResult]:
-        """Consume raw materials for parts production.
-
-        If insufficient raw materials are available, production is limited.
-
-        Args:
-            inventory: Current inventory state
-            gross_parts_production: Parts to produce by type
-
-        Returns:
-            Tuple of (updated inventory, consumption result)
-        """
         required = self.calculate_raw_material_consumption(gross_parts_production)
 
-        # Calculate available raw materials
         available = (
             inventory.raw_materials.beginning
             + inventory.raw_materials.orders_received
             - inventory.raw_materials.used_in_production
         )
 
-        # Determine actual consumption
         actual_consumption = _taken_from_stock(required, available)
         shortage = max(0.0, required - available)
 
-        # Update raw materials inventory
         new_rm = inventory.raw_materials.model_copy(
             update={
                 "used_in_production": inventory.raw_materials.used_in_production
@@ -299,17 +205,6 @@ class InventoryManager:
         inventory: Inventory,
         net_parts_production: dict[str, float],
     ) -> Inventory:
-        """Add parts production to inventory.
-
-        Parts are added after reject removal (net production).
-
-        Args:
-            inventory: Current inventory state
-            net_parts_production: Net parts produced by type (after rejects)
-
-        Returns:
-            Updated inventory with new parts
-        """
         new_x_prime = inventory.parts.x_prime.model_copy(
             update={
                 "production": inventory.parts.x_prime.production
@@ -346,23 +241,11 @@ class InventoryManager:
         inventory: Inventory,
         gross_products_production: dict[str, float],
     ) -> tuple[Inventory, ConsumptionResult]:
-        """Consume parts for product assembly.
-
-        If insufficient parts are available, assembly is limited.
-
-        Args:
-            inventory: Current inventory state
-            gross_products_production: Products to assemble by type
-
-        Returns:
-            Tuple of (updated inventory, consumption result)
-        """
         required = self.calculate_parts_consumption(gross_products_production)
 
         actual_consumption: dict[str, float] = {}
         shortage: dict[str, float] = {}
 
-        # Process each part type
         for part_type in ["X'", "Y'", "Z'"]:
             part_inv = inventory.parts.get(part_type)
             available = (
@@ -375,7 +258,6 @@ class InventoryManager:
             actual_consumption[part_type] = _taken_from_stock(req, available)
             shortage[part_type] = max(0.0, req - available)
 
-        # Update parts inventory
         new_x_prime = inventory.parts.x_prime.model_copy(
             update={
                 "used_in_assembly": inventory.parts.x_prime.used_in_assembly
@@ -421,17 +303,6 @@ class InventoryManager:
         inventory: Inventory,
         net_products_production: dict[str, float],
     ) -> Inventory:
-        """Add assembled products to inventory.
-
-        Products are added after reject removal (net production).
-
-        Args:
-            inventory: Current inventory state
-            net_products_production: Net products assembled by type (after rejects)
-
-        Returns:
-            Updated inventory with new products
-        """
         new_x = inventory.products.x.model_copy(
             update={
                 "production": inventory.products.x.production
@@ -468,18 +339,6 @@ class InventoryManager:
         inventory: Inventory,
         demand: dict[str, float],
     ) -> tuple[Inventory, DemandFulfillmentResult]:
-        """Fulfill customer demand from products inventory.
-
-        Ships as much as possible from available inventory.
-        Unfulfilled demand becomes carryover for next period.
-
-        Args:
-            inventory: Current inventory state
-            demand: Total demand by product type (including carryover)
-
-        Returns:
-            Tuple of (updated inventory, fulfillment result)
-        """
         shipped: dict[str, float] = {}
         short: dict[str, float] = {}
         carryover: dict[str, float] = {}
@@ -498,9 +357,8 @@ class InventoryManager:
 
             shipped[product_type] = units_shipped
             short[product_type] = units_short
-            carryover[product_type] = units_short  # Unfulfilled becomes carryover
+            carryover[product_type] = units_short
 
-        # Update products inventory
         new_x = inventory.products.x.model_copy(
             update={
                 "demand_fulfilled": inventory.products.x.demand_fulfilled + shipped["X"]
@@ -538,26 +396,10 @@ class InventoryManager:
         return new_inventory, result
 
     def get_available_raw_materials(self, inventory: Inventory) -> float:
-        """Get available raw materials for production.
-
-        Args:
-            inventory: Current inventory state
-
-        Returns:
-            Available raw materials
-        """
         rm = inventory.raw_materials
         return rm.beginning + rm.orders_received - rm.used_in_production
 
     def get_available_parts(self, inventory: Inventory) -> dict[str, float]:
-        """Get available parts for assembly.
-
-        Args:
-            inventory: Current inventory state
-
-        Returns:
-            Available parts by type
-        """
         result = {}
         for part_type in ["X'", "Y'", "Z'"]:
             part_inv = inventory.parts.get(part_type)
@@ -570,14 +412,6 @@ class InventoryManager:
         return result
 
     def get_available_products(self, inventory: Inventory) -> dict[str, float]:
-        """Get available products for shipping.
-
-        Args:
-            inventory: Current inventory state
-
-        Returns:
-            Available products by type
-        """
         result = {}
         for product_type in ["X", "Y", "Z"]:
             product_inv = inventory.products.get(product_type)
@@ -589,14 +423,6 @@ class InventoryManager:
         return result
 
     def get_ending_inventory(self, inventory: Inventory) -> dict[str, float]:
-        """Get all ending inventory values.
-
-        Args:
-            inventory: Current inventory state
-
-        Returns:
-            Dictionary with all ending inventory values
-        """
         return {
             "raw_materials": inventory.raw_materials.ending,
             "X'": inventory.parts.x_prime.ending,

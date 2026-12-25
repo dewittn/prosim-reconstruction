@@ -1,23 +1,13 @@
-"""
-Unit tests for PROSIM data models.
-"""
-
 import pytest
 from pydantic import ValidationError
 
 from prosim.models import (
-    # Company
     Company,
-    # Report
     CostReport,
-    # Decisions
     Decisions,
-    # Orders
     Department,
     GameState,
-    # Inventory
     Inventory,
-    # Machines
     Machine,
     MachineDecision,
     MachineFloor,
@@ -37,8 +27,6 @@ from prosim.models.report import MachineProduction
 
 
 class TestInventory:
-    """Tests for inventory models."""
-
     def test_raw_materials_ending_calculation(self) -> None:
         inv = RawMaterialsInventory(
             beginning=1000.0,
@@ -97,55 +85,31 @@ class TestInventory:
 
 
 class TestOperators:
-    """Tests for operator models.
-
-    Tests updated Dec 2025 to work with training matrix model:
-    - quality_tier (0-9): Fixed innate ability at hire
-    - training_level (0-10): Advances with weeks of work
-    - efficiency: Looked up from TRAINING_MATRIX[tier][level]
-    """
-
     def test_operator_efficiency_trained(self) -> None:
-        """Test that trained operator (level >= 1) has higher efficiency."""
         op = Operator(operator_id=1, quality_tier=5, training_level=5)
         assert op.is_trained
-        # Tier 5, Level 5 = 108% efficiency from training matrix
         assert op.efficiency == 1.08
 
     def test_operator_efficiency_untrained(self) -> None:
-        """Test that untrained operator (level 0) has low efficiency."""
         op = Operator(operator_id=1, quality_tier=5, training_level=0)
         assert not op.is_trained
-        # Tier 5, Level 0 = 22% efficiency from training matrix
         assert op.efficiency == 0.22
 
     def test_two_component_efficiency_model(self) -> None:
-        """Test the two-component efficiency model: efficiency = time_eff × proficiency."""
-        # Operator 3 profile from ProsimTable.xls Week 16 data
         op = Operator(
             operator_id=3, quality_tier=9, training_level=8, proficiency=1.122
         )
 
-        # Time efficiency from training matrix (tier 9, level H=8)
-        assert op.time_efficiency == 1.18  # 118%
+        assert op.time_efficiency == 1.18
 
-        # Combined efficiency = 1.18 × 1.122 = 1.324 (132.4%)
         assert op.efficiency == pytest.approx(1.324, rel=0.001)
 
     def test_operator_proficiency_affects_max_efficiency(self) -> None:
-        """Test that proficiency affects max efficiency calculation."""
-        # Two operators with same tier but different proficiency
         expert = Operator(operator_id=1, quality_tier=9, proficiency=1.122)
         normal = Operator(operator_id=2, quality_tier=9, proficiency=0.934)
 
-        # Both have same tier, so same time efficiency at max level
-        # But different max efficiency due to proficiency
-        assert expert.max_efficiency == pytest.approx(
-            1.20 * 1.122, rel=0.001
-        )  # ~134.6%
-        assert normal.max_efficiency == pytest.approx(
-            1.20 * 0.934, rel=0.001
-        )  # ~112.1%
+        assert expert.max_efficiency == pytest.approx(1.20 * 1.122, rel=0.001)
+        assert normal.max_efficiency == pytest.approx(1.20 * 0.934, rel=0.001)
 
     def test_workforce_hire_operator(self) -> None:
         workforce = Workforce.create_initial()
@@ -168,8 +132,6 @@ class TestOperators:
 
 
 class TestMachines:
-    """Tests for machine models."""
-
     def test_machine_floor_default_creation(self) -> None:
         floor = MachineFloor.create_default()
         assert len(floor.machines) == 9
@@ -207,8 +169,6 @@ class TestMachines:
 
 
 class TestOrders:
-    """Tests for order models."""
-
     def test_order_book_place_order(self) -> None:
         book = OrderBook()
         book, order = book.place_order(
@@ -218,7 +178,7 @@ class TestOrders:
         )
         assert len(book.orders) == 1
         assert order.week_placed == 1
-        assert order.week_due == 4  # 3 week lead time
+        assert order.week_due == 4
         assert order.amount == 1000.0
 
     def test_order_book_expedited_lead_time(self) -> None:
@@ -228,7 +188,7 @@ class TestOrders:
             amount=500.0,
             current_week=1,
         )
-        assert order.week_due == 2  # 1 week lead time
+        assert order.week_due == 2
 
     def test_order_book_receive_orders(self) -> None:
         book = OrderBook()
@@ -242,8 +202,6 @@ class TestOrders:
 
 
 class TestDecisions:
-    """Tests for decisions models."""
-
     @pytest.mark.parametrize(
         ("flag", "is_training"), [(1, True), (0, False), (True, True), (False, False)]
     )
@@ -304,8 +262,6 @@ class TestDecisions:
 
 
 class TestReport:
-    """Tests for report models."""
-
     def test_machine_production_counts_good_units(self) -> None:
         mp = MachineProduction(
             machine_id=1, operator_id=3, part_type="X'", production=90.0, rejects=10.0
@@ -343,8 +299,6 @@ class TestReport:
 
 
 class TestCompany:
-    """Tests for company models."""
-
     def test_company_advance_week(self) -> None:
         company = Company(company_id=1)
         company = company.advance_week()

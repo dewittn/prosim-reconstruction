@@ -1,12 +1,3 @@
-"""
-File I/O for PROSIM.
-
-This module handles reading and writing of:
-- DECS files (decision input)
-- REPT files (report output)
-- Game state persistence (JSON)
-"""
-
 from prosim.io.decs_parser import (
     DECSParseError,
     DECSParser,
@@ -43,18 +34,15 @@ from prosim.io.state_io import (
 )
 
 __all__ = [
-    # DECS
     "DECSParseError",
     "DECSParser",
     "parse_decs",
     "write_decs",
-    # REPT
     "REPTParseError",
     "REPTParser",
     "parse_rept",
     "write_rept",
     "printed_report",
-    # State I/O
     "SaveError",
     "LoadError",
     "SaveMetadata",

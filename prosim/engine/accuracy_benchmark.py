@@ -1,23 +1,3 @@
-"""
-PROSIM Reconstruction Accuracy Benchmark
-
-This module provides component-level accuracy measurements for the PROSIM
-reconstruction.
-
-Usage:
-    python -m prosim.engine.accuracy_benchmark
-
-    Or from code:
-        from prosim.engine.accuracy_benchmark import run_full_benchmark
-        results = run_full_benchmark()
-        print(f"Overall confidence: {results.overall_confidence_score:.1f}%")
-
-For Claude Code Agents:
-    - This benchmark measures COMPONENT accuracy, not end-to-end accuracy
-    - The overall score is a weighted estimate, not a true validation metric
-    - See `DATA_REQUIREMENTS_FOR_TRUE_VALIDATION` for what we'd need
-"""
-
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,7 +10,6 @@ from prosim.config.defaults import (
 from prosim.config.schema import ProsimConfig, get_default_config
 from prosim.io.rept_parser import parse_rept
 
-# Combined production rates for easier lookup
 PRODUCTION_RATES = {**PARTS_PRODUCTION_RATES, **ASSEMBLY_PRODUCTION_RATES}
 
 # ==============================================================================
@@ -75,7 +54,6 @@ ORIGINAL_CHARGES = [
     OriginalCharge("REPT13", "Bought Z'", 2580.0, {"Z'": 400}),
 ]
 
-# Empirical reject rate data from Graph-Table 1 (2004 spreadsheet)
 REJECT_RATE_DATA = [
     (750, 0.1514),
     (850, 0.1302),
@@ -86,7 +64,6 @@ REJECT_RATE_DATA = [
     (2000, 0.0400),
 ]
 
-# XTC float values extracted from prosim.xtc (verified)
 XTC_PROFICIENCY_FLOATS = [
     0.6397,
     0.7751,
@@ -109,11 +86,9 @@ XTC_SCALE_FACTOR = 1.088
 
 @dataclass
 class ComponentAccuracy:
-    """Accuracy measurement for a single component."""
-
     name: str
     description: str
-    measured_accuracy: float  # 0-100%
+    measured_accuracy: float
     sample_size: int
     method: str
     verified_against: str
@@ -122,11 +97,8 @@ class ComponentAccuracy:
 
 @dataclass
 class AccuracyBenchmarkResults:
-    """Complete benchmark results with all component measurements."""
-
     components: list[ComponentAccuracy] = field(default_factory=list)
 
-    # Component weights for overall score
     weights: dict[str, float] = field(
         default_factory=lambda: {
             "production_rates": 0.20,
@@ -142,12 +114,6 @@ class AccuracyBenchmarkResults:
 
     @property
     def overall_confidence_score(self) -> float:
-        """
-        Calculate weighted overall confidence score.
-
-        This is a THEORETICAL ESTIMATE based on component accuracy,
-        not a true end-to-end validation score.
-        """
         total = 0.0
         total_weight = 0.0
 
@@ -162,19 +128,12 @@ class AccuracyBenchmarkResults:
 
     @property
     def confidence_range(self) -> tuple[float, float]:
-        """
-        Return confidence interval (low, high) based on uncertainty.
-
-        Components with lower sample sizes or estimated values
-        contribute to wider confidence intervals.
-        """
         base = self.overall_confidence_score
 
-        # Calculate uncertainty based on sample sizes and estimation
         uncertainties = []
         for c in self.components:
             if c.sample_size < 5:
-                uncertainties.append(5.0)  # High uncertainty
+                uncertainties.append(5.0)
             elif c.sample_size < 10:
                 uncertainties.append(3.0)
             else:
@@ -187,7 +146,6 @@ class AccuracyBenchmarkResults:
         return (max(0, base - avg_uncertainty), min(100, base + avg_uncertainty))
 
     def summary(self) -> str:
-        """Generate human-readable summary."""
         lines = [
             "=" * 70,
             "PROSIM RECONSTRUCTION ACCURACY BENCHMARK",
@@ -246,12 +204,6 @@ class AccuracyBenchmarkResults:
 
 
 def benchmark_production_rates() -> ComponentAccuracy:
-    """
-    Verify production rates against REPT file data.
-
-    Method: For each machine in REPT files, calculate expected production
-    from productive hours × rate, compare to actual production.
-    """
     errors = []
     sample_count = 0
 
@@ -262,10 +214,9 @@ def benchmark_production_rates() -> ComponentAccuracy:
 
         report = parse_rept(path)
 
-        # Check parts department
         for machine in report.production.parts_department:
             if machine.productive_hours > 0 and machine.production > 0:
-                part_type = machine.part_type  # e.g., "X'"
+                part_type = machine.part_type
                 expected_rate = PRODUCTION_RATES.get(part_type)
                 if expected_rate:
                     expected_production = machine.productive_hours * expected_rate
@@ -278,10 +229,9 @@ def benchmark_production_rates() -> ComponentAccuracy:
                         errors.append(error)
                         sample_count += 1
 
-        # Check assembly department
         for machine in report.production.assembly_department:
             if machine.productive_hours > 0 and machine.production > 0:
-                product_type = machine.part_type  # e.g., "X"
+                product_type = machine.part_type
                 expected_rate = PRODUCTION_RATES.get(product_type)
                 if expected_rate:
                     expected_production = machine.productive_hours * expected_rate
@@ -312,25 +262,16 @@ def benchmark_production_rates() -> ComponentAccuracy:
 
 
 def benchmark_training_matrix() -> ComponentAccuracy:
-    """
-    Verify training matrix against XTC file efficiency values.
-
-    Method: Extract float values from XTC files and find closest
-    training matrix matches. Calculate average match error.
-    """
     errors = []
 
-    # Flatten training matrix to get all possible values
     matrix_values = []
     for tier in range(10):
         for level in range(11):
             matrix_values.append(TRAINING_MATRIX[tier][level])
 
-    # Compare XTC floats (scaled) to matrix values
     for xtc_float in XTC_PROFICIENCY_FLOATS:
-        scaled = xtc_float * 100  # Convert to percentage
+        scaled = xtc_float * 100
 
-        # Find closest matrix value
         closest = min(matrix_values, key=lambda x: abs(x - scaled))
         error = abs(scaled - closest) / closest if closest > 0 else 0
         errors.append(error)
@@ -394,15 +335,9 @@ def benchmark_cost_constants(config: ProsimConfig | None = None) -> ComponentAcc
 
 
 def benchmark_reject_rate_formula() -> ComponentAccuracy:
-    """
-    Verify logarithmic reject rate formula against empirical data.
-
-    Formula: reject_rate = 0.904 - 0.114 * ln(quality_budget)
-    """
-
     def calculate_reject_rate(budget: float) -> float:
         rate = 0.904 - 0.114 * math.log(budget)
-        return max(0.015, rate)  # Floor at 1.5%
+        return max(0.015, rate)
 
     errors = []
     for budget, observed_rate in REJECT_RATE_DATA:
@@ -426,13 +361,6 @@ def benchmark_reject_rate_formula() -> ComponentAccuracy:
 
 
 def benchmark_operator_profiles() -> ComponentAccuracy:
-    """
-    Verify fixed operator profiles (operators 1-9) across game runs.
-
-    Method: Compare Operator 3's proficiency across different REPT files.
-    Op 3 should always be an "expert" (>100% proficiency).
-    """
-    # Cross-game evidence for Operator 3
     op3_observations = [
         ("Andy (company 12, week 2)", 1.119),
         ("Shorty (company 13, week 2)", 1.089),
@@ -440,23 +368,17 @@ def benchmark_operator_profiles() -> ComponentAccuracy:
         ("week1.txt", 1.037),
     ]
 
-    # All show Op 3 as expert (>100%)
     experts_confirmed = sum(1 for _, prof in op3_observations if prof > 1.0)
 
-    # Calculate consistency (standard deviation)
     values = [prof for _, prof in op3_observations]
     mean = sum(values) / len(values)
     variance = sum((v - mean) ** 2 for v in values) / len(values)
     std_dev = variance**0.5
 
-    # Low std dev = high consistency = high accuracy
-    # std_dev of 0.031 (3.1%) is excellent
     consistency_accuracy = max(0, (1 - std_dev) * 100)
 
-    # Also check that all are experts
     expert_accuracy = (experts_confirmed / len(op3_observations)) * 100
 
-    # Combined accuracy
     accuracy = (consistency_accuracy + expert_accuracy) / 2
 
     return ComponentAccuracy(
@@ -471,12 +393,6 @@ def benchmark_operator_profiles() -> ComponentAccuracy:
 
 
 def benchmark_xtc_proficiency_correlation() -> ComponentAccuracy:
-    """
-    Verify XTC Float1 correlates with derived proficiency values.
-
-    Method: Scale XTC float1 by 1.088 and compare to our proficiency model.
-    """
-    # Our derived proficiency values
     derived_proficiency = {
         1: 1.039,
         2: 1.097,
@@ -495,7 +411,6 @@ def benchmark_xtc_proficiency_correlation() -> ComponentAccuracy:
     for xtc_float in XTC_PROFICIENCY_FLOATS:
         scaled = xtc_float * XTC_SCALE_FACTOR
 
-        # Find closest match in our derived values
         closest_op, closest_prof = min(
             derived_proficiency.items(), key=lambda x: abs(x[1] - scaled)
         )
@@ -503,7 +418,7 @@ def benchmark_xtc_proficiency_correlation() -> ComponentAccuracy:
         error = abs(scaled - closest_prof)
         errors.append(error)
 
-        if error < 0.05:  # Within 5%
+        if error < 0.05:
             matched += 1
 
     avg_error = sum(errors) / len(errors) if errors else 0
@@ -521,12 +436,6 @@ def benchmark_xtc_proficiency_correlation() -> ComponentAccuracy:
 
 
 def benchmark_inventory_flow() -> ComponentAccuracy:
-    """
-    Verify inventory conservation equations.
-
-    Method: Check that REPT inventory values satisfy:
-    Ending = Beginning + Received + Produced - Used - Shipped
-    """
     conservation_checks = 0
     valid_checks = 0
 
@@ -537,7 +446,6 @@ def benchmark_inventory_flow() -> ComponentAccuracy:
 
         report = parse_rept(path)
 
-        # Check that demand total = estimate + carryover
         for demand in [report.demand_x, report.demand_y, report.demand_z]:
             if demand:
                 expected = demand.estimated_demand + demand.carryover
@@ -562,21 +470,11 @@ def benchmark_inventory_flow() -> ComponentAccuracy:
 
 
 def benchmark_stochastic_elements() -> ComponentAccuracy:
-    """
-    Assess confidence in stochastic element modeling.
-
-    This is largely ESTIMATED since we can't verify random processes
-    without knowing the original random seed.
-    """
-    # This is our weakest area - mostly estimates
-    # Machine repair: ~10-15% probability (estimated)
-    # Demand variance: documented but not verified
-
     return ComponentAccuracy(
         name="stochastic_elements",
         description="Machine repairs, demand variance, randomness",
-        measured_accuracy=70.0,  # Estimated
-        sample_size=0,  # No direct verification possible
+        measured_accuracy=70.0,
+        sample_size=0,
         method="Estimated based on observed patterns",
         verified_against="Sporadic $400 repair costs in REPT files",
         notes="ESTIMATED - cannot verify without original random seed",
@@ -589,16 +487,8 @@ def benchmark_stochastic_elements() -> ComponentAccuracy:
 
 
 def run_full_benchmark() -> AccuracyBenchmarkResults:
-    """
-    Run all component benchmarks and return consolidated results.
-
-    Returns:
-        AccuracyBenchmarkResults with all component measurements
-        and calculated overall confidence score.
-    """
     results = AccuracyBenchmarkResults()
 
-    # Run all benchmarks
     results.components = [
         benchmark_production_rates(),
         benchmark_training_matrix(),
@@ -614,7 +504,6 @@ def run_full_benchmark() -> AccuracyBenchmarkResults:
 
 
 def print_benchmark_summary() -> None:
-    """Run benchmark and print human-readable summary."""
     results = run_full_benchmark()
     print(results.summary())
 

@@ -10,8 +10,6 @@ RAW_MATERIALS = "raw materials"
 
 @dataclass
 class MachineProductionResult:
-    """Production result for a single machine."""
-
     machine_id: int
     department: Department
     operator_id: int | None
@@ -29,8 +27,6 @@ class MachineProductionResult:
 
 @dataclass
 class DepartmentProductionResult:
-    """Production result for a department."""
-
     department: Department
     machine_results: list[MachineProductionResult]
     total_scheduled_hours: float
@@ -46,8 +42,6 @@ class DepartmentProductionResult:
 
 @dataclass
 class ProductionResult:
-    """Complete production result for a week."""
-
     parts_department: DepartmentProductionResult
     assembly_department: DepartmentProductionResult
     total_gross_production: float
@@ -127,15 +121,6 @@ class ProductionEngine:
         part_type: str,
         department: Department,
     ) -> float:
-        """Get production rate for a part/product type.
-
-        Args:
-            part_type: The part or product type (X', Y', Z' or X, Y, Z)
-            department: The department (determines which rate table to use)
-
-        Returns:
-            Units per productive hour
-        """
         if department == Department.PARTS:
             return float(self.config.production.parts_rates.get(part_type, 0))
         else:
@@ -212,19 +197,8 @@ class ProductionEngine:
         machine_results: list[MachineProductionResult],
         department: Department,
     ) -> DepartmentProductionResult:
-        """Aggregate machine results into department totals.
-
-        Args:
-            machine_results: List of individual machine results
-            department: The department being aggregated
-
-        Returns:
-            DepartmentProductionResult with totals and breakdowns
-        """
-        # Filter to just this department
         dept_results = [r for r in machine_results if r.department == department]
 
-        # Initialize aggregates
         gross_by_type: dict[str, float] = {}
         rejects_by_type: dict[str, float] = {}
         net_by_type: dict[str, float] = {}
@@ -351,17 +325,6 @@ class ProductionEngine:
         self,
         parts_production: DepartmentProductionResult,
     ) -> float:
-        """Calculate raw materials needed for parts production.
-
-        Uses gross production (before rejects) since raw materials
-        are consumed regardless of whether parts pass QC.
-
-        Args:
-            parts_production: Parts department production result
-
-        Returns:
-            Total raw materials needed
-        """
         rm_per_part = self.config.production.raw_materials_per_part
         total_rm = 0.0
 
@@ -375,17 +338,6 @@ class ProductionEngine:
         self,
         assembly_production: DepartmentProductionResult,
     ) -> dict[str, float]:
-        """Calculate parts needed for assembly production.
-
-        Uses gross production (before rejects) since parts are
-        consumed regardless of whether products pass QC.
-
-        Args:
-            assembly_production: Assembly department production result
-
-        Returns:
-            Parts needed by type
-        """
         bom = self.config.production.bom
         parts_needed: dict[str, float] = {}
 

@@ -1,28 +1,3 @@
-"""
-Validation tests that compare our simulation against original PROSIM output.
-
-These tests verify that our reconstruction produces results within acceptable
-tolerance of the original simulation based on preserved data files.
-
-The original data files include:
-- DECS12.txt: Decision input for company 12, week 1
-- DECS14.DAT: Decision input for company 14, week 2
-- REPT12.DAT, REPT13.DAT, REPT14.DAT: Companies 12, 13 and 14 in week 2
-- week1.txt: Human-readable report (Rosetta Stone for format)
-
-Key findings from original data:
-- Reject rates of everything made: 10.6% (company 12), 13.0% (13), 15.1% (14)
-- The three companies set different quality budgets
-- Production rates verified: X'=60, Y'=50, Z'=40, X=40, Y=30, Z=20 per hour
-
-Validation Strategy:
-The checks here are:
-1. Internal consistency validation (formulas match documented behavior)
-2. Production rate verification against case study documentation
-3. Cost calculation verification against week1.txt reference
-4. Inventory flow validation (conservation equations)
-"""
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -47,7 +22,6 @@ from prosim.models.orders import OrderBook
 from prosim.models.report import WeeklyReport
 from tests.companies import company_with_raw_materials
 
-# Test data paths
 ARCHIVE_DATA = Path(__file__).parent.parent.parent / "archive" / "data"
 
 
@@ -58,24 +32,18 @@ ARCHIVE_DATA = Path(__file__).parent.parent.parent / "archive" / "data"
 
 @dataclass
 class AccuracyMetrics:
-    """Accuracy metrics comparing simulated vs original reports."""
-
-    # Cost accuracy
     total_cost_accuracy: float
     per_product_cost_accuracy: dict[str, float]
     overhead_cost_accuracy: float
 
-    # Production accuracy
     total_production_accuracy: float
     parts_production_accuracy: float
     assembly_production_accuracy: float
 
-    # Inventory accuracy
     inventory_accuracy: float
 
     @property
     def overall_accuracy(self) -> float:
-        """Calculate weighted overall accuracy."""
         weights = {
             "costs": 0.4,
             "production": 0.4,
@@ -91,10 +59,6 @@ class AccuracyMetrics:
 def calculate_percent_accuracy(
     actual: float, expected: float, tolerance: float = 0.0
 ) -> float:
-    """Calculate accuracy percentage between actual and expected values.
-
-    Returns 100.0 if values match exactly, decreasing as difference increases.
-    """
     if expected == 0:
         return 100.0 if actual == 0 else 0.0
     diff = abs(actual - expected) / abs(expected)
@@ -106,16 +70,6 @@ def compare_reports(
     simulated: WeeklyReport,
     original: WeeklyReport,
 ) -> AccuracyMetrics:
-    """Compare simulated report against original and calculate accuracy metrics.
-
-    Args:
-        simulated: Report from our simulation
-        original: Report from original PROSIM
-
-    Returns:
-        AccuracyMetrics with detailed accuracy breakdown
-    """
-    # Cost accuracy
     total_cost_accuracy = calculate_percent_accuracy(
         simulated.weekly_costs.total_costs,
         original.weekly_costs.total_costs,
@@ -134,7 +88,6 @@ def compare_reports(
         original.weekly_costs.overhead.subtotal,
     )
 
-    # Production accuracy
     sim_parts_production = sum(
         mp.net_production for mp in simulated.production.parts_department
     )
@@ -159,16 +112,13 @@ def compare_reports(
         parts_production_accuracy + assembly_production_accuracy
     ) / 2
 
-    # Inventory accuracy
     inventory_accuracies = []
-    # Raw materials
     inventory_accuracies.append(
         calculate_percent_accuracy(
             simulated.inventory.raw_materials.ending_inventory,
             original.inventory.raw_materials.ending_inventory,
         )
     )
-    # Parts
     for part_attr in ["parts_x", "parts_y", "parts_z"]:
         sim_part = getattr(simulated.inventory, part_attr)
         orig_part = getattr(original.inventory, part_attr)
@@ -177,7 +127,6 @@ def compare_reports(
                 sim_part.ending_inventory, orig_part.ending_inventory
             )
         )
-    # Products
     for prod_attr in ["products_x", "products_y", "products_z"]:
         sim_prod = getattr(simulated.inventory, prod_attr)
         orig_prod = getattr(original.inventory, prod_attr)
@@ -209,12 +158,6 @@ def create_company_from_report(
     report: WeeklyReport,
     config: ProsimConfig | None = None,
 ) -> Company:
-    """Create a Company with state matching the beginning of a report week.
-
-    This extracts beginning inventory values from a report to reconstruct
-    the state at the start of that week.
-    """
-    # Extract beginning inventories from report
     inv_report = report.inventory
 
     raw_materials = RawMaterialsInventory(
@@ -257,8 +200,6 @@ def create_company_from_report(
         products=products,
     )
 
-    # Create workforce with mix of trained/untrained based on production data
-    # Look at productive hours to infer training status
     operators = []
     for mp in report.production.parts_department:
         if mp.scheduled_hours > 0:
@@ -296,7 +237,6 @@ def create_company_from_report(
 
     workforce = Workforce(operators={op.operator_id: op for op in operators})
 
-    # Create company
     return Company(
         company_id=report.company_id,
         current_week=report.week,
@@ -313,10 +253,7 @@ def create_company_from_report(
 
 
 class TestOriginalFileParsing:
-    """Tests that verify we can parse all original data files correctly."""
-
     def test_parse_decs12(self) -> None:
-        """Verify DECS12.txt parses correctly."""
         decs_path = ARCHIVE_DATA / "DECS12.txt"
         decs = parse_decs(decs_path)
 
@@ -332,7 +269,6 @@ class TestOriginalFileParsing:
         assert len(decs.machine_decisions) == 9
 
     def test_parse_decs14(self) -> None:
-        """Verify DECS14.DAT parses correctly."""
         decs_path = ARCHIVE_DATA / "DECS14.DAT"
         decs = parse_decs(decs_path)
 
@@ -342,7 +278,6 @@ class TestOriginalFileParsing:
         assert decs.maintenance_budget == 600.0
 
     def test_parse_rept12(self) -> None:
-        """Verify REPT12.DAT parses correctly."""
         rept_path = ARCHIVE_DATA / "REPT12.DAT"
         report = parse_rept(rept_path)
 
@@ -352,7 +287,6 @@ class TestOriginalFileParsing:
         assert report.cumulative_costs.total_costs == pytest.approx(89629.0, rel=0.01)
 
     def test_parse_rept13(self) -> None:
-        """Verify REPT13.DAT parses correctly."""
         rept_path = ARCHIVE_DATA / "REPT13.DAT"
         report = parse_rept(rept_path)
 
@@ -362,7 +296,6 @@ class TestOriginalFileParsing:
         assert report.cumulative_costs.total_costs == pytest.approx(86556.0, rel=0.01)
 
     def test_parse_rept14(self) -> None:
-        """Verify REPT14.DAT parses correctly."""
         rept_path = ARCHIVE_DATA / "REPT14.DAT"
         report = parse_rept(rept_path)
 
@@ -378,26 +311,15 @@ class TestOriginalFileParsing:
 
 
 class TestProductionRateVerification:
-    """Verify production rate calculations match original data."""
-
     @pytest.fixture
     def rept12(self) -> WeeklyReport:
-        """Load REPT12 for testing."""
         return parse_rept(ARCHIVE_DATA / "REPT12.DAT")
 
     @pytest.fixture
     def rept14(self) -> WeeklyReport:
-        """Load REPT14 for testing."""
         return parse_rept(ARCHIVE_DATA / "REPT14.DAT")
 
     def test_parts_department_production_rates(self, rept14: WeeklyReport) -> None:
-        """Verify parts department production rates are reasonable.
-
-        Standard rates from case study:
-        - X': 60 parts/hour
-        - Y': 50 parts/hour
-        - Z': 40 parts/hour
-        """
         high_efficiency_count = 0
         rates_observed = []
 
@@ -406,29 +328,19 @@ class TestProductionRateVerification:
                 gross_per_hour = mp.gross_production / mp.productive_hours
                 rates_observed.append((mp.machine_id, mp.part_type, gross_per_hour))
 
-                # Determine expected rate based on part type
                 if "X" in mp.part_type:
                     expected_rate = 60.0
                 elif "Y" in mp.part_type:
                     expected_rate = 50.0
-                else:  # Z
+                else:
                     expected_rate = 40.0
 
-                # Check if this machine is achieving at least 90% of standard
                 if gross_per_hour >= expected_rate * 0.9:
                     high_efficiency_count += 1
 
-        # Verify we have production data
         assert len(rates_observed) > 0, "No production data found"
 
     def test_assembly_department_production_rates(self, rept14: WeeklyReport) -> None:
-        """Verify assembly department production rates are reasonable.
-
-        Standard rates from case study:
-        - X: 40 units/hour
-        - Y: 30 units/hour
-        - Z: 20 units/hour
-        """
         high_efficiency_count = 0
         rates_observed = []
 
@@ -437,19 +349,16 @@ class TestProductionRateVerification:
                 gross_per_hour = mp.gross_production / mp.productive_hours
                 rates_observed.append((mp.machine_id, mp.part_type, gross_per_hour))
 
-                # Determine expected rate
                 if "X" in mp.part_type:
                     expected_rate = 40.0
                 elif "Y" in mp.part_type:
                     expected_rate = 30.0
-                else:  # Z
+                else:
                     expected_rate = 20.0
 
-                # Check if this machine is achieving at least 90% of standard
                 if gross_per_hour >= expected_rate * 0.9:
                     high_efficiency_count += 1
 
-        # Verify we have production data
         assert len(rates_observed) > 0, "No production data found"
 
 
@@ -459,8 +368,6 @@ class TestProductionRateVerification:
 
 
 class TestRejectRateVerification:
-    """Verify reject rate calculations based on original data."""
-
     @pytest.mark.parametrize(
         ("company", "reject_rate"), [(12, 0.106), (13, 0.130), (14, 0.151)]
     )
@@ -480,26 +387,7 @@ class TestRejectRateVerification:
 
 
 class TestCostStructureVerification:
-    """Verify cost structure matches original data."""
-
     def test_week1_cost_structure_reference(self) -> None:
-        """Document known cost values from week1.txt for reference.
-
-        Known values from week1.txt:
-        - Labor total: $3,600
-        - Machine Setup total: $80
-        - Machine Repair total: $400
-        - Raw Materials total: $12,451
-        - Purchased Finished Parts total: $8,876
-        - Equipment Usage total: $8,000
-        - Quality Planning: $750
-        - Plant Maintenance: $500
-        - Training Cost: $1,000 (5 workers at $200)
-        - Hiring Cost: $2,700 (9 workers at $300)
-        - Fixed Expense: $1,500
-        - Total Costs: $44,693
-        """
-        # These are reference values from week1.txt
         expected = {
             "labor_total": 3600.0,
             "machine_setup_total": 80.0,
@@ -515,12 +403,10 @@ class TestCostStructureVerification:
             "total_costs": 44693.0,
         }
 
-        # Document these for reference in calibration
         for name, value in expected.items():
             assert value > 0, f"Reference value {name} should be positive"
 
     def test_rept12_overhead_costs(self) -> None:
-        """Verify overhead cost structure from REPT12."""
         report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
         overhead = report.weekly_costs.overhead
 
@@ -534,15 +420,12 @@ class TestCostStructureVerification:
         assert overhead.fixed_expense == 1500.0
 
     def test_cost_categories_sum_to_total(self) -> None:
-        """Verify that cost categories sum correctly to total."""
         report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
         wc = report.weekly_costs
 
-        # Product costs subtotal
         product_total = wc.x_costs.subtotal + wc.y_costs.subtotal + wc.z_costs.subtotal
         assert product_total == pytest.approx(wc.product_subtotal, rel=0.01)
 
-        # Total should be product + overhead
         expected_total = product_total + wc.overhead.subtotal
         assert wc.total_costs == pytest.approx(expected_total, rel=0.01)
 
@@ -553,16 +436,9 @@ class TestCostStructureVerification:
 
 
 class TestProductiveHoursVerification:
-    """Verify productive hours calculations."""
-
     def test_trained_operator_efficiency(self) -> None:
-        """Trained operators should achieve close to 100% of scheduled hours.
-
-        From case study: trained operators achieve ~100% productive hours.
-        """
         report = parse_rept(ARCHIVE_DATA / "REPT14.DAT")
 
-        # Check for operators achieving high efficiency
         high_efficiency_count = 0
         for mp in (
             report.production.parts_department + report.production.assembly_department
@@ -572,7 +448,6 @@ class TestProductiveHoursVerification:
                 if efficiency >= 0.95:
                     high_efficiency_count += 1
 
-        # At least some operators should be at high efficiency
         assert high_efficiency_count > 0
 
 
@@ -582,12 +457,7 @@ class TestProductiveHoursVerification:
 
 
 class TestInventoryFlowVerification:
-    """Verify inventory flow calculations."""
-
     def test_inventory_balance_parts(self) -> None:
-        """Verify parts inventory follows conservation:
-        Ending = Beginning + Orders Received + Production - Used
-        """
         report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
 
         for parts in [
@@ -604,7 +474,6 @@ class TestInventoryFlowVerification:
             assert parts.ending_inventory == pytest.approx(expected_ending, abs=1.0)
 
     def test_inventory_balance_raw_materials(self) -> None:
-        """Verify raw materials inventory conservation."""
         report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
 
         rm = report.inventory.raw_materials
@@ -614,7 +483,6 @@ class TestInventoryFlowVerification:
         assert rm.ending_inventory == pytest.approx(expected_ending, abs=1.0)
 
     def test_inventory_balance_products(self) -> None:
-        """Verify products inventory conservation."""
         report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
 
         for products in [
@@ -636,26 +504,18 @@ class TestInventoryFlowVerification:
 
 
 class TestSimulationIntegration:
-    """Integration tests for full simulation workflow."""
-
     def test_simulation_produces_valid_report(self) -> None:
-        """Verify simulation produces a structurally valid report."""
         config = get_default_config()
         simulation = Simulation(config=config, random_seed=42)
 
-        # Create company with initial state
         company = company_with_raw_materials(10000.0)
 
-        # Create simple decisions
         decs = parse_decs(ARCHIVE_DATA / "DECS12.txt")
 
-        # Adjust week to match company
         adjusted_decs = decs.model_copy(update={"week": 1})
 
-        # Run simulation
         result = simulation.process_week(company, adjusted_decs)
 
-        # Verify report structure
         report = result.weekly_report
         assert report.week == 1
         assert report.company_id == 1
@@ -664,12 +524,10 @@ class TestSimulationIntegration:
         assert len(report.production.assembly_department) > 0
 
     def test_simulation_reproducibility(self) -> None:
-        """Verify same random seed produces identical results."""
         config = get_default_config()
         decs = parse_decs(ARCHIVE_DATA / "DECS12.txt")
         adjusted_decs = decs.model_copy(update={"week": 1})
 
-        # Run twice with same seed
         results = []
         for _ in range(2):
             simulation = Simulation(config=config, random_seed=42)
@@ -677,19 +535,16 @@ class TestSimulationIntegration:
             result = simulation.process_week(company, adjusted_decs)
             results.append(result.weekly_report)
 
-        # Compare results
         assert (
             results[0].weekly_costs.total_costs == results[1].weekly_costs.total_costs
         )
 
     def test_multi_week_simulation(self) -> None:
-        """Verify multi-week simulation accumulates correctly."""
         config = get_default_config()
         simulation = Simulation(config=config, random_seed=42)
 
         company = company_with_raw_materials(50000.0)
 
-        # Create decisions for multiple weeks
         decs_template = parse_decs(ARCHIVE_DATA / "DECS12.txt")
 
         total_costs = 0.0
@@ -701,19 +556,15 @@ class TestSimulationIntegration:
             total_costs += result.weekly_report.weekly_costs.total_costs
             current_company = result.updated_company
 
-        # Verify cumulative tracking
         assert current_company.current_week == 5
         assert current_company.total_costs > 0
 
     def test_production_consumes_materials(self) -> None:
-        """Verify production properly consumes raw materials and parts."""
         config = get_default_config()
         simulation = Simulation(config=config, random_seed=42)
 
-        # Start with known inventory
         company = company_with_raw_materials(50000.0)
 
-        # Set up parts inventory
         company = company.model_copy(
             update={
                 "inventory": company.inventory.model_copy(
@@ -733,11 +584,9 @@ class TestSimulationIntegration:
 
         result = simulation.process_week(company, adjusted_decs)
 
-        # Verify raw materials were consumed
         rm = result.weekly_report.inventory.raw_materials
         assert rm.used_in_production > 0
 
-        # Verify parts were produced (Parts Department)
         parts_prod = sum(
             mp.net_production for mp in result.weekly_report.production.parts_department
         )
@@ -750,18 +599,11 @@ class TestSimulationIntegration:
 
 
 class TestAccuracyMetrics:
-    """Calculate overall accuracy metrics for the reconstruction."""
-
     def calculate_report_accuracy(
         self, simulated: WeeklyReport, original: WeeklyReport
     ) -> dict[str, float]:
-        """Calculate accuracy between simulated and original reports.
-
-        Returns dict with accuracy percentages for different categories.
-        """
         metrics: dict[str, float] = {}
 
-        # Cost accuracy
         if original.weekly_costs.total_costs > 0:
             cost_diff = abs(
                 simulated.weekly_costs.total_costs - original.weekly_costs.total_costs
@@ -770,7 +612,6 @@ class TestAccuracyMetrics:
                 1 - cost_diff / original.weekly_costs.total_costs
             ) * 100
 
-        # Production accuracy (total net production)
         orig_production = sum(
             mp.net_production
             for mp in original.production.parts_department
@@ -788,11 +629,8 @@ class TestAccuracyMetrics:
         return metrics
 
     def test_accuracy_metrics_calculation(self) -> None:
-        """Test the accuracy metrics calculation utility."""
-        # Create two reports with known differences
         orig_report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
 
-        # Perfect match should give 100% accuracy
         metrics = compare_reports(orig_report, orig_report)
         assert metrics.total_cost_accuracy == pytest.approx(100.0, rel=0.01)
         assert metrics.total_production_accuracy == pytest.approx(100.0, rel=0.01)
@@ -805,18 +643,13 @@ class TestAccuracyMetrics:
 
 
 class TestDemandVerification:
-    """Verify demand forecasting and tracking."""
-
     def test_demand_reports_present(self) -> None:
-        """Verify demand reports contain reasonable forecasts."""
         report = parse_rept(ARCHIVE_DATA / "REPT12.DAT")
 
-        # Demand reports should exist
         assert report.demand_x is not None
         assert report.demand_y is not None
         assert report.demand_z is not None
 
-        # Total demand should be estimate + carryover
         for demand in [report.demand_x, report.demand_y, report.demand_z]:
             expected_total = demand.estimated_demand + demand.carryover
             assert demand.total_demand == pytest.approx(expected_total, abs=1.0)
@@ -828,8 +661,6 @@ class TestDemandVerification:
 
 
 class TestPerformanceMetricsVerification:
-    """Verify performance metrics calculations."""
-
     def test_company_12_in_week_2(self) -> None:
         week = parse_rept(ARCHIVE_DATA / "REPT12.DAT").weekly_performance
 
@@ -843,19 +674,9 @@ class TestPerformanceMetricsVerification:
 
 
 class TestLeadTimeVerification:
-    """Verify lead time constants from case study."""
-
     def test_lead_time_constants(self) -> None:
-        """Document and verify lead time constants.
-
-        From case study:
-        - Regular Raw Materials: 3 weeks
-        - Expedited Raw Materials: 1 week
-        - Purchased Parts: 1 week
-        """
         config = get_default_config()
 
-        # Verify lead times match case study (lead_times is a dict)
         assert config.logistics.lead_times["raw_materials_regular"] == 3
         assert config.logistics.lead_times["raw_materials_expedited"] == 1
         assert config.logistics.lead_times["purchased_parts"] == 1
@@ -867,8 +688,6 @@ class TestLeadTimeVerification:
 
 
 class TestCostConstantsVerification:
-    """Verify cost constants from case study."""
-
     def test_week1_hiring_line_is_nine_workers(self) -> None:
         config = get_default_config()
         assert config.workforce.costs.hiring_cost * 9 == 2700.0
@@ -878,17 +697,14 @@ class TestCostConstantsVerification:
         assert config.workforce.costs.training_cost_per_worker * 5 == 1000.0
 
     def test_layoff_cost_200(self) -> None:
-        """Layoff cost should be $200/week not scheduled."""
         config = get_default_config()
         assert config.workforce.costs.layoff_cost_per_week == 200.0
 
     def test_termination_cost_400(self) -> None:
-        """Termination cost after 2 weeks unscheduled should be $400."""
         config = get_default_config()
         assert config.workforce.costs.termination_cost == 400.0
 
     def test_fixed_expense_1500(self) -> None:
-        """Fixed expense should be $1,500/week."""
         config = get_default_config()
         assert config.costs.fixed.fixed_expense_per_week == 1500.0
 
@@ -899,18 +715,13 @@ class TestCostConstantsVerification:
 
 
 class TestConfigurationValidation:
-    """Verify configuration system matches documented parameters."""
-
     def test_production_rates_match_documentation(self) -> None:
-        """Verify production rates match case study documentation."""
         config = get_default_config()
 
-        # Parts department rates
         assert config.production.parts_rates["X'"] == 60.0
         assert config.production.parts_rates["Y'"] == 50.0
         assert config.production.parts_rates["Z'"] == 40.0
 
-        # Assembly department rates
         assert config.production.assembly_rates["X"] == 40.0
         assert config.production.assembly_rates["Y"] == 30.0
         assert config.production.assembly_rates["Z"] == 20.0
@@ -923,7 +734,6 @@ class TestConfigurationValidation:
 
 class TestEachReportIsConsistent:
     def test_weekly_costs_positive(self) -> None:
-        """Verify weekly costs are always positive for active simulations."""
         reports = [
             parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
@@ -937,30 +747,22 @@ class TestEachReportIsConsistent:
         ]
 
         for report in reports:
-            # Cumulative should be >= weekly (equal only on week 1)
             assert (
                 report.cumulative_costs.total_costs >= report.weekly_costs.total_costs
             )
 
     def test_internal_inventory_balance(self) -> None:
-        """Verify inventory conservation within each report.
-
-        Each report should show proper conservation of inventory:
-        Ending = Beginning + In - Out
-        """
         reports = [
             parse_rept(ARCHIVE_DATA / f"REPT{company}.DAT") for company in [12, 13, 14]
         ]
 
         for report in reports:
-            # Raw materials
             rm = report.inventory.raw_materials
             expected_rm = (
                 rm.beginning_inventory + rm.orders_received - rm.used_in_production
             )
             assert rm.ending_inventory == pytest.approx(expected_rm, abs=1.0)
 
-            # Parts (one example)
             parts_x = report.inventory.parts_x
             expected_parts = (
                 parts_x.beginning_inventory
@@ -977,27 +779,15 @@ class TestEachReportIsConsistent:
 
 
 class TestSimulationVsOriginal:
-    """Compare simulation output against original REPT files.
-
-    Note: This requires setting up state that matches the original game state.
-    Since we don't have complete historical data, these tests focus on
-    verifying individual calculations match expected formulas.
-    """
-
     def test_cost_rate_parameters(self) -> None:
-        """Verify cost rate parameters match case study documentation."""
         config = get_default_config()
 
-        # Labor cost: $10/hour per machine scheduled
-        # From week1.txt: X machines (3) * 40 hrs = 120 hrs * $10 = $1200
         labor_rate = config.costs.labor.regular_hourly
         assert labor_rate == 10.0
 
-        # Repair cost: $400 per repair (from week1.txt)
         repair_cost = config.equipment.repair.cost_per_repair
         assert repair_cost == 400.0
 
-        # Fixed expense: $1,500 per week (from week1.txt)
         fixed_expense = config.costs.fixed.fixed_expense_per_week
         assert fixed_expense == 1500.0
 
@@ -1005,29 +795,11 @@ class TestSimulationVsOriginal:
         assert hiring_cost == 300.0
 
     def test_week1_labor_cost_verification(self) -> None:
-        """Verify labor cost calculation matches week1.txt.
-
-        From week1.txt:
-        - Labor X: $1,200 (3 machines * 40 hrs * $10/hr)
-        - Labor Y: $800 (2 machines * 40 hrs * $10/hr)
-        - Labor Z: $1,600 (4 machines * 40 hrs * $10/hr)
-        - Total Labor: $3,600
-        """
-        # With 9 machines at 40 hours each and $10/hr
         total_hours = 9 * 40
         expected_labor = total_hours * 10.0
         assert expected_labor == 3600.0
 
     def test_equipment_usage_verification(self) -> None:
-        """Verify equipment usage calculation matches week1.txt.
-
-        From week1.txt:
-        - Equipment X: $2,400 (3 machines * 40 hrs * $20/hr)
-        - Equipment Y: $1,600 (2 machines * 40 hrs * $20/hr)
-        - Equipment Z: $4,000 (2 machines * 40 hrs * $20/hr, and the fifth
-          assembly machine for 40 hrs at $40/hr, and Z' for 40 hrs at $20/hr)
-        - Total Equipment: $8,000
-        """
         rates = get_default_config().equipment.rates
         eight_machines = 8 * 40 * rates.per_scheduled_hour
         fifth_assembly_machine = 40 * rates.higher_priced_assembly_machine_per_hour

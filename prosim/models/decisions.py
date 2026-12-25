@@ -1,13 +1,3 @@
-"""
-Decision models for PROSIM simulation.
-
-Represents the weekly decisions submitted via DECS files.
-Format from original:
-  Line 1: [Company#] [Week] [QualityBudget] [MaintBudget] [RMOrderReg] [RMOrderExp]
-  Line 2: [PartOrderX'] [PartOrderY'] [PartOrderZ']
-  Lines 3-11: [OperatorID] [TrainFlag] [PartType] [ScheduledHours]
-"""
-
 from pydantic import BaseModel, Field, field_validator
 
 from prosim.config.defaults import SIMULATION
@@ -31,11 +21,6 @@ class MachineDecision(BaseModel):
 
     @property
     def part_type_str(self) -> str:
-        """Get part type as string based on machine department.
-
-        Note: Caller needs to determine if this is parts or assembly
-        to get the correct string (X' vs X).
-        """
         mapping = {1: "X", 2: "Y", 3: "Z"}
         return mapping.get(self.part_type, "X")
 
@@ -45,11 +30,6 @@ class MachineDecision(BaseModel):
 
 
 class PartOrders(BaseModel):
-    """Orders for purchased finished parts.
-
-    Maps to line 2 of DECS file.
-    """
-
     x_prime: float = Field(
         default=0.0, ge=0, allow_inf_nan=False, description="X' parts to order"
     )
@@ -62,13 +42,11 @@ class PartOrders(BaseModel):
 
     @classmethod
     def from_list(cls, values: list[float]) -> "PartOrders":
-        """Create from list of three values."""
         if len(values) != 3:
             raise ValueError(f"Expected 3 values, got {len(values)}")
         return cls(x_prime=values[0], y_prime=values[1], z_prime=values[2])
 
     def get(self, part_type: str) -> float:
-        """Get order amount by part type."""
         mapping = {
             "X'": self.x_prime,
             "Y'": self.y_prime,
@@ -81,11 +59,6 @@ class PartOrders(BaseModel):
 
 
 class Decisions(BaseModel):
-    """Complete weekly decisions for a company.
-
-    Represents the full DECS file submission.
-    """
-
     week: int = Field(ge=1, description="Simulation week number")
     company_id: int = Field(ge=1, description="Company identifier")
     quality_budget: float = Field(
@@ -116,7 +89,6 @@ class Decisions(BaseModel):
     @field_validator("machine_decisions")
     @classmethod
     def validate_machine_count(cls, v: list[MachineDecision]) -> list[MachineDecision]:
-        """Ensure we have exactly 9 machine decisions."""
         if len(v) != 9:
             raise ValueError(f"Expected 9 machine decisions, got {len(v)}")
         return v
@@ -136,12 +108,10 @@ class Decisions(BaseModel):
 
     @property
     def total_raw_materials_ordered(self) -> float:
-        """Total raw materials ordered this week."""
         return self.raw_materials_regular + self.raw_materials_expedited
 
     @property
     def total_parts_ordered(self) -> float:
-        """Total purchased parts ordered this week."""
         return (
             self.part_orders.x_prime
             + self.part_orders.y_prime
@@ -162,15 +132,11 @@ class Decisions(BaseModel):
 
     @classmethod
     def create_default(cls, week: int, company_id: int = 1) -> "Decisions":
-        """Create a default decisions object with minimal values.
-
-        Useful for testing or creating empty templates.
-        """
         machine_decisions = [
             MachineDecision(
                 operator_id=i,
                 send_for_training=False,
-                part_type=((i - 1) % 3) + 1,  # Cycle through 1, 2, 3
+                part_type=((i - 1) % 3) + 1,
                 scheduled_hours=0.0,
             )
             for i in range(1, 10)

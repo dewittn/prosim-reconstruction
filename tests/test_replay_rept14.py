@@ -1,35 +1,3 @@
-"""
-DECS14 -> REPT14 end-to-end replay regression test (Discovery #19).
-
-This is the productionized version of ``analysis/replay/r5_replay.py``. It feeds
-company 14's real week 2 decisions (``archive/data/DECS14.DAT``) through the
-reconstruction's NATIVE engine (ProductionEngine + CostCalculator) and asserts
-an EXACT match against the historical REPT14 report on every deterministic field
-that the engine is now expected to reproduce.
-
-What is injected as an observed ORACLE (values that the engine has no generative
-model for, so they are supplied from the historical record / derived-exact
-sources per ``analysis/replay/r5_week13_state.md``):
-
-- Per-operator effective efficiency multiplier (derived-exact; recorded in
-  ProsimTable(Nelson).xls and independently re-derivable from REPT14).
-- Week 1 ending inventories used for carrying-cost valuation (derived-exact:
-  REPT14's beginning column is week 1's ending column).
-
-Everything else (production identity, reject rate on gross, labor with overtime,
-equipment per scheduled hour, raw-material per-type costing, value-scaled
-carrying rates, and the DECS operator-id -> machine-slot mapping) is computed by
-the engine's own code paths.
-
-Known exclusions (documented, not asserted):
-- Setup costs (REPT14 wk: X=80, Y=120). All machines start with
-  last_part_type=None here, so the engine charges zero setup.
-- Machine repair (stochastic; REPT14 wk repair = 0 anyway).
-- Any per-product split of equipment/RM cost: only the deterministic TOTALS are
-  asserted for those two (the single-week per-department decomposition is
-  unresolved -- see Discovery #19).
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -56,15 +24,11 @@ from prosim.models.orders import OrderBook
 REPO = Path(__file__).resolve().parent.parent
 DECS14 = REPO / "archive" / "data" / "DECS14.DAT"
 
-QUALITY_BUDGET = 750.0  # DECS14 line 1
+QUALITY_BUDGET = 750.0
 
 # ---------------------------------------------------------------------------
-# Observed ORACLE per operator, in DECS14 row order (rows 1-4 Parts, 5-9
-# Assembly). efficiency and productive_hours are derived-exact / observed;
-# real_net and real_rejects are the REPT14 "Production"/"Rejects" columns.
 # ---------------------------------------------------------------------------
 OPERATORS = [
-    # operator, efficiency,  productive_hrs, real_net, real_rejects
     (3, 1.252083, 40.0, 2550, 455),
     (5, 0.656000, 40.0, 1113, 199),
     (2, 0.914912, 38.0, 1770, 316),
@@ -82,7 +46,6 @@ WEEK1_ENDING_PRODUCTS = {"X": 1472.0, "Y": 1032.0, "Z": 1317.0}
 REPT14_ENDING_PARTS = {"X'": 3348.0, "Y'": 223.0, "Z'": 1917.0}
 REPT14_ENDING_PRODUCTS = {"X": 3999.0, "Y": 2630.0, "Z": 1317.0}
 
-# REPT14 deterministic cost targets (weekly totals / per-type).
 REPT14_LABOR_TOTAL = 4000.0
 REPT14_LABOR_BY_PRODUCT = {"X": 2300.0, "Y": 1700.0, "Z": 0.0}
 REPT14_EQUIPMENT_TOTAL = 8000.0
@@ -94,13 +57,9 @@ REPT14_PRODUCTS_CARRY_BY_PRODUCT = {"X": 400.0, "Y": 605.0, "Z": 553.0}
 
 
 def _build_engine_report():
-    """Run the native engine over DECS14 with observed oracle inputs."""
     config = get_default_config()
     engine = ProductionEngine(config=config)
 
-    # Parse company 14's real decisions and apply them via the engine's own mapping
-    # (exercises the fixed apply_decisions_to_machines: DECS col-1 is the
-    # operator id, machine slot comes from row position).
     decisions = parse_decs(DECS14)
 
     from prosim.engine.simulation import Simulation
@@ -145,11 +104,6 @@ def _machine_results_by_operator(production_result):
 
 
 def test_decs_operator_mapping_places_all_nine_operators():
-    """The fixed DECS mapping assigns operators by row position to slots 1-9.
-
-    This is the regression for Discovery #19 fix #7: the old code used DECS
-    col-1 as the machine id and silently dropped hired operators 18 and 26.
-    """
     floor, _, _ = _build_engine_report()
     slot_to_operator = {
         mid: floor.machines[mid].assignment.operator_id
@@ -171,7 +125,6 @@ def test_decs_operator_mapping_places_all_nine_operators():
 
 @pytest.mark.parametrize("operator, _eff, _hrs, real_net, real_rejects", OPERATORS)
 def test_per_operator_production_exact(operator, _eff, _hrs, real_net, real_rejects):
-    """Each operator's net production and rejects match REPT14 exactly."""
     _, production_result, _ = _build_engine_report()
     results = _machine_results_by_operator(production_result)
     mr = results[operator]
@@ -226,7 +179,6 @@ def _cost_report():
 
 
 def test_labor_cost_exact():
-    """Labor = scheduled hours * $10 + overtime premium; matches REPT14 exactly."""
     report = _cost_report()
     labor_by_product = {pt: report.product_costs[pt].labor for pt in ("X", "Y", "Z")}
     for pt, expected in REPT14_LABOR_BY_PRODUCT.items():
@@ -235,33 +187,26 @@ def test_labor_cost_exact():
 
 
 def test_equipment_cost_total_exact():
-    """Equipment = scheduled hours * per-scheduled-hour rate; total matches 8000."""
     report = _cost_report()
     total = sum(report.product_costs[pt].equipment_usage for pt in ("X", "Y", "Z"))
     assert round(total) == REPT14_EQUIPMENT_TOTAL
 
 
 def test_raw_material_cost_total_matches():
-    """RM = gross parts * per-type units * weighted-avg price; total ~= 11700."""
     report = _cost_report()
     total = sum(report.product_costs[pt].raw_materials for pt in ("X", "Y", "Z"))
-    # Small residual from gross rounding + blended price; assert to reported precision.
     assert round(total) == REPT14_RM_TOTAL
 
 
 def test_parts_carrying_cost_exact():
-    """Value-scaled parts carrying (X' 0.05, Y' 0.09, Z' 0.13) matches REPT14."""
     report = _cost_report()
     by_product = {pt: report.product_costs[pt].parts_carrying for pt in ("X", "Y", "Z")}
     for pt, expected in REPT14_PARTS_CARRY_BY_PRODUCT.items():
         assert round(by_product[pt]) == expected
-    # REPT14's own total (437) is round(sum of unrounded per-type), not the sum
-    # of the rounded per-type values (436) -- a reporting rounding artifact.
     assert round(sum(by_product.values())) == REPT14_PARTS_CARRY_TOTAL
 
 
 def test_products_carrying_cost_exact():
-    """Value-scaled products carrying (X 0.10, Y 0.23, Z 0.42) matches REPT14."""
     report = _cost_report()
     by_product = {
         pt: report.product_costs[pt].products_carrying for pt in ("X", "Y", "Z")
@@ -272,5 +217,4 @@ def test_products_carrying_cost_exact():
 
 
 def test_reject_rate_curve_anchor():
-    """The reject curve returns the verified 15.14% of gross at the $750 budget."""
     assert calculate_reject_rate(QUALITY_BUDGET) == pytest.approx(0.1514, abs=1e-4)

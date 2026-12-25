@@ -18,8 +18,6 @@ class TrainingStatus(str, Enum):  # noqa: UP042
 
 
 class Department(str, Enum):  # noqa: UP042
-    """Department assignment for operators."""
-
     PARTS = "parts"
     ASSEMBLY = "assembly"
     UNASSIGNED = "unassigned"
@@ -60,18 +58,9 @@ class Operator(BaseModel):
 
     @property
     def display_name(self) -> str:
-        """Get display name (custom name or default 'Operator N')."""
         return self.name if self.name else f"Operator {self.operator_id}"
 
     def rename(self, new_name: str | None) -> "Operator":
-        """Rename the operator.
-
-        Args:
-            new_name: New name, or None to reset to default
-
-        Returns:
-            Updated Operator with new name
-        """
         return self.model_copy(update={"name": new_name if new_name else None})
 
     @property
@@ -80,21 +69,14 @@ class Operator(BaseModel):
 
     @property
     def is_trained(self) -> bool:
-        """Check if operator has any training (level >= 1)."""
         return self.training_level >= 1
 
     @property
     def is_fully_trained(self) -> bool:
-        """Check if operator is at maximum training level."""
         return self.training_level >= MAX_TRAINING_LEVEL
 
     @property
     def time_efficiency(self) -> float:
-        """Get time efficiency component from training matrix.
-
-        This is the first component of the two-component model.
-        Returns decimal (e.g., 1.18 for 118% at tier 9, level I).
-        """
         return get_operator_efficiency(self.quality_tier, self.training_level)
 
     @property
@@ -103,16 +85,11 @@ class Operator(BaseModel):
 
     @property
     def max_efficiency(self) -> float:
-        """Get maximum possible efficiency for this operator (at full training).
-
-        Returns the combined efficiency at max training level.
-        """
         max_time_eff = get_operator_efficiency(self.quality_tier, MAX_TRAINING_LEVEL)
         return max_time_eff * self.proficiency
 
     @property
     def training_level_name(self) -> str:
-        """Get human-readable training level name."""
         from prosim.config.defaults import TRAINING_LEVELS
 
         return TRAINING_LEVELS[min(self.training_level, len(TRAINING_LEVELS) - 1)]
@@ -130,7 +107,6 @@ class Operator(BaseModel):
         )
 
     def unschedule(self) -> "Operator":
-        """Mark operator as not scheduled this week."""
         return self.model_copy(
             update={
                 "consecutive_weeks_unscheduled": self.consecutive_weeks_unscheduled + 1,
@@ -148,7 +124,6 @@ class Workforce(BaseModel):
     )
 
     def get_operator(self, operator_id: int) -> Operator | None:
-        """Get operator by ID."""
         return self.operators.get(operator_id)
 
     def will_show_up(self, operator_id: int) -> bool:
@@ -181,15 +156,6 @@ class Workforce(BaseModel):
         )
 
     def rename_operator(self, operator_id: int, new_name: str | None) -> "Workforce":
-        """Rename an operator.
-
-        Args:
-            operator_id: ID of the operator to rename
-            new_name: New name, or None to reset to default
-
-        Returns:
-            Updated Workforce with renamed operator
-        """
         if operator_id not in self.operators:
             return self
         operator = self.operators[operator_id]

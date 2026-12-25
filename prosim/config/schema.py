@@ -1,11 +1,3 @@
-"""
-Configuration schema for PROSIM simulation.
-
-Provides Pydantic models for configuration validation and type safety.
-All configuration parameters are documented with their sources
-(verified from original data vs estimated/needs calibration).
-"""
-
 from pathlib import Path
 from typing import Any
 
@@ -42,8 +34,6 @@ from prosim.config.defaults import (
 
 
 class ProductionRatesConfig(BaseModel):
-    """Production rates configuration."""
-
     parts_rates: dict[str, int] = Field(
         default=PARTS_PRODUCTION_RATES,
         description="Parts per productive hour by part type (verified)",
@@ -85,8 +75,6 @@ class ProductionRatesConfig(BaseModel):
 
 
 class LogisticsConfig(BaseModel):
-    """Lead times and shipping configuration."""
-
     lead_times: dict[str, int] = Field(
         default=LEAD_TIMES,
         description="Lead times in weeks by order type (verified)",
@@ -104,8 +92,6 @@ class LogisticsConfig(BaseModel):
 
 
 class WorkforceCostsConfig(BaseModel):
-    """Workforce-related costs."""
-
     hiring_cost: float = Field(
         default=WORKFORCE_COSTS["hiring_cost"],
         ge=0.0,
@@ -129,8 +115,6 @@ class WorkforceCostsConfig(BaseModel):
 
 
 class WorkforceConfig(BaseModel):
-    """Workforce configuration."""
-
     costs: WorkforceCostsConfig = Field(default_factory=WorkforceCostsConfig)
     weeks_off_before_leaving: int = Field(
         default=WEEKS_OFF_BEFORE_LEAVING,
@@ -140,8 +124,6 @@ class WorkforceConfig(BaseModel):
 
 
 class MachineRepairConfig(BaseModel):
-    """Machine repair parameters (stochastic element)."""
-
     probability_per_machine_per_week: float = Field(
         default=MACHINE_REPAIR["probability_per_machine_per_week"],
         ge=0.0,
@@ -180,15 +162,11 @@ class EquipmentRatesConfig(BaseModel):
 
 
 class EquipmentConfig(BaseModel):
-    """Equipment configuration."""
-
     repair: MachineRepairConfig = Field(default_factory=MachineRepairConfig)
     rates: EquipmentRatesConfig = Field(default_factory=EquipmentRatesConfig)
 
 
 class FixedCostsConfig(BaseModel):
-    """Fixed costs configuration."""
-
     fixed_expense_per_week: float = Field(
         default=FIXED_COSTS["fixed_expense_per_week"],
         ge=0.0,
@@ -197,12 +175,6 @@ class FixedCostsConfig(BaseModel):
 
 
 class CarryingCostRatesConfig(BaseModel):
-    """Inventory carrying cost rates.
-
-    Parts and products carrying rates are VALUE-SCALED per type (verified vs
-    REPT14, Discovery #19), not flat.
-    """
-
     raw_materials: float = Field(
         default=CARRYING_COST_RATES["raw_materials"],
         ge=0.0,
@@ -219,8 +191,6 @@ class CarryingCostRatesConfig(BaseModel):
 
 
 class LaborRatesConfig(BaseModel):
-    """Labor cost rates."""
-
     regular_hourly: float = Field(
         default=LABOR_RATES["regular_hourly"],
         ge=0.0,
@@ -234,8 +204,6 @@ class LaborRatesConfig(BaseModel):
 
 
 class CostsConfig(BaseModel):
-    """All cost-related configuration."""
-
     fixed: FixedCostsConfig = Field(default_factory=FixedCostsConfig)
     carrying: CarryingCostRatesConfig = Field(default_factory=CarryingCostRatesConfig)
     labor: LaborRatesConfig = Field(default_factory=LaborRatesConfig)
@@ -259,8 +227,6 @@ class CostsConfig(BaseModel):
 
 
 class DemandConfig(BaseModel):
-    """Demand forecasting configuration."""
-
     base_demand: dict[str, float] = Field(
         default=DEMAND["base_demand"],
         description="Demand for each product in a shipping period",
@@ -277,8 +243,6 @@ class DemandConfig(BaseModel):
 
 
 class SimulationConfig(BaseModel):
-    """Core simulation parameters."""
-
     parts_machines: int = Field(
         default=SIMULATION["parts_machines"],
         ge=1,
@@ -332,12 +296,6 @@ class RivalStyle(BaseModel):
 
 
 class ProsimConfig(BaseModel):
-    """Complete PROSIM configuration.
-
-    This is the top-level configuration object that contains all
-    simulation parameters.
-    """
-
     production: ProductionRatesConfig = Field(default_factory=ProductionRatesConfig)
     logistics: LogisticsConfig = Field(default_factory=LogisticsConfig)
     workforce: WorkforceConfig = Field(default_factory=WorkforceConfig)
@@ -355,30 +313,10 @@ class ProsimConfig(BaseModel):
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ProsimConfig":
-        """Create configuration from a dictionary.
-
-        Args:
-            data: Configuration dictionary (can be partial)
-
-        Returns:
-            ProsimConfig with defaults for any missing values
-        """
         return cls.model_validate(data)
 
     @classmethod
     def from_file(cls, path: str | Path) -> "ProsimConfig":
-        """Load configuration from a JSON or YAML file.
-
-        Args:
-            path: Path to configuration file (.json or .yaml/.yml)
-
-        Returns:
-            Parsed configuration
-
-        Raises:
-            FileNotFoundError: If file doesn't exist
-            ValueError: If file format is not supported
-        """
         path = Path(path)
 
         if not path.exists():
@@ -410,18 +348,9 @@ class ProsimConfig(BaseModel):
         return cls.from_dict(data)
 
     def to_dict(self) -> dict[str, Any]:
-        """Convert configuration to a dictionary."""
         return self.model_dump()
 
     def to_file(self, path: str | Path) -> None:
-        """Save configuration to a JSON or YAML file.
-
-        Args:
-            path: Path to save configuration to
-
-        Raises:
-            ValueError: If file format is not supported
-        """
         path = Path(path)
         suffix = path.suffix.lower()
         data = self.to_dict()
@@ -448,26 +377,12 @@ class ProsimConfig(BaseModel):
             )
 
     def merge(self, overrides: dict[str, Any]) -> "ProsimConfig":
-        """Create a new config with overrides applied.
-
-        Args:
-            overrides: Dictionary of values to override
-
-        Returns:
-            New ProsimConfig with overrides merged in
-        """
         base = self.to_dict()
         _deep_merge(base, overrides)
         return ProsimConfig.from_dict(base)
 
 
 def _deep_merge(base: dict[str, Any], overrides: dict[str, Any]) -> None:
-    """Deep merge overrides into base dict (in place).
-
-    Args:
-        base: Base dictionary to merge into
-        overrides: Values to merge in
-    """
     for key, value in overrides.items():
         if key in base and isinstance(base[key], dict) and isinstance(value, dict):
             _deep_merge(base[key], value)
@@ -476,9 +391,4 @@ def _deep_merge(base: dict[str, Any], overrides: dict[str, Any]) -> None:
 
 
 def get_default_config() -> ProsimConfig:
-    """Get the default PROSIM configuration.
-
-    Returns:
-        ProsimConfig with all default values
-    """
     return ProsimConfig()

@@ -1,15 +1,3 @@
-"""
-Tests for the production engine module.
-
-Tests cover:
-- Setup time calculations
-- Production rate lookups
-- Machine production calculations
-- Department aggregation
-- Full production workflow
-- Raw material and parts consumption calculations
-"""
-
 import pytest
 
 from prosim.config.schema import ProductionRatesConfig, ProsimConfig
@@ -44,7 +32,6 @@ def create_parts_machine(
     scheduled_hours: float,
     last_part_type: str | None = None,
 ) -> Machine:
-    """Helper to create a parts department machine with assignment."""
     return Machine(
         machine_id=machine_id,
         department=Department.PARTS,
@@ -64,7 +51,6 @@ def create_assembly_machine(
     scheduled_hours: float,
     last_part_type: str | None = None,
 ) -> Machine:
-    """Helper to create an assembly department machine with assignment."""
     return Machine(
         machine_id=machine_id,
         department=Department.ASSEMBLY,
@@ -78,10 +64,7 @@ def create_assembly_machine(
 
 
 class TestSetupTimeCalculations:
-    """Tests for setup time calculations."""
-
     def test_no_setup_time_first_production(self):
-        """Test no setup time when no previous part type."""
         engine = ProductionEngine()
         machine = Machine(
             machine_id=1,
@@ -94,7 +77,6 @@ class TestSetupTimeCalculations:
         assert setup_time == 0.0
 
     def test_no_setup_time_same_part_type(self):
-        """Test no setup time when same part type as last week."""
         engine = ProductionEngine()
         machine = Machine(
             machine_id=1,
@@ -107,7 +89,6 @@ class TestSetupTimeCalculations:
         assert setup_time == 0.0
 
     def test_setup_time_different_part_type_parts_dept(self):
-        """Test setup time when changing part types in parts department."""
         engine = ProductionEngine()
         machine = Machine(
             machine_id=1,
@@ -120,7 +101,6 @@ class TestSetupTimeCalculations:
         assert setup_time == 3.0
 
     def test_setup_time_different_part_type_assembly_dept(self):
-        """Test setup time when changing product types in assembly department."""
         engine = ProductionEngine()
         machine = Machine(
             machine_id=5,
@@ -133,7 +113,6 @@ class TestSetupTimeCalculations:
         assert setup_time == 3.0
 
     def test_setup_time_none_part_type(self):
-        """Test no setup time when new part type is None."""
         engine = ProductionEngine()
         machine = Machine(
             machine_id=1,
@@ -146,7 +125,6 @@ class TestSetupTimeCalculations:
         assert setup_time == 0.0
 
     def test_custom_setup_times(self):
-        """Test setup time with custom configuration."""
         config = ProsimConfig(
             production=ProductionRatesConfig(setup_hours={"X": 1.0, "Y": 5.0, "Z": 6.0})
         )
@@ -164,10 +142,7 @@ class TestSetupTimeCalculations:
 
 
 class TestProductionRates:
-    """Tests for production rate lookups."""
-
     def test_parts_department_rates(self):
-        """Test production rates for parts department."""
         engine = ProductionEngine()
 
         assert engine.get_production_rate("X'", Department.PARTS) == 60.0
@@ -175,7 +150,6 @@ class TestProductionRates:
         assert engine.get_production_rate("Z'", Department.PARTS) == 40.0
 
     def test_assembly_department_rates(self):
-        """Test production rates for assembly department."""
         engine = ProductionEngine()
 
         assert engine.get_production_rate("X", Department.ASSEMBLY) == 40.0
@@ -183,14 +157,12 @@ class TestProductionRates:
         assert engine.get_production_rate("Z", Department.ASSEMBLY) == 20.0
 
     def test_unknown_part_type_returns_zero(self):
-        """Test that unknown part types return zero rate."""
         engine = ProductionEngine()
 
         assert engine.get_production_rate("W'", Department.PARTS) == 0.0
         assert engine.get_production_rate("W", Department.ASSEMBLY) == 0.0
 
     def test_custom_production_rates(self):
-        """Test production rates with custom configuration."""
         config = ProsimConfig(
             production=ProductionRatesConfig(
                 parts_rates={"X'": 100, "Y'": 80, "Z'": 60},
@@ -204,10 +176,7 @@ class TestProductionRates:
 
 
 class TestMachineProductionCalculations:
-    """Tests for individual machine production calculations."""
-
     def test_basic_parts_production(self):
-        """Test basic parts production calculation."""
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "X'", 40.0)
@@ -217,19 +186,16 @@ class TestMachineProductionCalculations:
 
         result = run_machine(engine, production_input)
 
-        # 40 hours * 1.0 efficiency * 60 parts/hour = 2400 gross
         assert result.machine_id == 1
         assert result.department == Department.PARTS
         assert result.scheduled_hours == 40.0
         assert result.setup_hours == 0.0
         assert result.productive_hours == 40.0
         assert result.gross_production == 2400.0
-        # 15.14% reject rate of gross (verified vs REPT14, Discovery #19)
         assert result.rejects == pytest.approx(363.36, rel=0.01)
         assert result.net_production == pytest.approx(2036.64, rel=0.01)
 
     def test_parts_production_with_efficiency(self):
-        """Test parts production with reduced efficiency."""
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "Y'", 50.0)
@@ -243,7 +209,6 @@ class TestMachineProductionCalculations:
         assert result.gross_production == 2000.0
 
     def test_production_with_setup_time(self):
-        """Test production with setup time deduction."""
         engine = ProductionEngine()
 
         machine = create_parts_machine(1, 1, "Y'", 40.0, last_part_type="X'")
@@ -258,7 +223,6 @@ class TestMachineProductionCalculations:
         assert result.gross_production == 1850.0
 
     def test_assembly_production(self):
-        """Test assembly production calculation."""
         engine = ProductionEngine()
 
         machine = create_assembly_machine(5, 1, "X", 40.0)
@@ -268,12 +232,10 @@ class TestMachineProductionCalculations:
 
         result = run_machine(engine, production_input)
 
-        # 40 hours * 1.0 efficiency * 40 products/hour = 1600 gross
         assert result.department == Department.ASSEMBLY
         assert result.gross_production == 1600.0
 
     def test_unassigned_machine_zero_production(self):
-        """Test that unassigned machines produce nothing."""
         engine = ProductionEngine()
 
         machine = Machine(machine_id=1, department=Department.PARTS)
@@ -298,10 +260,7 @@ class TestMachineProductionCalculations:
 
 
 class TestDepartmentAggregation:
-    """Tests for department-level aggregation."""
-
     def test_aggregate_parts_department(self):
-        """Test aggregating multiple parts machines."""
         engine = ProductionEngine()
 
         machine_results = [
@@ -343,7 +302,6 @@ class TestDepartmentAggregation:
         assert result.net_production_by_type["X'"] == pytest.approx(1972.8, rel=0.01)
 
     def test_aggregate_filters_by_department(self):
-        """Test that aggregation filters to correct department."""
         engine = ProductionEngine()
 
         machine_results = [
@@ -390,13 +348,9 @@ class TestDepartmentAggregation:
 
 
 class TestFullProduction:
-    """Tests for full production workflow."""
-
     def test_calculate_production_full_workflow(self):
-        """Test complete production calculation."""
         engine = ProductionEngine()
 
-        # Two parts machines, two assembly machines
         production_inputs = [
             ProductionInput(
                 machine=create_parts_machine(1, 1, "X'", 40.0),
@@ -422,35 +376,29 @@ class TestFullProduction:
 
         result = engine.calculate_production(production_inputs)
 
-        # Parts department: 2 machines
         assert len(result.parts_department.machine_results) == 2
         assert result.parts_department.total_scheduled_hours == 80.0
 
-        # Assembly department: 2 machines
         assert len(result.assembly_department.machine_results) == 2
         assert result.assembly_department.total_scheduled_hours == 80.0
 
-        # Totals
         assert result.total_gross_production > 0
         assert result.total_rejects > 0
         assert result.total_net_production > 0
         assert result.total_net_production < result.total_gross_production
 
     def test_calculate_from_machine_floor(self):
-        """Test production calculation from MachineFloor."""
         engine = ProductionEngine()
 
-        # Create machine floor
         machine_floor = MachineFloor.create_default(
             num_parts_machines=2, num_assembly_machines=2
         )
 
-        # Assign machines
         machine1 = machine_floor.get_machine(1)
         machine1 = machine1.assign(1, "X'", 40.0)
         machine_floor = machine_floor.update_machine(machine1)
 
-        machine3 = machine_floor.get_machine(3)  # First assembly machine
+        machine3 = machine_floor.get_machine(3)
         machine3 = machine3.assign(2, "X", 40.0)
         machine_floor = machine_floor.update_machine(machine3)
 
@@ -458,16 +406,12 @@ class TestFullProduction:
             machine_floor, {1: 1.0, 2: 1.0}, REJECT_RATE
         )
 
-        # Should have production from assigned machines
         assert result.parts_department.total_gross_production > 0
         assert result.assembly_department.total_gross_production > 0
 
 
 class TestMaterialConsumption:
-    """Tests for material consumption calculations."""
-
     def test_get_raw_materials_needed(self):
-        """Test raw materials needed calculation."""
         engine = ProductionEngine()
 
         parts_result = DepartmentProductionResult(
@@ -486,12 +430,9 @@ class TestMaterialConsumption:
 
         rm_needed = engine.get_raw_materials_needed(parts_result)
 
-        # Per-type RM factors (Discovery #19): X' 1, Y' 2, Z' 3
-        # 1000*1 + 500*2 + 300*3 = 2900
         assert rm_needed == 2900.0
 
     def test_get_raw_materials_needed_custom_rates(self):
-        """Test raw materials needed with custom rates."""
         config = ProsimConfig(
             production=ProductionRatesConfig(
                 raw_materials_per_part={"X'": 2.0, "Y'": 1.5, "Z'": 1.0}
@@ -515,13 +456,9 @@ class TestMaterialConsumption:
 
         rm_needed = engine.get_raw_materials_needed(parts_result)
 
-        # X': 100 * 2.0 = 200
-        # Y': 100 * 1.5 = 150
-        # Z': 100 * 1.0 = 100
         assert rm_needed == 450.0
 
     def test_get_parts_needed(self):
-        """Test parts needed for assembly calculation."""
         engine = ProductionEngine()
 
         assembly_result = DepartmentProductionResult(
@@ -544,22 +481,17 @@ class TestMaterialConsumption:
 
 
 class TestMachineFloorUpdates:
-    """Tests for updating machine floor after production."""
-
     def test_update_machine_floor_last_part_type(self):
-        """Test that machine floor updates last_part_type after production."""
         engine = ProductionEngine()
 
         machine_floor = MachineFloor.create_default(
             num_parts_machines=2, num_assembly_machines=1
         )
 
-        # Assign machine 1 to produce X'
         machine1 = machine_floor.get_machine(1)
         machine1 = machine1.assign(1, "X'", 40.0)
         machine_floor = machine_floor.update_machine(machine1)
 
-        # Create production result
         parts_result = DepartmentProductionResult(
             department=Department.PARTS,
             machine_results=[
@@ -614,22 +546,13 @@ class TestMachineFloorUpdates:
             machine_floor, production_result
         )
 
-        # Machine 1 should now have X' as last_part_type
         updated_machine1 = updated_floor.get_machine(1)
         assert updated_machine1.last_part_type == "X'"
 
 
 class TestIntegration:
-    """Integration tests for production engine."""
-
     def test_production_formulas_match_case_study(self):
-        """Test that production formulas match the case study documentation."""
         engine = ProductionEngine()
-
-        # From case study:
-        # Actual Production = Productive Hours × Standard Parts/Hour × Pace
-        # Rejects = Actual Production × Reject Rate
-        # Net Production = Actual Production - Rejects
 
         machine = create_parts_machine(1, 1, "X'", 40.0)
         production_input = ProductionInput(
@@ -638,11 +561,10 @@ class TestIntegration:
 
         result = run_machine(engine, production_input)
 
-        # Manual calculation
         expected_productive = 40.0
-        expected_gross = expected_productive * 60 * 0.90  # 2160 parts
-        expected_rejects = expected_gross * 0.1514  # 327.02 rejects
-        expected_net = expected_gross - expected_rejects  # 1832.98 net
+        expected_gross = expected_productive * 60 * 0.90
+        expected_rejects = expected_gross * 0.1514
+        expected_net = expected_gross - expected_rejects
 
         assert result.productive_hours == pytest.approx(expected_productive, rel=0.01)
         assert result.gross_production == pytest.approx(expected_gross, rel=0.01)

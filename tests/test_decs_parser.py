@@ -1,5 +1,3 @@
-"""Tests for DECS file parser."""
-
 import io
 from pathlib import Path
 
@@ -15,7 +13,6 @@ from prosim.models.decisions import Decisions
 
 ARCHIVE_DATA = Path(__file__).parent.parent / "archive" / "data"
 
-# Sample DECS file content matching archive/data/DECS12.txt format
 DECS12_CONTENT = """ 12            1             750           500           10000         10000
  600           500           400
  1             0             1             40
@@ -31,10 +28,7 @@ DECS12_CONTENT = """ 12            1             750           500           100
 
 
 class TestParseDecs:
-    """Tests for parse_decs function."""
-
     def test_parse_from_string_io(self) -> None:
-        """Parse DECS content from a StringIO object."""
         f = io.StringIO(DECS12_CONTENT)
         decisions = parse_decs(f)
 
@@ -46,7 +40,6 @@ class TestParseDecs:
         assert decisions.raw_materials_expedited == 10000
 
     def test_parse_part_orders(self) -> None:
-        """Parse part orders from DECS content."""
         f = io.StringIO(DECS12_CONTENT)
         decisions = parse_decs(f)
 
@@ -55,7 +48,6 @@ class TestParseDecs:
         assert decisions.part_orders.z_prime == 400
 
     def test_parse_machine_decisions(self) -> None:
-        """Parse machine decisions from DECS content."""
         f = io.StringIO(DECS12_CONTENT)
         decisions = parse_decs(f)
 
@@ -76,7 +68,6 @@ class TestParseDecs:
         assert md2.scheduled_hours == 40
 
     def test_parse_original_file(self) -> None:
-        """Parse the original DECS12.txt file."""
         path = Path("archive/data/DECS12.txt")
         if not path.exists():
             pytest.skip("Original DECS12.txt file not found")
@@ -88,7 +79,6 @@ class TestParseDecs:
         assert len(decisions.machine_decisions) == 9
 
     def test_parse_with_crlf_line_endings(self) -> None:
-        """Parse content with Windows-style line endings."""
         content = DECS12_CONTENT.replace("\n", "\r\n")
         f = io.StringIO(content)
         decisions = parse_decs(f)
@@ -97,7 +87,6 @@ class TestParseDecs:
         assert decisions.week == 1
 
     def test_parse_error_invalid_line_count(self) -> None:
-        """Raise error when file has too few lines."""
         content = " 12            1             750           500           10000         10000\n"
         f = io.StringIO(content)
 
@@ -107,7 +96,6 @@ class TestParseDecs:
         assert "at least 11 lines" in str(exc_info.value)
 
     def test_parse_error_invalid_header(self) -> None:
-        """Raise error when header has wrong number of values."""
         content = " 12            1             750\n" + "\n".join(
             [
                 " 600           500           400",
@@ -131,7 +119,6 @@ class TestParseDecs:
         assert "Expected 6 values" in str(exc_info.value)
 
     def test_parse_error_invalid_numeric_value(self) -> None:
-        """Raise error when a value cannot be parsed as a number."""
         content = DECS12_CONTENT.replace("750", "abc")
         f = io.StringIO(content)
 
@@ -142,10 +129,7 @@ class TestParseDecs:
 
 
 class TestWriteDecs:
-    """Tests for write_decs function."""
-
     def test_write_to_string_io(self) -> None:
-        """Write DECS content to a StringIO object."""
         decisions = Decisions.create_default(week=5, company_id=2)
         decisions = decisions.model_copy(
             update={
@@ -170,7 +154,6 @@ class TestWriteDecs:
         ]
 
     def test_roundtrip_parse_write(self) -> None:
-        """Parse and write should produce equivalent decisions."""
         f1 = io.StringIO(DECS12_CONTENT)
         original = parse_decs(f1)
 
@@ -208,13 +191,10 @@ class TestWriteDecs:
 
 
 class TestDECSParser:
-    """Tests for DECSParser class."""
-
     def test_validate_duplicate_operator_ids(self) -> None:
         from prosim.models.decisions import MachineDecision
 
         decisions = Decisions.create_default(week=1)
-        # Create duplicate by modifying machine_decisions
         modified_decisions = list(decisions.machine_decisions)
         modified_decisions[1] = MachineDecision(
             operator_id=1,
@@ -223,7 +203,6 @@ class TestDECSParser:
             scheduled_hours=40.0,
         )
 
-        # Use model_construct to bypass the 9-unique-machines validation
         invalid_decisions = Decisions.model_construct(
             week=1,
             company_id=1,
@@ -261,8 +240,6 @@ class TestDECSParser:
         assert warnings == ["Quality budget is zero (may increase reject rate)"]
 
     def test_parse_directory(self, tmp_path: Path) -> None:
-        """Parse multiple DECS files from a directory."""
-        # Create test files
         (tmp_path / "DECS01.DAT").write_text(DECS12_CONTENT.replace("12", " 3"))
         (tmp_path / "DECS02.DAT").write_text(DECS12_CONTENT.replace("12", " 2"))
 
@@ -312,21 +289,17 @@ def test_decs14_week3_trains_everyone_flagged_1() -> None:
 
 
 class TestOriginalFiles:
-    """Tests against original DECS files in archive."""
-
     @pytest.fixture
     def archive_path(self) -> Path:
         return Path("archive/data")
 
     def test_parse_decs12(self, archive_path: Path) -> None:
-        """Parse original DECS12.txt file."""
         path = archive_path / "DECS12.txt"
         if not path.exists():
             pytest.skip("DECS12.txt not found")
 
         decisions = parse_decs(path)
 
-        # Verify known values from the file
         assert decisions.company_id == 12
         assert decisions.week == 1
         assert decisions.quality_budget == 750
@@ -338,10 +311,8 @@ class TestOriginalFiles:
         assert decisions.part_orders.y_prime == 500
         assert decisions.part_orders.z_prime == 400
 
-        # Verify machines
         assert len(decisions.machine_decisions) == 9
 
-        # Check specific machines
         assert decisions.get_machine_decision(1) is not None
         assert decisions.get_machine_decision(1).send_for_training is False
         assert decisions.get_machine_decision(2) is not None
