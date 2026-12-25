@@ -163,7 +163,7 @@ def test_the_order_questions_give_the_waits_in_the_settings(
         "purchased_parts": 4,
     }
     config = get_default_config().merge({"logistics": {"lead_times": waits}})
-    monkeypatch.setattr("prosim.cli.main.get_default_config", lambda: config)
+    monkeypatch.setattr("prosim.cli.play.get_default_config", lambda: config)
     result = play(
         tmp_path, monkeypatch, week_of_play(MACHINE_AT_DEFAULTS) + QUIT_WITHOUT_SAVING
     )

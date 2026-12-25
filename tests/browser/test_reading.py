@@ -209,6 +209,7 @@ def test_a_plan_that_did_not_arrive_is_never_shown_as_sent(
         says(page, told[how])
     expect(page.locator(".timecard, .just-sent")).to_have_count(0)
     expect(page.get_by_role("button", name="Send week 2 plan")).to_be_visible()
+    page.close()
     trouble.clear()
 
 

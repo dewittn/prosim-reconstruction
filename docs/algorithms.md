@@ -50,7 +50,12 @@ prosim/
 │   └── schema.py       # Pydantic config models
 │
 ├── cli/             # Command-line interface
-│   └── main.py         # Click CLI
+│   ├── main.py         # The commands
+│   ├── play.py         # A game in the terminal, week by week
+│   ├── planning.py     # The questions for a week's plan
+│   ├── workers.py      # The workers' names
+│   ├── export.py       # Writing reports to files
+│   └── screen.py       # What the terminal shows
 │
 └── i18n/            # Internationalization
     └── locales/        # Translation files
@@ -621,7 +626,7 @@ Lines 41-42: Performance metrics
 
 - **Line 1** ends in `4 4 5` in every surviving file. The first 4 is unknown.
 - **Lines 2-11** are labor, setup, repair, raw materials, purchased parts, equipment, parts carrying, products carrying, demand penalty and the subtotal.
-- **Lines 13-14** are quality, maintenance, training, hiring, layoff and firing, raw materials carrying, ordering and fixed expense.
+- **Lines 13-14** are quality, maintenance, training, hiring, layoff and firing, raw materials carrying, ordering, fixed expense and the subtotal.
 - **Lines 15-23** are operator, part type, scheduled hours, productive hours, good pieces and rejects.
 - **Line 24** is the raw material at the start, received, used and left.
 - **Lines 25-31** are seven slots of week due and amount, `0. 0.` when empty: one rush order, three regular orders, then X', Y' and Z'.
