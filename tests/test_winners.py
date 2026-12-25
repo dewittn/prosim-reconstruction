@@ -30,7 +30,11 @@ def big_screen(client, game: Game) -> str:
 
 def after_asking(client, game: Game) -> str:
     address = f"/t/{game.teacher_key}/winners"
+    client.get(address)
     answer = client.post(address, data={"do": "show"})
+    if game.names_shown != NamesShown.OWN_PLACE:
+        assert plates(answer.text) == plates(big_screen(client, game))
+        return answer.text
     assert (answer.status_code, answer.headers["location"]) == (303, address)
     return big_screen(client, game)
 
@@ -118,9 +122,27 @@ def test_the_projected_pages_hold_no_key(client, db, names) -> None:
         assert 'action="standings"' in page
 
 
+def test_a_browser_without_cookies_is_answered_at_once(client, db) -> None:
+    game = finished(db, [70, 60, 50], names=NamesShown.OWN_PLACE)
+    address = f"/t/{game.teacher_key}/winners"
+    asked = client.get(address)
+    cookie = asked.headers["set-cookie"]
+    assert cookie == f"keeps_cookies=yes; HttpOnly; Path={address}; SameSite=lax"
+    client.cookies.clear()
+    shown = client.post(address, data={"do": "show"})
+    assert shown.status_code == 200
+    assert "set-cookie" not in shown.headers
+    assert len(plates(shown.text)) == 3
+    for asking in ["", "?do=show"]:
+        client.cookies.clear()
+        assert "data-podium" not in client.get(address + asking).text
+        assert "data-podium" not in client.get(address + asking).text
+
+
 def test_a_preview_does_not_use_up_the_answer(client, db) -> None:
     game = finished(db, [70, 60], names=NamesShown.OWN_PLACE)
     address = f"/t/{game.teacher_key}/winners"
+    client.get(address)
     client.post(address, data={"do": "show"})
     assert "data-podium" not in client.head(address).text
     assert len(plates(big_screen(client, game))) == 2

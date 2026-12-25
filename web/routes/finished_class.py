@@ -14,6 +14,7 @@ from web.routes.teacher import OwnClass, address, show
 router = APIRouter()
 
 HAS_ANSWERED = "show_winners"
+KEEPS_COOKIES = "keeps_cookies"
 SECONDS_TO_SHOW_THEM = 60
 
 
@@ -52,32 +53,45 @@ def winners(request: Request, game: OwnClass, db: Database) -> Response:
     if game.names_shown != NamesShown.OWN_PLACE:
         return _show_winners(request, game, db)
     if request.method != "GET" or HAS_ANSWERED not in request.cookies:
-        return _ask_first(request)
+        return _ask_first(request, game)
     page = _show_winners(request, game, db)
     page.delete_cookie(HAS_ANSWERED, path=f"{address(game)}/winners")
     return page
 
 
 @router.post("/t/{key}/winners")
-def winners_after_asking(game: OwnClass, form: Form) -> Response:
+def winners_after_asking(
+    request: Request, game: OwnClass, db: Database, form: Form
+) -> Response:
     page = f"{address(game)}/winners"
     answer = RedirectResponse(page, status_code=303)
-    if game.is_over and text(form, "do") == "show":
-        answer.set_cookie(
-            HAS_ANSWERED,
-            "yes",
-            max_age=SECONDS_TO_SHOW_THEM,
-            path=page,
-            httponly=True,
-            samesite="lax",
-        )
+    if not game.is_over or text(form, "do") != "show":
+        return answer
+    if KEEPS_COOKIES not in request.cookies:
+        return _show_winners(request, game, db)
+    answer.set_cookie(
+        HAS_ANSWERED,
+        "yes",
+        max_age=SECONDS_TO_SHOW_THEM,
+        path=page,
+        httponly=True,
+        samesite="lax",
+    )
     return answer
 
 
-def _ask_first(request: Request) -> Response:
-    return get_templates(request).TemplateResponse(
+def _ask_first(request: Request, game: Game) -> Response:
+    page = get_templates(request).TemplateResponse(
         request, "look/teacher/before_winners.html"
     )
+    page.set_cookie(
+        KEEPS_COOKIES,
+        "yes",
+        path=f"{address(game)}/winners",
+        httponly=True,
+        samesite="lax",
+    )
+    return page
 
 
 def _show_winners(request: Request, game: Game, db: Database) -> Response:

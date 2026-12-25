@@ -41,6 +41,9 @@ WRITE_DOWN_WHAT_IS_SAID = """() => {
 }"""
 SIZES = [(1920, 1080, 480), (1440, 900, 360), (768, 1000, 256), (375, 740, 188)]
 NO_CANVAS = "HTMLCanvasElement.prototype.getContext = () => null"
+COME_BACK_FROM_MEMORY = (
+    "dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))"
+)
 NEVER = "new Promise(() => {})"
 FONTS_THAT_NEVER_COME = (
     f"Object.defineProperty(document, 'fonts', {{ value: {{ ready: {NEVER} }} }})"
@@ -149,6 +152,8 @@ def test_the_podium_fits_every_screen(open_browser, scores) -> None:
     page.emulate_media(reduced_motion="reduce")
     page.goto(a_finished_class(scores))
     wait_for_script(page)
+    figures = page.locator(".plates strong").filter(visible=True)
+    expect(figures).to_have_count(page.locator("[data-plate]").count())
     for width, height, drawn in SIZES:
         page.set_viewport_size({"width": width, "height": height})
         stage = page.locator("[data-stage]")
@@ -158,6 +163,8 @@ def test_the_podium_fits_every_screen(open_browser, scores) -> None:
         assert len(set(page.evaluate(ABOVE_THE_PLACE))) == 1, width
         if width == 1920:
             assert page.evaluate("document.documentElement.scrollHeight") == height
+    with page.expect_event("domcontentloaded"):
+        page.evaluate(COME_BACK_FROM_MEMORY)
 
 
 @pytest.mark.parametrize(
