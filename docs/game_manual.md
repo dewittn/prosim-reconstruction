@@ -316,12 +316,16 @@ prosim new --name "Company Name" [--weeks 16] [--seed 42]
 # Load saved game
 prosim load <slot>           # Load from save slot
 prosim load --autosave       # Load from autosave
+prosim load --file game.json # Load from a file
 
 # List saved games
 prosim saves
 
 # Process week with DECS file
 prosim process --decs input.DAT [--slot 1] [--output report.txt]
+
+# The same for a game in a file. The file stays as it is, and the slot gets the played week
+prosim process --decs input.DAT --state game.json [--slot 1]
 
 # Show information
 prosim info

@@ -287,6 +287,53 @@ def test_process_saves_before_it_writes_the_report(saved_game, tmp_path) -> None
     assert load_game(1).game_state.current_week == 3
 
 
+@pytest.fixture
+def game_file(saved_game, tmp_path) -> Path:
+    named = GameState.create_single_player("other", "From a File", max_weeks=9)
+    file = save_game(named, 7, saves_dir=tmp_path / "elsewhere")
+    assert saved_game.companies[1].name != "From a File"
+    return file
+
+
+def test_load_opens_the_file_it_is_given(game_file) -> None:
+    result = CliRunner().invoke(cli, ["load", "--file", str(game_file)], input="q\nn\n")
+
+    assert result.exit_code == 0, result.output
+    assert "Company: From a File" in result.output
+
+
+def test_load_says_when_a_file_is_not_a_game(tmp_path) -> None:
+    file = tmp_path / "notes.json"
+    file.write_text("{}")
+    result = CliRunner().invoke(cli, ["load", "--file", str(file)])
+
+    assert result.exit_code == 1
+    assert "Error loading game" in result.output
+
+
+def test_process_plays_the_file_it_is_given_and_saves_to_the_slot(game_file) -> None:
+    before = game_file.read_text()
+    decs = str(ARCHIVE_DATA / "DECS14.DAT")
+    options = ["process", "--decs", decs, "--state", str(game_file), "--slot", "3"]
+    result = CliRunner().invoke(cli, options)
+
+    assert result.exit_code == 0, result.output
+    assert game_file.read_text() == before
+    played = load_game(3).game_state
+    assert played.companies[1].name == "From a File"
+    assert played.current_week == 3
+
+
+def test_process_refuses_a_game_file_that_is_over(saved_game, tmp_path) -> None:
+    over = saved_game.model_copy(update={"current_week": 3})
+    file = save_game(over, 7, saves_dir=tmp_path / "elsewhere")
+    decs = str(ARCHIVE_DATA / "DECS14.DAT")
+    result = CliRunner().invoke(cli, ["process", "--decs", decs, "--state", str(file)])
+
+    assert result.exit_code == 1
+    assert "ended in week 2" in result.output
+
+
 def test_process_refuses_a_game_that_is_over(saved_game) -> None:
     decs = str(ARCHIVE_DATA / "DECS14.DAT")
     CliRunner().invoke(cli, ["process", "--decs", decs, "--slot", "1"])

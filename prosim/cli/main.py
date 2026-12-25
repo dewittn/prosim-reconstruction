@@ -26,6 +26,7 @@ from prosim.io import (
     list_saves,
     load_autosave,
     load_game,
+    load_game_from_path,
     parse_decs,
     printed_report,
     save_game,
@@ -120,7 +121,7 @@ def load(slot: int | None, file: str | None, from_autosave: bool) -> None:
     """
     try:
         if file:
-            saved = load_game(1)
+            saved = load_game_from_path(Path(file))
             console.print(f"[green]Loaded game from {file}[/green]")
         elif from_autosave:
             saved = load_autosave()
@@ -133,7 +134,7 @@ def load(slot: int | None, file: str | None, from_autosave: bool) -> None:
             return
 
         game_state = saved.game_state
-        company = game_state.get_company(1)
+        company = game_state.companies[1]
         console.print(f"  Company: {company.name}")
         console.print(f"  Week: {game_state.current_week}")
         console.print()
@@ -159,10 +160,12 @@ def saves() -> None:
     required=True,
     help="DECS decision file",
 )
+@click.option("--state", "-s", type=click.Path(exists=True), help="Game file to load")
 @click.option(
-    "--state", "-s", type=click.Path(exists=True), help="Game state file to load"
+    "--slot",
+    type=int,
+    help="Save slot to use: loaded unless --state is given, saved afterwards",
 )
-@click.option("--slot", type=int, help="Load game from this save slot")
 @click.option("--output", "-o", type=click.Path(), help="Output REPT file path")
 @click.option(
     "--autosave/--no-autosave",
@@ -181,7 +184,7 @@ def process(
 
     This is useful for batch processing or integration with external tools.
     """
-    game_state, config = _game_to_process(slot)
+    game_state, config = _game_to_process(state, slot)
     company = game_state.companies[1]
     decisions = _read_plan(decs, company, config)
 
@@ -212,12 +215,17 @@ def process(
         _display_report(result.weekly_report, is_last)
 
 
-def _game_to_process(slot: int | None) -> tuple[GameState, ProsimConfig | None]:
-    if not slot:
-        batch_id = str(uuid.uuid4())[:8]
-        return GameState.create_single_player(batch_id, "Batch Company"), None
+def _game_to_process(
+    state: str | None, slot: int | None
+) -> tuple[GameState, ProsimConfig | None]:
     try:
-        saved = load_game(slot)
+        if state:
+            saved = load_game_from_path(Path(state))
+        elif slot:
+            saved = load_game(slot)
+        else:
+            batch_id = str(uuid.uuid4())[:8]
+            return GameState.create_single_player(batch_id, "Batch Company"), None
     except LoadError as e:
         console.print(f"[red]Error loading game: {e}[/red]")
         sys.exit(1)
@@ -280,7 +288,7 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
     simulation = Simulation(config=config, random_seed=game_state.random_seed)
 
     while game_state.is_active and not game_state.is_complete:
-        company = game_state.get_company(1)
+        company = game_state.companies[1]
 
         _display_game_state(company)
         _show_ranking(game_state)
@@ -303,12 +311,6 @@ def _play_game(game_state: GameState, save_slot: int | None = None) -> None:
             decisions = _get_decisions_interactive(company, config)
             if decisions is None:
                 continue
-
-            game_state = (
-                game_state.model_copy(update={"_last_decisions": decisions})
-                if hasattr(game_state, "_last_decisions")
-                else game_state
-            )
 
             try:
                 result = simulation.process_week(company, decisions)
@@ -1028,18 +1030,18 @@ def _export_files_interactive(company: Company) -> None:
                 default=company.reports[-1].week if company.reports else 1,
             )
 
-            report = company.get_report(week)
-            if report is None:
+            chosen = company.get_report(week)
+            if chosen is None:
                 console.print(f"[red]No report found for week {week}.[/red]")
                 return
 
-            default_name = _export_name(report, "txt" if choice == "2" else "DAT")
+            default_name = _export_name(chosen, "txt" if choice == "2" else "DAT")
             filename = Prompt.ask("Output filename", default=default_name)
 
             if choice == "1":
-                write_rept(report, filename)
+                write_rept(chosen, filename)
             else:
-                _write_printed(report, filename)
+                _write_printed(chosen, filename)
 
             console.print(f"[green]Exported to {filename}[/green]")
 
