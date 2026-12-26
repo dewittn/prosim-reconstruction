@@ -20,6 +20,7 @@ from web.games.problems import (
 )
 from web.games.saving import claim
 from web.games.snapshot import Seat
+from web.saying import say_count
 
 MACHINES = 9
 MACHINE_FIELDS = ("operator", "training", "part_type", "hours")
@@ -116,7 +117,11 @@ def mark_of(plan: Plan | None) -> str:
 
 def read_work(typed: Mapping[str, str]) -> dict[str, str]:
     work = {field: typed[field] for field in PLAN_FIELDS if field in typed}
-    too_long = f"Enter at most {MOST_TYPED_IN_ONE_BOX} characters"
+    too_long = say_count(
+        "Enter at most {count} character",
+        "Enter at most {count} characters",
+        MOST_TYPED_IN_ONE_BOX,
+    )
     mistakes = {
         field: too_long
         for field, value in work.items()

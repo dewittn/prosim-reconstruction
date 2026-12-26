@@ -4,6 +4,7 @@ from web.games.crew import CREW
 from web.games.models import Plant, WorkerFile
 from web.games.problems import FieldProblem, FileChangedElsewhere, GameOver
 from web.games.saving import all_or_nothing, wait_for_turn
+from web.saying import say, say_count
 
 STARTING_GUESS = 75
 LOWEST_ESTIMATE = 5
@@ -72,10 +73,19 @@ def _write(plant: Plant, worker: int, new: tuple[int | None, str]) -> None:
 
 def check_changes(worker: int, estimate: str | None, note: str | None) -> int | None:
     if worker not in CREW:
-        raise FieldProblem("worker", f"Pick a worker from 1 to {max(CREW)}.")
+        raise FieldProblem(
+            "worker", say("Pick a worker from 1 to {last}.", last=max(CREW))
+        )
     new_estimate = None if estimate is None else _read_estimate(estimate)
     if note is not None and len(note) > LONGEST_NOTE:
-        raise FieldProblem("note", f"A note can be at most {LONGEST_NOTE} characters.")
+        raise FieldProblem(
+            "note",
+            say_count(
+                "A note can be at most {count} character.",
+                "A note can be at most {count} characters.",
+                LONGEST_NOTE,
+            ),
+        )
     return new_estimate
 
 
@@ -89,6 +99,9 @@ def _read_estimate(typed: str) -> int | None:
             return estimate
     raise FieldProblem(
         "estimate",
-        f"Enter a whole number from {LOWEST_ESTIMATE} to {HIGHEST_ESTIMATE}, or leave"
-        " it empty.",
+        say(
+            "Enter a whole number from {least} to {most}, or leave it empty.",
+            least=LOWEST_ESTIMATE,
+            most=HIGHEST_ESTIMATE,
+        ),
     )

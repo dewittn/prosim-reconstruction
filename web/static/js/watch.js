@@ -15,7 +15,6 @@ import { drawPictures } from "./pictures.js";
 import { PRODUCTS } from "./pixels.js";
 import { makesParts } from "./plan-view.js";
 import {
-  DAYS,
   lengthOf,
   linesOf,
   loadWord,
@@ -23,7 +22,7 @@ import {
   viewMoment,
 } from "./playback.js";
 import { html } from "./tags.js";
-import { count } from "./wording.js";
+import { count, inARow } from "./wording.js";
 
 const MILLISECONDS_A_FRAME = 160;
 const LONGEST_STEP = 250;
@@ -40,6 +39,7 @@ const places = {
   line: at("line"),
   scroller: at("scroller"),
 };
+const days = [...places.days.children];
 const { week: played, names } = JSON.parse(at("facts").textContent);
 const lastsFor = lengthOf(played);
 
@@ -134,17 +134,22 @@ function loads(moment) {
       share,
       solid: share,
       word: html`<b class="${look}">${words}</b>`,
-      spoken: `${words}, ${sayCount("{count} needed", "{count} needed", need, { count: count(need) })}`,
+      spoken: inARow([
+        words,
+        sayCount("{count} needed", "{count} needed", need, {
+          count: count(need),
+        }),
+      ]),
     });
   });
 }
 
 function logOf(day) {
-  const entries = DAYS.slice(0, day + 1).flatMap(({ name }, index) =>
+  const entries = days.slice(0, day + 1).flatMap(({ dataset }, index) =>
     linesOf(played, names, index).map(
       ({ worker, icon: picture, text }, line) => {
         const drawn = worker ? face(worker, 2) : icon(picture ?? "week");
-        const title = line === 0 && html`<b>${name.said()}</b>`;
+        const title = line === 0 && html`<b>${dataset.name}</b>`;
         return html`<li>
           ${drawn}
           <p>${title}${text}</p>
@@ -175,13 +180,9 @@ function follow(day) {
 function showDay(day) {
   shownDay = day;
   for (const each of document.querySelectorAll("[data-day]")) {
-    each.textContent = DAYS[day].name.said();
+    each.textContent = days[day].dataset.name;
   }
-  const lit = (index) => (index <= day ? "lit" : "");
-  mergeInto(
-    places.days,
-    html`${DAYS.map(({ short }, index) => html`<li class="${lit(index)}">${short.said()}</li>`)}`,
-  );
+  days.forEach((each, index) => each.classList.toggle("lit", index <= day));
   mergeInto(places.log, logOf(day));
   const lines = linesOf(played, names, day).map(({ text }) => text);
   places.line.textContent = lines.join(" ");

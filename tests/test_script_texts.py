@@ -13,8 +13,6 @@ Escape
 Finished Part \0
 Raw Materials (Exp)
 Raw Materials (Reg)
-Raw material
-Raw material, rush
 being run
 broke down
 button, fieldset
@@ -64,7 +62,6 @@ ONE_WORD_CODES = {
     "report.js": "week",
     "teacher.js": "weekly",
     "trades.js": "gate",
-    "watch.js": "lit",
     "week-1-reading.js": "file solved sum wrong",
     "week-1-steps.js": "differs forecast hours material office place product send"
     " training truck worker",

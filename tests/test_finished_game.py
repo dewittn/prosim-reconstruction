@@ -1,4 +1,5 @@
 import re
+from html import unescape
 
 import pytest
 from sqlalchemy import inspect, select
@@ -209,7 +210,7 @@ def test_the_last_report_gives_the_final_efficiency(client, db) -> None:
 def test_a_finished_class_says_why_a_rule_stays(client, db) -> None:
     game = finished(db, [70, 60])
     rules = f"/t/{game.teacher_key}/rules"
-    page = client.get(rules).text
+    page = unescape(client.get(rules).text)
     assert "The game is over, so its rules can't be changed." in page
     assert page.count("<fieldset") == page.count("<fieldset disabled")
     assert "data-saves" not in page

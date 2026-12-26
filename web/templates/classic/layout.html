@@ -14,14 +14,14 @@
 {% import "look/languages.html" as tongues %}
 <header class="s-head">
   {% if can_switch %}
-  <div class="seg" role="group" aria-label="How the plant looks" data-scripted>
-    <button type="button" data-scripted data-view="floor" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="false">Floor</button>
-    <button type="button" data-scripted data-view="classic" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="true">Classic</button>
+  <div class="seg" role="group" aria-label="{{ say("How the plant looks") }}" data-scripted>
+    <button type="button" data-scripted data-view="floor" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="false">{{ say("Floor") }}</button>
+    <button type="button" data-scripted data-view="classic" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="true">{{ say("Classic") }}</button>
   </div>
   {% endif %}
   {% if languages %}{{ tongues.opener(languages, "btn tiny tongue") }}{% endif %}
   <div class="s-id"><h1 tabindex="-1" data-home>{{ plant.shown_name }}</h1><p>{{ head.line }}</p></div>
-  <nav class="tabs" aria-label="Pages">
+  <nav class="tabs" aria-label="{{ say("Pages") }}">
     {% for each in head.tabs %}
     <a href="{{ each.link }}" {% if each.name == self.tab() %}aria-current="page"{% endif %}>{{ each.words }}</a>
     {% endfor %}
@@ -29,7 +29,7 @@
 </header>
 <main class="s-main" data-tab="{% block tab %}{% endblock %}{% if locked %}-locked{% endif %}" data-week="{{ this_week.week }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news"{% if shown_week is defined %} data-shown="{{ shown_week or "" }}"{% endif %}>
 {% block content %}{% endblock %}
-<p class="note">{% block keep %}{% endblock %} <a href="/rules" target="_blank">Rules of the game (opens in a new tab)</a></p>
+<p class="note">{% block keep %}{% endblock %} <a href="/rules" target="_blank">{{ say("Rules of the game (opens in a new tab)") }}</a></p>
 </main>
 {% if languages %}{{ tongues.paper(languages, typed_in | default("")) }}{% endif %}
 <p class="toast" role="status" data-message></p>

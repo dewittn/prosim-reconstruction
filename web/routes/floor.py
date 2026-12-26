@@ -25,6 +25,7 @@ from web.games.views import choose_view, has_forecasts, mark_watched, view_of
 from web.games.weeks_played import view_week_played
 from web.games.worker_files import estimates_of, file_of, mark_of_file, save_file
 from web.routes.plant import SettledPlant
+from web.saying import say
 from web.student_floor import view_floor
 
 router = APIRouter()
@@ -99,7 +100,7 @@ def forecast(plant: SettledPlant, form: Form) -> Response:
     typed = {field: text(form, field) for field in form}
     week = whole_number(typed.get("week", ""))
     if week < 1:
-        raise FieldProblem("week", "Say which week this plan is for.")
+        raise FieldProblem("week", say("Say which week this plan is for."))
     if week != game.week or game.is_over:
         raise why_not_open(game, week)
     company = plant.company
@@ -114,7 +115,8 @@ def change_worker_file(plant: SettledPlant, db: Database, form: Form) -> Respons
     based_on = _if_sent(form, "based_on")
     if based_on is None:
         raise FieldProblem(
-            "based_on", "Nothing was saved. Open this page again, then try once more."
+            "based_on",
+            say("Nothing was saved. Open this page again, then try once more."),
         )
     try:
         save_file(

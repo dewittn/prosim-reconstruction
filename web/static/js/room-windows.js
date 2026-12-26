@@ -9,7 +9,14 @@ import {
 import { say, sayCount } from "./language.js";
 import { PRODUCTS } from "./pixels.js";
 import { alreadyTags, html } from "./tags.js";
-import { capitalised, count, exactMoney, listed, money } from "./wording.js";
+import {
+  asSentence,
+  capitalised,
+  count,
+  exactMoney,
+  listed,
+  money,
+} from "./wording.js";
 
 export const RUSH_ORDER = "Raw Materials (Exp)";
 const RAW_MATERIAL = ["Raw Materials (Reg)", RUSH_ORDER];
@@ -99,7 +106,7 @@ export function storeWindow(page) {
         ${say("Parts are made from raw material. In units, {uses}.", { uses: listed(uses) })}
       </p>
       <dl class="facts well">
-        ${fact(say("On hand"), floor.raw_materials)}${coming.map(
+        ${fact(capitalised(say("on hand")), floor.raw_materials)}${coming.map(
           ({ week_due: week, amount }) =>
             fact(
               week === floor.week
@@ -144,7 +151,7 @@ function recipesOf({ recipes }) {
     const values = { product, parts: listed(Object.keys(parts).map(onePart)) };
     return say("a finished {product} needs {parts}", values);
   });
-  return `${capitalised(listed(made))}.`;
+  return asSentence(capitalised(listed(made)));
 }
 
 export function shelfWindow(page) {
@@ -160,7 +167,7 @@ export function shelfWindow(page) {
   );
   const [first, second] = forecast
     ? [say("Ready"), say("Needed")]
-    : [say("On hand"), say("Arrives today")];
+    : [capitalised(say("on hand")), say("Arrives today")];
   return windowOf(
     "shelf",
     say("Parts shelf"),

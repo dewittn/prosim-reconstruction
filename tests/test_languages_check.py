@@ -6,10 +6,12 @@ import pytest
 from babel.messages.pofile import read_po
 
 from scripts import collect_texts, languages
-from tests.languages import make_language, marked
+from tests.languages import make_language
+from tests.leftovers import circled
 
 PROJECT = Path(__file__).parent.parent
 LABEL = "Costs for Week:"
+HEADING = r"Total\n Cost"
 
 PYTHON = """
 import web.saying as saying
@@ -83,7 +85,9 @@ def project(tmp_path) -> Path:
     for folder in ("web/templates", "web/static/js", "web/languages", "prosim"):
         (tmp_path / folder).mkdir(parents=True)
     (tmp_path / "web/page.py").write_text('say("Week {week}", week=2)\n')
-    (tmp_path / "prosim/report.py").write_text(f'ReportLabel("{LABEL}", 20)\n')
+    (tmp_path / "prosim/report.py").write_text(
+        f'ReportLabel("{LABEL}", 20)\nReportLabel("{HEADING}", 6)\n'
+    )
     (tmp_path / "web/static/js/a.js").write_text(
         'sayCount("1 box", "{count} boxes", n);'
     )
@@ -136,6 +140,14 @@ def test_an_old_template_fails_and_names_the_command(project, change) -> None:
             f'msgctxt "printed report"\nmsgid "{LABEL}"\nmsgstr "Kostoj de la semajno:"',
             "has 21 letters and spaces on the report, with room for 20",
         ),
+        (
+            f'msgctxt "printed report"\nmsgid "{HEADING}"\nmsgstr "Suma\\nkosto entute"',
+            "has 12 letters and spaces on the report, with room for 6",
+        ),
+        (
+            f'msgctxt "printed report"\nmsgid "{HEADING}"\nmsgstr "Suma\\nkos\\nto"',
+            "has 3 lines on the report, with room for 2",
+        ),
     ],
 )
 def test_a_wrong_translation_fails_and_is_named(project, entry, says) -> None:
@@ -160,7 +172,7 @@ def test_missing_translations_are_counted_and_listed(project, capsys) -> None:
     )
     passed, output = languages.check_languages(project)
     assert passed
-    assert "eo still needs 3 texts" in output
+    assert "eo still needs 4 texts" in output
     languages.tell_missing(project)
     told = capsys.readouterr().out
     assert "web/page.py: Week {week}" in told
@@ -267,7 +279,7 @@ def test_an_update_keeps_every_translation_whose_english_stayed(tmp_path) -> Non
         shutil.copytree(
             PROJECT / folder, tmp_path / folder, ignore=shutil.ignore_patterns("*.pyc")
         )
-    file = make_language(tmp_path / "web/languages")
+    file = make_language(tmp_path / "web/languages", write=circled)
     page = tmp_path / "web/templates/look/name_company.html"
     page.write_text(page.read_text().replace("Use this name", "Use this company name"))
     before = len(languages.collect_texts(tmp_path).widths())
@@ -276,9 +288,9 @@ def test_an_update_keeps_every_translation_whose_english_stayed(tmp_path) -> Non
 
     with file.open("rb") as text:
         catalog = read_po(text)
-    assert catalog.get("Name your company").string == marked("Name your company")
+    assert catalog.get("Name your company").string == circled("Name your company")
     assert not catalog.get("Use this company name").string
-    assert before == 3
+    assert before > 50
     passed, output = languages.check_languages(tmp_path)
     assert passed, output
     assert "eo still needs 1 text." in output

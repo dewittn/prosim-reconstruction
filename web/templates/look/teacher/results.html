@@ -12,34 +12,34 @@
 {{ parts.problem(problem.message if problem) }}
 {% if just_ran %}
 <section class="win running{% if view.is_full %} full{% endif %}" id="running" aria-hidden="true">
-  <header class="bar"><h2>Running week {{ game.week }}</h2><span>Plans are locked</span></header>
+  <header class="bar"><h2>{{ say("Running week {week}", week=game.week) }}</h2><span>{{ say("Plans are locked") }}</span></header>
   <div class="in">
     <ul class="lanes">
       {% for row in view.by_number %}
-      <li style="--wait: {{ (loop.index0 / loop.length) | round(2) }}">{{ parts.face("student-" ~ row.result.standing.number, 2) }}<span>{{ row.result.standing.name }}</span><div class="lane"><span><canvas data-truck="plain" width="34" height="16"></canvas></span></div><em>Done</em></li>
+      <li style="--wait: {{ (loop.index0 / loop.length) | round(2) }}">{{ parts.face("student-" ~ row.result.standing.number, 2) }}<span>{{ row.result.standing.name }}</span><div class="lane"><span><canvas data-truck="plain" width="34" height="16"></canvas></span></div><em>{{ say("Done") }}</em></li>
       {% endfor %}
     </ul>
-    <p class="quiet">Every company faces the same orders.</p>
+    <p class="quiet">{{ say("Every company faces the same orders.") }}</p>
   </div>
 </section>
 {% endif %}
 <div class="results{% if just_ran %} just-ran{% endif %}">
   <section class="win" id="ready">
-    <header class="bar"><h2>Week {{ view.week }}{% if game.is_over %} results{% else %} is ready to send{% endif %}</h2></header>
+    <header class="bar"><h2>{% if game.is_over %}{{ say("Week {week} results", week=view.week) }}{% else %}{{ say("Week {week} is ready to send", week=view.week) }}{% endif %}</h2></header>
     <div class="in">
       {% if game.is_over %}
       {{ parts.week_keys(address ~ "/weeks", range(1, game.weeks + 1), view.week) }}
       {% else %}
       <div class="row verdict">
         <p>{{ view.checked }}</p>
-        {{ parts.action(address, game.week, "undo", "Undo this run") }}
-        {{ parts.action(address, game.week, "send", "Send the last results" if view.is_last else "Send results to students", "go") }}
+        {{ parts.action(address, game.week, "undo", say("Undo this run")) }}
+        {{ parts.action(address, game.week, "send", say("Send the last results") if view.is_last else say("Send results to students"), "go") }}
       </div>
       {% endif %}
       {% if not view.is_full %}
-      <div class="scroll" tabindex="0" role="region" aria-label="Results of week {{ view.week }}">
+      <div class="scroll" tabindex="0" role="region" aria-label="{{ say("Results of week {week}", week=view.week) }}">
         <table class="table">
-          <thead><tr><th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if view.has_trucks %}<th scope="col">Truck</th>{% endif %}<th scope="col">Spent</th>{% if view.notes %}<th scope="col">Worth raising in class</th>{% endif %}</tr></thead>
+          <thead><tr><th scope="col">{{ say("Place") }}</th><th scope="col">{{ say("Company") }}</th><th scope="col">{{ say("Efficiency") }}</th>{% if view.has_trucks %}<th scope="col">{{ say("Truck") }}</th>{% endif %}<th scope="col">{{ say("Spent") }}</th>{% if view.notes %}<th scope="col">{{ say("Worth raising in class") }}</th>{% endif %}</tr></thead>
           <tbody>
             {% for row in view.rows %}
             {% set result = row.result %}
@@ -61,26 +61,26 @@
   {% if view.is_full %}
   {% if view.notes %}
   <section class="win" id="notes">
-    <header class="bar"><h2>Worth raising in class</h2></header>
+    <header class="bar"><h2>{{ say("Worth raising in class") }}</h2></header>
     <div class="in">
       <ul class="notes">
         {% for note, row in view.notes %}
-        <li>{{ parts.face("student-" ~ note.number) }}<p><b>{{ row.student }}{% if row.student != row.result.standing.name %}, {{ row.result.standing.name }}{% endif %}</b>{{ note.text }}</p></li>
+        <li>{{ parts.face("student-" ~ note.number) }}<p><b>{% if row.student == row.result.standing.name %}{{ row.student }}{% else %}{{ say("{student}, {company}", student=row.student, company=row.result.standing.name) }}{% endif %}</b>{{ note.text }}</p></li>
         {% endfor %}
       </ul>
     </div>
   </section>
   {% endif %}
   <section class="win" id="everyone">
-    <header class="bar"><h2>Everyone</h2><span>{{ view.trucks }}</span></header>
+    <header class="bar"><h2>{{ say("Everyone") }}</h2><span>{{ view.trucks }}</span></header>
     <div class="in halves">
       {% for half in view.halves %}
       <table class="table tight{% if not loop.first %} second{% endif %}">
         <thead><tr>
           {% if loop.first %}
-          {{ head("place", "Place") }}{{ head("company", "Company") }}{{ head("efficiency", "Efficiency", "descending") }}{% if view.has_trucks %}{{ head("truck", "Truck") }}{% endif %}{{ head("spent", "Spent", "descending") }}
+          {{ head("place", say("Place")) }}{{ head("company", say("Company")) }}{{ head("efficiency", say("Efficiency"), "descending") }}{% if view.has_trucks %}{{ head("truck", say("Truck")) }}{% endif %}{{ head("spent", say("Spent"), "descending") }}
           {% else %}
-          <th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if view.has_trucks %}<th scope="col">Truck</th>{% endif %}<th scope="col">Spent</th>
+          <th scope="col">{{ say("Place") }}</th><th scope="col">{{ say("Company") }}</th><th scope="col">{{ say("Efficiency") }}</th>{% if view.has_trucks %}<th scope="col">{{ say("Truck") }}</th>{% endif %}<th scope="col">{{ say("Spent") }}</th>
           {% endif %}
         </tr></thead>
         <tbody>

@@ -1,5 +1,5 @@
 import { ask } from "./asking.js";
-import { say, toSay } from "./language.js";
+import { toSay } from "./language.js";
 
 const LONGEST_WAIT = 15000;
 const PAUSE_WHILE_TYPING = 1000;
@@ -40,7 +40,7 @@ export function keepWorkerFiles({
   address,
   workers,
   sendAlong = () => ({}),
-  savedWords = say("Saved."),
+  savedWords,
   onSaved,
   onNews,
 }) {

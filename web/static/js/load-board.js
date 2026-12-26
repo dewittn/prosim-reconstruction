@@ -73,7 +73,9 @@ export const loadRow = ({ product, need, word, solid, share, spoken }) =>
       height="18"
       aria-hidden="true"
     ></canvas
-    ><span class="vh">${product}: ${spoken}.</span>
+    ><span class="vh"
+      >${say("{label}: {words}.", { label: product, words: spoken })}</span
+    >
   </div>`;
 
 function plannedLoad(page, load) {

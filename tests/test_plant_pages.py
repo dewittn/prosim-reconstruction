@@ -149,7 +149,7 @@ def test_after_the_last_week_only_the_plan_form_is_gone(client, weeks) -> None:
         "Reports": f"{link}/reports/{weeks}",
         "Final standings": f"{link}/standings",
     }
-    assert "Keep this page's link." in page
+    assert "Keep this page's link." in unescape(page)
     assert f"{link}/plan" not in page
     assert len(rows(page, "Final standings")) == 4
     form = client.get(f"{link}/plan")
@@ -213,7 +213,7 @@ def test_a_refused_plan_shows_every_mistake_and_keeps_what_was_typed(client) -> 
     nobody_else_trains = {f"m{machine}_training": "0" for machine in range(1, 10)}
     assert sheet_values(page.text) == {**nobody_else_trains, **typed}
     [alert] = re.findall(r'role="alert".*?</p>', page.text)
-    assert "Week 2 wasn't run." in alert
+    assert "Week 2 wasn't run." in unescape(alert)
     assert "6 boxes need a change. Each is marked below." in alert
     assert sheet_mistakes(client.get(link).text) == {}
     with get_db_context() as db:
@@ -235,9 +235,9 @@ def test_the_sheet_has_the_boxes_of_the_original_in_its_order(client) -> None:
     ]
     assert list(sheet_values(page)) == ["week", *AMOUNTS, *machines]
     labels = re.findall(r'<th scope="row"><label for="(.*?)">(.*?)</label>', page)
-    assert [(field, unescape(label)) for field, label in labels] == list(
-        AMOUNTS.items()
-    )
+    assert [(field, unescape(label)) for field, label in labels] == [
+        (field, label.said()) for field, label in AMOUNTS.items()
+    ]
     for told in [
         "Part Department",
         "Assembly Department",
@@ -340,7 +340,7 @@ def test_a_report_that_does_not_exist_says_so(client, week) -> None:
     link = new_solo(client)
     missing = client.get(f"{link}/reports/{week}")
     assert missing.status_code == 404
-    assert "There's no report for that week" in missing.text
+    assert "There's no report for that week" in unescape(missing.text)
     assert f'href="{link}"' in missing.text
 
 

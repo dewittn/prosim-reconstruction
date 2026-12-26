@@ -49,6 +49,19 @@ test("texts are said in the page's language, also when marked earlier", () => {
   expect(say("Not translated")).toBe("Not translated");
 });
 
+test("a count takes the form of the number that is shown", () => {
+  const hours = (count, values) =>
+    sayCount("{count} hour", "{count} hours", count, values);
+  expect(hours(1.04)).toBe("1.04 hours");
+  expect(hours(1.04, { count: "1" })).toBe("1 hour");
+  expect(hours(0.96, { count: html`<b>1</b>` }).toString()).toContain("hour");
+  speakPolish();
+  const plans = (count, shown) =>
+    sayCount("1 plan", "{count} plans", count, { count: shown });
+  expect(plans(1.3, "1")).toBe("jeden plan");
+  expect(plans(1000, "1,000")).toBe("1,000 planów");
+});
+
 test("a value is written as text unless it is already tags", () => {
   speakPolish();
   const said = say("{name} is in place {place}", {

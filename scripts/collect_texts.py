@@ -7,6 +7,7 @@ import tree_sitter_javascript
 from jinja2 import Environment, TemplateSyntaxError, nodes
 from tree_sitter import Language, Node, Parser
 
+from prosim.io.printed_report import ReportLabel
 from web.saying import ON_THE_REPORT
 from web.translations import COUNT, NAMED_VALUE
 
@@ -134,7 +135,9 @@ def _check_values(call: Call, english: list[str]) -> None:
 
 def _read_label(call: Call, file: str) -> Text:
     match call.arguments:
-        case (str(label), int(width)) if label and len(label) <= width:
+        case (str(label), int(width)) if label and ReportLabel(
+            label, width
+        ).has_room_for(label):
             return Text((label,), file, ON_THE_REPORT, width)
     raise ValueError(f"{REPORT_LABEL} needs a text and a width that it fits in.")
 

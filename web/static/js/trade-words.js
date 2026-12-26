@@ -3,7 +3,13 @@ import { say, sayCount } from "./language.js";
 import { isNew, makesParts, placeName } from "./plan-view.js";
 import { html } from "./tags.js";
 import { GATE, whoIsMoved, worksAt } from "./trades.js";
-import { capitalised, count, money } from "./wording.js";
+import {
+  asSentence,
+  asSentences,
+  capitalised,
+  count,
+  money,
+} from "./wording.js";
 
 const nameOf = (page, number) => page.floor.workers[number].name;
 const isHire = (page, number) => isNew(page.floor.workers[number]);
@@ -139,7 +145,7 @@ export function tradeTag(before, after, hand) {
 
 export function saidOfTrade(before, after, hand) {
   const { title, notes } = tellTrade(before, after, hand);
-  return `${[title, ...notes].map(capitalised).join(". ")}.`;
+  return asSentences([title, ...notes].map(capitalised));
 }
 
 function saidOfChange(change) {
@@ -189,7 +195,7 @@ function whatBecame(before, after, { number, to }) {
     return say("{name} is now on {place}.", { name, place: placeName(to) });
   }
   if (isHire(before, number)) {
-    return say("{name} isn't hired after all.", { name });
+    return asSentence(say("{name} isn't hired after all", { name }));
   }
   return isLeaving(after, number) && after.showsForecasts
     ? say("{name} is at the gate, and leaves for good this week.", { name })

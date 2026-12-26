@@ -1,7 +1,7 @@
 {% extends "look/plant/book.html" %}
 {% import "look/teacher/parts.html" as parts %}
 {% import "classic/parts.html" as plant_parts %}
-{% block title %}Standings - {{ plant.shown_name }} - PROSIM{% endblock %}
+{% block title %}{{ say("Standings") }} - {{ plant.shown_name }} - PROSIM{% endblock %}
 {% block tab %}standings{% endblock %}
 {% block book %}
 {% set chart = standings.chart %}
@@ -9,46 +9,46 @@
 {% set is_big = standings.rows | length > standings.nearest | length or standings.nearest | length > 8 %}
 {% if problem %}<p class="win notice full" role="alert" tabindex="-1" autofocus data-closed data-keep="week" id="problem">{{ problem.message }}</p>{% endif %}
 <section class="win full" id="standings">
-  <header class="bar"><h2>{% if game.is_over %}Final standings{% else %}After week {{ chart.weeks[-1] }}{% endif %}</h2><span>The further along the road, the better the efficiency</span></header>
+  <header class="bar"><h2>{% if game.is_over %}{{ say("Final standings") }}{% else %}{{ say("After week {week}", week=chart.weeks[-1]) }}{% endif %}</h2><span>{{ say("The further along the road, the better the efficiency") }}</span></header>
   <div class="in">
     {% if game.names_shown == "own" %}<p>{{ say("You are in place {place} of {companies}.", place=plant_parts.bold(standings.mine.place), companies=standings.companies) }}</p>{% endif %}
-    <div class="scroll" tabindex="0" role="region" aria-label="Standings">
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ say("Standings") }}">
       <table class="table road{% if is_big %} full{% endif %}">
         <thead><tr>
-          <th scope="col">Place</th><th scope="col">Company</th>
-          <th scope="col" class="scale"><span class="marks" aria-hidden="true">{% for mark, along in road.marks %}<i style="left: {{ along }}%">{{ mark }}%</i>{% endfor %}</span><span class="vh">Position on the road</span></th>
-          <th scope="col">Efficiency</th>{% if has_moved %}<th scope="col">Since last week</th>{% endif %}
+          <th scope="col">{{ say("Place") }}</th><th scope="col">{{ say("Company") }}</th>
+          <th scope="col" class="scale"><span class="marks" aria-hidden="true">{% for mark, along in road.marks %}<i style="left: {{ along }}%">{{ mark }}%</i>{% endfor %}</span><span class="vh">{{ say("Position on the road") }}</span></th>
+          <th scope="col">{{ say("Efficiency") }}</th>{% if has_moved %}<th scope="col">{{ say("Since last week") }}</th>{% endif %}
         </tr></thead>
         <tbody>
           {% set shown = namespace(last=0) %}
           {% for each in standings_shown %}
           {% set is_mine = each.number == plant.number %}
           {% set at = standings.rows.index(each) %}
-          {% if at > shown.last %}<tr class="skip" data-key="skip-{{ at }}"><td colspan="5">{{ at - shown.last }} more compan{{ "y" if at - shown.last == 1 else "ies" }}</td></tr>{% endif %}
+          {% if at > shown.last %}<tr class="skip" data-key="skip-{{ at }}"><td colspan="5">{{ say_count("{count} more company", "{count} more companies", at - shown.last) }}</td></tr>{% endif %}
           {% set shown.last = at + 1 %}
           <tr data-key="place-{{ each.number }}"{% if is_mine %} class="picked"{% endif %}>
             <td><b class="place">{{ each.place }}</b>{{ parts.moved(each.movement) }}</td>
-            <th scope="row">{{ each.name }}{% if is_mine %} (you){% endif %}{% if each.student %}<small>{{ each.student }}</small>{% endif %}</th>
+            <th scope="row">{% if is_mine %}{{ say("{company} (you)", company=each.name) }}{% else %}{{ each.name }}{% endif %}{% if each.student %}<small>{{ each.student }}</small>{% endif %}</th>
             <td class="lane"><span><canvas data-truck="{{ "picked" if is_mine else "plain" }}" width="34" height="16" style="left: {{ road.along(each.efficiency) }}%" aria-hidden="true"></canvas></span></td>
             <td>{{ "%.1f"|format(each.efficiency) }}%</td>
             {% if has_moved %}<td>{{ "%+.1f"|format(each.change)|replace("-", "−") }}</td>{% endif %}
           </tr>
           {% endfor %}
           {% set left = standings.rows | length - shown.last %}
-          {% if left %}<tr class="skip" data-key="skip-last"><td colspan="5">{{ left }} more compan{{ "y" if left == 1 else "ies" }}</td></tr>{% endif %}
+          {% if left %}<tr class="skip" data-key="skip-last"><td colspan="5">{{ say_count("{count} more company", "{count} more companies", left) }}</td></tr>{% endif %}
         </tbody>
       </table>
     </div>
     {% if standings.nearest | length < standings.rows | length %}
-    <p>{% if standings_shown | length < standings.rows | length %}<a class="key" href="{{ home }}/standings?show=all">Show all {{ standings.companies }} companies</a>{% else %}<a class="key" href="{{ home }}/standings">Show only the top and the companies near you</a>{% endif %}</p>
+    <p>{% if standings_shown | length < standings.rows | length %}<a class="key" href="{{ home }}/standings?show=all">{{ say_count("Show all {count} company", "Show all {count} companies", standings.companies) }}</a>{% else %}<a class="key" href="{{ home }}/standings">{{ say("Show only the top and the companies near you") }}</a>{% endif %}</p>
     {% endif %}
-    <p class="quiet">Efficiency is what your output should have cost, divided by what it did cost, since week 1.</p>
+    <p class="quiet">{{ say("Efficiency is what your output should have cost, divided by what it did cost, since week 1.") }}</p>
     {% if game.is_over %}<p class="quiet">{{ plant_parts.keep_link(game) }}</p>{% endif %}
   </div>
 </section>
 {% if has_moved %}
 <section class="win full" id="by-week">
-  <header class="bar"><h2>Efficiency by week</h2></header>
+  <header class="bar"><h2>{{ say("Efficiency by week") }}</h2></header>
   <div class="in">
     {% include "look/plant/by_week.html" %}
   </div>

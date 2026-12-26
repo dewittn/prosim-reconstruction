@@ -90,8 +90,7 @@ test("every day of a week that is played back is translated", () => {
     [...NAMES].map((name, at) => [at + 1, name]),
   );
   for (const week of SEEDS.map(weekPlayed)) {
-    playback.DAYS.forEach(({ name, short }, day) => {
-      isAllMarked(`${name.said()} ${short.said()}`);
+    for (let day = 0; day < 5; day++) {
       const time = ((day + 0.5) / 5) * playback.WEEK_LASTS;
       for (const at of [time, playback.lengthOf(week)]) {
         const moment = playback.viewMoment(week, at);
@@ -102,7 +101,7 @@ test("every day of a week that is played back is translated", () => {
       for (const { text } of playback.linesOf(week, names, day)) {
         isAllMarked(text);
       }
-    });
+    }
   }
 });
 
@@ -151,12 +150,12 @@ test("Lou reads the report in the player's language", () => {
   }
 });
 
-test("Lou tells raw material from parts when their names are translated", () => {
+test("Lou tells raw material from parts by the kind of the order", () => {
   speakEnglish();
   const coming = [
-    { kind: "Raw Materials (Reg)", what: "Materia prima", amount: 9, week: 4 },
-    { kind: "Raw Materials (Exp)", what: "Urgente", amount: 8, week: 2 },
-    { kind: "Finished Part X'", what: "X' comprada", amount: 7, week: 2 },
+    { kind: "Raw Materials (Reg)", amount: 9, week: 4 },
+    { kind: "Raw Materials (Exp)", amount: 8, week: 2 },
+    { kind: "Finished Part X'", amount: 7, week: 2 },
   ];
   expect(whatLouReads("coming", { ...report, coming }).says).toContain(
     "in lots: 9 in week 4 and 8 by rush order in week 2. The bought",

@@ -22,6 +22,7 @@ from web.games.problems import FieldProblem, GameNotOver
 from web.games.saving import all_or_nothing, claim
 from web.games.walkthrough import offer_walkthrough
 from web.games.worker_files import estimates_of
+from web.saying import say
 
 SOLO_LENGTHS = (8, 16)
 RIVAL_COMPANIES = {
@@ -139,9 +140,9 @@ def _solo_plant(
 
 def _check_rivals(styles: Sequence[str]) -> None:
     if not styles:
-        raise FieldProblem("rivals", "Pick at least one rival.")
+        raise FieldProblem("rivals", say("Pick at least one rival."))
     if len(set(styles)) < len(styles) or not set(styles) <= set(RIVAL_COMPANIES):
-        raise FieldProblem("rivals", "Pick each rival from the list, once.")
+        raise FieldProblem("rivals", say("Pick each rival from the list, once."))
 
 
 def _rival_plan(rival: Plant, game: Game, config: ProsimConfig) -> Decisions:

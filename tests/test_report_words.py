@@ -4,6 +4,7 @@ import pytest
 
 from tests.rounds import a_class, play_weeks
 from tests.site import words
+from web import report_view
 from web.database.session import get_db_context
 from web.games.models import Plant, View
 
@@ -21,7 +22,12 @@ def set_efficiencies(plant: Plant, *latest: float) -> None:
     plant.company = company
 
 
-def test_a_report_tells_which_way_the_company_moved(client, db) -> None:
+@pytest.mark.parametrize("written", [None, "a place"])
+def test_a_report_tells_which_way_the_company_moved(
+    client, db, monkeypatch, written
+) -> None:
+    if written:
+        monkeypatch.setattr(report_view, "nth", lambda _: written)
     game = a_class(db, 2, View.FLOOR)
     play_weeks(db, game, 2)
     for plant, scores in zip(game.plants, [(50, 80), (60, 70)], strict=True):
@@ -29,7 +35,8 @@ def test_a_report_tells_which_way_the_company_moved(client, db) -> None:
     db.commit()
     for plant, moved in zip(game.plants, ["2nd to 1st", "1st to 2nd"], strict=True):
         page = words(client.get(f"/s/{plant.key}/reports/3").text)
-        assert f"You moved from {moved}." in page
+        told = f"{written} to {written}" if written else moved
+        assert f"You moved from {told}." in page
 
 
 def test_only_a_week_with_weeks_to_come_promises_a_next_truck(client, db) -> None:

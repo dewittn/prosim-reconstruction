@@ -1,6 +1,23 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from web.saying import to_say
+
+BOX_LABELS = {
+    "parts": {
+        "operator": to_say("Part machine {number} operator"),
+        "training": to_say("Part machine {number} work or train"),
+        "part_type": to_say("Part machine {number} part"),
+        "hours": to_say("Part machine {number} hours"),
+    },
+    "assembly": {
+        "operator": to_say("Assembly machine {number} operator"),
+        "training": to_say("Assembly machine {number} work or train"),
+        "part_type": to_say("Assembly machine {number} product"),
+        "hours": to_say("Assembly machine {number} hours"),
+    },
+}
+
 
 @dataclass(frozen=True)
 class Sheet:

@@ -59,7 +59,7 @@ from web.language_menu import menu_for_plant
 from web.plan_sheet import Sheet
 from web.report_view import view_report
 from web.routes.plant import here_or, show_plant_page
-from web.saying import settled_language
+from web.saying import say, settled_language
 from web.student_hud import view_hud
 from web.student_week import view_student_week
 from web.week_one_reading import view_reading, view_worker
@@ -67,7 +67,6 @@ from web.week_one_reading import view_reading, view_worker
 router = APIRouter()
 
 PRACTICE = "/week-1"
-PRACTICE_PLANT = "Practice plant"
 IN_A_GAME = "/s/{key}/week-1"
 READ = ["GET", "HEAD"]
 ASKED_BY_SCRIPTS = {"forecast", "workers", "watched", "reading"}
@@ -102,7 +101,7 @@ def _visit(request: Request, db: Database) -> Visit:
     key = request.path_params.get("key")
     if key is None:
         fresh = Walkthrough(stage=Stage.PLANNING, sheet=starting_sheet())
-        return Visit(PRACTICE, PRACTICE_PLANT, SOLO_LENGTHS[0], fresh)
+        return Visit(PRACTICE, say("Practice plant"), SOLO_LENGTHS[0], fresh)
     plant = find_plant(db, key)
     now = walkthrough_of(plant)
     if now is None:
@@ -265,7 +264,7 @@ def note_place(visit: OnVisit, db: Database, form: Form) -> Response:
     assert visit.plant is not None
     place = text(form, "place")
     if place not in set(Place):
-        return JSONResponse({"problem": "There's no such place."}, 422)
+        return JSONResponse({"problem": say("There's no such place.")}, 422)
     try:
         keep_place(db, visit.plant, Place(place), text(form, "answer"))
     except NotWeekOneYet as problem:
@@ -424,7 +423,7 @@ def _show(
     hud = view_hud(plant, this_week)
     common = {
         "guide": visit,
-        "hud": replace(hud, who="Practice") if visit.is_practice else hud,
+        "hud": replace(hud, who=say("Practice")) if visit.is_practice else hud,
         "without_scripts": visit.way_out,
         "languages": menu_for_plant(visit.plant, here_or(request, visit.home))
         if visit.plant
