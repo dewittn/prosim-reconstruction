@@ -1,7 +1,10 @@
-# The texts of PROSIM.
-# To add a language, copy this file and translate the copy.
-# Name the copy after the language's code, such as fr.po.
+# The texts of PROSIM. To add a language:
+# 1. Copy this file. Name the copy after the language's code, such as fr.po.
+# 2. Run: uv run scripts/languages.py update
+#    It gives each count as many forms as your language has.
+# 3. Translate the copy.
 # Names in braces, such as {week}, stay as they are.
+# Lines that start with "#." are notes that explain a text.
 #, fuzzy
 msgid ""
 msgstr ""
@@ -450,7 +453,7 @@ msgid "NA"
 msgstr ""
 
 #: web/ending_view.py
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "Your efficiency was {efficiency}% over {count} week."
 msgid_plural "Your efficiency was {efficiency}% over {count} weeks."
 msgstr[0] ""
@@ -460,6 +463,8 @@ msgstr[1] ""
 msgid "You finished the game"
 msgstr ""
 
+#. {place} is a place in the standings, such as "2nd".
+#. {companies} is the number of companies.
 #: web/ending_view.py
 #, python-brace-format
 msgid "You finished {place} of {companies}"
@@ -473,6 +478,7 @@ msgstr ""
 msgid "You won"
 msgstr ""
 
+#. {company} is a company's name, which a student made up.
 #: web/ending_view.py
 #, python-brace-format
 msgid "{company} won with {efficiency}%."
@@ -485,6 +491,7 @@ msgid_plural "{count} companies shared first place with {efficiency}%."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {companies} is the names of the companies.
 #: web/ending_view.py
 #, python-brace-format
 msgid "{companies} shared first place with {efficiency}%."
@@ -497,6 +504,7 @@ msgid_plural "{count} companies finished level with you."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {companies} is the names of the companies.
 #: web/ending_view.py
 #, python-brace-format
 msgid "{companies} finished level with you."
@@ -555,11 +563,13 @@ msgid_plural "Week {week} of {weeks}, truck in {count} weeks"
 msgstr[0] ""
 msgstr[1] ""
 
+#. {company} is a company's name, which a student made up.
 #: web/games/classes.py
 #, python-brace-format
 msgid "{company} is already used in this game. Pick another name."
 msgstr ""
 
+#. {lengths} is a list of numbers, such as "12, 16, 20 or 24".
 #: web/games/classes.py
 #, python-brace-format
 msgid "Pick {lengths} week."
@@ -589,6 +599,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
 #: web/games/classes.py
 #, python-brace-format
 msgid ""
@@ -596,6 +607,7 @@ msgid ""
 "initial to tell them apart."
 msgstr ""
 
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
 #: web/games/classes.py
 #, python-brace-format
 msgid ""
@@ -735,6 +747,7 @@ msgid ""
 "run to add them."
 msgstr ""
 
+#. {company} is a company's name, which a student made up.
 #: web/games/problems.py
 #, python-brace-format
 msgid "Your company is already called {company}."
@@ -851,7 +864,7 @@ msgid "The truck left full."
 msgstr ""
 
 #: web/games/results.py
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "The truck left {percent}% full, with {fines} in fines."
 msgstr ""
 
@@ -869,6 +882,7 @@ msgid_plural "Up {count} places, the biggest climb."
 msgstr[0] ""
 msgstr[1] ""
 
+#. This company shares first place with another.
 #: web/games/results.py
 msgid "Level in first place."
 msgstr ""
@@ -910,6 +924,8 @@ msgstr ""
 msgid "Pick each rival from the list, once."
 msgstr ""
 
+#. {machines} is the numbers of the machines, such as "2" or "1 and 3". "Parts"
+#. and "Assembly" are the two departments.
 #: web/games/teacher_forecasts.py
 #, python-brace-format
 msgid "Parts {machines} runs out of raw materials"
@@ -917,6 +933,9 @@ msgid_plural "Parts {machines} run out of raw materials"
 msgstr[0] ""
 msgstr[1] ""
 
+#. {machines} is the numbers of the machines, such as "2" or "1 and 3". "Parts"
+#. and "Assembly" are the two departments.
+#. {part} is X', Y' or Z'.
 #: web/games/teacher_forecasts.py
 #, python-brace-format
 msgid "Assembly {machines} runs out of {part} parts"
@@ -998,16 +1017,19 @@ msgstr ""
 msgid "3rd place"
 msgstr ""
 
+#. {winners} is the names of one or more companies.
 #: web/podium_view.py
 #, python-brace-format
 msgid "1st place: {winners}, {efficiency}%."
 msgstr ""
 
+#. {winners} is the names of one or more companies.
 #: web/podium_view.py
 #, python-brace-format
 msgid "2nd place: {winners}, {efficiency}%."
 msgstr ""
 
+#. {winners} is the names of one or more companies.
 #: web/podium_view.py
 #, python-brace-format
 msgid "3rd place: {winners}, {efficiency}%."
@@ -1018,11 +1040,14 @@ msgstr ""
 msgid "Company {number}"
 msgstr ""
 
+#. {company} is a company's name, which a student made up.
+#. {student} is a student's name.
 #: web/podium_view.py
 #, python-brace-format
 msgid "{company} ({student})"
 msgstr ""
 
+#. {student} is a student's name.
 #: web/reminders.py
 #, python-brace-format
 msgid "Hi {student}, your week {week} plan for {game} isn't in yet."
@@ -1041,11 +1066,13 @@ msgstr ""
 msgid "Please send it when it's ready."
 msgstr ""
 
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
 #: web/reminders.py
 #, python-brace-format
 msgid "Plans were due {time}, so please send it soon."
 msgstr ""
 
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
 #: web/reminders.py web/student_week.py
 #, python-brace-format
 msgid "Plans are due {time}."
@@ -1056,7 +1083,7 @@ msgid "The truck left empty."
 msgstr ""
 
 #: web/report_news.py
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "The truck left {percent}% full."
 msgstr ""
 
@@ -1077,6 +1104,8 @@ msgstr ""
 msgid "The repair cost {cost} and about {units} {product}."
 msgstr ""
 
+#. {machine} is the name of a machine, such as "parts machine 2". {units} is a
+#. number of pieces.
 #: web/report_news.py
 #, python-brace-format
 msgid ""
@@ -1088,11 +1117,15 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
+#. The name of a machine. It goes into other texts at {place}, {machine} and
+#. {names}, often in the middle of a sentence.
 #: web/report_news.py web/static/js/plan-view.js
 #, python-brace-format
 msgid "parts machine {number}"
 msgstr ""
 
+#. The name of a machine. It goes into other texts at {place}, {machine} and
+#. {names}, often in the middle of a sentence.
 #: web/report_news.py web/static/js/plan-view.js
 #, python-brace-format
 msgid "assembly machine {number}"
@@ -1105,6 +1138,7 @@ msgid_plural "{worker} ran out of raw materials, and lost {count} hours of work.
 msgstr[0] ""
 msgstr[1] ""
 
+#. {part} is X', Y' or Z'.
 #: web/report_news.py
 #, python-brace-format
 msgid "{worker} ran out of {part}, and lost {count} hour of work."
@@ -1112,6 +1146,7 @@ msgid_plural "{worker} ran out of {part}, and lost {count} hours of work."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {workers} is a list of names, such as "Ana, Luis and Rosa".
 #: web/report_news.py
 #, python-brace-format
 msgid ""
@@ -1123,6 +1158,8 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
+#. {workers} is a list of names, such as "Ana, Luis and Rosa".
+#. {part} is X', Y' or Z'.
 #: web/report_news.py
 #, python-brace-format
 msgid "{workers} ran out of {part}, and lost {count} hour of work between them."
@@ -1278,16 +1315,19 @@ msgstr[1] ""
 msgid "Every company starts from the same week 1."
 msgstr ""
 
+#. {place} is a place in the standings, such as "2nd".
 #: web/report_view.py
 #, python-brace-format
 msgid "You finished {place}, at {efficiency}%."
 msgstr ""
 
+#. {place} is a place in the standings, such as "2nd".
 #: web/report_view.py
 #, python-brace-format
 msgid "You are still {place}."
 msgstr ""
 
+#. {before} and {now} are places in the standings, such as "4th" and "2nd".
 #: web/report_view.py
 #, python-brace-format
 msgid "You moved from {before} to {now}."
@@ -1351,6 +1391,7 @@ msgstr ""
 msgid "Company"
 msgstr ""
 
+#. A heading over places in the standings: 1, 2, 3.
 #: web/results_file.py web/templates/classic/standings.html
 #: web/templates/look/plant/standings.html
 #: web/templates/look/teacher/results.html
@@ -1375,12 +1416,12 @@ msgid "no plan, stood idle"
 msgstr ""
 
 #: web/results_view.py
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "Every truck left at least {percent}% full"
 msgstr ""
 
 #: web/results_view.py
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "{count} truck left less than {percent}% full"
 msgid_plural "{count} trucks left less than {percent}% full"
 msgstr[0] ""
@@ -1437,11 +1478,15 @@ msgstr ""
 msgid "Trains two workers at a time."
 msgstr ""
 
+#. {length} is how long a game is, such as "16 weeks and four trucks". Most
+#. classes play the usual one.
 #: web/routes/front.py
 #, python-brace-format
 msgid "{length} (usual)"
 msgstr ""
 
+#. As long as a course at school. It follows the number of weeks: "16 weeks and
+#. a full course".
 #: web/routes/front.py
 msgid "a full course"
 msgstr ""
@@ -1480,6 +1525,7 @@ msgstr ""
 msgid "Everyone, with student names"
 msgstr ""
 
+#. "Place" is a place in the standings.
 #: web/routes/rules.py
 msgid "Each student sees only their own place"
 msgstr ""
@@ -1524,14 +1570,17 @@ msgstr ""
 msgid "Their choice"
 msgstr ""
 
+#. The teacher picks this, and then students see the plant in only one way.
 #: web/routes/rules.py
 msgid "Floor only"
 msgstr ""
 
+#. The teacher picks this, and then students see the plant in only one way.
 #: web/routes/rules.py
 msgid "Classic only"
 msgstr ""
 
+#. The company's name in the guided first week.
 #: web/routes/week_one.py
 msgid "Practice plant"
 msgstr ""
@@ -1540,6 +1589,8 @@ msgstr ""
 msgid "There's no such place."
 msgstr ""
 
+#. Stands where the player's name would be while they play the guided first
+#. week. In English it's a noun.
 #: web/routes/week_one.py
 msgid "Practice"
 msgstr ""
@@ -1548,6 +1599,7 @@ msgstr ""
 msgid "Single player"
 msgstr ""
 
+#. {player} is the player's name, or "Single player".
 #: web/student_head.py
 #, python-brace-format
 msgid "{player}, finished after {count} week"
@@ -1584,16 +1636,19 @@ msgstr ""
 msgid "Standings"
 msgstr ""
 
+#. {player} is the player's name, or "Single player".
 #: web/student_head.py
 #, python-brace-format
 msgid "{player}, week {week} of {weeks}"
 msgstr ""
 
+#. {player} is the player's name, or "Single player".
 #: web/student_head.py
 #, python-brace-format
 msgid "{player}, week {week} of {weeks}, the truck leaves this week"
 msgstr ""
 
+#. {player} is the player's name, or "Single player".
 #: web/student_head.py
 #, python-brace-format
 msgid "{player}, week {week} of {weeks}, the truck leaves in {count} week"
@@ -1601,11 +1656,13 @@ msgid_plural "{player}, week {week} of {weeks}, the truck leaves in {count} week
 msgstr[0] ""
 msgstr[1] ""
 
+#. {companies} is the number of companies.
 #: web/student_hud.py
 #, python-brace-format
 msgid "{sent} of {companies} sent"
 msgstr ""
 
+#. "In" means that the teacher has received the plan.
 #: web/student_hud.py
 msgid "Your plan is in"
 msgstr ""
@@ -1646,6 +1703,7 @@ msgid ""
 "ordered."
 msgstr ""
 
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
 #: web/student_week.py
 #, python-brace-format
 msgid ""
@@ -1712,11 +1770,13 @@ msgstr ""
 msgid "No set due time"
 msgstr ""
 
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
 #: web/week_view.py
 #, python-brace-format
 msgid "Plans were due {time}"
 msgstr ""
 
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
 #: web/week_view.py
 #, python-brace-format
 msgid "Plans due {time}"
@@ -1730,6 +1790,7 @@ msgid ""
 "yourself to try again."
 msgstr ""
 
+#. "In" means that the teacher has received the plan.
 #: web/week_view.py
 msgid "Everyone is in."
 msgstr ""
@@ -1739,6 +1800,8 @@ msgstr ""
 msgid "Week {week} is open. No plans yet."
 msgstr ""
 
+#. "In" means that the teacher has received the plan.
+#. {student} is a student's name.
 #: web/week_view.py
 #, python-brace-format
 msgid "{student} isn't in yet."
@@ -1767,6 +1830,7 @@ msgstr ""
 msgid "The due time has passed, so their plants will stand idle."
 msgstr ""
 
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
 #: web/week_view.py
 #, python-brace-format
 msgid "Week {week} runs by itself {time}, or run it now."
@@ -1777,6 +1841,7 @@ msgstr ""
 msgid "Safe to run week {week}."
 msgstr ""
 
+#. {student} is a student's name.
 #: web/week_view.py
 #, python-brace-format
 msgid "{student} hasn't sent a plan"
@@ -1789,21 +1854,26 @@ msgid_plural "{count} students haven't sent a plan"
 msgstr[0] ""
 msgstr[1] ""
 
+#. {time} is a time of day, such as "5:00 pm".
 #: web/when.py
 #, python-brace-format
 msgid "{weekday}, {time}"
 msgstr ""
 
+#. {time} is a time of day, such as "5:00 pm".
+#. The day is short here, such as "Thu".
 #: web/when.py
 #, python-brace-format
 msgid "{weekday} {time}"
 msgstr ""
 
+#. {time} is a time of day, such as "5:00 pm".
 #: web/when.py
 #, python-brace-format
 msgid "{weekday} at {time}"
 msgstr ""
 
+#. {time} is a time of day, such as "5:00 pm".
 #: web/when.py
 #, python-brace-format
 msgid "{weekday}, {month} {day} at {time}"
@@ -1817,50 +1887,64 @@ msgstr ""
 msgid "Yesterday"
 msgstr ""
 
+#. A date, such as "Dec 25, 2026".
 #: web/when.py
 #, python-brace-format
 msgid "{month} {day}, {year}"
 msgstr ""
 
+#. {time} is a time of day, such as "5:00 pm".
 #: web/when.py
 #, python-brace-format
 msgid "{time} UTC"
 msgstr ""
 
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
 #: web/wording.py
 msgctxt "place"
 msgid "1st"
 msgstr ""
 
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
 #: web/wording.py
 #, python-brace-format
 msgctxt "place"
 msgid "{number}st"
 msgstr ""
 
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
 #: web/wording.py
 #, python-brace-format
 msgctxt "place"
 msgid "{number}nd"
 msgstr ""
 
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
 #: web/wording.py
 #, python-brace-format
 msgctxt "place"
 msgid "{number}rd"
 msgstr ""
 
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
 #: web/wording.py
 #, python-brace-format
 msgctxt "place"
 msgid "{number}th"
 msgstr ""
 
+#. Joins the words of a list: "X, Y and Z".
 #: web/static/js/wording.js web/wording.py
 #, python-brace-format
 msgid "{items}, {next}"
 msgstr ""
 
+#. Puts one sentence after another.
 #: web/static/js/wording.js web/wording.py
 #, python-brace-format
 msgid "{first}. {next}"
@@ -1870,14 +1954,19 @@ msgstr ""
 msgid "How the plant looks"
 msgstr ""
 
+#. One of the two ways to show the plant. "Floor" is a picture of the factory
+#. floor, and "Classic" is a form like the one from 1996.
 #: web/templates/classic/layout.html web/templates/look/plant/layout.html
 msgid "Floor"
 msgstr ""
 
+#. One of the two ways to show the plant. "Floor" is a picture of the factory
+#. floor, and "Classic" is a form like the one from 1996.
 #: web/templates/classic/layout.html web/templates/look/plant/layout.html
 msgid "Classic"
 msgstr ""
 
+#. The name of the menu. Only a screen reader says it.
 #: web/templates/classic/layout.html web/templates/look/plant/layout.html
 #: web/templates/look/teacher/layout.html
 msgid "Pages"
@@ -1931,6 +2020,8 @@ msgstr ""
 msgid "Operator"
 msgstr ""
 
+#. {may_break} shows nothing. It marks where a long word may go on to the next
+#. line.
 #: web/templates/classic/plan.html
 #, python-brace-format
 msgid "Work/{may_break}Train"
@@ -1951,6 +2042,7 @@ msgctxt "a worker's week"
 msgid "Train"
 msgstr ""
 
+#. What is said about a box or a product, such as "X: 40 short."
 #: web/static/js/load-board.js web/templates/classic/plan.html
 #, python-brace-format
 msgid "{label}: {words}."
@@ -2015,11 +2107,13 @@ msgstr ""
 msgid "Saved."
 msgstr ""
 
+#. {company} is a company's name, which a student made up.
 #: web/templates/classic/plan.html
 #, python-brace-format
 msgid "{company}, decisions for week {week}"
 msgstr ""
 
+#. Ends a sentence.
 #: web/static/js/wording.js web/templates/classic/plan.html
 #: web/templates/look/rulebook.html web/templates/look/teacher/racks.html
 #, python-brace-format
@@ -2048,12 +2142,14 @@ msgstr ""
 msgid "Save for later"
 msgstr ""
 
+#. There's little room for this. Keep it about as short as the English.
 #: web/static/js/lou-words.js web/templates/classic/plan.html
 #: web/templates/look/plant/floor.html
 #, python-brace-format
 msgid "Run week {week}"
 msgstr ""
 
+#. There's little room for this. Keep it about as short as the English.
 #: web/templates/classic/plan.html web/templates/look/plant/floor.html
 #, python-brace-format
 msgid "Send week {week} plan"
@@ -2079,15 +2175,21 @@ msgstr ""
 msgid "Pick a week"
 msgstr ""
 
+#. Shows a week the player picked. Also the name of a pair of buttons that
+#. choose what a window shows.
 #: web/static/js/worker-windows.js web/templates/classic/report.html
 msgid "Show"
 msgstr ""
 
+#. {places} is a number: how many places a company went up or down in the
+#. standings.
 #: web/templates/classic/standings.html web/templates/look/teacher/parts.html
 #, python-brace-format
 msgid "up {places}"
 msgstr ""
 
+#. {places} is a number: how many places a company went up or down in the
+#. standings.
 #: web/templates/classic/standings.html web/templates/look/teacher/parts.html
 #, python-brace-format
 msgid "down {places}"
@@ -2100,6 +2202,8 @@ msgstr ""
 msgid "After week {week}"
 msgstr ""
 
+#. {place} is a number, such as 2.
+#. {companies} is the number of companies.
 #: web/templates/classic/standings.html web/templates/look/plant/standings.html
 #, python-brace-format
 msgid "You are in place {place} of {companies}."
@@ -2110,6 +2214,7 @@ msgstr ""
 msgid "Since last week"
 msgstr ""
 
+#. {company} is a company's name, which a student made up.
 #: web/templates/classic/standings.html web/templates/look/plant/standings.html
 #, python-brace-format
 msgid "{company} (you)"
@@ -2151,6 +2256,7 @@ msgstr ""
 msgid "Week {week}"
 msgstr ""
 
+#. The company in the middle: half the class did better, and half did worse.
 #: web/static/js/chart.js web/templates/classic/standings.html
 #: web/templates/look/plant/by_week.html
 #: web/templates/look/teacher/standings.html
@@ -2177,6 +2283,8 @@ msgstr ""
 msgid "Play again"
 msgstr ""
 
+#. "In" means that the teacher has received the plan.
+#. {time} is when it was received: a day and a time, such as "Thu 5:00 pm".
 #: web/templates/classic/status.html
 #, python-brace-format
 msgid "In, {time}"
@@ -2202,6 +2310,7 @@ msgid ""
 "them."
 msgstr ""
 
+#. "In" means that the teacher has received the plan.
 #: web/templates/classic/status.html
 #, python-brace-format
 msgid "Your week {week} plan is in."
@@ -2255,6 +2364,7 @@ msgstr ""
 msgid "Start a game"
 msgstr ""
 
+#. "Class" is a group of students with a teacher.
 #: web/templates/look/front.html web/templates/look/new_class.html
 msgid "Start a class"
 msgstr ""
@@ -2289,6 +2399,7 @@ msgstr ""
 msgid "Name your company"
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/name_company.html
 #, python-brace-format
 msgid "Welcome, {student}. You run your own plant in {game}."
@@ -2314,6 +2425,7 @@ msgid ""
 "starts from the same finished week 1."
 msgstr ""
 
+#. "Class" is a group of students with a teacher.
 #: web/templates/look/new_class.html
 msgid "Class name"
 msgstr ""
@@ -2323,6 +2435,7 @@ msgstr ""
 msgid "Students"
 msgstr ""
 
+#. "Class" is a group of students with a teacher.
 #: web/templates/look/new_class.html
 msgid "Start the class"
 msgstr ""
@@ -2367,18 +2480,26 @@ msgstr ""
 msgid "Factory"
 msgstr ""
 
+#. The name of the part of the page where the windows open. Only a screen
+#. reader says it.
 #: web/templates/look/plant/floor.html
 msgid "Details"
 msgstr ""
 
+#. Explains the color of the crates in the picture of the truck: what is in
+#. stock now, and what this plan will add.
 #: web/static/js/room-windows.js web/templates/look/plant/floor.html
 msgid "on hand"
 msgstr ""
 
+#. Explains the color of the crates in the picture of the truck: what is in
+#. stock now, and what this plan will add.
 #: web/templates/look/plant/floor.html
 msgid "this plan adds"
 msgstr ""
 
+#. "In" means that the teacher has received the plan.
+#. {time} is when it was received: a day and a time, such as "Thu 5:00 pm".
 #: web/templates/look/plant/floor.html
 #, python-brace-format
 msgid "In {time}"
@@ -2412,6 +2533,8 @@ msgstr ""
 msgid "Your trucks"
 msgstr ""
 
+#. {hide} and {show} go around words that only a screen reader says. Put them
+#. around the same words.
 #: web/templates/look/plant/game.html
 #, python-brace-format
 msgid "{percent}%{hide} full{show}"
@@ -2433,6 +2556,7 @@ msgstr ""
 msgid "Your plant is ready"
 msgstr ""
 
+#. {company} is a company's name, which a student made up.
 #: web/templates/look/plant/offer.html
 #, python-brace-format
 msgid ""
@@ -2460,6 +2584,7 @@ msgstr ""
 msgid "Cost"
 msgstr ""
 
+#. {company} is a company's name, which a student made up.
 #: web/templates/look/plant/report.html
 #, python-brace-format
 msgid "{company}, week {week}"
@@ -2479,6 +2604,8 @@ msgstr ""
 msgid "How the week went"
 msgstr ""
 
+#. A heading over the names of figures, such as efficiency and on-time
+#. delivery. Only a screen reader says it.
 #: web/templates/look/plant/report.html
 msgid "Measure"
 msgstr ""
@@ -2499,10 +2626,12 @@ msgstr ""
 msgid "Worker"
 msgstr ""
 
+#. What a worker or a machine makes. In English it's a verb.
 #: web/static/js/worker-windows.js web/templates/look/plant/report.html
 msgid "Makes"
 msgstr ""
 
+#. A narrow heading: the hours that were planned for the machine.
 #: web/templates/look/plant/report.html
 msgid "Sched. hours"
 msgstr ""
@@ -2528,40 +2657,54 @@ msgstr ""
 msgid "Stock"
 msgstr ""
 
+#. A heading over the names of things in stock or on order. Only a screen
+#. reader says it.
 #: web/templates/look/plant/report.html
 msgid "What"
 msgstr ""
 
+#. A heading over what happened to the stock during the week.
 #: web/templates/look/plant/report.html
 msgid "Came in"
 msgstr ""
 
+#. A heading over what happened to the stock during the week.
 #: web/templates/look/plant/report.html
 msgid "Made"
 msgstr ""
 
+#. A heading over what happened to the stock during the week.
 #: web/templates/look/plant/report.html
 msgid "Used"
 msgstr ""
 
+#. A heading over what happened to the stock during the week.
 #: web/templates/look/plant/report.html
 msgid "Shipped"
 msgstr ""
 
+#. A heading over what was in stock at the end of the week. Lou quotes this
+#. heading in ""Left" is what the next week starts with." Use the same word
+#. there.
 #: web/templates/look/plant/report.html
 msgctxt "in stock"
 msgid "Left"
 msgstr ""
 
+#. How many products left on the truck, and how many were ordered.
+#. {small} and {normal} go around words in small type. Put them around the same
+#. words.
 #: web/templates/look/plant/report.html
 #, python-brace-format
-msgid "of {ordered}"
+msgid "{shipped} {small}of {ordered}{normal}"
 msgstr ""
 
 #: web/templates/look/plant/report.html
 msgid "Costs"
 msgstr ""
 
+#. The name of a pair of buttons: costs for one week, or since week 1. Only a
+#. screen reader says it.
 #: web/templates/look/plant/report.html
 msgid "Costs shown"
 msgstr ""
@@ -2580,6 +2723,8 @@ msgstr ""
 msgid "Next truck, week {week}"
 msgstr ""
 
+#. A heading. In the report it's what the customers ordered. In the rules it's
+#. what a player can order.
 #: web/templates/look/plant/report.html web/templates/look/rulebook.html
 msgid "Order"
 msgstr ""
@@ -2588,6 +2733,8 @@ msgstr ""
 msgid "Estimated order"
 msgstr ""
 
+#. A heading over products that missed the last truck and must go on the next
+#. one.
 #: web/static/js/room-windows.js web/templates/look/plant/report.html
 msgid "Owed"
 msgstr ""
@@ -2625,6 +2772,8 @@ msgstr ""
 msgid "The further along the road, the better the efficiency"
 msgstr ""
 
+#. A picture of a road, with a truck for each company. The better the company
+#. does, the further along its truck is.
 #: web/templates/look/plant/standings.html
 #: web/templates/look/teacher/standings.html
 msgid "Position on the road"
@@ -2668,6 +2817,7 @@ msgstr ""
 msgid "{worker}'s pace"
 msgstr ""
 
+#. A button. It checks the player's answer.
 #: web/templates/look/plant/week_1.html
 msgid "Check"
 msgstr ""
@@ -2696,6 +2846,7 @@ msgstr ""
 msgid "Workers"
 msgstr ""
 
+#. A heading over the rules for what a player orders: raw material and parts.
 #: web/templates/look/rulebook.html
 msgid "Orders"
 msgstr ""
@@ -2722,6 +2873,7 @@ msgstr ""
 msgid "Play week 1 with a guide"
 msgstr ""
 
+#. {link} is the link "Play week 1 with a guide".
 #: web/templates/look/rulebook.html
 #, python-brace-format
 msgid "{link} (needs JavaScript)"
@@ -2738,6 +2890,8 @@ msgid ""
 " played for you, so your first plan is for week 2."
 msgstr ""
 
+#. {bold} and {plain} go around words in bold type. Put them around the same
+#. words.
 #: web/templates/look/rulebook.html
 #, python-brace-format
 msgid ""
@@ -2748,6 +2902,8 @@ msgid ""
 "which."
 msgstr ""
 
+#. {bold} and {plain} go around words in bold type. Put them around the same
+#. words.
 #: web/templates/look/rulebook.html
 #, python-brace-format
 msgid ""
@@ -2791,7 +2947,7 @@ msgid "Made from"
 msgstr ""
 
 #: web/templates/look/rulebook.html
-#, python-brace-format, python-format
+#, python-brace-format
 msgid ""
 "Assembly can use the parts in stock, the parts that arrive that week, and"
 " {percent}% of the good parts made that week."
@@ -2810,6 +2966,7 @@ msgid ""
 " the same share of its hours."
 msgstr ""
 
+#. {machines} is a count, such as "4 machines".
 #: web/templates/look/rulebook.html
 #, python-brace-format
 msgid "There are {machines} for parts and {count} for assembly."
@@ -2857,7 +3014,7 @@ msgid "Breakdowns"
 msgstr ""
 
 #: web/templates/look/rulebook.html
-#, python-brace-format, python-format
+#, python-brace-format
 msgid ""
 "A machine can break down. It then loses {percent}% of its scheduled hours"
 " that week, and the repair costs money. How the maintenance budget worked"
@@ -3019,6 +3176,7 @@ msgid_plural "Work above {count} hours a week, each hour"
 msgstr[0] ""
 msgstr[1] ""
 
+#. {price} is an amount such as "$12.00".
 #: web/templates/look/rulebook.html
 #, python-brace-format
 msgid "{price}, or {count} time as much"
@@ -3167,7 +3325,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: web/templates/look/rulebook.html
-#, python-brace-format, python-format
+#, python-brace-format
 msgid ""
 "Divide by the standard rate for Y': {rate} ÷ {standard} = {percent}% of "
 "standard pace."
@@ -3210,6 +3368,7 @@ msgstr ""
 msgid "This week"
 msgstr ""
 
+#. "Class" is a group of students with a teacher.
 #: web/templates/look/teacher/layout.html web/templates/look/teacher/rules.html
 msgid "Class rules"
 msgstr ""
@@ -3218,11 +3377,13 @@ msgstr ""
 msgid "Look back at a week"
 msgstr ""
 
+#. A heading over the plans that the teacher has received.
 #: web/templates/look/teacher/racks.html
 msgctxt "plans"
 msgid "In"
 msgstr ""
 
+#. A heading over the students whose plans haven't been received.
 #: web/templates/look/teacher/racks.html
 msgid "Not in yet"
 msgstr ""
@@ -3238,6 +3399,7 @@ msgid_plural "Remind all {count}"
 msgstr[0] ""
 msgstr[1] ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "See plan from {student}"
@@ -3251,11 +3413,13 @@ msgstr ""
 msgid "Remind"
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "Remind {student}"
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "The reminder for {student} is copied. Paste it in a message to them."
@@ -3265,16 +3429,21 @@ msgstr ""
 msgid "Pick a card to see more about a student."
 msgstr ""
 
+#. "In" means that the teacher has received the plan.
+#. {time} is when it was received: a day and a time, such as "Thu 5:00 pm".
+#. {company} is a company's name, which a student made up.
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "{company}, in {time}"
 msgstr ""
 
 #: web/templates/look/teacher/racks.html
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "Truck forecast {percent}% full."
 msgstr ""
 
+#. {hours} is "320 hours". {in_training} is "2 in training" or "nobody in
+#. training".
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "{hours}, {in_training}."
@@ -3306,11 +3475,13 @@ msgstr ""
 msgid "The list changed while you were deciding. Here is the new one."
 msgstr ""
 
+#. Ends a list of students: {number} more who aren't shown.
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "and {number} more"
 msgstr ""
 
+#. {company} is a company's name, which a student made up.
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "If you run week {week} now, what should {company} do?"
@@ -3334,6 +3505,7 @@ msgstr ""
 msgid "Nobody works. Fixed costs and truck fines still count."
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "Wait for {student}"
@@ -3348,6 +3520,7 @@ msgstr ""
 msgid "Run week {week} anyway"
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/racks.html
 #, python-brace-format
 msgid "{student} will see which one you picked in the week {week} report."
@@ -3367,6 +3540,7 @@ msgstr ""
 msgid "Plans are locked"
 msgstr ""
 
+#. The week has been worked out for this company.
 #: web/templates/look/teacher/results.html
 msgid "Done"
 msgstr ""
@@ -3402,6 +3576,8 @@ msgstr ""
 msgid "Results of week {week}"
 msgstr ""
 
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
 #: web/static/js/floor-rooms.js web/static/js/watch.js
 #: web/templates/look/teacher/results.html
 msgid "Truck"
@@ -3411,15 +3587,19 @@ msgstr ""
 msgid "Spent"
 msgstr ""
 
+#. "Class" is a group of students with a teacher.
 #: web/templates/look/teacher/results.html
 msgid "Worth raising in class"
 msgstr ""
 
+#. {student} is a student's name.
+#. {company} is a company's name, which a student made up.
 #: web/templates/look/teacher/results.html
 #, python-brace-format
 msgid "{student}, {company}"
 msgstr ""
 
+#. A heading over a list of all the companies.
 #: web/templates/look/teacher/results.html
 msgid "Everyone"
 msgstr ""
@@ -3452,10 +3632,12 @@ msgstr ""
 msgid "Every week"
 msgstr ""
 
+#. The day of the week when plans are due.
 #: web/templates/look/teacher/rules.html
 msgid "Day"
 msgstr ""
 
+#. The time of day when plans are due.
 #: web/templates/look/teacher/rules.html
 msgid "Time"
 msgstr ""
@@ -3464,6 +3646,7 @@ msgstr ""
 msgid "Time zone"
 msgstr ""
 
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
 #: web/templates/look/teacher/rules.html
 #, python-brace-format
 msgid "Next: {time}."
@@ -3516,7 +3699,7 @@ msgid "Last truck"
 msgstr ""
 
 #: web/templates/look/teacher/standings.html
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "{percent}% full"
 msgstr ""
 
@@ -3575,6 +3758,8 @@ msgstr ""
 msgid "Last visit"
 msgstr ""
 
+#. A heading over the buttons that change a student's link. Only a screen
+#. reader says it.
 #: web/templates/look/teacher/students.html
 msgid "Change"
 msgstr ""
@@ -3591,20 +3776,24 @@ msgstr ""
 msgid "This link is new. The old one has stopped working."
 msgstr ""
 
+#. Under "Last visit": the student hasn't opened the game yet.
 #: web/templates/look/teacher/students.html
 msgid "Not yet"
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/students.html
 #, python-brace-format
 msgid "The link for {student} is copied."
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/students.html
 #, python-brace-format
 msgid "Copy link for {student}"
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/students.html
 #, python-brace-format
 msgid "Replace link for {student}"
@@ -3618,6 +3807,7 @@ msgstr ""
 msgid "Replace this link?"
 msgstr ""
 
+#. {student} is a student's name.
 #: web/templates/look/teacher/students.html
 #, python-brace-format
 msgid ""
@@ -3663,6 +3853,7 @@ msgstr ""
 msgid "Run the week"
 msgstr ""
 
+#. {new_line} starts a new line.
 #: web/templates/look/teacher/week.html
 #, python-brace-format
 msgid "Run{new_line}week {week}"
@@ -3672,6 +3863,7 @@ msgstr ""
 msgid "Run it without any plans"
 msgstr ""
 
+#. "In" means that the teacher has received the plan.
 #: web/templates/look/teacher/week.html
 #, python-brace-format
 msgid "{sent} of {count} in"
@@ -3699,14 +3891,18 @@ msgstr ""
 msgid "Truck forecast"
 msgstr ""
 
+#. A narrow heading over how much raw material each company ordered.
 #: web/templates/look/teacher/week.html
 msgid "Raw ordered"
 msgstr ""
 
+#. A narrow heading over the money each company spends on quality checks.
 #: web/templates/look/teacher/week.html
 msgid "Quality"
 msgstr ""
 
+#. A narrow heading over what the teacher should look at, such as a truck that
+#. will leave far short.
 #: web/templates/look/teacher/week.html
 msgid "Heads-up"
 msgstr ""
@@ -3727,10 +3923,12 @@ msgstr[1] ""
 msgid "Winners"
 msgstr ""
 
+#. A button on the winners' screen.
 #: web/static/js/winners.js web/templates/look/teacher/winners.html
 msgid "Full screen"
 msgstr ""
 
+#. A button that closes the winners' screen.
 #: web/templates/look/teacher/winners.html
 msgid "Leave"
 msgstr ""
@@ -3768,6 +3966,7 @@ msgstr ""
 msgid "Your last change isn't saved, so the language wasn't changed."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/carrying.js
 #, python-brace-format
 msgid ""
@@ -3828,25 +4027,36 @@ msgstr ""
 msgid "{name} is in your hand. Drop them on a machine, or press Escape."
 msgstr ""
 
+#. {label} is what the slider sets, such as "Quality checks". Only a screen
+#. reader says it.
 #: web/static/js/floor-parts.js
 #, python-brace-format
 msgid "{label}, slider"
 msgstr ""
 
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
 #: web/static/js/floor-rooms.js web/static/js/room-windows.js
 msgid "Storeroom"
 msgstr ""
 
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
 #: web/static/js/floor-rooms.js web/static/js/room-windows.js
 #: web/static/js/watch.js
 msgid "Office"
 msgstr ""
 
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
 #: web/static/js/floor-rooms.js web/static/js/room-windows.js
 #: web/static/js/watch.js
 msgid "Parts shelf"
 msgstr ""
 
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
+#. Workers who aren't on a machine this week wait at the gate.
 #: web/static/js/floor-rooms.js web/static/js/watch.js
 #: web/static/js/worker-windows.js
 msgid "Gate"
@@ -3878,6 +4088,7 @@ msgstr[1] ""
 msgid "will run out of raw materials"
 msgstr ""
 
+#. {part} is X', Y' or Z'.
 #: web/static/js/floor-rooms.js
 #, python-brace-format
 msgid "will run out of {part}"
@@ -3887,21 +4098,27 @@ msgstr ""
 msgid "needs a change"
 msgstr ""
 
+#. A small sign on a machine. Keep it about as short as the English.
+#. Something in the plan for this machine has to be corrected.
 #: web/static/js/floor-rooms.js
 msgctxt "sign in the plant"
 msgid "fix"
 msgstr ""
 
+#. A small sign on a machine. Keep it about as short as the English.
 #: web/static/js/floor-rooms.js
 msgctxt "sign in the plant"
 msgid "Empty"
 msgstr ""
 
+#. A small sign on a machine: how many hours it runs this week, such as "40h".
 #: web/static/js/floor-rooms.js
 #, python-brace-format
 msgid "{hours}h"
 msgstr ""
 
+#. A small sign on a machine. Keep it about as short as the English.
+#. The machine isn't running this week.
 #: web/static/js/floor-rooms.js
 msgctxt "sign in the plant"
 msgid "off"
@@ -3918,6 +4135,7 @@ msgid_plural "{count} of your workers off the plan"
 msgstr[0] ""
 msgstr[1] ""
 
+#. How many workers have this week off. It's on a small sign at the gate.
 #: web/static/js/floor-rooms.js
 #, python-brace-format
 msgid "{count} off"
@@ -3925,6 +4143,7 @@ msgid_plural "{count} off"
 msgstr[0] ""
 msgstr[1] ""
 
+#. How many workers leave for good this week. It's on a small sign at the gate.
 #: web/static/js/floor-rooms.js
 #, python-brace-format
 msgid "{count} leaving"
@@ -4009,6 +4228,7 @@ msgid_plural "{count} on hand now"
 msgstr[0] ""
 msgstr[1] ""
 
+#. How many products are missing for the truck's order to be complete.
 #: web/static/js/load-board.js
 #, python-brace-format
 msgid "{count} short"
@@ -4016,11 +4236,13 @@ msgid_plural "{count} short"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Said of one product on the truck.
 #: web/static/js/load-board.js
 msgctxt "load of the truck"
 msgid "full"
 msgstr ""
 
+#. How many products are left over once the truck is full.
 #: web/static/js/load-board.js
 #, python-brace-format
 msgid "{count} spare"
@@ -4028,6 +4250,7 @@ msgid_plural "{count} spare"
 msgstr[0] ""
 msgstr[1] ""
 
+#. How many products still have to be made before the truck leaves.
 #: web/static/js/load-board.js
 #, python-brace-format
 msgid "{count} to go"
@@ -4035,6 +4258,8 @@ msgid_plural "{count} to go"
 msgstr[0] ""
 msgstr[1] ""
 
+#. {need} is how many products the truck needs.
+#. {stock} is "{count} on hand now", with a number.
 #: web/static/js/load-board.js
 #, python-brace-format
 msgid "{count} of {need} with this plan, {stock}"
@@ -4042,6 +4267,7 @@ msgid_plural "{count} of {need} with this plan, {stock}"
 msgstr[0] ""
 msgstr[1] ""
 
+#. {need} is how many products the truck needs.
 #: web/static/js/load-board.js
 #, python-brace-format
 msgid "{count} of {need} on hand"
@@ -4049,10 +4275,12 @@ msgid_plural "{count} of {need} on hand"
 msgstr[0] ""
 msgstr[1] ""
 
+#. There's little room for this. Keep it about as short as the English.
 #: web/static/js/load-board.js
 msgid "Plan costs"
 msgstr ""
 
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
 #: web/static/js/load-board.js
 #, python-brace-format
 msgid "{names} will run out of raw materials."
@@ -4060,6 +4288,8 @@ msgid_plural "{names} will run out of raw materials."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#. {part} is X', Y' or Z'.
 #: web/static/js/load-board.js
 #, python-brace-format
 msgid "{names} will run out of {part}."
@@ -4098,30 +4328,37 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
 #: web/static/js/lou-words.js
 msgid "the quality checks"
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
 #: web/static/js/lou-words.js
 msgid "the machine upkeep"
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
 #: web/static/js/lou-words.js
 msgid "the regular order"
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
 #: web/static/js/lou-words.js
 msgid "the rush order"
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
 #: web/static/js/lou-words.js
 msgid "the X' order"
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
 #: web/static/js/lou-words.js
 msgid "the Y' order"
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
 #: web/static/js/lou-words.js
 msgid "the Z' order"
 msgstr ""
@@ -4146,21 +4383,27 @@ msgctxt "changed on a machine"
 msgid "training"
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {own_place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "{other} is on {place}, and {name} is on {own_place}."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "{other} is on {place}, and {name} is at the gate."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {own_place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "{place} has nobody on it, and {name} is on {own_place}."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "{place} has nobody on it, and {name} is at the gate."
@@ -4171,11 +4414,15 @@ msgstr ""
 msgid "Hiring costs {cost}."
 msgstr ""
 
+#. "Pick up" is what it says on the button that moves a worker to another
+#. machine. Use the same words in both texts.
 #: web/static/js/lou-words.js web/static/js/worker-windows.js
 #, python-brace-format
 msgid "Pick up {name}"
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {key} is what it says on the button.
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid ""
@@ -4183,6 +4430,8 @@ msgid ""
 "mouse, you can just drag {name} there)."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {key} is what it says on the button.
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid ""
@@ -4190,6 +4439,7 @@ msgid ""
 "a mouse, you can just drag {name} there)."
 msgstr ""
 
+#. {price} is an amount such as "$12.00".
 #: web/static/js/lou-words.js web/static/js/room-windows.js
 #, python-brace-format
 msgid "{price} for {product}"
@@ -4214,6 +4464,7 @@ msgstr ""
 msgid "A machine makes one thing all week."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid ""
@@ -4228,6 +4479,8 @@ msgid ""
 "{regular_hours} is overtime, and those hours cost more."
 msgstr ""
 
+#. "Train while working" is the name of a box to tick. Use the same words in
+#. both texts.
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid ""
@@ -4255,6 +4508,7 @@ msgstr[1] ""
 msgid "The first one leaves at the end of week {week}."
 msgstr ""
 
+#. {prices} is a list such as "$40.00 for X, $50.00 for Y and $60.00 for Z".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid ""
@@ -4263,7 +4517,7 @@ msgid ""
 msgstr ""
 
 #: web/static/js/lou-words.js
-#, python-brace-format, python-format
+#, python-brace-format
 msgid ""
 "This is a forecast of your plan: how full the truck would be, and what "
 "the week costs. It takes a worker at {guess}% of standard pace until you "
@@ -4271,6 +4525,7 @@ msgid ""
 "guesses."
 msgstr ""
 
+#. {key} is what it says on the button.
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "That's the whole plan for week {week}. Press \"{key}\" to see how it went."
@@ -4281,6 +4536,8 @@ msgstr ""
 msgid "The plan for week {week} was different from yours."
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#. An example: "the rush order and the worker on parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "Still to change: {places}."
@@ -4290,6 +4547,9 @@ msgstr ""
 msgid "Put it back, or change it yourself."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
+#. "Pick up" is what it says on the button that moves a worker to another
+#. machine. Use the same words in both texts.
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid ""
@@ -4298,6 +4558,7 @@ msgid ""
 "can just drag them)."
 msgstr ""
 
+#. {typed} is what the player wrote in the box.
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "The regular order says {typed}. Make it {amount}."
@@ -4308,21 +4569,26 @@ msgstr ""
 msgid "The regular order is empty. Make it {amount}."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "{place} is set to {now}. Make it {product}."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "{place} is set to nothing. Make it {product}."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {typed} is what the player wrote in the box.
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "The hours for {place} say {typed}. Make them {hours}."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "The hours for {place} are empty. Make them {hours}."
@@ -4335,11 +4601,13 @@ msgid_plural "I'm still waiting for {count} in the regular order."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "I'm still waiting for {name} on {place}."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "I'm still waiting for {product} on {place}."
@@ -4364,11 +4632,13 @@ msgid_plural "Done: {count} in the regular order."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "Done: {name} on {place}."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "Done: {product} on {place}."
@@ -4386,11 +4656,16 @@ msgstr[1] ""
 msgid "Done: {name}'s training."
 msgstr ""
 
+#. {things} is what was changed on a machine, such as "worker and hours".
+#. {place} is the machine, such as "parts machine 2". The whole goes into
+#. {places} in "Still to change: {places}."
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "the {things} on {place}"
 msgstr ""
 
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#. An example: "the rush order and the worker on parts machine 2".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid "{places} and {count} more"
@@ -4440,7 +4715,7 @@ msgid "{made} ÷ {hours} = {an_hour} an hour."
 msgstr ""
 
 #: web/static/js/lou-words.js
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "{an_hour} ÷ {rate} × 100 = {pace}% of standard pace."
 msgstr ""
 
@@ -4448,6 +4723,7 @@ msgstr ""
 msgid "Your estimate"
 msgstr ""
 
+#. {label} is the name of a box, "Your estimate".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid ""
@@ -4455,6 +4731,7 @@ msgid ""
 "under \"{label}\"."
 msgstr ""
 
+#. {label} is the name of a box, "Your estimate".
 #: web/static/js/lou-words.js
 #, python-brace-format
 msgid ""
@@ -4499,6 +4776,7 @@ msgid ""
 "actual cost, {efficiency} here."
 msgstr ""
 
+#. "Left" is a heading in the report. Use the word you gave it there.
 #: web/static/js/lou-words.js
 msgid "\"Left\" is what the next week starts with."
 msgstr ""
@@ -4622,6 +4900,7 @@ msgstr[1] ""
 msgid "Halfway through."
 msgstr ""
 
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
 #: web/static/js/playback.js
 #, python-brace-format
 msgid "{names} is out of raw materials."
@@ -4629,6 +4908,8 @@ msgid_plural "{names} are out of raw materials."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#. {part} is X', Y' or Z'.
 #: web/static/js/playback.js
 #, python-brace-format
 msgid "{names} is out of {part}."
@@ -4653,7 +4934,7 @@ msgid "The truck is loaded and leaves full."
 msgstr ""
 
 #: web/static/js/playback.js
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "The truck is loaded and leaves {percent}% full."
 msgstr ""
 
@@ -4661,6 +4942,7 @@ msgstr ""
 msgid "That's the week done."
 msgstr ""
 
+#. How many products are on the truck.
 #: web/static/js/playback.js
 #, python-brace-format
 msgid "{count} loaded"
@@ -4668,6 +4950,7 @@ msgid_plural "{count} loaded"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Said of one product on the truck.
 #: web/static/js/playback.js
 msgctxt "load of the truck"
 msgid "none ordered"
@@ -4704,6 +4987,8 @@ msgstr ""
 msgid "Bought parts arrive week {week}."
 msgstr ""
 
+#. How many units of raw material one part takes.
+#. {part} is X', Y' or Z'.
 #: web/static/js/room-windows.js
 #, python-brace-format
 msgid "{part} uses {count}"
@@ -4716,6 +5001,7 @@ msgstr[1] ""
 msgid "{cost} to place, any size"
 msgstr ""
 
+#. {uses} is a list such as "X' uses 1, Y' uses 2 and Z' uses 3".
 #: web/static/js/room-windows.js
 #, python-brace-format
 msgid "Parts are made from raw material. In units, {uses}."
@@ -4738,21 +5024,31 @@ msgstr ""
 msgid "Left at the end of the week"
 msgstr ""
 
+#. {part} is X', Y' or Z'.
 #: web/static/js/room-windows.js
 #, python-brace-format
 msgid "Buy {part}"
 msgstr ""
 
+#. One part, such as "an X'". English says "an" before X' and "a" before the
+#. others. Both can be the same in your language. It goes into {parts} in "a
+#. finished {product} needs {parts}".
+#. {part} is X', Y' or Z'.
 #: web/static/js/room-windows.js
 #, python-brace-format
 msgid "an {part}"
 msgstr ""
 
+#. One part, such as "an X'". English says "an" before X' and "a" before the
+#. others. Both can be the same in your language. It goes into {parts} in "a
+#. finished {product} needs {parts}".
+#. {part} is X', Y' or Z'.
 #: web/static/js/room-windows.js
 #, python-brace-format
 msgid "a {part}"
 msgstr ""
 
+#. {parts} is a list such as "an X' and a Y'".
 #: web/static/js/room-windows.js
 #, python-brace-format
 msgid "a finished {product} needs {parts}"
@@ -4781,6 +5077,7 @@ msgid ""
 "made this week."
 msgstr ""
 
+#. {prices} is a list such as "$40.00 for X, $50.00 for Y and $60.00 for Z".
 #: web/static/js/room-windows.js
 #, python-brace-format
 msgid ""
@@ -4793,7 +5090,7 @@ msgid "A higher quality budget lowers the share that is rejected, up to a point.
 msgstr ""
 
 #: web/static/js/room-windows.js
-#, python-brace-format, python-format
+#, python-brace-format
 msgid "About {share}% of work gets rejected, or {count} piece this week."
 msgid_plural "About {share}% of work gets rejected, or {count} pieces this week."
 msgstr[0] ""
@@ -4834,6 +5131,7 @@ msgstr ""
 msgid "New order"
 msgstr ""
 
+#. A heading over the fine for each product that is late.
 #: web/static/js/room-windows.js
 msgid "Late, each"
 msgstr ""
@@ -4871,16 +5169,19 @@ msgstr ""
 msgid "{name} isn't hired after all"
 msgstr ""
 
+#. The worker has no machine this week.
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{name} is left off"
 msgstr ""
 
+#. The worker leaves the company and can't come back.
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{name} leaves for good, {cost}"
 msgstr ""
 
+#. The worker has no machine this week.
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{name} is left off, {cost}"
@@ -4891,6 +5192,7 @@ msgstr ""
 msgid "Trade with {name}"
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "Move to {place}"
@@ -4916,6 +5218,7 @@ msgstr ""
 msgid "{name} takes the machine back"
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{name} moves to {place}"
@@ -4930,20 +5233,25 @@ msgstr ""
 msgid "The machine is switched off"
 msgstr ""
 
+#. The machine makes as many pieces as before.
 #: web/static/js/trade-words.js
 msgid "no change"
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{place} stands empty"
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{place} is off"
 msgstr ""
 
+#. How many more or fewer pieces a machine makes after a change. It goes into
+#. {change} in "{place} makes {count} {product}, {change}."
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{count} more"
@@ -4951,6 +5259,8 @@ msgid_plural "{count} more"
 msgstr[0] ""
 msgstr[1] ""
 
+#. How many more or fewer pieces a machine makes after a change. It goes into
+#. {change} in "{place} makes {count} {product}, {change}."
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{count} fewer"
@@ -4965,6 +5275,8 @@ msgid_plural "{place} makes {count} {product}."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {place} is the name of a machine. {change} is "40 more", "40 fewer" or "no
+#. change".
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{place} makes {count} {product}, {change}."
@@ -4972,6 +5284,7 @@ msgid_plural "{place} makes {count} {product}, {change}."
 msgstr[0] ""
 msgstr[1] ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{name} is now on {place}."
@@ -4987,6 +5300,7 @@ msgstr ""
 msgid "{name} is at the gate."
 msgstr ""
 
+#. {place} is the name of a machine, such as "parts machine 2".
 #: web/static/js/trade-words.js
 #, python-brace-format
 msgid "{name} is now on {place}, which is off."
@@ -5004,10 +5318,13 @@ msgstr ""
 msgid "Open the report"
 msgstr ""
 
+#. A short word for the storeroom, where raw material is kept. It's on a small
+#. sign.
 #: web/static/js/watch.js
 msgid "Store"
 msgstr ""
 
+#. How many products the truck needs.
 #: web/static/js/watch.js
 #, python-brace-format
 msgid "{count} needed"
@@ -5015,6 +5332,7 @@ msgid_plural "{count} needed"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Follows the heading "What happened": in the player's own plant.
 #: web/static/js/watch.js
 msgid "on your floor"
 msgstr ""
@@ -5031,10 +5349,12 @@ msgstr ""
 msgid "Type your answer as a number."
 msgstr ""
 
+#. A button on the winners' screen.
 #: web/static/js/winners.js
 msgid "Leave full screen"
 msgstr ""
 
+#. Joins the words of a list: "X, Y and Z".
 #: web/static/js/wording.js
 #, python-brace-format
 msgid "{items} and {last}"
@@ -5075,6 +5395,7 @@ msgstr ""
 msgid "The other window has no estimate and no note."
 msgstr ""
 
+#. Follows a percentage that the player writes in a box, such as 85%.
 #: web/static/js/worker-windows.js
 msgid "of standard pace"
 msgstr ""
@@ -5142,6 +5463,7 @@ msgstr ""
 msgid "Hired this week"
 msgstr ""
 
+#. A button that takes back the hiring of a worker.
 #: web/static/js/worker-windows.js
 msgid "Undo"
 msgstr ""
@@ -5196,6 +5518,8 @@ msgstr[1] ""
 msgid "Never trained so far"
 msgstr ""
 
+#. "Train while working" is the name of a box to tick. Use the same words in
+#. both texts.
 #: web/static/js/worker-windows.js
 #, python-brace-format
 msgid "Train while working, {cost}"
@@ -5205,6 +5529,7 @@ msgstr ""
 msgid "Runs out of raw materials"
 msgstr ""
 
+#. {part} is X', Y' or Z'.
 #: web/static/js/worker-windows.js
 #, python-brace-format
 msgid "Runs out of {part}"
@@ -5297,6 +5622,7 @@ msgstr[1] ""
 msgid "The figure is your own estimate of their pace."
 msgstr ""
 
+#. How fast the player thinks a worker is, compared to standard pace.
 #: web/static/js/worker-windows.js
 #, python-brace-format
 msgid "{estimate}% by your estimate"
@@ -5333,6 +5659,8 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
+#. The worker leaves the company and can't come back.
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
 #: web/static/js/worker-windows.js
 #, python-brace-format
 msgid "Left for good: {names}."

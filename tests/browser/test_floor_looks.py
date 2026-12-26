@@ -53,8 +53,9 @@ def name_it_long(db, plant: Plant) -> None:
 
 def make_mistakes(db, plant: Plant) -> None:
     wrong = {f"m{machine}_hours": "bad" for machine in range(1, 10)}
-    typed = typed_plan(8, quality_budget="lots", raw_materials_regular="1e12")
-    save_work(db, plant, 8, {**typed, "part_orders_x": "?", **wrong})
+    week = plant.game.week
+    typed = typed_plan(week, quality_budget="lots", raw_materials_regular="1e12")
+    save_work(db, plant, week, {**typed, "part_orders_x": "?", **wrong})
 
 
 def send_it(db, plant: Plant) -> None:
@@ -81,6 +82,36 @@ def test_nothing_on_the_floor_is_cut_off(open_browser, trouble, width) -> None:
         page.get_by_role("button", name="At the gate").click()
         page.locator(".pool button").first.click()
         assert page.evaluate(OUT_OF_PLACE) == []
+    trouble.clear()
+
+
+def speak_spanish(db, plant: Plant) -> None:
+    plant.language = "es"
+
+
+@pytest.mark.parametrize("weeks", [4, 6])
+@pytest.mark.parametrize("width", [375, 1440])
+def test_the_spanish_signs_and_buttons_fit(open_browser, trouble, width, weeks) -> None:
+    key = new_plant(weeks=weeks)
+    change(key, speak_spanish)
+    page = open_floor(open_browser, key, width=width, height=900)
+    to_make = "faltan" if weeks == 6 else "por hacer"
+    expect(page.locator("[data-loads]")).to_contain_text(to_make)
+    expect(page.locator('.cell[data-room="store"]')).to_contain_text("Almacén")
+    assert page.evaluate(OUT_OF_PLACE) == []
+    change(key, gaps)
+    page.goto(f"/s/{key}?check=1")
+    wait_for_script(page)
+    assert page.evaluate(OUT_OF_PLACE) == []
+    change(key, make_mistakes)
+    with (
+        page.expect_response(lambda answer: answer.status == 422),
+        page.expect_console_message(lambda told: "422" in told.text),
+    ):
+        page.goto(f"/s/{key}?check=1")
+    wait_for_script(page)
+    assert page.evaluate(OUT_OF_PLACE) == []
+    assert len(trouble) == 2 and all("422" in each for each in trouble)
     trouble.clear()
 
 

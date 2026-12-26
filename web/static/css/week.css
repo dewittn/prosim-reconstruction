@@ -318,6 +318,18 @@
   .punch {
     grid-template-columns: minmax(0, 1fr);
   }
+  .punch:not(.full) .slot {
+    height: auto;
+    min-height: 78px;
+  }
+  .punch:not(.full) .card {
+    height: auto;
+    min-height: 70px;
+  }
+  .who :is(b, span) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .full .rack ul {
     grid-template-columns: 1fr 1fr;
   }

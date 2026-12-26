@@ -100,7 +100,7 @@ A teacher can have the week run at the due time. This needs no timer or backgrou
 
 ### Languages
 
-Each file in `web/languages/` that ends in `.po` is a language the site offers. With none there, the site is in English and has no choice of language. A file is read once, so restart the site after changing one. If a file can't be read, the site doesn't start and names it.
+Each file in `web/languages/` that ends in `.po` is a language the site offers next to English. With none there, the site has no choice of language. [CONTRIBUTING.md](../CONTRIBUTING.md#translations) explains how to add one. A file is read once, so restart the site after changing one. If a file can't be read, the site doesn't start and names it.
 
 A choice on the front page is kept in a cookie named `language`. The language of a class or a plant is kept in `classes.db`.
 
@@ -189,5 +189,5 @@ server {
 - **Nothing is loaded from other hosts.** Fonts, scripts and styles come from the site itself. The fonts' licence is in `web/static/fonts/OFL.txt`
 - **No external services** required (no Redis, Postgres, etc.)
 - **Single process** is sufficient -- SQLite handles concurrent reads well, and writes are small: a plan is saved as it is filled in, and a week is run in one step
-- **Open to anyone:** the front page, `/class/new`, `/solo/new`, the rules at `/rules`, the practice week at `/week-1` and the pages under it, and `/health`. The practice week stores nothing on the server. Everything else needs a private link. Addresses from versions before this one, such as `/help` and `/game/...`, lead to the front page
+- **Open to anyone:** the front page, `/class/new`, `/solo/new`, the rules at `/rules`, the practice week at `/week-1` and the pages under it, `/health`, `/language`, which keeps a visitor's choice, and `/languages/<code>.js`, the words for the scripts. The practice week stores nothing on the server. Everything else needs a private link. Addresses from versions before this one, such as `/help` and `/game/...`, lead to the front page
 - The `/health` endpoint returns `{"status": "healthy"}` for monitoring

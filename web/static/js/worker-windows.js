@@ -21,7 +21,14 @@ import {
   whatItMakes,
 } from "./plan-view.js";
 import { html } from "./tags.js";
-import { capitalised, count, listed, money } from "./wording.js";
+import {
+  capitalised,
+  count,
+  inARow,
+  inSentences,
+  listed,
+  money,
+} from "./wording.js";
 
 const HOURS_STEP = 5;
 const TIME_AND_A_HALF = 1.5;
@@ -284,7 +291,7 @@ function hoursHint(page, station) {
     "{count} lost changing over",
     setup,
   );
-  return `${overtime}, ${lost}`;
+  return inARow([overtime, lost]);
 }
 
 function training(page, station) {
@@ -328,8 +335,9 @@ function expected(page, station) {
     { count: html`<b>${row ? count(good) : "?"}</b>`, product: makes },
   );
   const what = row?.runs_out_of;
-  const short = what && html`. <b class="bad">${runsOutOf(what)}</b>`;
-  return html`<p class="well out">${words}${short}</p>`;
+  if (!what) return html`<p class="well out">${words}</p>`;
+  const short = html`<b class="bad">${runsOutOf(what)}</b>`;
+  return html`<p class="well out">${inSentences([words, short])}</p>`;
 }
 
 function whyItIsEmpty(page, { machine, why }) {

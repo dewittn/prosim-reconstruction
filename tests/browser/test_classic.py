@@ -308,3 +308,20 @@ def test_enter_saves_and_only_the_main_button_sends(open_browser) -> None:
     expect(
         page.get_by_text(re.compile("haven't sent your week 2 plan"))
     ).to_be_visible()
+
+
+def speak_spanish(db, plant: Plant) -> None:
+    plant.language = "es"
+
+
+@pytest.mark.parametrize("width", [1280, 1440])
+def test_the_plan_sheet_stands_the_same_in_spanish(open_browser, width) -> None:
+    key = new_plant()
+    tops = "[...document.querySelectorAll('.cols > *')].map(each => each.offsetTop)"
+    page = open_page(open_browser, f"/s/{key}", width=width, height=900)
+    english = page.evaluate(tops)
+    assert len(set(english)) == 1
+    change(key, speak_spanish)
+    page.reload()
+    expect(page.get_by_text("Departamento de ensamblaje")).to_be_visible()
+    assert page.evaluate(tops) == english

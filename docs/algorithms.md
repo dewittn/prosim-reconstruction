@@ -49,16 +49,13 @@ prosim/
 ├── config/          # Configuration
 │   └── schema.py       # Pydantic config models
 │
-├── cli/             # Command-line interface
-│   ├── main.py         # The commands
-│   ├── play.py         # A game in the terminal, week by week
-│   ├── planning.py     # The questions for a week's plan
-│   ├── workers.py      # The workers' names
-│   ├── export.py       # Writing reports to files
-│   └── screen.py       # What the terminal shows
-│
-└── i18n/            # Internationalization
-    └── locales/        # Translation files
+└── cli/             # Command-line interface
+    ├── main.py         # The commands
+    ├── play.py         # A game in the terminal, week by week
+    ├── planning.py     # The questions for a week's plan
+    ├── workers.py      # The workers' names
+    ├── export.py       # Writing reports to files
+    └── screen.py       # What the terminal shows
 ```
 
 ### Data Flow

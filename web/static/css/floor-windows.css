@@ -57,6 +57,7 @@
   text-align: right;
 }
 .mini thead th {
+  overflow-wrap: break-word;
   color: var(--quiet);
 }
 .mini tbody :is(th, td) {

@@ -1,9 +1,9 @@
 from pathlib import Path
 
-import web
-from tests.unsaid import unsaid_in
+import pytest
 
-SCRIPTS = Path(web.__file__).parent / "static" / "js"
+from tests.unsaid import SCRIPTS, glued_in, unsaid_in
+
 PICTURES = "figures.js"
 CODES = """
 (prefers-reduced-motion: reduce)
@@ -65,7 +65,7 @@ ONE_WORD_CODES = {
     "week-1-reading.js": "file solved sum wrong",
     "week-1-steps.js": "differs forecast hours material office place product send"
     " training truck worker",
-    "wording.js": "en",
+    "wording.js": "e en es",
     "worker-windows.js": "checked disabled last",
 }
 
@@ -102,6 +102,51 @@ def test_a_text_that_is_not_said_is_found() -> None:
         "gone",
         "\0 hours left",
     ]
+
+
+@pytest.mark.parametrize("name", ["asSentence", "asSentences", "inARow", "listed"])
+def test_a_word_given_to_the_wording_has_to_be_said(name) -> None:
+    assert unsaid_in(f'{name}("reminded");') == ["reminded"]
+
+
+@pytest.mark.parametrize(
+    ("source", "glued"),
+    [
+        ("`${overtime}, ${lost}`", "\0, \0"),
+        ("`${name}: ${amount}`", "\0: \0"),
+        ("`${name}.`", "\0."),
+        ("html`${name}, <b>${lost}</b>`", "\0, \0"),
+        ("html`<p><b>${name}</b>. ${lost}</p>`", "\0. \0"),
+        ('html`. <b class="bad">${lost}</b>`', ". \0"),
+        ("""names.join(", ")""", ", "),
+        ("""words + '.'""", "."),
+    ],
+)
+def test_a_mark_glued_to_a_text_is_found(source, glued) -> None:
+    assert glued_in(f"const all = {source};") == [glued]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "say('{items}, {next}', { items, next })",
+        'html`<i style="--row: ${row}; --column: ${column}">${name}</i>`',
+        "row.split(',')",
+        "`${name} ${lost}`",
+        "new Error(`Nothing for ${name}: ${text}`)",
+    ],
+)
+def test_a_mark_that_is_no_glue_passes(source) -> None:
+    assert glued_in(f"const all = {source};") == []
+
+
+def test_no_script_glues_a_mark_to_a_text() -> None:
+    glued = {
+        each.name: marks
+        for each in SCRIPTS.rglob("*.js")
+        if (marks := glued_in(each.read_text(encoding="utf-8")))
+    }
+    assert glued == {}
 
 
 def unknown_in(script: Path) -> list[str]:

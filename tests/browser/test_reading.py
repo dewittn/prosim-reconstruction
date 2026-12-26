@@ -88,16 +88,23 @@ PLAYS_AGAIN = """card => [card, card.querySelector('b')].flatMap(each => {
 })"""
 
 
+TOO_WIDE = """[...document.querySelectorAll('.book .scroll')]
+  .filter(each => each.checkVisibility() && each.scrollWidth > each.clientWidth)
+  .map(each => [each.ariaLabel, each.scrollWidth - each.clientWidth])"""
+
+
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("tab", ["reports/1", "reports/4", "standings"])
 def test_the_pages_fit_the_screen(open_browser, size, tab) -> None:
     key = new_plant(3, weeks=3)
     page = open_tab(open_browser, key, tab, width=size[0], height=size[1])
-    assert page.evaluate(OUT_OF_SIGHT) == []
-    assert page.evaluate("document.documentElement.scrollWidth") <= size[0]
-    boxes = page.locator(".book .scroll:visible")
-    for box in boxes.all():
-        assert box.evaluate("each => each.scrollWidth <= each.clientWidth"), tab
+    for language in ["en", "es"]:
+        change(key, lambda _, plant, to=language: setattr(plant, "language", to))
+        page.reload()
+        expect(page.locator(f"html[lang={language}]")).to_be_attached()
+        assert page.evaluate(OUT_OF_SIGHT) == []
+        assert page.evaluate("document.documentElement.scrollWidth") <= size[0]
+        assert page.evaluate(TOO_WIDE) == [], language
 
 
 def test_a_class_of_25_fits_and_shows_everyone_when_asked(open_browser) -> None:

@@ -7,9 +7,9 @@ from functools import cache, cached_property
 from gettext import c2py
 from pathlib import Path
 
-from babel import Locale
+from babel import Locale, UnknownLocaleError
 from babel.messages.catalog import Catalog, Message
-from babel.messages.pofile import read_po
+from babel.messages.pofile import PoFileParser
 
 FOLDER = Path(__file__).parent / "languages"
 ENGLISH = "en"
@@ -22,6 +22,12 @@ KINDS = ("zero", "one", "two", "few", "many", "other")
 KIND_FOR_PARTS = "few"
 LARGE_NUMBERS = (1_000, 10_000, 100_000, 1_000_000, 1_000_000_000)
 NEEDS_CHARSET = "utf-8"
+SAYS_HOW_IT_COUNTS = re.compile(r'^"Plural-Forms:', re.MULTILINE | re.IGNORECASE)
+NUMBERED_FORM = re.compile(r"^msgstr\[(\d+)\]", re.MULTILINE)
+FORMS_IN_THE_TEMPLATE = 2
+TWO_FORMS = ((2, "(n != 1)"), (2, "(n > 1)"))
+USUAL_NUMBERS = (*NUMBERS_TRIED, 1_000, 10_000, 100_000)
+UPDATE = "uv run scripts/languages.py update"
 NAMED_VALUE = re.compile(r"\{(\w+)\}")
 MARKUP = re.compile(r"<[^<>]*>?|&#?\w+;")
 WELL_FORMED = re.compile(r'(msg\w+(\[\d+\])?\s+)?"([^"\\]|\\.)*"|#.*|')
@@ -44,6 +50,10 @@ SCRIPT = """globalThis.translation = {
 class UnreadableLanguage(RuntimeError):
     def __init__(self, file: Path, problem: Exception) -> None:
         super().__init__(f"The language file {file} can't be read. {problem}")
+
+
+class CountingNotSaid(ValueError):
+    pass
 
 
 @dataclass(frozen=True, eq=False)
@@ -103,16 +113,70 @@ def language_files(folder: Path) -> list[Path]:
 
 def read_catalog(file: Path) -> Catalog:
     try:
-        Locale.parse(file.stem)
+        _check_name(file)
         _check_lines(file)
-        with file.open("rb") as text:
-            catalog = read_po(text, locale=file.stem, abort_invalid=True)
+        catalog = parse_catalog(file, _counting_in(file))
         if catalog.charset.lower() != NEEDS_CHARSET:
             raise ValueError(f"It says it's in {catalog.charset}. Save it as utf-8.")
         _check_plural_rule(catalog)
     except Exception as problem:
         raise UnreadableLanguage(file, problem) from problem
     return catalog
+
+
+def parse_catalog(file: Path, counting: tuple[int, str]) -> Catalog:
+    catalog = Catalog(locale=file.stem)
+    set_counting(catalog, counting)
+    with file.open("rb") as text:
+        PoFileParser(catalog, abort_invalid=True).parse(text)
+    return catalog
+
+
+def set_counting(catalog: Catalog, counting: tuple[int, str]) -> None:
+    forms, rule = counting
+    catalog.mime_headers = [("Plural-Forms", f"nplurals={forms}; plural={rule};")]
+
+
+def says_how_it_counts(file: Path) -> bool:
+    return bool(SAYS_HOW_IT_COUNTS.search(file.read_text(encoding="utf-8-sig")))
+
+
+def forms_in(file: Path) -> int:
+    numbered = NUMBERED_FORM.findall(file.read_text(encoding="utf-8-sig"))
+    return max(map(int, numbered), default=FORMS_IN_THE_TEMPLATE - 1) + 1
+
+
+def ways_of_counting(code: str) -> list[tuple[int, str]]:
+    exact = Catalog(locale=code)
+    form_in = c2py(exact.plural_expr)
+    ways = [(exact.num_plurals, exact.plural_expr)]
+    for simple in TWO_FORMS:
+        simple_form_in = c2py(simple[1])
+        pairs = {(form_in(each), simple_form_in(each)) for each in USUAL_NUMBERS}
+        if len({form for form, _ in pairs}) == len(pairs) == FORMS_IN_THE_TEMPLATE:
+            ways.insert(0, simple)
+    return ways
+
+
+def _counting_in(file: Path) -> tuple[int, str]:
+    ways = ways_of_counting(file.stem)
+    if says_how_it_counts(file):
+        return ways[0]
+    for way in ways:
+        if way[0] == forms_in(file):
+            return way
+    raise CountingNotSaid(f"It doesn't say how its language counts. Run {UPDATE}")
+
+
+def _check_name(file: Path) -> None:
+    try:
+        Locale.parse(file.stem)
+    except (ValueError, UnknownLocaleError):
+        try:
+            better = f"{Locale.parse(file.stem, sep='-')}.po"
+        except (ValueError, UnknownLocaleError):
+            better = "the language's code, such as fr.po or pt_BR.po"
+        raise ValueError(f"Rename the file to {better}") from None
 
 
 def _check_lines(file: Path) -> None:

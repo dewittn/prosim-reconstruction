@@ -355,7 +355,7 @@ For each machine you are asked for a worker, hours and a part type. Add `t` to t
 
 ### Language
 
-The game is in English.
+The game in the terminal is in English. The website can be played in other languages.
 
 ---
 

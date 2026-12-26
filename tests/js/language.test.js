@@ -7,9 +7,23 @@ import {
   toSayIn,
 } from "../../web/static/js/language.js";
 import { html } from "../../web/static/js/tags.js";
+import { listed } from "../../web/static/js/wording.js";
 
 afterEach(() => {
   delete globalThis.translation;
+  delete globalThis.document;
+});
+
+test("Spanish says and in another way before the same sound", () => {
+  expect(listed(["Rosa", "Gus", "Ines"])).toBe("Rosa, Gus and Ines");
+  globalThis.document = { documentElement: { lang: "es" } };
+  globalThis.translation = {
+    texts: { "{items} and {last}": ["{items} y {last}"] },
+  };
+  expect(listed(["Rosa", "Gus", "Ines"])).toBe("Rosa, Gus e Ines");
+  expect(listed(["Ines", "Rosa"])).toBe("Ines y Rosa");
+  expect(listed(["X", "Hielo"])).toBe("X y Hielo");
+  expect(listed(["Iris"])).toBe("Iris");
 });
 
 function speakPolish() {

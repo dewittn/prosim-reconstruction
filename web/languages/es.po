@@ -1,0 +1,6076 @@
+# The texts of PROSIM in Spanish, for players in Latin America.
+# Nobody who speaks Spanish has read them yet. Corrections are welcome.
+# Players and teachers are "tú". Nobody is given a gender.
+#
+# The words of the game, each used the same way everywhere:
+# - plant: planta. Company: empresa. Crew: equipo. Teacher: docente.
+# - Factory view: Fábrica. Classic view: Clásica.
+# - worker: persona. A worker's file: ficha. Hire: contratar.
+# - leave for good: irse para siempre. Week off: semana libre.
+# - plan: plan. Forecast: pronóstico. Budget: presupuesto.
+# - run a week: simular. Take a plan back: retirar. Due time: plazo.
+# - report: reporte. Standings: posiciones. Efficiency: eficiencia.
+# - a place in the standings: "lugar 4", with no ordinal sign.
+# - raw material: materia prima. Part: pieza. Product: producto.
+# - good pieces: unidades buenas. Rejects: rechazos.
+# - order: pedido. Regular: normal. Rush: urgente.
+# - owed, late: atrasado. Fine: multa. Truck: camión.
+# - fines for a short truck, demand penalty: multas por atrasos.
+# - remind: avisar. Reminder: aviso. Heads-up: alerta.
+# - to go: por hacer. Short: faltan.
+# - storeroom: almacén. Parts shelf: estante. Gate: puerta.
+# - quality checks: control de calidad. Machine upkeep: mantenimiento.
+# - set-up, changing over: preparación. Breakdown: avería.
+# - training: entrenamiento. Overtime: horas extra.
+# - pace: ritmo. Estimate: estimación. Standard rate: tasa estándar.
+# - standard cost: costo estándar. Actual cost: costo real.
+#
+# "At" before a time is a comma, since "a las 1:00" would be wrong.
+# A machine's name has no article: write "la {place}", "en la {place}".
+# The plan sheet has room for 19 letters in the names of its amounts.
+# Room is short on the plant's signs and in the printed report.
+msgid ""
+msgstr ""
+"Project-Id-Version: PROSIM III\n"
+"Report-Msgid-Bugs-To: https://github.com/dewittn/prosim-"
+"reconstruction/issues\n"
+"POT-Creation-Date: 2026-12-25 22:07-0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: es\n"
+"Language-Team: Spanish <none>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#. Room for 20 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Costs for Week:"
+msgstr "Costos de la semana:"
+
+#. Room for 20 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Cumulative Cost:"
+msgstr "Costos acumulados:"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Total Costs"
+msgstr "Costo total"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Labor"
+msgstr "Mano de obra"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Machine Set-Up"
+msgstr "Preparación de máquinas"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Machine Repair"
+msgstr "Reparación de máquinas"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials"
+msgstr "Materia prima"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Purchased Finished Parts"
+msgstr "Piezas compradas"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Equipment Usage"
+msgstr "Uso de máquinas"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Parts Carrying Cost"
+msgstr "Almacenaje de piezas"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Products Carrying Cost"
+msgstr "Almacenaje de productos"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Demand Penalty"
+msgstr "Multas por atrasos"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Quality Planning"
+msgstr "Control de calidad"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Plant Maintenance"
+msgstr "Mantenimiento de planta"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Training Cost"
+msgstr "Costo de entrenamiento"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Hiring Cost"
+msgstr "Costo de contratación"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Layoff and Firing Cost"
+msgstr "Costo de suspensión y despido"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials Carrying Cost"
+msgstr "Almacenaje de materia prima"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Ordering Cost"
+msgstr "Costo de hacer pedidos"
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Fixed Expense"
+msgstr "Costos fijos"
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials (Exp)"
+msgstr "Materia prima (Urg)"
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials (Reg)"
+msgstr "Materia prima (Nor)"
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Finished Part X'"
+msgstr "Pieza terminada X'"
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Finished Part Y'"
+msgstr "Pieza terminada Y'"
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Finished Part Z'"
+msgstr "Pieza terminada Z'"
+
+#. Room for 30 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Types of Order"
+msgstr "Tipo de pedido"
+
+#. Room for 20 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Week Due"
+msgstr "Sem. entrega"
+
+#. Room for 17 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Amounts"
+msgstr "Cantidad"
+
+#. Room for 8 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Machine"
+msgstr "Máquina"
+
+#. Room for 9 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Operator"
+msgstr "Persona"
+
+#. Room for 7 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Sched.\n"
+"Hours"
+msgstr ""
+"Horas\n"
+"prog."
+
+#. Room for 11 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Productive\n"
+"  Hours"
+msgstr ""
+"  Horas\n"
+"productivas"
+
+#. Room for 12 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Production"
+msgstr "Producción"
+
+#. Room for 12 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Rejects"
+msgstr "Rechazos"
+
+#. Room for 9 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "  Part"
+msgstr "  Pieza"
+
+#. Room for 9 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Product"
+msgstr "Producto"
+
+#. Room for 12 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Beginning\n"
+"Inventory"
+msgstr ""
+"Inventario\n"
+" inicial"
+
+#. Room for 11 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+" Orders\n"
+"Received"
+msgstr ""
+" Pedidos\n"
+"recibidos"
+
+#. Room for 14 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Used in\n"
+"Production"
+msgstr ""
+" Usado en\n"
+"producción"
+
+#. Room for 14 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Ending\n"
+"Inventory"
+msgstr ""
+"Inventario\n"
+"  final"
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Production\n"
+"This  Week"
+msgstr ""
+"Producción\n"
+"esta semana"
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Demand\n"
+"This Week"
+msgstr ""
+"  Demanda\n"
+"esta semana"
+
+#. Room for 14 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+" Estimated\n"
+"   Demand\n"
+"This Month"
+msgstr ""
+"   Demanda\n"
+"  estimada\n"
+"  este mes"
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Carry Over\n"
+"   From\n"
+"Last Month"
+msgstr ""
+" Atrasos\n"
+"   del\n"
+"mes pasado"
+
+#. Room for 14 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Estimated\n"
+"Total Demand\n"
+" This Month"
+msgstr ""
+"   Demanda\n"
+"total estim.\n"
+"  este mes"
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Total\n"
+"Std. Costs"
+msgstr ""
+"Costo total\n"
+" estándar"
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Total\n"
+"Act. Costs"
+msgstr ""
+"Costo total\n"
+"   real"
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Percent of\n"
+"Efficiency"
+msgstr ""
+"Porcentaje\n"
+"eficiencia"
+
+#. Room for 12 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"$ Variance\n"
+" Per Unit"
+msgstr ""
+"$ Variación\n"
+"por unidad"
+
+#. Room for 12 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"% On-Time\n"
+" Delivery"
+msgstr ""
+"% Entrega\n"
+" a tiempo"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Cost Information]"
+msgstr "[Información de costos]"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Order Information]"
+msgstr "[Información de pedidos]"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Production Information]"
+msgstr "[Información de producción]"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Part Department:"
+msgstr "Departamento de piezas:"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Assembly Department:"
+msgstr "Departamento de ensamblaje:"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Inventory Information]"
+msgstr "[Información de inventario]"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Demand Information]"
+msgstr "[Información de demanda]"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Performance Measures]"
+msgstr "[Medidas de desempeño]"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Current Week:"
+msgstr "Esta semana:"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Cumulative:"
+msgstr "Acumulado:"
+
+#. Room for 13 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Total"
+msgstr "Total"
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Sub-Total"
+msgstr "Subtotal"
+
+#. Room for 60 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "* * No (More) Scheduled Receipt * *"
+msgstr "* * No hay (más) entregas programadas * *"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials:"
+msgstr "Materia prima:"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Parts:"
+msgstr "Piezas:"
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Products:"
+msgstr "Productos:"
+
+#. Room for 11 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "NA"
+msgstr "N/D"
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "Your efficiency was {efficiency}% over {count} week."
+msgid_plural "Your efficiency was {efficiency}% over {count} weeks."
+msgstr[0] "Tu eficiencia fue de {efficiency}% en {count} semana."
+msgstr[1] "Tu eficiencia fue de {efficiency}% en {count} semanas."
+
+#: web/ending_view.py
+msgid "You finished the game"
+msgstr "Terminaste el juego"
+
+#. {place} is a place in the standings, such as "2nd".
+#. {companies} is the number of companies.
+#: web/ending_view.py
+#, python-brace-format
+msgid "You finished {place} of {companies}"
+msgstr "Terminaste en el lugar {place} de {companies}"
+
+#: web/ending_view.py
+msgid "You shared first place"
+msgstr "Compartiste el primer lugar"
+
+#: web/ending_view.py
+msgid "You won"
+msgstr "Ganaste"
+
+#. {company} is a company's name, which a student made up.
+#: web/ending_view.py
+#, python-brace-format
+msgid "{company} won with {efficiency}%."
+msgstr "{company} ganó con {efficiency}%."
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{count} company shared first place with {efficiency}%."
+msgid_plural "{count} companies shared first place with {efficiency}%."
+msgstr[0] "{count} empresa compartió el primer lugar con {efficiency}%."
+msgstr[1] "{count} empresas compartieron el primer lugar con {efficiency}%."
+
+#. {companies} is the names of the companies.
+#: web/ending_view.py
+#, python-brace-format
+msgid "{companies} shared first place with {efficiency}%."
+msgstr "{companies} compartieron el primer lugar con {efficiency}%."
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{count} company finished level with you."
+msgid_plural "{count} companies finished level with you."
+msgstr[0] "{count} empresa empató contigo."
+msgstr[1] "{count} empresas empataron contigo."
+
+#. {companies} is the names of the companies.
+#: web/ending_view.py
+#, python-brace-format
+msgid "{companies} finished level with you."
+msgid_plural "{companies} finished level with you."
+msgstr[0] "{companies} empató contigo."
+msgstr[1] "{companies} empataron contigo."
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{count} company came next, at {efficiency}%."
+msgid_plural "{count} companies came next, at {efficiency}%."
+msgstr[0] "Después quedó {count} empresa, con {efficiency}%."
+msgstr[1] "Después quedaron {count} empresas, con {efficiency}%."
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{companies} came next, at {efficiency}%."
+msgid_plural "{companies} came next, at {efficiency}%."
+msgstr[0] "Después quedó {companies}, con {efficiency}%."
+msgstr[1] "Después quedaron {companies}, con {efficiency}%."
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{dollars} fine"
+msgstr "multa de {dollars}"
+
+#: web/ending_view.py
+msgid "Under $1 fine"
+msgstr "multa de menos de $1"
+
+#: web/floor_page.py web/templates/look/plant/report.html
+msgid "This week's truck"
+msgstr "El camión de esta semana"
+
+#: web/floor_page.py
+#, python-brace-format
+msgid "Truck for week {week}"
+msgstr "Camión de la semana {week}"
+
+#: web/game_calendar.py
+#, python-brace-format
+msgid "Finished after {count} week"
+msgid_plural "Finished after {count} weeks"
+msgstr[0] "Terminó después de {count} semana"
+msgstr[1] "Terminó después de {count} semanas"
+
+#: web/game_calendar.py
+#, python-brace-format
+msgid "Week {week} of {weeks}, truck leaves this week"
+msgstr "Semana {week} de {weeks}, el camión sale esta semana"
+
+#: web/game_calendar.py
+#, python-brace-format
+msgid "Week {week} of {weeks}, truck in {count} week"
+msgid_plural "Week {week} of {weeks}, truck in {count} weeks"
+msgstr[0] "Semana {week} de {weeks}, camión en {count} semana"
+msgstr[1] "Semana {week} de {weeks}, camión en {count} semanas"
+
+#. {company} is a company's name, which a student made up.
+#: web/games/classes.py
+#, python-brace-format
+msgid "{company} is already used in this game. Pick another name."
+msgstr "Ya hay una empresa llamada {company} en este juego. Elige otro nombre."
+
+#. {lengths} is a list of numbers, such as "12, 16, 20 or 24".
+#: web/games/classes.py
+#, python-brace-format
+msgid "Pick {lengths} week."
+msgid_plural "Pick {lengths} weeks."
+msgstr[0] "Elige {lengths} semana."
+msgstr[1] "Elige {lengths} semanas."
+
+#: web/games/classes.py
+msgid "Enter at least one student, one name on each line."
+msgstr "Escribe al menos un nombre, uno en cada línea."
+
+#: web/games/classes.py
+#, python-brace-format
+msgid "A class can have at most {count} student. This would make {students}."
+msgid_plural "A class can have at most {count} students. This would make {students}."
+msgstr[0] ""
+"Una clase puede tener {count} estudiante como máximo. Así tendría "
+"{students}."
+msgstr[1] ""
+"Una clase puede tener {count} estudiantes como máximo. Así tendría "
+"{students}."
+
+#: web/games/classes.py
+#, python-brace-format
+msgid ""
+"A student's name can be at most {count} character long. This one is too "
+"long: {start}..."
+msgid_plural ""
+"A student's name can be at most {count} characters long. This one is too "
+"long: {start}..."
+msgstr[0] ""
+"El nombre de cada estudiante puede tener {count} letra como máximo. Este "
+"es demasiado largo: {start}..."
+msgstr[1] ""
+"El nombre de cada estudiante puede tener {count} letras como máximo. Este"
+" es demasiado largo: {start}..."
+
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#: web/games/classes.py
+#, python-brace-format
+msgid ""
+"More than one student has this name: {names}. Add a last name or an "
+"initial to tell them apart."
+msgstr ""
+"Hay nombres repetidos: {names}. Agrega un apellido o una inicial para "
+"distinguirlos."
+
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#: web/games/classes.py
+#, python-brace-format
+msgid ""
+"Already used in this class: {names}. Add a last name or an initial to "
+"tell them apart."
+msgstr ""
+"Nombres ya usados en esta clase: {names}. Agrega un apellido o una "
+"inicial para distinguirlos."
+
+#: web/games/crew.py web/static/js/floor-rooms.js
+msgid "Nobody"
+msgstr "Nadie"
+
+#: web/games/crew.py
+#, python-brace-format
+msgid "Worker {number}"
+msgstr "Persona {number}"
+
+#: web/games/languages.py web/games/rules.py web/games/views.py
+msgid "Pick one of the choices."
+msgstr "Elige una de las opciones."
+
+#: web/games/names.py
+msgid "Enter a name for the class."
+msgstr "Escribe un nombre para la clase."
+
+#: web/games/names.py
+#, python-brace-format
+msgid ""
+"The name of the class can be at most {count} character long. This one has"
+" {length}."
+msgid_plural ""
+"The name of the class can be at most {count} characters long. This one "
+"has {length}."
+msgstr[0] ""
+"El nombre de la clase puede tener {count} letra como máximo. Este tiene "
+"{length}."
+msgstr[1] ""
+"El nombre de la clase puede tener {count} letras como máximo. Este tiene "
+"{length}."
+
+#: web/games/names.py
+msgid "Enter a name for the company."
+msgstr "Escribe un nombre para la empresa."
+
+#: web/games/names.py
+#, python-brace-format
+msgid ""
+"The name of the company can be at most {count} character long. This one "
+"has {length}."
+msgid_plural ""
+"The name of the company can be at most {count} characters long. This one "
+"has {length}."
+msgstr[0] ""
+"El nombre de la empresa puede tener {count} letra como máximo. Este tiene"
+" {length}."
+msgstr[1] ""
+"El nombre de la empresa puede tener {count} letras como máximo. Este "
+"tiene {length}."
+
+#: web/games/names.py
+#, python-brace-format
+msgid ""
+"This list is too long. It can have at most {count} character, and this "
+"one has {length}."
+msgid_plural ""
+"This list is too long. It can have at most {count} characters, and this "
+"one has {length}."
+msgstr[0] ""
+"Esta lista es demasiado larga. Puede tener {count} letra como máximo y "
+"tiene {length}."
+msgstr[1] ""
+"Esta lista es demasiado larga. Puede tener {count} letras como máximo y "
+"tiene {length}."
+
+#: web/games/plan_form.py
+msgid "Quality Planning"
+msgstr "Control de calidad"
+
+#: web/games/plan_form.py
+msgid "Plant Maintenance"
+msgstr "Mantenimiento"
+
+#: web/games/plan_form.py
+msgid "Raw Materials (Reg)"
+msgstr "Mat. prima normal"
+
+#: web/games/plan_form.py
+msgid "Raw Materials (Exp)"
+msgstr "Mat. prima urgente"
+
+#: web/games/plan_form.py
+msgid "Finished Part X'"
+msgstr "Pieza terminada X'"
+
+#: web/games/plan_form.py
+msgid "Finished Part Y'"
+msgstr "Pieza terminada Y'"
+
+#: web/games/plan_form.py
+msgid "Finished Part Z'"
+msgstr "Pieza terminada Z'"
+
+#: web/games/plan_form.py
+msgid "Pick one from the list"
+msgstr "Elige una opción de la lista"
+
+#: web/games/plan_form.py
+msgid "Enter a whole number, or 0 for nobody"
+msgstr "Escribe un número entero, o 0 si no va nadie"
+
+#: web/games/plan_form.py
+#, python-brace-format
+msgid "Enter 0, or {least} to {most}"
+msgstr "Escribe 0, o de {least} a {most}"
+
+#: web/games/plan_form.py
+msgid "Enter a number, 0 or more, like 10000"
+msgstr "Escribe un número, 0 o más, como 10000"
+
+#: web/games/plan_form.py
+#, python-brace-format
+msgid "Enter {most} or less"
+msgstr "Escribe {most} o menos"
+
+#: web/games/plans.py
+#, python-brace-format
+msgid "Enter at most {count} character"
+msgid_plural "Enter at most {count} characters"
+msgstr[0] "Escribe {count} letra como máximo"
+msgstr[1] "Escribe {count} letras como máximo"
+
+#: web/games/problems.py
+msgid "This link doesn't work. Ask your teacher for a new one."
+msgstr "Este enlace no funciona. Pídele uno nuevo a tu docente."
+
+#: web/games/problems.py
+msgid "That student isn't in this class."
+msgstr "Ese nombre no está en esta clase."
+
+#: web/games/problems.py
+msgid ""
+"This class has already played a week together, so no more students can be"
+" added."
+msgstr ""
+"Esta clase ya jugó una semana en conjunto, así que no se puede agregar a "
+"nadie más."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"Week {week} has been run, so no more students can be added now. Undo the "
+"run to add them."
+msgstr ""
+"La semana {week} ya se simuló, así que ahora no se puede agregar a nadie."
+" Para hacerlo, deshaz la simulación."
+
+#. {company} is a company's name, which a student made up.
+#: web/games/problems.py
+#, python-brace-format
+msgid "Your company is already called {company}."
+msgstr "Tu empresa ya se llama {company}."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "Week {week} has already been run. Nothing was changed."
+msgstr "La semana {week} ya se simuló. No se cambió nada."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "Week {week} isn't open yet. Send a plan for week {open_week}."
+msgstr ""
+"La semana {week} todavía no está abierta. Envía un plan para la semana "
+"{open_week}."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "The game ended after week {week}."
+msgstr "El juego terminó después de la semana {week}."
+
+#: web/games/problems.py
+msgid "Only a finished game you played alone can be played again."
+msgstr "Solo se puede volver a jugar un juego individual que ya terminó."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"Week {week} is being run, so its plans can't be changed now. Nothing was "
+"changed."
+msgstr ""
+"La semana {week} se está simulando, así que ahora no se pueden cambiar "
+"sus planes. No se cambió nada."
+
+#: web/games/problems.py
+msgid "You've left week 1 in another window."
+msgstr "Saliste de la semana 1 en otra ventana."
+
+#: web/games/problems.py
+msgid ""
+"Week 1 wasn't run, because this isn't its plan yet. Lou says what's still"
+" missing."
+msgstr ""
+"La semana 1 no se simuló porque este todavía no es su plan. Lou te dice "
+"qué falta."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"Your plan for week {week} has already been sent. Take it back to change "
+"it."
+msgstr "Ya enviaste tu plan para la semana {week}. Retíralo para cambiarlo."
+
+#: web/games/problems.py
+msgid ""
+"Nothing was saved, because this plan was changed in another window after "
+"you opened this page. Press the same button again to keep this one "
+"instead."
+msgstr ""
+"No se guardó nada, porque este plan se cambió en otra ventana después de "
+"que abriste esta página. Para quedarte con este, presiona otra vez el "
+"mismo botón."
+
+#: web/games/problems.py
+msgid ""
+"Nothing was saved, because this worker's file was changed in another "
+"window after you opened this page."
+msgstr ""
+"No se guardó nada, porque esta ficha se cambió en otra ventana después de"
+" que abriste esta página."
+
+#: web/games/problems.py
+msgid "This class plays without forecasts."
+msgstr "Esta clase juega sin pronósticos."
+
+#: web/games/problems.py
+msgid "Your teacher chose how the plant looks for this class."
+msgstr "Tu docente eligió cómo se ve la planta en esta clase."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "There are no results for week {week}."
+msgstr "No hay resultados de la semana {week}."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "There is no sent plan for week {week} to take back. Nothing was changed."
+msgstr ""
+"No hay ningún plan enviado de la semana {week} para retirar. No se cambió"
+" nada."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"{count} student hasn't sent a plan for week {week}. Choose what to do "
+"about missing plans before you run it."
+msgid_plural ""
+"{count} students haven't sent a plan for week {week}. Choose what to do "
+"about missing plans before you run it."
+msgstr[0] ""
+"{count} estudiante no ha enviado su plan para la semana {week}. Antes de "
+"simularla, elige qué hacer con los planes que faltan."
+msgstr[1] ""
+"{count} estudiantes no han enviado su plan para la semana {week}. Antes "
+"de simularla, elige qué hacer con los planes que faltan."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"Something went wrong while running week {week}. No company has moved on, "
+"and every plan is still here."
+msgstr ""
+"Algo falló al simular la semana {week}. Ninguna empresa avanzó y todos "
+"los planes siguen aquí."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "Week {week} hasn't been run. Nothing was changed."
+msgstr "La semana {week} no se ha simulado. No se cambió nada."
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "The results for week {week} have already been sent. Nothing was changed."
+msgstr "Los resultados de la semana {week} ya se enviaron. No se cambió nada."
+
+#: web/games/results.py
+msgid "Nobody has been trained since week 1."
+msgstr "No entrena a nadie desde la semana 1."
+
+#: web/games/results.py web/report_news.py
+msgid "The truck left full."
+msgstr "El camión salió lleno."
+
+#: web/games/results.py
+#, python-brace-format
+msgid "The truck left {percent}% full, with {fines} in fines."
+msgstr "El camión salió al {percent}%, con {fines} en multas."
+
+#: web/games/results.py
+#, python-brace-format
+msgid "Down {count} place, the biggest drop."
+msgid_plural "Down {count} places, the biggest drop."
+msgstr[0] "Bajó {count} lugar, la mayor caída."
+msgstr[1] "Bajó {count} lugares, la mayor caída."
+
+#: web/games/results.py
+#, python-brace-format
+msgid "Up {count} place, the biggest climb."
+msgid_plural "Up {count} places, the biggest climb."
+msgstr[0] "Subió {count} lugar, la mayor subida."
+msgstr[1] "Subió {count} lugares, la mayor subida."
+
+#. This company shares first place with another.
+#: web/games/results.py
+msgid "Level in first place."
+msgstr "Empate en el primer lugar."
+
+#: web/games/results.py
+#, python-brace-format
+msgid "In front by {count} points."
+msgid_plural "In front by {count} points."
+msgstr[0] "Va adelante por {count} punto."
+msgstr[1] "Va adelante por {count} puntos."
+
+#: web/games/rules.py
+msgid "First set when plans are due. The week runs at that time."
+msgstr ""
+"Primero elige un plazo para los planes. La semana se simula en ese "
+"momento."
+
+#: web/games/rules.py
+msgid "Pick a day of the week."
+msgstr "Elige un día de la semana."
+
+#: web/games/rules.py
+msgid "Pick a time zone from the list."
+msgstr "Elige una zona horaria de la lista."
+
+#: web/games/rules.py
+msgid "Enter a time, such as 17:00."
+msgstr "Escribe una hora, como 17:00."
+
+#: web/games/rules.py
+msgid ""
+"Weeks run by themselves at the due time. To remove it, first choose to "
+"run them yourself."
+msgstr ""
+"Las semanas se simulan solas al vencer el plazo. Para quitarlo, primero "
+"elige simularlas tú."
+
+#: web/games/solo.py
+msgid "Pick at least one rival."
+msgstr "Elige al menos un rival."
+
+#: web/games/solo.py
+msgid "Pick each rival from the list, once."
+msgstr "Elige cada rival de la lista, una sola vez."
+
+#. {machines} is the numbers of the machines, such as "2" or "1 and 3". "Parts"
+#. and "Assembly" are the two departments.
+#: web/games/teacher_forecasts.py
+#, python-brace-format
+msgid "Parts {machines} runs out of raw materials"
+msgid_plural "Parts {machines} run out of raw materials"
+msgstr[0] "La máquina de piezas {machines} se queda sin materia prima"
+msgstr[1] "Las máquinas de piezas {machines} se quedan sin materia prima"
+
+#. {machines} is the numbers of the machines, such as "2" or "1 and 3". "Parts"
+#. and "Assembly" are the two departments.
+#. {part} is X', Y' or Z'.
+#: web/games/teacher_forecasts.py
+#, python-brace-format
+msgid "Assembly {machines} runs out of {part} parts"
+msgid_plural "Assembly {machines} run out of {part} parts"
+msgstr[0] "La máquina de ensamblaje {machines} se queda sin piezas {part}"
+msgstr[1] "Las máquinas de ensamblaje {machines} se quedan sin piezas {part}"
+
+#: web/games/worker_files.py
+#, python-brace-format
+msgid "Pick a worker from 1 to {last}."
+msgstr "Elige una persona del 1 al {last}."
+
+#: web/games/worker_files.py
+#, python-brace-format
+msgid "A note can be at most {count} character."
+msgid_plural "A note can be at most {count} characters."
+msgstr[0] "Una nota puede tener {count} letra como máximo."
+msgstr[1] "Una nota puede tener {count} letras como máximo."
+
+#: web/games/worker_files.py
+#, python-brace-format
+msgid "Enter a whole number from {least} to {most}, or leave it empty."
+msgstr "Escribe un número entero de {least} a {most}, o deja la casilla vacía."
+
+#: web/language_menu.py
+#, python-brace-format
+msgid "Same as the class ({language})"
+msgstr "El mismo de la clase ({language})"
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Part machine {number} operator"
+msgstr "Máquina de piezas {number}, persona"
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Part machine {number} work or train"
+msgstr "Máquina de piezas {number}, trabaja o entrena"
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Part machine {number} part"
+msgstr "Máquina de piezas {number}, pieza"
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Part machine {number} hours"
+msgstr "Máquina de piezas {number}, horas"
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Assembly machine {number} operator"
+msgstr "Máquina de ensamblaje {number}, persona"
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Assembly machine {number} work or train"
+msgstr "Máquina de ensamblaje {number}, trabaja o entrena"
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Assembly machine {number} product"
+msgstr "Máquina de ensamblaje {number}, producto"
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Assembly machine {number} hours"
+msgstr "Máquina de ensamblaje {number}, horas"
+
+#: web/podium_view.py
+msgid "1st place"
+msgstr "Lugar 1"
+
+#: web/podium_view.py
+msgid "2nd place"
+msgstr "Lugar 2"
+
+#: web/podium_view.py
+msgid "3rd place"
+msgstr "Lugar 3"
+
+#. {winners} is the names of one or more companies.
+#: web/podium_view.py
+#, python-brace-format
+msgid "1st place: {winners}, {efficiency}%."
+msgstr "Lugar 1: {winners}, {efficiency}%."
+
+#. {winners} is the names of one or more companies.
+#: web/podium_view.py
+#, python-brace-format
+msgid "2nd place: {winners}, {efficiency}%."
+msgstr "Lugar 2: {winners}, {efficiency}%."
+
+#. {winners} is the names of one or more companies.
+#: web/podium_view.py
+#, python-brace-format
+msgid "3rd place: {winners}, {efficiency}%."
+msgstr "Lugar 3: {winners}, {efficiency}%."
+
+#: web/podium_view.py
+#, python-brace-format
+msgid "Company {number}"
+msgstr "Empresa {number}"
+
+#. {company} is a company's name, which a student made up.
+#. {student} is a student's name.
+#: web/podium_view.py
+#, python-brace-format
+msgid "{company} ({student})"
+msgstr "{company} ({student})"
+
+#. {student} is a student's name.
+#: web/reminders.py
+#, python-brace-format
+msgid "Hi {student}, your week {week} plan for {game} isn't in yet."
+msgstr ""
+"Hola, {student}. Tu plan de la semana {week} para {game} todavía no ha "
+"llegado."
+
+#: web/reminders.py
+msgid "Here is your link:"
+msgstr "Aquí está tu enlace:"
+
+#: web/reminders.py
+#, python-brace-format
+msgid "Hi, your week {week} plan for {game} isn't in yet."
+msgstr "Hola. Tu plan de la semana {week} para {game} todavía no ha llegado."
+
+#: web/reminders.py
+msgid "Please send it when it's ready."
+msgstr "Envíalo cuando esté listo, por favor."
+
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
+#: web/reminders.py
+#, python-brace-format
+msgid "Plans were due {time}, so please send it soon."
+msgstr "El plazo venció {time}, así que envíalo pronto, por favor."
+
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
+#: web/reminders.py web/student_week.py
+#, python-brace-format
+msgid "Plans are due {time}."
+msgstr "El plazo vence {time}."
+
+#: web/report_news.py
+msgid "The truck left empty."
+msgstr "El camión salió vacío."
+
+#: web/report_news.py
+#, python-brace-format
+msgid "The truck left {percent}% full."
+msgstr "El camión salió al {percent}% de su carga."
+
+#: web/report_news.py
+#, python-brace-format
+msgid "{worker}'s machine broke down for {count} hour."
+msgid_plural "{worker}'s machine broke down for {count} hours."
+msgstr[0] "La máquina de {worker} se averió y perdió {count} hora."
+msgstr[1] "La máquina de {worker} se averió y perdió {count} horas."
+
+#: web/report_news.py
+#, python-brace-format
+msgid "The repair cost {cost}."
+msgstr "La reparación costó {cost}."
+
+#: web/report_news.py
+#, python-brace-format
+msgid "The repair cost {cost} and about {units} {product}."
+msgstr "La reparación costó {cost} y cerca de {units} de {product}."
+
+#. {machine} is the name of a machine, such as "parts machine 2". {units} is a
+#. number of pieces.
+#: web/report_news.py
+#, python-brace-format
+msgid ""
+"{worker} lost {count} hour changing {machine} over to {product}, then "
+"made {units}."
+msgid_plural ""
+"{worker} lost {count} hours changing {machine} over to {product}, then "
+"made {units}."
+msgstr[0] ""
+"{worker} perdió {count} hora al cambiar la {machine} a {product} y "
+"después hizo {units}."
+msgstr[1] ""
+"{worker} perdió {count} horas al cambiar la {machine} a {product} y "
+"después hizo {units}."
+
+#. The name of a machine. It goes into other texts at {place}, {machine} and
+#. {names}, often in the middle of a sentence.
+#: web/report_news.py web/static/js/plan-view.js
+#, python-brace-format
+msgid "parts machine {number}"
+msgstr "máquina de piezas {number}"
+
+#. The name of a machine. It goes into other texts at {place}, {machine} and
+#. {names}, often in the middle of a sentence.
+#: web/report_news.py web/static/js/plan-view.js
+#, python-brace-format
+msgid "assembly machine {number}"
+msgstr "máquina de ensamblaje {number}"
+
+#: web/report_news.py
+#, python-brace-format
+msgid "{worker} ran out of raw materials, and lost {count} hour of work."
+msgid_plural "{worker} ran out of raw materials, and lost {count} hours of work."
+msgstr[0] "{worker} se quedó sin materia prima y perdió {count} hora de trabajo."
+msgstr[1] "{worker} se quedó sin materia prima y perdió {count} horas de trabajo."
+
+#. {part} is X', Y' or Z'.
+#: web/report_news.py
+#, python-brace-format
+msgid "{worker} ran out of {part}, and lost {count} hour of work."
+msgid_plural "{worker} ran out of {part}, and lost {count} hours of work."
+msgstr[0] "{worker} se quedó sin {part} y perdió {count} hora de trabajo."
+msgstr[1] "{worker} se quedó sin {part} y perdió {count} horas de trabajo."
+
+#. {workers} is a list of names, such as "Ana, Luis and Rosa".
+#: web/report_news.py
+#, python-brace-format
+msgid ""
+"{workers} ran out of raw materials, and lost {count} hour of work between"
+" them."
+msgid_plural ""
+"{workers} ran out of raw materials, and lost {count} hours of work "
+"between them."
+msgstr[0] ""
+"{workers} se quedaron sin materia prima y en total perdieron {count} hora"
+" de trabajo."
+msgstr[1] ""
+"{workers} se quedaron sin materia prima y en total perdieron {count} "
+"horas de trabajo."
+
+#. {workers} is a list of names, such as "Ana, Luis and Rosa".
+#. {part} is X', Y' or Z'.
+#: web/report_news.py
+#, python-brace-format
+msgid "{workers} ran out of {part}, and lost {count} hour of work between them."
+msgid_plural "{workers} ran out of {part}, and lost {count} hours of work between them."
+msgstr[0] ""
+"{workers} se quedaron sin {part} y en total perdieron {count} hora de "
+"trabajo."
+msgstr[1] ""
+"{workers} se quedaron sin {part} y en total perdieron {count} horas de "
+"trabajo."
+
+#: web/report_news.py
+#, python-brace-format
+msgid "{count} {product} missed the truck."
+msgid_plural "{count} {product} missed the truck."
+msgstr[0] "{count} de {product} no alcanzó a subir al camión."
+msgstr[1] "{count} de {product} no alcanzaron a subir al camión."
+
+#: web/report_news.py
+#, python-brace-format
+msgid "The fine was {fine}."
+msgstr "La multa fue de {fine}."
+
+#: web/report_news.py
+msgid "What's missing is owed on the next truck."
+msgstr "Lo que falta se debe en el próximo camión."
+
+#: web/report_news.py
+msgid "There is no next truck."
+msgstr "No hay un próximo camión."
+
+#: web/report_view.py
+msgid "Wages"
+msgstr "Salarios"
+
+#: web/report_view.py
+msgid "Changing over"
+msgstr "Preparación"
+
+#: web/report_view.py
+msgid "Repairs"
+msgstr "Reparaciones"
+
+#: web/report_view.py
+msgid "Raw material used"
+msgstr "Materia prima usada"
+
+#: web/report_view.py
+msgid "Bought parts used"
+msgstr "Piezas compradas usadas"
+
+#: web/report_view.py
+msgid "Machine time"
+msgstr "Horas de máquina"
+
+#: web/report_view.py
+msgid "Storing parts"
+msgstr "Almacenaje de piezas"
+
+#: web/report_view.py
+msgid "Storing products"
+msgstr "Almacenaje de productos"
+
+#: web/report_view.py
+msgid "Fines for a short truck"
+msgstr "Multas por atrasos"
+
+#: web/report_view.py web/static/js/room-windows.js
+msgid "Quality checks"
+msgstr "Control de calidad"
+
+#: web/report_view.py web/static/js/room-windows.js
+msgid "Machine upkeep"
+msgstr "Mantenimiento"
+
+#: web/report_view.py web/templates/look/rulebook.html
+#: web/templates/look/teacher/week.html
+msgid "Training"
+msgstr "Entrenamiento"
+
+#: web/report_view.py web/templates/look/rulebook.html
+msgid "Hiring"
+msgstr "Contratación"
+
+#: web/report_view.py
+msgid "Layoffs and firing"
+msgstr "Suspensión y despido"
+
+#: web/report_view.py
+msgid "Storing raw material"
+msgstr "Almacenaje de materia prima"
+
+#: web/report_view.py
+msgid "Placing orders"
+msgstr "Hacer pedidos"
+
+#: web/report_view.py
+msgid "Fixed cost"
+msgstr "Costos fijos"
+
+#: web/report_view.py web/templates/look/rulebook.html
+msgid "Raw material"
+msgstr "Materia prima"
+
+#: web/report_view.py
+msgid "Raw material, rush"
+msgstr "Materia prima, urgente"
+
+#: web/report_view.py
+msgid "Bought X'"
+msgstr "X' comprada"
+
+#: web/report_view.py
+msgid "Bought Y'"
+msgstr "Y' comprada"
+
+#: web/report_view.py
+msgid "Bought Z'"
+msgstr "Z' comprada"
+
+#: web/report_view.py
+msgid "Parts department"
+msgstr "Departamento de piezas"
+
+#: web/report_view.py
+msgid "Assembly department"
+msgstr "Departamento de ensamblaje"
+
+#: web/report_view.py
+msgid "First week done."
+msgstr "Primera semana completa."
+
+#: web/report_view.py
+msgid "Nothing was finished."
+msgstr "No se terminó nada."
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You made {count} finished product."
+msgid_plural "You made {count} finished products."
+msgstr[0] "Hiciste {count} producto terminado."
+msgstr[1] "Hiciste {count} productos terminados."
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You expected {units}."
+msgstr "Esperabas {units}."
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You made {count} finished product and expected {expected}."
+msgid_plural "You made {count} finished products and expected {expected}."
+msgstr[0] "Hiciste {count} producto terminado y esperabas {expected}."
+msgstr[1] "Hiciste {count} productos terminados y esperabas {expected}."
+
+#: web/report_view.py
+msgid "Every company starts from the same week 1."
+msgstr "Todas las empresas parten de la misma semana 1."
+
+#. {place} is a place in the standings, such as "2nd".
+#: web/report_view.py
+#, python-brace-format
+msgid "You finished {place}, at {efficiency}%."
+msgstr "Terminaste en el lugar {place}, con {efficiency}%."
+
+#. {place} is a place in the standings, such as "2nd".
+#: web/report_view.py
+#, python-brace-format
+msgid "You are still {place}."
+msgstr "Sigues en el lugar {place}."
+
+#. {before} and {now} are places in the standings, such as "4th" and "2nd".
+#: web/report_view.py
+#, python-brace-format
+msgid "You moved from {before} to {now}."
+msgstr "Pasaste del lugar {before} al {now}."
+
+#: web/report_view.py
+msgid "Standard cost"
+msgstr "Costo estándar"
+
+#: web/report_view.py
+msgid "Actual cost"
+msgstr "Costo real"
+
+#: web/report_view.py web/templates/classic/standings.html
+#: web/templates/look/plant/standings.html web/templates/look/rulebook.html
+#: web/templates/look/teacher/results.html
+#: web/templates/look/teacher/standings.html
+msgid "Efficiency"
+msgstr "Eficiencia"
+
+#: web/report_view.py
+msgid "Variance per unit"
+msgstr "Variación por unidad"
+
+#: web/report_view.py
+msgid "On-time delivery"
+msgstr "Entrega a tiempo"
+
+#: web/report_view.py
+msgid "No truck"
+msgstr "Sin camión"
+
+#: web/report_view.py
+msgid "By product"
+msgstr "Por producto"
+
+#: web/report_view.py
+msgid "Whole plant"
+msgstr "Toda la planta"
+
+#: web/report_view.py web/templates/look/plant/report.html
+msgid "Total"
+msgstr "Total"
+
+#: web/results_file.py
+#, python-brace-format
+msgid "Efficiency after week {week} (%)"
+msgstr "Eficiencia después de la semana {week} (%)"
+
+#: web/results_file.py
+msgid "Name"
+msgstr "Nombre"
+
+#: web/results_file.py web/templates/classic/standings.html
+#: web/templates/look/plant/by_week.html
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/results.html
+#: web/templates/look/teacher/standings.html
+#: web/templates/look/teacher/students.html
+#: web/templates/look/teacher/week.html
+msgid "Company"
+msgstr "Empresa"
+
+#. A heading over places in the standings: 1, 2, 3.
+#: web/results_file.py web/templates/classic/standings.html
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/results.html
+#: web/templates/look/teacher/standings.html
+msgid "Place"
+msgstr "Lugar"
+
+#: web/results_file.py
+msgid "Final efficiency (%)"
+msgstr "Eficiencia final (%)"
+
+#: web/results_file.py
+msgid "Total spent ($)"
+msgstr "Gasto total ($)"
+
+#: web/results_view.py
+msgid "no plan, repeated last week"
+msgstr "sin plan, repitió la semana anterior"
+
+#: web/results_view.py
+msgid "no plan, stood idle"
+msgstr "sin plan, planta parada"
+
+#: web/results_view.py
+#, python-brace-format
+msgid "Every truck left at least {percent}% full"
+msgstr "Todos los camiones salieron al {percent}% o más"
+
+#: web/results_view.py
+#, python-brace-format
+msgid "{count} truck left less than {percent}% full"
+msgid_plural "{count} trucks left less than {percent}% full"
+msgstr[0] "{count} camión salió a menos del {percent}%"
+msgstr[1] "{count} camiones salieron a menos del {percent}%"
+
+#: web/results_view.py
+#, python-brace-format
+msgid "Week {week} ran by itself on {time}. Check it, then send it."
+msgstr "La semana {week} se simuló sola {time}. Revísala y luego envíala."
+
+#: web/results_view.py
+msgid ""
+"This is the last week. Check it, then send it. Every student gets their "
+"report and the final standings."
+msgstr ""
+"Esta es la última semana. Revísala y luego envíala. Cada estudiante "
+"recibe su reporte y las posiciones finales."
+
+#: web/results_view.py
+msgid "Only you can see this. Check it, then send every student their own report."
+msgstr ""
+"Solo tú puedes ver esto. Revísalo y luego envía a cada estudiante su "
+"reporte."
+
+#: web/routes/floor.py
+msgid "Say which week this plan is for."
+msgstr "Indica para qué semana es este plan."
+
+#: web/routes/floor.py
+msgid "Nothing was saved. Open this page again, then try once more."
+msgstr "No se guardó nada. Abre esta página de nuevo y vuelve a intentarlo."
+
+#: web/routes/front.py
+msgid "two trucks"
+msgstr "dos camiones"
+
+#: web/routes/front.py
+msgid "three trucks"
+msgstr "tres camiones"
+
+#: web/routes/front.py
+msgid "four trucks"
+msgstr "cuatro camiones"
+
+#: web/routes/front.py
+msgid "five trucks"
+msgstr "cinco camiones"
+
+#: web/routes/front.py
+msgid "six trucks"
+msgstr "seis camiones"
+
+#: web/routes/front.py
+msgid "Trains one worker at a time."
+msgstr "Entrena a una persona a la vez."
+
+#: web/routes/front.py
+msgid "Trains two workers at a time."
+msgstr "Entrena a dos personas a la vez."
+
+#. {length} is how long a game is, such as "16 weeks and four trucks". Most
+#. classes play the usual one.
+#: web/routes/front.py
+#, python-brace-format
+msgid "{length} (usual)"
+msgstr "{length} (lo habitual)"
+
+#. As long as a course at school. It follows the number of weeks: "16 weeks and
+#. a full course".
+#: web/routes/front.py
+msgid "a full course"
+msgstr "un curso completo"
+
+#: web/routes/front.py
+#, python-brace-format
+msgid "{count} truck"
+msgid_plural "{count} trucks"
+msgstr[0] "{count} camión"
+msgstr[1] "{count} camiones"
+
+#: web/routes/front.py web/templates/look/rulebook.html
+#: web/templates/look/teacher/winners.html
+#, python-brace-format
+msgid "{count} week"
+msgid_plural "{count} weeks"
+msgstr[0] "{count} semana"
+msgstr[1] "{count} semanas"
+
+#: web/routes/front.py
+#, python-brace-format
+msgid "Runs a machine {count} hour a week at most."
+msgid_plural "Runs a machine {count} hours a week at most."
+msgstr[0] "Usa cada máquina {count} hora a la semana como máximo."
+msgstr[1] "Usa cada máquina {count} horas a la semana como máximo."
+
+#: web/routes/front.py
+msgid "Trains the whole crew at a time."
+msgstr "Entrena a todo el equipo a la vez."
+
+#: web/routes/rules.py
+msgid "Everyone, company names only"
+msgstr "Toda la clase, solo nombres de empresas"
+
+#: web/routes/rules.py
+msgid "Everyone, with student names"
+msgstr "Toda la clase, con nombres de estudiantes"
+
+#. "Place" is a place in the standings.
+#: web/routes/rules.py
+msgid "Each student sees only their own place"
+msgstr "Cada estudiante ve solo su propio lugar"
+
+#: web/routes/rules.py
+msgid "Ask me"
+msgstr "Preguntarme"
+
+#: web/routes/rules.py web/templates/look/teacher/racks.html
+msgid "Repeat last week's plan"
+msgstr "Repetir el plan de la semana anterior"
+
+#: web/routes/rules.py web/templates/look/teacher/racks.html
+msgid "Leave the plant idle"
+msgstr "Dejar la planta parada"
+
+#: web/routes/rules.py
+msgid "When I press run"
+msgstr "Cuando presione el botón"
+
+#: web/routes/rules.py
+msgid "By itself at the due time"
+msgstr "Sola, al vencer el plazo"
+
+#: web/routes/rules.py
+msgid "Show forecasts, based on students' own estimates"
+msgstr "Mostrar pronósticos, basados en las estimaciones de cada estudiante"
+
+#: web/routes/rules.py
+msgid "Hide forecasts, as in 1996"
+msgstr "Ocultar pronósticos, como en 1996"
+
+#: web/routes/rules.py
+msgid "Students work it out"
+msgstr "Cada estudiante lo calcula"
+
+#: web/routes/rules.py
+msgid "Worked out for them after each week"
+msgstr "Aparece calculado después de cada semana"
+
+#: web/routes/rules.py
+msgid "Their choice"
+msgstr "Como prefiera cada estudiante"
+
+#. The teacher picks this, and then students see the plant in only one way.
+#: web/routes/rules.py
+msgid "Floor only"
+msgstr "Solo Fábrica"
+
+#. The teacher picks this, and then students see the plant in only one way.
+#: web/routes/rules.py
+msgid "Classic only"
+msgstr "Solo Clásica"
+
+#. The company's name in the guided first week.
+#: web/routes/week_one.py
+msgid "Practice plant"
+msgstr "Planta de práctica"
+
+#: web/routes/week_one.py
+msgid "There's no such place."
+msgstr "Ese lugar no existe."
+
+#. Stands where the player's name would be while they play the guided first
+#. week. In English it's a noun.
+#: web/routes/week_one.py
+msgid "Practice"
+msgstr "Práctica"
+
+#: web/student_head.py web/student_hud.py
+msgid "Single player"
+msgstr "Juego individual"
+
+#. {player} is the player's name, or "Single player".
+#: web/student_head.py
+#, python-brace-format
+msgid "{player}, finished after {count} week"
+msgid_plural "{player}, finished after {count} weeks"
+msgstr[0] "{player}, terminó después de {count} semana"
+msgstr[1] "{player}, terminó después de {count} semanas"
+
+#: web/student_head.py web/templates/look/plant/layout.html
+msgid "Reports"
+msgstr "Reportes"
+
+#: web/student_head.py web/templates/classic/standings.html
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "Final standings"
+msgstr "Posiciones finales"
+
+#: web/student_head.py web/student_hud.py web/templates/classic/plan.html
+#: web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Week {week} plan"
+msgstr "Plan de la semana {week}"
+
+#: web/student_head.py web/templates/classic/report.html
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Week {week} report"
+msgstr "Reporte de la semana {week}"
+
+#: web/student_head.py web/templates/classic/standings.html
+#: web/templates/look/plant/layout.html web/templates/look/plant/standings.html
+#: web/templates/look/teacher/layout.html
+#: web/templates/look/teacher/standings.html
+msgid "Standings"
+msgstr "Posiciones"
+
+#. {player} is the player's name, or "Single player".
+#: web/student_head.py
+#, python-brace-format
+msgid "{player}, week {week} of {weeks}"
+msgstr "{player}, semana {week} de {weeks}"
+
+#. {player} is the player's name, or "Single player".
+#: web/student_head.py
+#, python-brace-format
+msgid "{player}, week {week} of {weeks}, the truck leaves this week"
+msgstr "{player}, semana {week} de {weeks}, el camión sale esta semana"
+
+#. {player} is the player's name, or "Single player".
+#: web/student_head.py
+#, python-brace-format
+msgid "{player}, week {week} of {weeks}, the truck leaves in {count} week"
+msgid_plural "{player}, week {week} of {weeks}, the truck leaves in {count} weeks"
+msgstr[0] "{player}, semana {week} de {weeks}, el camión sale en {count} semana"
+msgstr[1] "{player}, semana {week} de {weeks}, el camión sale en {count} semanas"
+
+#. {companies} is the number of companies.
+#: web/student_hud.py
+#, python-brace-format
+msgid "{sent} of {companies} sent"
+msgstr "Enviados: {sent} de {companies}"
+
+#. "In" means that the teacher has received the plan.
+#: web/student_hud.py
+msgid "Your plan is in"
+msgstr "Plan enviado"
+
+#: web/student_hud.py
+msgid "Plans locked"
+msgstr "Planes cerrados"
+
+#: web/student_hud.py
+msgid "Being run"
+msgstr "En simulación"
+
+#: web/student_hud.py
+msgid "Not sent yet"
+msgstr "Sin enviar"
+
+#: web/student_hud.py
+msgid "Plans were due"
+msgstr "Plazo vencido"
+
+#: web/student_hud.py
+msgid "Plans due"
+msgstr "Plazo"
+
+#: web/student_week.py
+#, python-brace-format
+msgid ""
+"You didn't send a plan for week {week}. Your teacher ran the week without"
+" one, and chose to repeat the week before: the same workers, jobs, hours,"
+" training and budgets, and no new orders."
+msgstr ""
+"No enviaste un plan para la semana {week}. Tu docente simuló la semana "
+"sin él y eligió repetir la semana anterior: las mismas personas, tareas, "
+"horas, entrenamiento y presupuestos, y ningún pedido nuevo."
+
+#: web/student_week.py
+#, python-brace-format
+msgid ""
+"You didn't send a plan for week {week}. Your teacher ran the week without"
+" one, and chose to leave your plant idle: nobody worked and nothing was "
+"ordered."
+msgstr ""
+"No enviaste un plan para la semana {week}. Tu docente simuló la semana "
+"sin él y eligió dejar tu planta parada: nadie trabajó y no se pidió nada."
+
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
+#: web/student_week.py
+#, python-brace-format
+msgid ""
+"Plans were due {time}. A late plan still counts until your teacher runs "
+"the week."
+msgstr ""
+"El plazo venció {time}. Un plan tardío todavía cuenta hasta que tu "
+"docente simule la semana."
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Week {week} is over."
+msgstr "La semana {week} ya terminó."
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Week {week} is being run, so this plan can't be changed or sent now."
+msgstr ""
+"La semana {week} se está simulando, así que ahora no se puede cambiar ni "
+"enviar este plan."
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Your week {week} plan has been sent from another window."
+msgstr "Tu plan de la semana {week} se envió desde otra ventana."
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Your teacher ran week {weeks} without a plan from you."
+msgid_plural "Your teacher ran weeks {weeks} without a plan from you."
+msgstr[0] "Tu docente simuló la semana {weeks} sin un plan tuyo."
+msgstr[1] "Tu docente simuló las semanas {weeks} sin un plan tuyo."
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Your teacher also ran week {weeks} without a plan from you."
+msgid_plural "Your teacher also ran weeks {weeks} without a plan from you."
+msgstr[0] "Tu docente también simuló la semana {weeks} sin un plan tuyo."
+msgstr[1] "Tu docente también simuló las semanas {weeks} sin un plan tuyo."
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Hasn't opened week {week}"
+msgstr "No ha abierto la semana {week}"
+
+#: web/week_view.py
+msgid "Opened, no plan started"
+msgstr "La abrió, sin empezar el plan"
+
+#: web/week_view.py
+msgid "Plan started, not sent"
+msgstr "Plan empezado, sin enviar"
+
+#: web/week_view.py
+msgid "No company name yet"
+msgstr "Empresa sin nombre todavía"
+
+#: web/week_view.py
+msgid "Truck will leave far short"
+msgstr "El camión saldrá con muy poco"
+
+#: web/week_view.py
+msgctxt "heads-up"
+msgid "None"
+msgstr "Ninguna"
+
+#: web/week_view.py
+msgid "No set due time"
+msgstr "Sin plazo fijo"
+
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
+#: web/week_view.py
+#, python-brace-format
+msgid "Plans were due {time}"
+msgstr "El plazo venció: {time}"
+
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
+#: web/week_view.py
+#, python-brace-format
+msgid "Plans due {time}"
+msgstr "Plazo: {time}"
+
+#: web/week_view.py
+#, python-brace-format
+msgid ""
+"Week {week} should have run by itself on {time}, but something went "
+"wrong. No company has moved on, and every plan is still here. Run it "
+"yourself to try again."
+msgstr ""
+"La semana {week} debía simularse sola {time}, pero algo falló. Ninguna "
+"empresa avanzó y todos los planes siguen aquí. Simúlala tú para "
+"intentarlo de nuevo."
+
+#. "In" means that the teacher has received the plan.
+#: web/week_view.py
+msgid "Everyone is in."
+msgstr "Ya están todos los planes."
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Week {week} is open. No plans yet."
+msgstr "La semana {week} está abierta. Todavía no hay planes."
+
+#. "In" means that the teacher has received the plan.
+#. {student} is a student's name.
+#: web/week_view.py
+#, python-brace-format
+msgid "{student} isn't in yet."
+msgstr "Falta el plan de {student}."
+
+#: web/week_view.py
+#, python-brace-format
+msgid "{count} student isn't in yet."
+msgid_plural "{count} students aren't in yet."
+msgstr[0] "Falta el plan de {count} estudiante."
+msgstr[1] "Faltan los planes de {count} estudiantes."
+
+#: web/week_view.py
+msgid "Plans were missing at the due time, so the week waits for you."
+msgstr "Faltaban planes al vencer el plazo, así que la semana te espera."
+
+#: web/week_view.py
+msgid "Running now would skip a week of their decisions."
+msgstr "Si simulas ahora, esas decisiones no contarán esta semana."
+
+#: web/week_view.py
+msgid "The due time has passed, so their plants will repeat last week's plan."
+msgstr ""
+"El plazo ya venció, así que las plantas sin plan repetirán la semana "
+"anterior."
+
+#: web/week_view.py
+msgid "The due time has passed, so their plants will stand idle."
+msgstr "El plazo ya venció, así que las plantas sin plan quedarán paradas."
+
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
+#: web/week_view.py
+#, python-brace-format
+msgid "Week {week} runs by itself {time}, or run it now."
+msgstr "La semana {week} se simula sola: {time}. También puedes simularla ahora."
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Safe to run week {week}."
+msgstr "Ya puedes simular la semana {week}."
+
+#. {student} is a student's name.
+#: web/week_view.py
+#, python-brace-format
+msgid "{student} hasn't sent a plan"
+msgstr "{student} no ha enviado un plan"
+
+#: web/week_view.py
+#, python-brace-format
+msgid "{count} student hasn't sent a plan"
+msgid_plural "{count} students haven't sent a plan"
+msgstr[0] "{count} estudiante no ha enviado un plan"
+msgstr[1] "{count} estudiantes no han enviado un plan"
+
+#. {time} is a time of day, such as "5:00 pm".
+#: web/when.py
+#, python-brace-format
+msgid "{weekday}, {time}"
+msgstr "{weekday}, {time}"
+
+#. {time} is a time of day, such as "5:00 pm".
+#. The day is short here, such as "Thu".
+#: web/when.py
+#, python-brace-format
+msgid "{weekday} {time}"
+msgstr "{weekday} {time}"
+
+#. {time} is a time of day, such as "5:00 pm".
+#: web/when.py
+#, python-brace-format
+msgid "{weekday} at {time}"
+msgstr "el {weekday}, {time}"
+
+#. {time} is a time of day, such as "5:00 pm".
+#: web/when.py
+#, python-brace-format
+msgid "{weekday}, {month} {day} at {time}"
+msgstr "el {weekday} {day} de {month}, {time}"
+
+#: web/when.py
+msgid "Today"
+msgstr "Hoy"
+
+#: web/when.py
+msgid "Yesterday"
+msgstr "Ayer"
+
+#. A date, such as "Dec 25, 2026".
+#: web/when.py
+#, python-brace-format
+msgid "{month} {day}, {year}"
+msgstr "{day} {month} {year}"
+
+#. {time} is a time of day, such as "5:00 pm".
+#: web/when.py
+#, python-brace-format
+msgid "{time} UTC"
+msgstr "{time} UTC"
+
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
+#: web/wording.py
+msgctxt "place"
+msgid "1st"
+msgstr "1"
+
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
+#: web/wording.py
+#, python-brace-format
+msgctxt "place"
+msgid "{number}st"
+msgstr "{number}"
+
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
+#: web/wording.py
+#, python-brace-format
+msgctxt "place"
+msgid "{number}nd"
+msgstr "{number}"
+
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
+#: web/wording.py
+#, python-brace-format
+msgctxt "place"
+msgid "{number}rd"
+msgstr "{number}"
+
+#. A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If
+#. your language has one way to write them, use it for all.
+#: web/wording.py
+#, python-brace-format
+msgctxt "place"
+msgid "{number}th"
+msgstr "{number}"
+
+#. Joins the words of a list: "X, Y and Z".
+#: web/static/js/wording.js web/wording.py
+#, python-brace-format
+msgid "{items}, {next}"
+msgstr "{items}, {next}"
+
+#. Puts one sentence after another.
+#: web/static/js/wording.js web/wording.py
+#, python-brace-format
+msgid "{first}. {next}"
+msgstr "{first}. {next}"
+
+#: web/templates/classic/layout.html web/templates/look/plant/layout.html
+msgid "How the plant looks"
+msgstr "Cómo se ve la planta"
+
+#. One of the two ways to show the plant. "Floor" is a picture of the factory
+#. floor, and "Classic" is a form like the one from 1996.
+#: web/templates/classic/layout.html web/templates/look/plant/layout.html
+msgid "Floor"
+msgstr "Fábrica"
+
+#. One of the two ways to show the plant. "Floor" is a picture of the factory
+#. floor, and "Classic" is a form like the one from 1996.
+#: web/templates/classic/layout.html web/templates/look/plant/layout.html
+msgid "Classic"
+msgstr "Clásica"
+
+#. The name of the menu. Only a screen reader says it.
+#: web/templates/classic/layout.html web/templates/look/plant/layout.html
+#: web/templates/look/teacher/layout.html
+msgid "Pages"
+msgstr "Páginas"
+
+#: web/templates/classic/layout.html web/templates/look/plant/floor.html
+msgid "Rules of the game (opens in a new tab)"
+msgstr "Reglas del juego (se abren en otra pestaña)"
+
+#: web/templates/classic/parts.html
+msgid "Your teacher can run the week now."
+msgstr "Tu docente ya puede simular la semana."
+
+#: web/templates/classic/parts.html
+#, python-brace-format
+msgid "{count} company is in. Your teacher can run the week now."
+msgid_plural "All {count} companies are in. Your teacher can run the week now."
+msgstr[0] "Ya está el plan de {count} empresa. Tu docente ya puede simular la semana."
+msgstr[1] ""
+"Ya están los planes de las {count} empresas. Tu docente ya puede simular "
+"la semana."
+
+#: web/templates/classic/parts.html
+#, python-brace-format
+msgid ""
+"{sent} of {count} company is in. Your teacher runs the week once everyone"
+" is ready."
+msgid_plural ""
+"{sent} of {count} companies are in. Your teacher runs the week once "
+"everyone is ready."
+msgstr[0] ""
+"{sent} de {count} empresa ya envió su plan. Tu docente simulará la semana"
+" cuando estén todos los planes."
+msgstr[1] ""
+"{sent} de {count} empresas ya enviaron su plan. Tu docente simulará la "
+"semana cuando estén todos los planes."
+
+#: web/templates/classic/parts.html
+msgid "Keep this page's link."
+msgstr "Guarda el enlace de esta página."
+
+#: web/templates/classic/parts.html
+msgid ""
+"It's the only way back to your game, so bookmark it or save it somewhere "
+"safe."
+msgstr ""
+"Es la única forma de volver a tu juego. Agrégalo a tus favoritos o "
+"guárdalo en un lugar seguro."
+
+#: web/templates/classic/parts.html
+msgid "It opens your plant and nobody else's. If you lose it, ask your teacher."
+msgstr "Abre tu planta y ninguna otra. Si lo pierdes, pídeselo a tu docente."
+
+#: web/templates/classic/plan.html web/templates/look/plant/report.html
+msgid "Machine"
+msgstr "Máquina"
+
+#: web/templates/classic/plan.html
+msgid "Operator"
+msgstr "Persona"
+
+#. {may_break} shows nothing. It marks where a long word may go on to the next
+#. line.
+#: web/templates/classic/plan.html
+#, python-brace-format
+msgid "Work/{may_break}Train"
+msgstr "Trab./{may_break}Entr."
+
+#: web/static/js/worker-windows.js web/templates/classic/plan.html
+#: web/templates/look/teacher/week.html
+msgid "Hours"
+msgstr "Horas"
+
+#: web/templates/classic/plan.html
+msgctxt "a worker's week"
+msgid "Work"
+msgstr "Trabaja"
+
+#: web/templates/classic/plan.html
+msgctxt "a worker's week"
+msgid "Train"
+msgstr "Entrena"
+
+#. What is said about a box or a product, such as "X: 40 short."
+#: web/static/js/load-board.js web/templates/classic/plan.html
+#, python-brace-format
+msgid "{label}: {words}."
+msgstr "{label}: {words}."
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+msgid "See the newer plan"
+msgstr "Ver el plan más reciente"
+
+#: web/templates/classic/plan.html
+#, python-brace-format
+msgid "Your week {week} plan wasn't saved or sent."
+msgstr "Tu plan de la semana {week} no se guardó ni se envió."
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Week {week} wasn't run."
+msgstr "La semana {week} no se simuló."
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Your week {week} plan wasn't sent."
+msgstr "Tu plan de la semana {week} no se envió."
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "1 box needs a change. It's marked below."
+msgid_plural "{count} boxes need a change. Each is marked below."
+msgstr[0] "Hay que corregir 1 casilla. Está marcada abajo."
+msgstr[1] "Hay que corregir {count} casillas. Están marcadas abajo."
+
+#: web/templates/classic/plan.html
+msgid ""
+"The factory view needs JavaScript, so this is the Classic page. "
+"Everything can be done here."
+msgstr ""
+"La vista de la fábrica necesita JavaScript, así que esta es la página "
+"clásica. Aquí puedes hacer todo."
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+msgid "This is the plan you started."
+msgstr "Este es el plan que empezaste."
+
+#: web/templates/classic/plan.html
+msgid "It wasn't sent."
+msgstr "No se envió."
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "You started a week {week} plan and didn't send it."
+msgstr "Empezaste un plan para la semana {week} y no lo enviaste."
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+msgid "Start from that plan"
+msgstr "Partir de ese plan"
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "You didn't send a week {week} plan. Your teacher ran the week without it."
+msgstr ""
+"No enviaste un plan para la semana {week}. Tu docente simuló la semana "
+"sin él."
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#: web/templates/look/teacher/rules.html
+msgid "Saved."
+msgstr "Guardado."
+
+#. {company} is a company's name, which a student made up.
+#: web/templates/classic/plan.html
+#, python-brace-format
+msgid "{company}, decisions for week {week}"
+msgstr "{company}, decisiones para la semana {week}"
+
+#. Ends a sentence.
+#: web/static/js/wording.js web/templates/classic/plan.html
+#: web/templates/look/rulebook.html web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{words}."
+msgstr "{words}."
+
+#: web/templates/classic/plan.html
+msgid "Part Department"
+msgstr "Departamento de piezas"
+
+#: web/static/js/room-windows.js web/templates/classic/plan.html
+#: web/templates/look/rulebook.html
+msgid "Part"
+msgstr "Pieza"
+
+#: web/templates/classic/plan.html
+msgid "Assembly Department"
+msgstr "Departamento de ensamblaje"
+
+#: web/static/js/room-windows.js web/templates/classic/plan.html
+#: web/templates/look/plant/report.html web/templates/look/rulebook.html
+msgid "Product"
+msgstr "Producto"
+
+#: web/templates/classic/plan.html
+msgid "Save for later"
+msgstr "Guardar para después"
+
+#. There's little room for this. Keep it about as short as the English.
+#: web/static/js/lou-words.js web/templates/classic/plan.html
+#: web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Run week {week}"
+msgstr "Simular la semana {week}"
+
+#. There's little room for this. Keep it about as short as the English.
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Send week {week} plan"
+msgstr "Enviar plan, sem. {week}"
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "No report"
+msgstr "No hay reporte"
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "There's no report for that week."
+msgstr "No hay reporte de esa semana."
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "Back to your plant"
+msgstr "Volver a tu planta"
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "Look back at week"
+msgstr "Ver otra vez la semana"
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "Pick a week"
+msgstr "Elige una semana"
+
+#. Shows a week the player picked. Also the name of a pair of buttons that
+#. choose what a window shows.
+#: web/static/js/worker-windows.js web/templates/classic/report.html
+msgid "Show"
+msgstr "Mostrar"
+
+#. {places} is a number: how many places a company went up or down in the
+#. standings.
+#: web/templates/classic/standings.html web/templates/look/teacher/parts.html
+#, python-brace-format
+msgid "up {places}"
+msgstr "subió {places}"
+
+#. {places} is a number: how many places a company went up or down in the
+#. standings.
+#: web/templates/classic/standings.html web/templates/look/teacher/parts.html
+#, python-brace-format
+msgid "down {places}"
+msgstr "bajó {places}"
+
+#: web/static/js/chart.js web/templates/classic/standings.html
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+#, python-brace-format
+msgid "After week {week}"
+msgstr "Después de la semana {week}"
+
+#. {place} is a number, such as 2.
+#. {companies} is the number of companies.
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#, python-brace-format
+msgid "You are in place {place} of {companies}."
+msgstr "Estás en el lugar {place} de {companies}."
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "Since last week"
+msgstr "Cambio semanal"
+
+#. {company} is a company's name, which a student made up.
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#, python-brace-format
+msgid "{company} (you)"
+msgstr "{company} (tú)"
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#, python-brace-format
+msgid "Show all {count} company"
+msgid_plural "Show all {count} companies"
+msgstr[0] "Mostrar {count} empresa"
+msgstr[1] "Mostrar las {count} empresas"
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+msgid "Show only the top and the companies near you"
+msgstr "Mostrar solo las primeras y las empresas cercanas"
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/plant/game.html web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "Efficiency by week"
+msgstr "Eficiencia por semana"
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "The shaded band runs from the lowest to the highest in the class."
+msgstr "La banda sombreada va de la más baja a la más alta de la clase."
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "Show these numbers in a table"
+msgstr "Mostrar estas cifras en una tabla"
+
+#: web/static/js/watch.js web/templates/classic/standings.html
+#: web/templates/look/plant/by_week.html web/templates/look/plant/game.html
+#: web/templates/look/plant/report.html web/templates/look/plant/watch.html
+#: web/templates/look/teacher/parts.html
+#: web/templates/look/teacher/standings.html
+#, python-brace-format
+msgid "Week {week}"
+msgstr "Semana {week}"
+
+#. The company in the middle: half the class did better, and half did worse.
+#: web/static/js/chart.js web/templates/classic/standings.html
+#: web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "Middle of class"
+msgstr "Mitad de la clase"
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "Lowest"
+msgstr "Más baja"
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "Highest"
+msgstr "Más alta"
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+msgid ""
+"Efficiency is what your output should have cost, divided by what it did "
+"cost, since week 1."
+msgstr ""
+"La eficiencia es lo que debió costar tu producción dividido entre lo que "
+"costó, desde la semana 1."
+
+#: web/templates/classic/standings.html web/templates/look/plant/game.html
+msgid "Play again"
+msgstr "Jugar otra vez"
+
+#. "In" means that the teacher has received the plan.
+#. {time} is when it was received: a day and a time, such as "Thu 5:00 pm".
+#: web/templates/classic/status.html
+#, python-brace-format
+msgid "In, {time}"
+msgstr "Enviado: {time}"
+
+#: web/templates/classic/status.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Week {week} is being run."
+msgstr "La semana {week} se está simulando."
+
+#: web/templates/classic/status.html web/templates/look/plant/floor.html
+msgid "Plans are locked. Results arrive when your teacher sends them."
+msgstr ""
+"Los planes están cerrados. Verás los resultados cuando tu docente los "
+"envíe."
+
+#: web/templates/classic/status.html
+#, python-brace-format
+msgid "You didn't send a week {week} plan."
+msgstr "No enviaste un plan para la semana {week}."
+
+#: web/templates/classic/status.html
+msgid ""
+"The week is being run without it. Results arrive when your teacher sends "
+"them."
+msgstr ""
+"La semana se está simulando sin él. Verás los resultados cuando tu "
+"docente los envíe."
+
+#. "In" means that the teacher has received the plan.
+#: web/templates/classic/status.html
+#, python-brace-format
+msgid "Your week {week} plan is in."
+msgstr "Ya enviaste tu plan de la semana {week}."
+
+#: web/templates/classic/status.html
+msgid "Take it back and edit"
+msgstr "Retirarlo y editar"
+
+#: web/templates/classic/status.html
+#, python-brace-format
+msgid "You haven't sent your week {week} plan yet."
+msgstr "Todavía no has enviado tu plan de la semana {week}."
+
+#: web/templates/classic/status.html
+msgid "Changes save as you go."
+msgstr "Los cambios se guardan solos."
+
+#: web/templates/classic/status.html
+msgid "Nobody else can see this page except your teacher."
+msgstr "Nadie más puede ver esta página, solo tu docente."
+
+#: web/templates/look/fields.html
+msgid "One name on each line, names only."
+msgstr "Un nombre en cada línea, solo nombres."
+
+#: web/templates/look/fields.html web/templates/look/languages.html
+#: web/templates/look/teacher/rules.html
+msgid "Language"
+msgstr "Idioma"
+
+#: web/templates/look/fields.html web/templates/look/teacher/rules.html
+msgid "Students start in this language, and each can pick their own."
+msgstr "La clase empieza en este idioma y cada estudiante puede elegir el suyo."
+
+#: web/templates/look/fields.html
+msgid "How long"
+msgstr "Duración"
+
+#: web/templates/look/front.html
+msgid "Run a factory"
+msgstr "Dirige una fábrica"
+
+#: web/templates/look/front.html
+msgid ""
+"Plan the work week by week, and see how your company does against the "
+"others."
+msgstr ""
+"Planea el trabajo semana a semana y mira cómo le va a tu empresa frente a"
+" las demás."
+
+#: web/templates/look/front.html
+msgid "Start a game"
+msgstr "Empezar un juego"
+
+#. "Class" is a group of students with a teacher.
+#: web/templates/look/front.html web/templates/look/new_class.html
+msgid "Start a class"
+msgstr "Empezar una clase"
+
+#: web/templates/look/front.html
+msgid "For teachers. Every student runs their own plant."
+msgstr "Para docentes. Cada estudiante dirige su propia planta."
+
+#: web/templates/look/front.html web/templates/look/new_solo.html
+#: web/templates/look/plant/week_1.html
+msgid "Play alone"
+msgstr "Jugar en solitario"
+
+#: web/templates/look/front.html
+msgid "No waiting, up to three computer rivals."
+msgstr "Sin esperas y con hasta tres rivales de la computadora."
+
+#: web/templates/look/front.html
+msgid "Are you a student in a class? Use the link from your teacher."
+msgstr "¿Estás en una clase? Usa el enlace que te dio tu docente."
+
+#: web/templates/look/front.html
+msgid "Read the rules"
+msgstr "Leer las reglas"
+
+#: web/templates/look/languages.html
+#, python-brace-format
+msgid "Language: {language}"
+msgstr "Idioma: {language}"
+
+#: web/templates/look/name_company.html
+msgid "Name your company"
+msgstr "Ponle nombre a tu empresa"
+
+#. {student} is a student's name.
+#: web/templates/look/name_company.html
+#, python-brace-format
+msgid "Welcome, {student}. You run your own plant in {game}."
+msgstr ""
+"Te damos la bienvenida, {student}. Vas a dirigir tu propia planta en "
+"{game}."
+
+#: web/templates/look/name_company.html web/templates/look/new_solo.html
+msgid "Company name"
+msgstr "Nombre de la empresa"
+
+#: web/templates/look/name_company.html
+msgid ""
+"You can't change it later. Until you pick one, your class sees your own "
+"name."
+msgstr ""
+"No podrás cambiarlo después. Mientras no elijas uno, tu clase ve tu "
+"propio nombre."
+
+#: web/templates/look/name_company.html
+msgid "Use this name"
+msgstr "Usar este nombre"
+
+#: web/templates/look/new_class.html
+msgid ""
+"Every student gets their own plant and a private link to it. Everyone "
+"starts from the same finished week 1."
+msgstr ""
+"Cada estudiante recibe su propia planta y un enlace privado para abrirla."
+" Toda la clase parte de la misma semana 1 ya terminada."
+
+#. "Class" is a group of students with a teacher.
+#: web/templates/look/new_class.html
+msgid "Class name"
+msgstr "Nombre de la clase"
+
+#: web/templates/look/new_class.html web/templates/look/teacher/layout.html
+#: web/templates/look/teacher/students.html
+msgid "Students"
+msgstr "Estudiantes"
+
+#. "Class" is a group of students with a teacher.
+#: web/templates/look/new_class.html
+msgid "Start the class"
+msgstr "Empezar la clase"
+
+#: web/templates/look/new_solo.html
+msgid "New single-player game"
+msgstr "Nuevo juego individual"
+
+#: web/templates/look/new_solo.html
+msgid ""
+"There's no teacher to wait for. Send your plan, and the week's results "
+"come straight back."
+msgstr ""
+"No hay docente a quien esperar. Envía tu plan y los resultados de la "
+"semana llegan al momento."
+
+#: web/templates/look/new_solo.html
+msgid "Play against"
+msgstr "Jugar contra"
+
+#: web/templates/look/new_solo.html
+msgid "Start the game"
+msgstr "Empezar el juego"
+
+#: web/templates/look/no_such_link.html
+msgid "This link doesn't work"
+msgstr "Este enlace no funciona"
+
+#: web/templates/look/no_such_link.html
+msgid "Check that you have all of it. If you do, ask your teacher for a new one."
+msgstr "Revisa que esté completo. Si lo está, pídele uno nuevo a tu docente."
+
+#: web/templates/look/no_such_link.html web/templates/look/server_problem.html
+#: web/templates/look/too_much.html
+msgid "Go to the front page"
+msgstr "Ir a la página principal"
+
+#: web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "You didn't send a week {week} plan. The week is being run without it."
+msgstr ""
+"No enviaste un plan para la semana {week}. La semana se está simulando "
+"sin él."
+
+#: web/templates/look/plant/floor.html
+msgid "Factory"
+msgstr "Fábrica"
+
+#. The name of the part of the page where the windows open. Only a screen
+#. reader says it.
+#: web/templates/look/plant/floor.html
+msgid "Details"
+msgstr "Detalles"
+
+#. Explains the color of the crates in the picture of the truck: what is in
+#. stock now, and what this plan will add.
+#: web/static/js/room-windows.js web/templates/look/plant/floor.html
+msgid "on hand"
+msgstr "ya hay"
+
+#. Explains the color of the crates in the picture of the truck: what is in
+#. stock now, and what this plan will add.
+#: web/templates/look/plant/floor.html
+msgid "this plan adds"
+msgstr "con este plan"
+
+#. "In" means that the teacher has received the plan.
+#. {time} is when it was received: a day and a time, such as "Thu 5:00 pm".
+#: web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "In {time}"
+msgstr "Enviado: {time}"
+
+#: web/templates/look/plant/floor.html
+msgid "Take it back"
+msgstr "Retirarlo"
+
+#: web/templates/look/plant/floor.html
+msgid "This is practice."
+msgstr "Esto es una práctica."
+
+#: web/templates/look/plant/floor.html
+msgid "It stays in this browser tab, and closing the tab starts it over."
+msgstr "Se guarda en esta pestaña del navegador. Si la cierras, empieza de nuevo."
+
+#: web/templates/look/plant/floor.html
+msgid "Kept in this browser tab."
+msgstr "Se guarda en esta pestaña del navegador."
+
+#: web/static/js/lou-words.js web/templates/look/plant/floor.html
+msgid "This is practice, so the file isn't kept."
+msgstr "Esto es una práctica, así que la ficha no se guarda."
+
+#: web/templates/look/plant/game.html web/templates/look/plant/layout.html
+msgid "How it went"
+msgstr "Cómo te fue"
+
+#: web/templates/look/plant/game.html
+msgid "Your trucks"
+msgstr "Tus camiones"
+
+#. {hide} and {show} go around words that only a screen reader says. Put them
+#. around the same words.
+#: web/templates/look/plant/game.html
+#, python-brace-format
+msgid "{percent}%{hide} full{show}"
+msgstr "{percent}%{hide} de su carga{show}"
+
+#: web/templates/look/plant/game.html web/templates/look/teacher/standings.html
+msgid "Look back at any week"
+msgstr "Ver otra vez cualquier semana"
+
+#: web/templates/look/plant/layout.html
+msgid "Plan"
+msgstr "Plan"
+
+#: web/templates/look/plant/layout.html
+msgid "Report"
+msgstr "Reporte"
+
+#: web/templates/look/plant/offer.html
+msgid "Your plant is ready"
+msgstr "Tu planta está lista"
+
+#. {company} is a company's name, which a student made up.
+#: web/templates/look/plant/offer.html
+#, python-brace-format
+msgid ""
+"Welcome to {company}. Every game starts after the same first week. Lou, "
+"the foreman, can show you around while the two of you set that week up. "
+"It takes about five minutes, and your game starts from the same place "
+"either way."
+msgstr ""
+"Te damos la bienvenida a {company}. Todos los juegos empiezan después de "
+"la misma primera semana. Lou, al frente de la planta, puede mostrarte el "
+"lugar mientras preparan esa semana. Toma unos cinco minutos, y tu juego "
+"empieza en el mismo punto con recorrido o sin él."
+
+#: web/templates/look/plant/offer.html
+msgid ""
+"Lou's tour needs JavaScript, and it's off in this browser. You can still "
+"go to week 2."
+msgstr ""
+"El recorrido de Lou necesita JavaScript, y este navegador lo tiene "
+"desactivado. Aun así puedes ir a la semana 2."
+
+#: web/templates/look/plant/offer.html
+msgid "Show me around"
+msgstr "Mostrarme el lugar"
+
+#: web/templates/look/plant/offer.html
+msgid "Go to week 2"
+msgstr "Ir a la semana 2"
+
+#: web/templates/look/plant/report.html web/templates/look/rulebook.html
+msgid "Cost"
+msgstr "Costo"
+
+#. {company} is a company's name, which a student made up.
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "{company}, week {week}"
+msgstr "{company}, semana {week}"
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Plan week {week}"
+msgstr "Planear la semana {week}"
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Watch week {week} again"
+msgstr "Ver otra vez la semana {week}"
+
+#: web/templates/look/plant/report.html
+msgid "How the week went"
+msgstr "Cómo fue la semana"
+
+#. A heading over the names of figures, such as efficiency and on-time
+#. delivery. Only a screen reader says it.
+#: web/templates/look/plant/report.html
+msgid "Measure"
+msgstr "Medida"
+
+#: web/templates/look/plant/report.html
+msgid "Since week 1"
+msgstr "Desde la semana 1"
+
+#: web/templates/look/plant/report.html
+msgid "Production"
+msgstr "Producción"
+
+#: web/templates/look/plant/report.html
+msgid "Click a worker to open their file"
+msgstr "Haz clic en una persona para abrir su ficha"
+
+#: web/templates/look/plant/report.html
+msgid "Worker"
+msgstr "Persona"
+
+#. What a worker or a machine makes. In English it's a verb.
+#: web/static/js/worker-windows.js web/templates/look/plant/report.html
+msgid "Makes"
+msgstr "Hace"
+
+#. A narrow heading: the hours that were planned for the machine.
+#: web/templates/look/plant/report.html
+msgid "Sched. hours"
+msgstr "Horas prog."
+
+#: web/templates/look/plant/report.html
+msgid "Hours worked"
+msgstr "Horas reales"
+
+#: web/static/js/worker-windows.js web/templates/look/plant/report.html
+msgctxt "pieces"
+msgid "Good"
+msgstr "Buenas"
+
+#: web/static/js/worker-windows.js web/templates/look/plant/report.html
+msgid "Rejects"
+msgstr "Rechazos"
+
+#: web/templates/look/plant/report.html
+msgid "You expected"
+msgstr "Esperabas"
+
+#: web/templates/look/plant/report.html
+msgid "Stock"
+msgstr "Inventario"
+
+#. A heading over the names of things in stock or on order. Only a screen
+#. reader says it.
+#: web/templates/look/plant/report.html
+msgid "What"
+msgstr "Qué"
+
+#. A heading over what happened to the stock during the week.
+#: web/templates/look/plant/report.html
+msgid "Came in"
+msgstr "Llegó"
+
+#. A heading over what happened to the stock during the week.
+#: web/templates/look/plant/report.html
+msgid "Made"
+msgstr "Hecho"
+
+#. A heading over what happened to the stock during the week.
+#: web/templates/look/plant/report.html
+msgid "Used"
+msgstr "Usado"
+
+#. A heading over what happened to the stock during the week.
+#: web/templates/look/plant/report.html
+msgid "Shipped"
+msgstr "Enviado"
+
+#. A heading over what was in stock at the end of the week. Lou quotes this
+#. heading in ""Left" is what the next week starts with." Use the same word
+#. there.
+#: web/templates/look/plant/report.html
+msgctxt "in stock"
+msgid "Left"
+msgstr "Queda"
+
+#. How many products left on the truck, and how many were ordered.
+#. {small} and {normal} go around words in small type. Put them around the same
+#. words.
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "{shipped} {small}of {ordered}{normal}"
+msgstr "{shipped} {small}de {ordered}{normal}"
+
+#: web/templates/look/plant/report.html
+msgid "Costs"
+msgstr "Costos"
+
+#. The name of a pair of buttons: costs for one week, or since week 1. Only a
+#. screen reader says it.
+#: web/templates/look/plant/report.html
+msgid "Costs shown"
+msgstr "Costos que se muestran"
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Costs for week {week}"
+msgstr "Costos de la semana {week}"
+
+#: web/templates/look/plant/report.html
+msgid "Costs since week 1"
+msgstr "Costos desde la semana 1"
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Next truck, week {week}"
+msgstr "Próximo camión, semana {week}"
+
+#. A heading. In the report it's what the customers ordered. In the rules it's
+#. what a player can order.
+#: web/templates/look/plant/report.html web/templates/look/rulebook.html
+msgid "Order"
+msgstr "Pedido"
+
+#: web/templates/look/plant/report.html
+msgid "Estimated order"
+msgstr "Pedido estimado"
+
+#. A heading over products that missed the last truck and must go on the next
+#. one.
+#: web/static/js/room-windows.js web/templates/look/plant/report.html
+msgid "Owed"
+msgstr "Atrasado"
+
+#: web/templates/look/plant/report.html
+msgid "In stock now"
+msgstr "Ya hay"
+
+#: web/templates/look/plant/report.html
+msgid "In stock"
+msgstr "Hay"
+
+#: web/templates/look/plant/report.html
+msgid "On order"
+msgstr "Por llegar"
+
+#: web/templates/look/plant/report.html
+msgid "Arrives"
+msgstr "Llega"
+
+#: web/templates/look/plant/report.html
+msgid "Amount"
+msgstr "Cantidad"
+
+#: web/templates/look/plant/report.html
+msgid "Nothing is on its way."
+msgstr "No hay nada en camino."
+
+#: web/templates/look/plant/report.html web/templates/look/plant/watch.html
+msgid "What happened"
+msgstr "Qué pasó"
+
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "The further along the road, the better the efficiency"
+msgstr "Mientras más adelante en la carretera, mejor la eficiencia"
+
+#. A picture of a road, with a truck for each company. The better the company
+#. does, the further along its truck is.
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "Position on the road"
+msgstr "Posición en la carretera"
+
+#: web/templates/look/plant/standings.html
+#, python-brace-format
+msgid "{count} more company"
+msgid_plural "{count} more companies"
+msgstr[0] "{count} empresa más"
+msgstr[1] "{count} empresas más"
+
+#: web/templates/look/plant/watch.html web/templates/look/plant/week_1.html
+msgid "Skip to week 2"
+msgstr "Saltar a la semana 2"
+
+#: web/templates/look/plant/watch.html
+#, python-brace-format
+msgid "Factory in week {week}"
+msgstr "La fábrica en la semana {week}"
+
+#: web/templates/look/plant/watch.html
+#, python-brace-format
+msgid "Week {week}, day by day"
+msgstr "Semana {week}, día a día"
+
+#: web/templates/look/plant/watch.html
+msgid "Skip to the report"
+msgstr "Saltar al reporte"
+
+#: web/templates/look/plant/week_1.html
+msgid "Back to the rules"
+msgstr "Volver a las reglas"
+
+#: web/templates/look/plant/week_1.html
+msgid "Start week 2"
+msgstr "Empezar la semana 2"
+
+#: web/templates/look/plant/week_1.html
+#, python-brace-format
+msgid "{worker}'s pace"
+msgstr "Ritmo de {worker}"
+
+#. A button. It checks the player's answer.
+#: web/templates/look/plant/week_1.html
+msgid "Check"
+msgstr "Comprobar"
+
+#: web/templates/look/plant/week_1.html
+msgid "Lou, the foreman"
+msgstr "Lou, al frente de la planta"
+
+#: web/templates/look/rulebook.html
+msgid "Rules of the game"
+msgstr "Reglas del juego"
+
+#: web/templates/look/rulebook.html
+msgid "The week"
+msgstr "La semana"
+
+#: web/templates/look/rulebook.html
+msgid "Parts and products"
+msgstr "Piezas y productos"
+
+#: web/templates/look/rulebook.html
+msgid "Machines"
+msgstr "Máquinas"
+
+#: web/templates/look/rulebook.html
+msgid "Workers"
+msgstr "Personal"
+
+#. A heading over the rules for what a player orders: raw material and parts.
+#: web/templates/look/rulebook.html
+msgid "Orders"
+msgstr "Pedidos"
+
+#: web/templates/look/rulebook.html
+msgid "The truck"
+msgstr "El camión"
+
+#: web/templates/look/rulebook.html
+msgid "What everything costs"
+msgstr "Lo que cuesta todo"
+
+#: web/templates/look/rulebook.html
+msgid "A worker's pace"
+msgstr "El ritmo de cada persona"
+
+#: web/templates/look/rulebook.html
+msgid ""
+"You run a factory that makes three products: X, Y and Z. These are its "
+"rules and its prices."
+msgstr ""
+"Diriges una fábrica que hace tres productos: X, Y y Z. Estas son sus "
+"reglas y sus precios."
+
+#: web/templates/look/rulebook.html
+msgid "Play week 1 with a guide"
+msgstr "Jugar la semana 1 con guía"
+
+#. {link} is the link "Play week 1 with a guide".
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{link} (needs JavaScript)"
+msgstr "{link} (necesita JavaScript)"
+
+#: web/templates/look/rulebook.html
+msgid "On this page"
+msgstr "En esta página"
+
+#: web/templates/look/rulebook.html
+msgid ""
+"You plan one week at a time: your budgets, your orders, and who works on "
+"which machine. Then the week is run and you get a report. Week 1 has been"
+" played for you, so your first plan is for week 2."
+msgstr ""
+"Planeas una semana a la vez: tus presupuestos, tus pedidos y quién "
+"trabaja en cada máquina. Luego la semana se simula y recibes un reporte. "
+"La semana 1 ya está jugada, así que tu primer plan es para la semana 2."
+
+#. {bold} and {plain} go around words in bold type. Put them around the same
+#. words.
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"{bold}In a class,{plain} you send your plan, and you can take it back "
+"until the week is run. Your teacher runs the week for everyone and sends "
+"the results back. If you don't send a plan, your plant either repeats the"
+" week before with no new orders or stands idle. Your teacher chooses "
+"which."
+msgstr ""
+"{bold}En una clase,{plain} envías tu plan y puedes retirarlo hasta que se"
+" simule la semana. Tu docente simula la semana para toda la clase y envía"
+" los resultados. Si no envías un plan, tu planta repite la semana "
+"anterior sin pedidos nuevos o se queda parada. Tu docente elige cuál de "
+"las dos."
+
+#. {bold} and {plain} go around words in bold type. Put them around the same
+#. words.
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"{bold}Alone,{plain} the week runs when you press the button, and its "
+"report opens at once."
+msgstr ""
+"{bold}En solitario,{plain} la semana se simula cuando presionas el botón,"
+" y su reporte se abre enseguida."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"The plan sheet only points out a box it can't use. Leaving a worker off "
+"the plan, or naming one who won't show up, gets no warning."
+msgstr ""
+"La hoja del plan solo señala las casillas que no puede usar. No avisa si "
+"dejas a alguien fuera del plan o si pones a alguien que no va a venir."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"The part department makes parts from raw material. The assembly "
+"department makes products from parts. The standard rate is how many a "
+"worker of standard pace makes in an hour."
+msgstr ""
+"El departamento de piezas hace piezas con materia prima. El departamento "
+"de ensamblaje hace productos con piezas. La tasa estándar es cuánto hace "
+"en una hora una persona de ritmo estándar."
+
+#: web/templates/look/rulebook.html
+msgid "Standard rate"
+msgstr "Tasa estándar"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} unit"
+msgid_plural "{count} units"
+msgstr[0] "{count} unidad"
+msgstr[1] "{count} unidades"
+
+#: web/static/js/worker-windows.js web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} an hour"
+msgid_plural "{count} an hour"
+msgstr[0] "{count} por hora"
+msgstr[1] "{count} por hora"
+
+#: web/templates/look/rulebook.html
+msgid "Made from"
+msgstr "Se hace con"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Assembly can use the parts in stock, the parts that arrive that week, and"
+" {percent}% of the good parts made that week."
+msgstr ""
+"El ensamblaje puede usar las piezas en inventario, las que llegan esa "
+"semana y el {percent}% de las piezas buenas que se hacen esa semana."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Some of what each machine makes is rejected. Rejects use up material too."
+" A higher quality budget lowers the share that is rejected, up to a "
+"point."
+msgstr ""
+"Una parte de lo que hace cada máquina se rechaza. Los rechazos también "
+"gastan material. Un presupuesto de calidad más alto baja la parte "
+"rechazada, hasta cierto punto."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"When raw material or a part runs short, every machine that needs it loses"
+" the same share of its hours."
+msgstr ""
+"Cuando falta materia prima o una pieza, todas las máquinas que la "
+"necesitan pierden la misma proporción de sus horas."
+
+#. {machines} is a count, such as "4 machines".
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "There are {machines} for parts and {count} for assembly."
+msgid_plural "There are {machines} for parts and {count} for assembly."
+msgstr[0] "Hay {machines} para piezas y {count} para ensamblaje."
+msgstr[1] "Hay {machines} para piezas y {count} para ensamblaje."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} machine"
+msgid_plural "{count} machines"
+msgstr[0] "{count} máquina"
+msgstr[1] "{count} máquinas"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Each one gets a worker, something to make, and its hours for the week: "
+"{least} to {most}, or 0 to leave it off."
+msgstr ""
+"A cada una le asignas una persona, algo que hacer y sus horas de la "
+"semana: de {least} a {most}, o 0 para dejarla apagada."
+
+#: web/templates/look/rulebook.html
+msgid "Set-up"
+msgstr "Preparación"
+
+#: web/templates/look/rulebook.html
+msgid ""
+"A machine that changes to another product, or to another part, loses some"
+" of its hours first."
+msgstr ""
+"Una máquina que cambia a otro producto, o a otra pieza, pierde primero "
+"algunas de sus horas."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"The change takes {count} hour for X or X', {y} for Y or Y' and {z} for Z "
+"or Z'."
+msgid_plural ""
+"The change takes {count} hours for X or X', {y} for Y or Y' and {z} for Z"
+" or Z'."
+msgstr[0] ""
+"El cambio toma {count} hora para X o X', {y} para Y o Y' y {z} para Z o "
+"Z'."
+msgstr[1] ""
+"El cambio toma {count} horas para X o X', {y} para Y o Y' y {z} para Z o "
+"Z'."
+
+#: web/templates/look/rulebook.html
+msgid "Breakdowns"
+msgstr "Averías"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"A machine can break down. It then loses {percent}% of its scheduled hours"
+" that week, and the repair costs money. How the maintenance budget worked"
+" in the original isn't known."
+msgstr ""
+"Una máquina puede averiarse. Entonces pierde el {percent}% de sus horas "
+"programadas de esa semana, y la reparación cuesta dinero. No se sabe cómo"
+" funcionaba el presupuesto de mantenimiento en el juego original."
+
+#: web/templates/look/rulebook.html
+msgid "Productive hours"
+msgstr "Horas productivas"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"{productive_hours} on the report are the hours a machine really ran: its "
+"scheduled hours, less set-up, breakdowns and time lost to missing "
+"material."
+msgstr ""
+"{productive_hours} son, en el reporte, las horas que una máquina trabajó "
+"de verdad: sus horas programadas menos la preparación, las averías y el "
+"tiempo perdido por falta de material."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Workers go by number, and a number is the same person in every company. "
+"Workers 1 to {last} are with you from the start."
+msgstr ""
+"Cada persona tiene un número, y el mismo número es la misma persona en "
+"todas las empresas. Las personas del 1 al {last} están contigo desde el "
+"principio."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Put a number from {first} to {last} on a machine. That worker is hired "
+"and works that same week."
+msgstr ""
+"Pon un número del {first} al {last} en una máquina. Contratas a esa "
+"persona y trabaja esa misma semana."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"A worker in training still works that week. Training raises their pace "
+"from the next week on, up to a point."
+msgstr ""
+"Quien entrena también trabaja esa semana. El entrenamiento sube su ritmo "
+"a partir de la semana siguiente, hasta cierto punto."
+
+#: web/templates/look/rulebook.html
+msgid "Time off"
+msgstr "Semanas libres"
+
+#: web/templates/look/rulebook.html
+msgid ""
+"A worker who isn't on any machine, or whose machine has 0 hours, is off "
+"that week."
+msgstr ""
+"Quien no está en ninguna máquina, o está en una con 0 horas, tiene esa "
+"semana libre."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"After {count} week off in a row they leave for good and can't be hired "
+"again."
+msgid_plural ""
+"After {count} weeks off in a row they leave for good and can't be hired "
+"again."
+msgstr[0] ""
+"Después de {count} semana libre se va para siempre y no puedes volver a "
+"contratar a esa persona."
+msgstr[1] ""
+"Después de {count} semanas libres seguidas se va para siempre y no puedes"
+" volver a contratar a esa persona."
+
+#: web/templates/look/rulebook.html
+msgid "No-shows"
+msgstr "Ausencias"
+
+#: web/templates/look/rulebook.html
+msgid ""
+"A machine stands empty if its worker has left or doesn't exist. If a "
+"worker is on two machines, both stand empty and the worker is off that "
+"week."
+msgstr ""
+"Una máquina queda vacía si su número es de alguien que ya se fue o que no"
+" existe. Si una persona está en dos máquinas, las dos quedan vacías y esa"
+" persona tiene la semana libre."
+
+#: web/templates/look/rulebook.html
+msgid "Arrives after"
+msgstr "Llega después de"
+
+#: web/templates/look/rulebook.html
+msgid "Raw material, regular"
+msgstr "Materia prima, normal"
+
+#: web/templates/look/rulebook.html
+msgid "Raw material, expedited"
+msgstr "Materia prima, urgente"
+
+#: web/templates/look/rulebook.html
+msgid "Finished parts"
+msgstr "Piezas terminadas"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"An order is ready to use at the start of the week it arrives. A regular "
+"order for raw material placed in week 5 can be used in week {week}."
+msgstr ""
+"Un pedido se puede usar desde el principio de la semana en que llega. Un "
+"pedido normal de materia prima hecho en la semana 5 se puede usar en la "
+"semana {week}."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"The truck leaves every {count} week, at the end of weeks {first}, "
+"{second}, {third} and so on."
+msgid_plural ""
+"The truck leaves every {count} weeks, at the end of weeks {first}, "
+"{second}, {third} and so on."
+msgstr[0] ""
+"El camión sale cada {count} semana, al final de las semanas {first}, "
+"{second}, {third}, etc."
+msgstr[1] ""
+"El camión sale cada {count} semanas, al final de las semanas {first}, "
+"{second}, {third}, etc."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"It takes what customers ordered, as far as you have it, and that includes"
+" products made that same week."
+msgstr ""
+"Se lleva lo que pidieron los clientes, hasta donde alcance lo que tienes,"
+" incluidos los productos hechos esa misma semana."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"What you can't deliver is late. You pay for each late product, and it's "
+"added to the next truck's order. A product that misses that truck too is "
+"paid for again."
+msgstr ""
+"Lo que no puedes entregar queda atrasado. Pagas por cada producto "
+"atrasado y se suma al pedido del próximo camión. Si un producto tampoco "
+"sale en ese camión, lo pagas otra vez."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Until the truck leaves, the report gives an estimate of the order. It's "
+"worked out again every week, and it usually gets closer as the truck gets"
+" nearer. The real order is on the report for the week the truck leaves. "
+"Every company in a game gets the same orders and the same estimates."
+msgstr ""
+"Hasta que sale el camión, el reporte da una estimación del pedido. Se "
+"calcula de nuevo cada semana y suele acercarse más a medida que se acerca"
+" el camión. El pedido real está en el reporte de la semana en que sale el"
+" camión. Todas las empresas de un juego reciben los mismos pedidos y las "
+"mismas estimaciones."
+
+#: web/templates/look/rulebook.html
+msgid "Cost of each"
+msgstr "Costo de cada uno"
+
+#: web/templates/look/rulebook.html
+msgid "Bought part (X', Y', Z'), when used"
+msgstr "Pieza comprada (X', Y', Z'), al usarla"
+
+#: web/templates/look/rulebook.html
+msgid "Part in stock at the end of a week"
+msgstr "Pieza en inventario al final de una semana"
+
+#: web/templates/look/rulebook.html
+msgid "Product in stock at the end of a week"
+msgstr "Producto en inventario al final de una semana"
+
+#: web/templates/look/rulebook.html
+msgid "Late product"
+msgstr "Producto atrasado"
+
+#: web/templates/look/rulebook.html
+msgctxt "what a cost is for"
+msgid "For"
+msgstr "Por"
+
+#: web/templates/look/rulebook.html
+msgid "Work, each hour"
+msgstr "Trabajo, cada hora"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "Work above {count} hour a week, each hour"
+msgid_plural "Work above {count} hours a week, each hour"
+msgstr[0] "Trabajo por encima de {count} hora a la semana, cada hora"
+msgstr[1] "Trabajo por encima de {count} horas a la semana, cada hora"
+
+#. {price} is an amount such as "$12.00".
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{price}, or {count} time as much"
+msgid_plural "{price}, or {count} times as much"
+msgstr[0] "{price}, o {count} vez lo normal"
+msgstr[1] "{price}, o {count} veces lo normal"
+
+#: web/templates/look/rulebook.html
+msgid "A machine, each hour"
+msgstr "Una máquina, cada hora"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "Assembly machine {number}, each hour"
+msgstr "Máquina de ensamblaje {number}, cada hora"
+
+#: web/templates/look/rulebook.html
+msgid "Set-up, each hour"
+msgstr "Preparación, cada hora"
+
+#: web/templates/look/rulebook.html
+msgid "A repair"
+msgstr "Una reparación"
+
+#: web/templates/look/rulebook.html
+msgid "Raw material used, each unit"
+msgstr "Materia prima usada, cada unidad"
+
+#: web/templates/look/rulebook.html
+msgid "Raw material in stock at the end of a week, each unit"
+msgstr "Materia prima en inventario al final de una semana, cada unidad"
+
+#: web/templates/look/rulebook.html
+msgid "An order for raw material, regular or expedited"
+msgstr "Un pedido de materia prima, normal o urgente"
+
+#: web/templates/look/rulebook.html
+msgid "An order for finished parts, each kind"
+msgstr "Un pedido de piezas terminadas, cada tipo"
+
+#: web/templates/look/rulebook.html
+msgid "Hiring a worker"
+msgstr "Contratar a una persona"
+
+#: web/templates/look/rulebook.html
+msgid "A week of training, each worker"
+msgstr "Una semana de entrenamiento, cada persona"
+
+#: web/templates/look/rulebook.html
+msgid "A worker off for the week"
+msgstr "Una persona con la semana libre"
+
+#: web/templates/look/rulebook.html
+msgid "A worker who leaves for good, instead of that week off"
+msgstr "Una persona que se va para siempre, en vez de esa semana libre"
+
+#: web/templates/look/rulebook.html
+msgid "Fixed costs, each week"
+msgstr "Costos fijos, cada semana"
+
+#: web/templates/look/rulebook.html
+msgid "Quality and maintenance"
+msgstr "Calidad y mantenimiento"
+
+#: web/templates/look/rulebook.html
+msgid "What you budget"
+msgstr "Lo que presupuestes"
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Work and machines are paid by the scheduled hour, even when a machine "
+"loses some of those hours. Set-up comes on top."
+msgstr ""
+"El trabajo y las máquinas se pagan por hora programada, aunque una "
+"máquina pierda algunas de esas horas. La preparación se paga aparte."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Efficiency is what your output should have cost, divided by what it did "
+"cost."
+msgstr ""
+"La eficiencia es lo que debió costar tu producción dividido entre lo que "
+"costó."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Efficiency = standard cost of the good products you made ÷ everything you"
+" spent"
+msgstr ""
+"Eficiencia = costo estándar de los productos buenos que hiciste ÷ todo lo"
+" que gastaste"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"The standard cost is a fixed amount for each good product: {x} for X, {y}"
+" for Y and {z} for Z. It counts in the week the product is made."
+msgstr ""
+"El costo estándar es una cantidad fija por cada producto bueno: {x} por "
+"X, {y} por Y y {z} por Z. Cuenta en la semana en que se hace el producto."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"The report gives the figure for the week and the figure since week 1. The"
+" standings use the one since week 1: all the standard cost so far, "
+"divided by all the spending so far."
+msgstr ""
+"El reporte da la cifra de la semana y la cifra desde la semana 1. Las "
+"posiciones usan la cifra desde la semana 1: todo el costo estándar hasta "
+"ahora dividido entre todo el gasto hasta ahora."
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Workers differ in pace. A worker's real pace isn't shown anywhere, "
+"because finding it out is part of the game. It can be worked out from a "
+"report."
+msgstr ""
+"No todas las personas tienen el mismo ritmo. El ritmo real de cada una no"
+" aparece en ninguna parte, porque descubrirlo es parte del juego. Se "
+"puede calcular con un reporte."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Here is an example. The worker and the report are made up. Say the report"
+" shows worker 50 on part Y', with {hours}, a production of {made} and "
+"{rejects}."
+msgstr ""
+"Aquí tienes un ejemplo. La persona y el reporte son inventados. Digamos "
+"que el reporte muestra a la persona 50 en la pieza Y', con {hours}, una "
+"producción de {made} y {rejects}."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} productive hour"
+msgid_plural "{count} productive hours"
+msgstr[0] "{count} hora productiva"
+msgstr[1] "{count} horas productivas"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} reject"
+msgid_plural "{count} rejects"
+msgstr[0] "{count} rechazo"
+msgstr[1] "{count} rechazos"
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Production counts only the good parts, so add the rejects: {made} + "
+"{rejected} = {count} part."
+msgid_plural ""
+"Production counts only the good parts, so add the rejects: {made} + "
+"{rejected} = {count} parts."
+msgstr[0] ""
+"La producción solo cuenta las piezas buenas, así que suma los rechazos: "
+"{made} + {rejected} = {count} pieza."
+msgstr[1] ""
+"La producción solo cuenta las piezas buenas, así que suma los rechazos: "
+"{made} + {rejected} = {count} piezas."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "Divide by the productive hours: {total} ÷ {hours} = {count} part an hour."
+msgid_plural "Divide by the productive hours: {total} ÷ {hours} = {count} parts an hour."
+msgstr[0] ""
+"Divide entre las horas productivas: {total} ÷ {hours} = {count} pieza por"
+" hora."
+msgstr[1] ""
+"Divide entre las horas productivas: {total} ÷ {hours} = {count} piezas "
+"por hora."
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Divide by the standard rate for Y': {rate} ÷ {standard} = {percent}% of "
+"standard pace."
+msgstr ""
+"Divide entre la tasa estándar de Y': {rate} ÷ {standard} = {percent}% del"
+" ritmo estándar."
+
+#: web/templates/look/server_problem.html
+msgid "Something went wrong"
+msgstr "Algo falló"
+
+#: web/templates/look/server_problem.html
+msgid ""
+"The site couldn't do that. Go back and try again. If it keeps happening, "
+"tell whoever runs this site."
+msgstr ""
+"El sitio no pudo hacer eso. Vuelve atrás e inténtalo de nuevo. Si sigue "
+"pasando, avisa a quien administra este sitio."
+
+#: web/templates/look/teacher/before_winners.html
+msgid "Show the winners?"
+msgstr "¿Mostrar el podio?"
+
+#: web/templates/look/teacher/before_winners.html
+msgid ""
+"Your class rule is that students see only their own place. The next page "
+"shows everyone who can see this screen which companies came first, second"
+" and third, with their efficiency. It doesn't show students' names."
+msgstr ""
+"Según las reglas de tu clase, cada estudiante ve solo su propio lugar. La"
+" página siguiente muestra a quien pueda ver esta pantalla qué empresas "
+"quedaron en primer, segundo y tercer lugar, con su eficiencia. No muestra"
+" nombres de estudiantes."
+
+#: web/templates/look/teacher/before_winners.html
+msgid "Show the winners"
+msgstr "Mostrar el podio"
+
+#: web/templates/look/teacher/before_winners.html
+msgid "Go back"
+msgstr "Volver"
+
+#: web/templates/look/teacher/layout.html
+msgid "Teacher's page"
+msgstr "Página de docente"
+
+#: web/templates/look/teacher/layout.html
+msgid "This week"
+msgstr "Esta semana"
+
+#. "Class" is a group of students with a teacher.
+#: web/templates/look/teacher/layout.html web/templates/look/teacher/rules.html
+msgid "Class rules"
+msgstr "Reglas de la clase"
+
+#: web/templates/look/teacher/parts.html
+msgid "Look back at a week"
+msgstr "Ver otra vez una semana"
+
+#. A heading over the plans that the teacher has received.
+#: web/templates/look/teacher/racks.html
+msgctxt "plans"
+msgid "In"
+msgstr "Recibidos"
+
+#. A heading over the students whose plans haven't been received.
+#: web/templates/look/teacher/racks.html
+msgid "Not in yet"
+msgstr "Por recibir"
+
+#: web/templates/look/teacher/racks.html
+msgid "The reminder is copied. Paste it in a message to everyone in this rack."
+msgstr ""
+"El aviso está copiado. Pégalo en un mensaje para las personas de esta "
+"lista."
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Remind {count}"
+msgid_plural "Remind all {count}"
+msgstr[0] "Avisar a {count}"
+msgstr[1] "Avisar a {count}"
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "See plan from {student}"
+msgstr "Ver el plan de {student}"
+
+#: web/templates/look/teacher/racks.html
+msgid "See plan"
+msgstr "Ver plan"
+
+#: web/templates/look/teacher/racks.html
+msgid "Remind"
+msgstr "Avisar"
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Remind {student}"
+msgstr "Avisar a {student}"
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "The reminder for {student} is copied. Paste it in a message to them."
+msgstr "El aviso para {student} está copiado. Pégalo en un mensaje."
+
+#: web/templates/look/teacher/racks.html
+msgid "Pick a card to see more about a student."
+msgstr "Elige una tarjeta para ver más sobre alguien."
+
+#. "In" means that the teacher has received the plan.
+#. {time} is when it was received: a day and a time, such as "Thu 5:00 pm".
+#. {company} is a company's name, which a student made up.
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{company}, in {time}"
+msgstr "{company}, enviado: {time}"
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Truck forecast {percent}% full."
+msgstr "Pronóstico del camión: {percent}% de su carga."
+
+#. {hours} is "320 hours". {in_training} is "2 in training" or "nobody in
+#. training".
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{hours}, {in_training}."
+msgstr "{hours}, {in_training}."
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{count} hour"
+msgid_plural "{count} hours"
+msgstr[0] "{count} hora"
+msgstr[1] "{count} horas"
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{count} in training"
+msgid_plural "{count} in training"
+msgstr[0] "{count} en entrenamiento"
+msgstr[1] "{count} en entrenamiento"
+
+#: web/templates/look/teacher/racks.html
+msgid "nobody in training"
+msgstr "nadie en entrenamiento"
+
+#: web/templates/look/teacher/racks.html
+msgid "Copy a reminder"
+msgstr "Copiar un aviso"
+
+#: web/templates/look/teacher/racks.html
+msgid "The list changed while you were deciding. Here is the new one."
+msgstr "La lista cambió mientras decidías. Aquí está la nueva."
+
+#. Ends a list of students: {number} more who aren't shown.
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "and {number} more"
+msgstr "y {number} más"
+
+#. {company} is a company's name, which a student made up.
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "If you run week {week} now, what should {company} do?"
+msgstr "Si simulas la semana {week} ahora, ¿qué debe hacer {company}?"
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "If you run week {week} now, what should their plants do?"
+msgstr "Si simulas la semana {week} ahora, ¿qué deben hacer sus plantas?"
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Same jobs, hours and budgets as week {week}. No new orders."
+msgstr ""
+"Las mismas tareas, horas y presupuestos que en la semana {week}. Ningún "
+"pedido nuevo."
+
+#: web/templates/look/teacher/racks.html
+msgid "Leave the plants idle"
+msgstr "Dejar las plantas paradas"
+
+#: web/templates/look/teacher/racks.html
+msgid "Nobody works. Fixed costs and truck fines still count."
+msgstr "Nadie trabaja. Los costos fijos y las multas del camión siguen contando."
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Wait for {student}"
+msgstr "Esperar a {student}"
+
+#: web/templates/look/teacher/racks.html
+msgid "Wait for them"
+msgstr "Esperar"
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Run week {week} anyway"
+msgstr "Simular la semana {week} de todos modos"
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{student} will see which one you picked in the week {week} report."
+msgstr "{student} verá lo que elegiste en el reporte de la semana {week}."
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "They will see which one you picked in the week {week} report."
+msgstr "Verán lo que elegiste en el reporte de la semana {week}."
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "Running week {week}"
+msgstr "Simulando la semana {week}"
+
+#: web/templates/look/teacher/results.html
+msgid "Plans are locked"
+msgstr "Los planes están cerrados"
+
+#. The week has been worked out for this company.
+#: web/templates/look/teacher/results.html
+msgid "Done"
+msgstr "Listo"
+
+#: web/templates/look/teacher/results.html
+msgid "Every company faces the same orders."
+msgstr "Todas las empresas reciben los mismos pedidos."
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "Week {week} results"
+msgstr "Resultados de la semana {week}"
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "Week {week} is ready to send"
+msgstr "La semana {week} está lista para enviarse"
+
+#: web/templates/look/teacher/results.html
+msgid "Undo this run"
+msgstr "Deshacer esta simulación"
+
+#: web/templates/look/teacher/results.html
+msgid "Send the last results"
+msgstr "Enviar los últimos resultados"
+
+#: web/templates/look/teacher/results.html
+msgid "Send results to students"
+msgstr "Enviar los resultados a la clase"
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "Results of week {week}"
+msgstr "Resultados de la semana {week}"
+
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
+#: web/static/js/floor-rooms.js web/static/js/watch.js
+#: web/templates/look/teacher/results.html
+msgid "Truck"
+msgstr "Camión"
+
+#: web/templates/look/teacher/results.html
+msgid "Spent"
+msgstr "Gasto"
+
+#. "Class" is a group of students with a teacher.
+#: web/templates/look/teacher/results.html
+msgid "Worth raising in class"
+msgstr "Vale la pena comentarlo en clase"
+
+#. {student} is a student's name.
+#. {company} is a company's name, which a student made up.
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "{student}, {company}"
+msgstr "{student}, {company}"
+
+#. A heading over a list of all the companies.
+#: web/templates/look/teacher/results.html
+msgid "Everyone"
+msgstr "Toda la clase"
+
+#: web/templates/look/teacher/rules.html
+msgid "Save"
+msgstr "Guardar"
+
+#: web/templates/look/teacher/rules.html
+msgid "The game is over, so its rules can't be changed."
+msgstr "El juego ya terminó, así que no se pueden cambiar sus reglas."
+
+#: web/templates/look/teacher/rules.html
+msgid "These change how the class plays. The simulation stays the same."
+msgstr "Estas reglas cambian cómo juega la clase. La simulación sigue igual."
+
+#: web/templates/look/teacher/rules.html
+msgid "Who sees the standings"
+msgstr "Quién ve las posiciones"
+
+#: web/templates/look/teacher/rules.html
+msgid "When plans are due"
+msgstr "Plazo para los planes"
+
+#: web/templates/look/teacher/rules.html
+msgid "No set time"
+msgstr "Sin plazo fijo"
+
+#: web/templates/look/teacher/rules.html
+msgid "Every week"
+msgstr "Cada semana"
+
+#. The day of the week when plans are due.
+#: web/templates/look/teacher/rules.html
+msgid "Day"
+msgstr "Día"
+
+#. The time of day when plans are due.
+#: web/templates/look/teacher/rules.html
+msgid "Time"
+msgstr "Hora"
+
+#: web/templates/look/teacher/rules.html
+msgid "Time zone"
+msgstr "Zona horaria"
+
+#. {time} is a day and a time, such as "Thursday at 5:00 pm" or "Thu 5:00 pm".
+#: web/templates/look/teacher/rules.html
+#, python-brace-format
+msgid "Next: {time}."
+msgstr "Próximo plazo: {time}."
+
+#: web/templates/look/teacher/rules.html
+msgid "You run each week when you're ready."
+msgstr "Tú simulas cada semana cuando quieras."
+
+#: web/templates/look/teacher/rules.html
+msgid "When a plan is missing at the due time"
+msgstr "Cuando falta un plan al vencer el plazo"
+
+#: web/templates/look/teacher/rules.html
+msgid "When the week runs"
+msgstr "Cuándo se simula la semana"
+
+#: web/templates/look/teacher/rules.html
+msgid "Planning help"
+msgstr "Ayuda para planear"
+
+#: web/templates/look/teacher/rules.html
+msgid "How fast each worker is"
+msgstr "El ritmo de cada persona"
+
+#: web/templates/look/teacher/rules.html
+msgid "How students see the plant"
+msgstr "Cómo ve la planta cada estudiante"
+
+#: web/templates/look/teacher/standings.html
+msgid ""
+"Every link still works. Students can look back at every week, but nothing"
+" can be changed."
+msgstr ""
+"Todos los enlaces siguen funcionando. La clase puede ver otra vez cada "
+"semana, pero no se puede cambiar nada."
+
+#: web/templates/look/teacher/standings.html
+msgid "Show the winners on the big screen"
+msgstr "Mostrar el podio en la pantalla grande"
+
+#: web/templates/look/teacher/standings.html
+msgid "Download results"
+msgstr "Descargar resultados"
+
+#: web/templates/look/teacher/standings.html
+msgid "Start a new class"
+msgstr "Empezar una clase nueva"
+
+#: web/templates/look/teacher/standings.html
+msgid "Last truck"
+msgstr "Último camión"
+
+#: web/templates/look/teacher/standings.html
+#, python-brace-format
+msgid "{percent}% full"
+msgstr "{percent}% de su carga"
+
+#: web/templates/look/teacher/standings.html
+msgid "Pick a company above to highlight it"
+msgstr "Elige una empresa arriba para resaltarla"
+
+#: web/templates/look/teacher/students.html
+msgid "Save this page's link"
+msgstr "Guarda el enlace de esta página"
+
+#: web/templates/look/teacher/students.html
+msgid ""
+"It's the only way back to this page, so bookmark it or keep it somewhere "
+"safe. If you lose it, whoever runs this site can look it up."
+msgstr ""
+"Es la única forma de volver a esta página. Agrégala a tus favoritos o "
+"guárdala en un lugar seguro. Si la pierdes, quien administra este sitio "
+"puede buscarla."
+
+#: web/templates/look/teacher/students.html
+msgid "The link to this page is copied."
+msgstr "El enlace de esta página está copiado."
+
+#: web/templates/look/teacher/students.html
+msgid "Copy link"
+msgstr "Copiar enlace"
+
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid "{count} in the class"
+msgid_plural "{count} in the class"
+msgstr[0] "{count} en la clase"
+msgstr[1] "{count} en la clase"
+
+#: web/templates/look/teacher/students.html
+msgid ""
+"Each student gets a private link to their own plant. Nobody else in the "
+"class can open it."
+msgstr ""
+"Cada estudiante recibe un enlace privado a su propia planta. Nadie más de"
+" la clase puede abrirla."
+
+#: web/templates/look/teacher/students.html
+msgid "Copy all links"
+msgstr "Copiar todos los enlaces"
+
+#: web/templates/look/teacher/students.html
+msgid "Every name and link"
+msgstr "Todos los nombres y enlaces"
+
+#: web/templates/look/teacher/students.html
+msgid "Student"
+msgstr "Estudiante"
+
+#: web/templates/look/teacher/students.html
+msgid "Private link"
+msgstr "Enlace privado"
+
+#: web/templates/look/teacher/students.html
+msgid "Last visit"
+msgstr "Última visita"
+
+#. A heading over the buttons that change a student's link. Only a screen
+#. reader says it.
+#: web/templates/look/teacher/students.html
+msgid "Change"
+msgstr "Cambiar"
+
+#: web/templates/look/teacher/students.html
+msgid "No company name"
+msgstr "Empresa sin nombre"
+
+#: web/templates/look/teacher/students.html
+msgid "They pick a name on first visit"
+msgstr "Lo elige en su primera visita"
+
+#: web/templates/look/teacher/students.html
+msgid "This link is new. The old one has stopped working."
+msgstr "Este enlace es nuevo. El anterior ya no funciona."
+
+#. Under "Last visit": the student hasn't opened the game yet.
+#: web/templates/look/teacher/students.html
+msgid "Not yet"
+msgstr "Todavía no"
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid "The link for {student} is copied."
+msgstr "El enlace de {student} está copiado."
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid "Copy link for {student}"
+msgstr "Copiar el enlace de {student}"
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid "Replace link for {student}"
+msgstr "Cambiar el enlace de {student}"
+
+#: web/templates/look/teacher/students.html
+msgid "Replace link"
+msgstr "Cambiar enlace"
+
+#: web/templates/look/teacher/students.html
+msgid "Replace this link?"
+msgstr "¿Cambiar este enlace?"
+
+#. {student} is a student's name.
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid ""
+"{student} gets a new link, and the old link stops working at once. "
+"Nothing else about their plant changes."
+msgstr ""
+"{student} recibe un enlace nuevo y el anterior deja de funcionar "
+"enseguida. Nada más cambia en su planta."
+
+#: web/templates/look/teacher/students.html
+msgid "Keep the old link"
+msgstr "Dejar el enlace anterior"
+
+#: web/templates/look/teacher/students.html
+msgid "Add students"
+msgstr "Agregar estudiantes"
+
+#: web/templates/look/teacher/students.html
+msgid "You can add students until the class plays its first week together."
+msgstr ""
+"Puedes agregar estudiantes hasta que la clase juegue su primera semana en"
+" conjunto."
+
+#: web/templates/look/teacher/students.html
+msgid "New students"
+msgstr "Estudiantes nuevos"
+
+#: web/templates/look/teacher/students.html
+msgid "Add to the class"
+msgstr "Agregar a la clase"
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Week {week} is back with the class."
+msgstr "La clase ya tiene la semana {week}."
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Every student can see their own report, and week {week} is open."
+msgstr "Cada estudiante puede ver su reporte, y la semana {week} está abierta."
+
+#: web/templates/look/teacher/week.html
+msgid "See standings"
+msgstr "Ver posiciones"
+
+#: web/templates/look/teacher/week.html
+msgid "Run the week"
+msgstr "Simular la semana"
+
+#. {new_line} starts a new line.
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Run{new_line}week {week}"
+msgstr "Simular{new_line}sem. {week}"
+
+#: web/templates/look/teacher/week.html
+msgid "Run it without any plans"
+msgstr "Simular sin ningún plan"
+
+#. "In" means that the teacher has received the plan.
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "{sent} of {count} in"
+msgid_plural "{sent} of {count} in"
+msgstr[0] "{sent} de {count} recibido"
+msgstr[1] "{sent} de {count} recibidos"
+
+#: web/templates/look/teacher/week.html
+msgid "Reminder"
+msgstr "Aviso"
+
+#: web/templates/look/teacher/week.html
+msgid "Plans so far"
+msgstr "Planes hasta ahora"
+
+#: web/templates/look/teacher/week.html
+msgid "Weakest truck forecast first."
+msgstr "Primero, el peor pronóstico de camión."
+
+#: web/templates/look/teacher/week.html
+msgid "Only you can see these"
+msgstr "Solo tú puedes ver esto"
+
+#: web/templates/look/teacher/week.html
+msgid "Truck forecast"
+msgstr "Camión"
+
+#. A narrow heading over how much raw material each company ordered.
+#: web/templates/look/teacher/week.html
+msgid "Raw ordered"
+msgstr "Materia prima"
+
+#. A narrow heading over the money each company spends on quality checks.
+#: web/templates/look/teacher/week.html
+msgid "Quality"
+msgstr "Calidad"
+
+#. A narrow heading over what the teacher should look at, such as a truck that
+#. will leave far short.
+#: web/templates/look/teacher/week.html
+msgid "Heads-up"
+msgstr "Alertas"
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Show only the weakest {number}"
+msgstr "Mostrar solo los {number} peores"
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Show {count} plan"
+msgid_plural "Show all {count} plans"
+msgstr[0] "Mostrar {count} plan"
+msgstr[1] "Mostrar los {count} planes"
+
+#: web/templates/look/teacher/winners.html
+msgid "Winners"
+msgstr "Podio"
+
+#. A button on the winners' screen.
+#: web/static/js/winners.js web/templates/look/teacher/winners.html
+msgid "Full screen"
+msgstr "Pantalla completa"
+
+#. A button that closes the winners' screen.
+#: web/templates/look/teacher/winners.html
+msgid "Leave"
+msgstr "Salir"
+
+#: web/templates/look/teacher/winners.html
+#, python-brace-format
+msgid "{count} company"
+msgid_plural "{count} companies"
+msgstr[0] "{count} empresa"
+msgstr[1] "{count} empresas"
+
+#: web/templates/look/too_much.html
+msgid "That was too much"
+msgstr "Eso fue demasiado"
+
+#: web/templates/look/too_much.html
+msgid ""
+"The site couldn't take what was sent, because it was too long. Nothing "
+"was changed. Go back and make it shorter."
+msgstr ""
+"El sitio no pudo recibir lo que enviaste porque era demasiado largo. No "
+"se cambió nada. Vuelve atrás y hazlo más corto."
+
+#: web/static/js/both-views.js
+msgid "The site can't be reached, so the view wasn't changed. Press it again."
+msgstr ""
+"No hay conexión con el sitio, así que la vista no cambió. Presiona otra "
+"vez."
+
+#: web/static/js/both-views.js
+msgid "The site can't be reached, so the language wasn't changed. Press it again."
+msgstr ""
+"No hay conexión con el sitio, así que el idioma no cambió. Presiona otra "
+"vez."
+
+#: web/static/js/both-views.js
+msgid "Your last change isn't saved, so the view wasn't changed."
+msgstr "Tu último cambio no está guardado, así que la vista no cambió."
+
+#: web/static/js/both-views.js
+msgid "Your last change isn't saved, so the language wasn't changed."
+msgstr "Tu último cambio no está guardado, así que el idioma no cambió."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/carrying.js
+#, python-brace-format
+msgid ""
+"{name} picked up from {place}. Choose another machine, or press Escape to"
+" put them back."
+msgstr ""
+"{name} sale de la {place}. Elige otra máquina, o presiona Escape para "
+"dejar todo como estaba."
+
+#: web/static/js/carrying.js
+#, python-brace-format
+msgid ""
+"{name} picked up from the gate. Choose a machine, or press Escape to put "
+"them back."
+msgstr ""
+"{name} sale de la puerta. Elige una máquina, o presiona Escape para dejar"
+" todo como estaba."
+
+#: web/static/js/carrying.js
+#, python-brace-format
+msgid "{name} is back where they were."
+msgstr "{name} vuelve a su lugar."
+
+#: web/static/js/chart.js
+msgid "Efficiency by week. The table below has the same numbers."
+msgstr "Eficiencia por semana. La tabla de abajo tiene las mismas cifras."
+
+#: web/static/js/copying.js
+msgid ""
+"Your browser didn't allow copying. The text is selected, so copy it "
+"yourself."
+msgstr "Tu navegador no permitió copiar. El texto está seleccionado: cópialo tú."
+
+#: web/static/js/files-waiting.js
+#, python-brace-format
+msgid "{name}'s file isn't saved, so the plan wasn't sent."
+msgstr "La ficha de {name} no está guardada, así que el plan no se envió."
+
+#: web/static/js/files-waiting.js
+#, python-brace-format
+msgid "{name}'s file isn't saved, so the view wasn't changed."
+msgstr "La ficha de {name} no está guardada, así que la vista no cambió."
+
+#: web/static/js/files-waiting.js
+#, python-brace-format
+msgid "{name}'s file isn't saved, so the language wasn't changed."
+msgstr "La ficha de {name} no está guardada, así que el idioma no cambió."
+
+#: web/static/js/files-waiting.js
+msgid "Choose which one to keep."
+msgstr "Elige con cuál te quedas."
+
+#: web/static/js/floor-page.js
+#, python-brace-format
+msgid ""
+"{name} is in your hand. Drop them on a machine to trade places, or press "
+"Escape."
+msgstr ""
+"Estás moviendo a {name}. Elige otra máquina para cambiar de lugar, o "
+"presiona Escape."
+
+#: web/static/js/floor-page.js
+#, python-brace-format
+msgid "{name} is in your hand. Drop them on a machine, or press Escape."
+msgstr "Estás moviendo a {name}. Elige una máquina, o presiona Escape."
+
+#. {label} is what the slider sets, such as "Quality checks". Only a screen
+#. reader says it.
+#: web/static/js/floor-parts.js
+#, python-brace-format
+msgid "{label}, slider"
+msgstr "{label}, control deslizante"
+
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
+#: web/static/js/floor-rooms.js web/static/js/room-windows.js
+msgid "Storeroom"
+msgstr "Almacén"
+
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
+#: web/static/js/floor-rooms.js web/static/js/room-windows.js
+#: web/static/js/watch.js
+msgid "Office"
+msgstr "Oficina"
+
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
+#: web/static/js/floor-rooms.js web/static/js/room-windows.js
+#: web/static/js/watch.js
+msgid "Parts shelf"
+msgstr "Estante"
+
+#. A small sign on a picture of the plant. Keep it about as short as the
+#. English.
+#. Workers who aren't on a machine this week wait at the gate.
+#: web/static/js/floor-rooms.js web/static/js/watch.js
+#: web/static/js/worker-windows.js
+msgid "Gate"
+msgstr "Puerta"
+
+#: web/static/js/floor-rooms.js
+msgid "not working"
+msgstr "sin trabajar"
+
+#: web/static/js/floor-rooms.js
+msgid "standing empty, because nobody will come"
+msgstr "vacía, porque nadie va a venir"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "making {product} for {count} hour"
+msgid_plural "making {product} for {count} hours"
+msgstr[0] "hace {product} durante {count} hora"
+msgstr[1] "hace {product} durante {count} horas"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "with nothing chosen to make for {count} hour"
+msgid_plural "with nothing chosen to make for {count} hours"
+msgstr[0] "sin nada elegido para hacer durante {count} hora"
+msgstr[1] "sin nada elegido para hacer durante {count} horas"
+
+#: web/static/js/floor-rooms.js
+msgid "will run out of raw materials"
+msgstr "se quedará sin materia prima"
+
+#. {part} is X', Y' or Z'.
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "will run out of {part}"
+msgstr "se quedará sin {part}"
+
+#: web/static/js/floor-rooms.js
+msgid "needs a change"
+msgstr "hay que corregir algo"
+
+#. A small sign on a machine. Keep it about as short as the English.
+#. Something in the plan for this machine has to be corrected.
+#: web/static/js/floor-rooms.js
+msgctxt "sign in the plant"
+msgid "fix"
+msgstr "error"
+
+#. A small sign on a machine. Keep it about as short as the English.
+#: web/static/js/floor-rooms.js
+msgctxt "sign in the plant"
+msgid "Empty"
+msgstr "Vacía"
+
+#. A small sign on a machine: how many hours it runs this week, such as "40h".
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{hours}h"
+msgstr "{hours} h"
+
+#. A small sign on a machine. Keep it about as short as the English.
+#. The machine isn't running this week.
+#: web/static/js/floor-rooms.js
+msgctxt "sign in the plant"
+msgid "off"
+msgstr "apagada"
+
+#: web/static/js/floor-rooms.js
+msgid "in training"
+msgstr "en entrenamiento"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} of your workers off the plan"
+msgid_plural "{count} of your workers off the plan"
+msgstr[0] "{count} de tu equipo fuera del plan"
+msgstr[1] "{count} de tu equipo fuera del plan"
+
+#. How many workers have this week off. It's on a small sign at the gate.
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} off"
+msgid_plural "{count} off"
+msgstr[0] "{count} fuera"
+msgstr[1] "{count} fuera"
+
+#. How many workers leave for good this week. It's on a small sign at the gate.
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} leaving"
+msgid_plural "{count} leaving"
+msgstr[0] "{count} se va"
+msgstr[1] "{count} se van"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} leaving for good this week"
+msgid_plural "{count} leaving for good this week"
+msgstr[0] "{count} se va para siempre esta semana"
+msgstr[1] "{count} se van para siempre esta semana"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} unit of raw material on hand, counting what arrives today"
+msgid_plural "{count} units of raw material on hand, counting what arrives today"
+msgstr[0] "{count} unidad de materia prima, con lo que llega hoy"
+msgstr[1] "{count} unidades de materia prima, con lo que llega hoy"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} unit of raw material on hand"
+msgid_plural "{count} units of raw material on hand"
+msgstr[0] "{count} unidad de materia prima"
+msgstr[1] "{count} unidades de materia prima"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{parts} on hand, counting what arrives today"
+msgstr "hay {parts}, con lo que llega hoy"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{parts} on hand"
+msgstr "hay {parts}"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{quality} for quality checks and {upkeep} for machine upkeep"
+msgstr "{quality} para control de calidad y {upkeep} para mantenimiento"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "week {week}"
+msgstr "semana {week}"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "leaves at the end of week {week}"
+msgstr "sale al final de la semana {week}"
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} finished {product} in stock"
+msgid_plural "{count} finished {product} in stock"
+msgstr[0] "{count} de {product} en inventario"
+msgstr[1] "{count} de {product} en inventario"
+
+#: web/static/js/hands.js
+msgid "The plan changed under your hand, so nobody was moved."
+msgstr "El plan cambió mientras movías a alguien, así que no se movió a nadie."
+
+#: web/static/js/live.js
+msgid ""
+"The site can't be reached, so this page may be out of date. It will catch"
+" up by itself."
+msgstr ""
+"No hay conexión con el sitio, así que esta página puede estar atrasada. "
+"Se pondrá al día sola."
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} on hand"
+msgid_plural "{count} on hand"
+msgstr[0] "hay {count}"
+msgstr[1] "hay {count}"
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} on hand now"
+msgid_plural "{count} on hand now"
+msgstr[0] "ya hay {count}"
+msgstr[1] "ya hay {count}"
+
+#. How many products are missing for the truck's order to be complete.
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} short"
+msgid_plural "{count} short"
+msgstr[0] "falta {count}"
+msgstr[1] "faltan {count}"
+
+#. Said of one product on the truck.
+#: web/static/js/load-board.js
+msgctxt "load of the truck"
+msgid "full"
+msgstr "completo"
+
+#. How many products are left over once the truck is full.
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} spare"
+msgid_plural "{count} spare"
+msgstr[0] "sobra {count}"
+msgstr[1] "sobran {count}"
+
+#. How many products still have to be made before the truck leaves.
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} to go"
+msgid_plural "{count} to go"
+msgstr[0] "{count} por hacer"
+msgstr[1] "{count} por hacer"
+
+#. {need} is how many products the truck needs.
+#. {stock} is "{count} on hand now", with a number.
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} of {need} with this plan, {stock}"
+msgid_plural "{count} of {need} with this plan, {stock}"
+msgstr[0] "{count} de {need} con este plan, {stock}"
+msgstr[1] "{count} de {need} con este plan, {stock}"
+
+#. {need} is how many products the truck needs.
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} of {need} on hand"
+msgid_plural "{count} of {need} on hand"
+msgstr[0] "hay {count} de {need}"
+msgstr[1] "hay {count} de {need}"
+
+#. There's little room for this. Keep it about as short as the English.
+#: web/static/js/load-board.js
+msgid "Plan costs"
+msgstr "Costo"
+
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{names} will run out of raw materials."
+msgid_plural "{names} will run out of raw materials."
+msgstr[0] "{names} se quedará sin materia prima."
+msgstr[1] "{names} se quedarán sin materia prima."
+
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#. {part} is X', Y' or Z'.
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{names} will run out of {part}."
+msgid_plural "{names} will run out of {part}."
+msgstr[0] "{names} se quedará sin {part}."
+msgstr[1] "{names} se quedarán sin {part}."
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} box needs a change. The forecast waits for that."
+msgid_plural "{count} boxes need a change. The forecast waits for that."
+msgstr[0] "Hay que corregir {count} casilla. El pronóstico espera a que lo hagas."
+msgstr[1] "Hay que corregir {count} casillas. El pronóstico espera a que lo hagas."
+
+#: web/static/js/load-board.js
+msgid ""
+"The site can't be reached, so this forecast is waiting. You can still "
+"change the plan."
+msgstr ""
+"No hay conexión con el sitio, así que este pronóstico está en espera. "
+"Puedes seguir cambiando el plan."
+
+#: web/static/js/load-board.js
+msgid ""
+"This forecast uses your estimate of each worker, so it's only as good as "
+"those."
+msgstr ""
+"Este pronóstico usa tu estimación de cada persona, así que acierta tanto "
+"como tus estimaciones."
+
+#: web/static/js/lou-window.js
+msgid "Next"
+msgstr "Siguiente"
+
+#: web/static/js/lou-window.js
+msgid "Show me"
+msgstr "Muéstrame"
+
+#: web/static/js/lou-window.js
+msgid "Back"
+msgstr "Atrás"
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#: web/static/js/lou-words.js
+msgid "the quality checks"
+msgstr "el control de calidad"
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#: web/static/js/lou-words.js
+msgid "the machine upkeep"
+msgstr "el mantenimiento"
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#: web/static/js/lou-words.js
+msgid "the regular order"
+msgstr "el pedido normal"
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#: web/static/js/lou-words.js
+msgid "the rush order"
+msgstr "el pedido urgente"
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#: web/static/js/lou-words.js
+msgid "the X' order"
+msgstr "el pedido de X'"
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#: web/static/js/lou-words.js
+msgid "the Y' order"
+msgstr "el pedido de Y'"
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#: web/static/js/lou-words.js
+msgid "the Z' order"
+msgstr "el pedido de Z'"
+
+#: web/static/js/lou-words.js
+msgctxt "changed on a machine"
+msgid "worker"
+msgstr "la persona"
+
+#: web/static/js/lou-words.js
+msgctxt "changed on a machine"
+msgid "product"
+msgstr "el producto"
+
+#: web/static/js/lou-words.js
+msgctxt "changed on a machine"
+msgid "hours"
+msgstr "las horas"
+
+#: web/static/js/lou-words.js
+msgctxt "changed on a machine"
+msgid "training"
+msgstr "el entrenamiento"
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {own_place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{other} is on {place}, and {name} is on {own_place}."
+msgstr "{other} está en la {place} y {name} está en la {own_place}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{other} is on {place}, and {name} is at the gate."
+msgstr "{other} está en la {place} y {name} está en la puerta."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {own_place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{place} has nobody on it, and {name} is on {own_place}."
+msgstr "La {place} no tiene a nadie y {name} está en la {own_place}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{place} has nobody on it, and {name} is at the gate."
+msgstr "La {place} no tiene a nadie y {name} está en la puerta."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Hiring costs {cost}."
+msgstr "Contratar cuesta {cost}."
+
+#. "Pick up" is what it says on the button that moves a worker to another
+#. machine. Use the same words in both texts.
+#: web/static/js/lou-words.js web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Pick up {name}"
+msgstr "Mover a {name}"
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {key} is what it says on the button.
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Open {name}'s machine, press \"{key}\", then choose {place} (with a "
+"mouse, you can just drag {name} there)."
+msgstr ""
+"Abre la máquina de {name}, presiona \"{key}\" y luego elige la {place} "
+"(con un mouse, puedes arrastrar a {name} hasta ahí)."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {key} is what it says on the button.
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Open the gate, choose {name}, press \"{key}\", then choose {place} (with "
+"a mouse, you can just drag {name} there)."
+msgstr ""
+"Abre la puerta, elige a {name}, presiona \"{key}\" y luego elige la "
+"{place} (con un mouse, puedes arrastrar a {name} hasta ahí)."
+
+#. {price} is an amount such as "$12.00".
+#: web/static/js/lou-words.js web/static/js/room-windows.js
+#, python-brace-format
+msgid "{price} for {product}"
+msgstr "{price} por {product}"
+
+#: web/static/js/lou-words.js
+msgid ""
+"I'm Lou. The machines on the top floor turn raw material into parts, and "
+"the ones below put the parts together into products: X, Y and Z. Most of "
+"week 1 is planned already, and I'll show you the rest."
+msgstr ""
+"Hola, soy Lou. Las máquinas de arriba convierten la materia prima en "
+"piezas, y las de abajo arman con esas piezas los productos: X, Y y Z. La "
+"semana 1 ya está casi planeada, y yo te muestro lo que falta."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Parts are made from raw material, and it has to be ordered ahead. Open "
+"the storeroom and put {amount} in the regular order. It arrives in week "
+"{week}, and placing it costs {cost}, whatever the size."
+msgstr ""
+"Las piezas se hacen con materia prima, y hay que pedirla con tiempo. Abre"
+" el almacén y pon {amount} en el pedido normal. Llega en la semana "
+"{week}, y hacer el pedido cuesta {cost}, sea del tamaño que sea."
+
+#: web/static/js/lou-words.js
+msgid "A machine makes one thing all week."
+msgstr "Una máquina hace una sola cosa toda la semana."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"{place} makes {product} this week, so open {name}'s machine and choose "
+"{product}."
+msgstr ""
+"La {place} hace {product} esta semana, así que abre la máquina de {name} "
+"y elige {product}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Now open {name}'s machine and set the hours to {hours}. Anything above "
+"{regular_hours} is overtime, and those hours cost more."
+msgstr ""
+"Ahora abre la máquina de {name} y pon las horas en {hours}. Todo lo que "
+"pase de {regular_hours} son horas extra, y esas horas cuestan más."
+
+#. "Train while working" is the name of a box to tick. Use the same words in
+#. both texts.
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Tick \"Train while working\" for {name}. It costs {cost}, and {name} "
+"still works the whole week. Training raises a worker's pace from the next"
+" week on, up to a point."
+msgstr ""
+"Marca \"Entrenar mientras trabaja\" para {name}. Cuesta {cost}, y {name} "
+"trabaja igual toda la semana. El entrenamiento sube el ritmo a partir de "
+"la semana siguiente, hasta cierto punto."
+
+#: web/static/js/lou-words.js
+msgid ""
+"The office has two budgets for the week. More money for quality checks "
+"means less of the work is rejected, up to a point. How the upkeep budget "
+"worked in the original game isn't known."
+msgstr ""
+"La oficina tiene dos presupuestos para la semana. Con más dinero para el "
+"control de calidad se rechaza menos trabajo, hasta cierto punto. No se "
+"sabe cómo funcionaba el presupuesto de mantenimiento en el juego "
+"original."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "A truck collects what customers ordered every {count} week."
+msgid_plural "A truck collects what customers ordered every {count} weeks."
+msgstr[0] "Un camión recoge lo que pidieron los clientes cada {count} semana."
+msgstr[1] "Un camión recoge lo que pidieron los clientes cada {count} semanas."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The first one leaves at the end of week {week}."
+msgstr "El primero sale al final de la semana {week}."
+
+#. {prices} is a list such as "$40.00 for X, $50.00 for Y and $60.00 for Z".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Each product that's late costs {prices}, and you still owe it on the next"
+" truck."
+msgstr ""
+"Cada producto atrasado cuesta {prices}, y todavía lo debes en el próximo "
+"camión."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"This is a forecast of your plan: how full the truck would be, and what "
+"the week costs. It takes a worker at {guess}% of standard pace until you "
+"put your own estimate in their file, so it's only as good as those "
+"guesses."
+msgstr ""
+"Este es un pronóstico de tu plan: qué tan lleno iría el camión y cuánto "
+"cuesta la semana. Le calcula a cada persona un {guess}% del ritmo "
+"estándar hasta que pongas tu propia estimación en su ficha, así que "
+"acierta tanto como esas estimaciones."
+
+#. {key} is what it says on the button.
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "That's the whole plan for week {week}. Press \"{key}\" to see how it went."
+msgstr ""
+"Ese es todo el plan de la semana {week}. Presiona \"{key}\" para ver cómo"
+" salió."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The plan for week {week} was different from yours."
+msgstr "El plan de la semana {week} era distinto del tuyo."
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#. An example: "the rush order and the worker on parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Still to change: {places}."
+msgstr "Falta cambiar: {places}."
+
+#: web/static/js/lou-words.js
+msgid "Put it back, or change it yourself."
+msgstr "Restáuralo, o cámbialo a mano."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#. "Pick up" is what it says on the button that moves a worker to another
+#. machine. Use the same words in both texts.
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"You put {name} on {place}. Anyone can be moved the same way: open their "
+"machine, press \"Pick up\", then choose where they go (with a mouse, you "
+"can just drag them)."
+msgstr ""
+"Pusiste a {name} en la {place}. Puedes mover a cualquiera de la misma "
+"forma: abre su máquina, presiona \"Mover a\" y luego elige adónde va (con"
+" un mouse, basta con arrastrar)."
+
+#. {typed} is what the player wrote in the box.
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The regular order says {typed}. Make it {amount}."
+msgstr "El pedido normal dice {typed}. Pon {amount}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The regular order is empty. Make it {amount}."
+msgstr "El pedido normal está vacío. Pon {amount}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{place} is set to {now}. Make it {product}."
+msgstr "La {place} está puesta en {now}. Cámbiala a {product}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{place} is set to nothing. Make it {product}."
+msgstr "La {place} no tiene nada elegido. Cámbiala a {product}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#. {typed} is what the player wrote in the box.
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The hours for {place} say {typed}. Make them {hours}."
+msgstr "Las horas de la {place} dicen {typed}. Pon {hours}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The hours for {place} are empty. Make them {hours}."
+msgstr "Las horas de la {place} están vacías. Pon {hours}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {count} in the regular order."
+msgid_plural "I'm still waiting for {count} in the regular order."
+msgstr[0] "Todavía espero {count} en el pedido normal."
+msgstr[1] "Todavía espero {count} en el pedido normal."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {name} on {place}."
+msgstr "Todavía espero a {name} en la {place}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {product} on {place}."
+msgstr "Todavía espero {product} en la {place}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {count} hour on {place}."
+msgid_plural "I'm still waiting for {count} hours on {place}."
+msgstr[0] "Todavía espero {count} hora en la {place}."
+msgstr[1] "Todavía espero {count} horas en la {place}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {name}'s training."
+msgstr "Todavía espero el entrenamiento de {name}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {count} in the regular order."
+msgid_plural "Done: {count} in the regular order."
+msgstr[0] "Listo: {count} en el pedido normal."
+msgstr[1] "Listo: {count} en el pedido normal."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {name} on {place}."
+msgstr "Listo: {name} en la {place}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {product} on {place}."
+msgstr "Listo: {product} en la {place}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {count} hour on {place}."
+msgid_plural "Done: {count} hours on {place}."
+msgstr[0] "Listo: {count} hora en la {place}."
+msgstr[1] "Listo: {count} horas en la {place}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {name}'s training."
+msgstr "Listo: el entrenamiento de {name}."
+
+#. {things} is what was changed on a machine, such as "worker and hours".
+#. {place} is the machine, such as "parts machine 2". The whole goes into
+#. {places} in "Still to change: {places}."
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "the {things} on {place}"
+msgstr "{things} en la {place}"
+
+#. Part of a list of what is still to change in a plan. {places} is that list.
+#. An example: "the rush order and the worker on parts machine 2".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{places} and {count} more"
+msgid_plural "{places} and {count} more"
+msgstr[0] "{places} y {count} más"
+msgstr[1] "{places} y {count} más"
+
+#: web/static/js/lou-words.js
+msgid "Your other changes are kept."
+msgstr "Tus otros cambios se conservan."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "There's {count} raw material left."
+msgid_plural "There's {count} raw material left."
+msgstr[0] "Queda {count} de materia prima."
+msgstr[1] "Quedan {count} de materia prima."
+
+#: web/static/js/lou-words.js
+msgid "There's no raw material left."
+msgstr "No queda materia prima."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{count} by rush order in week {week}"
+msgid_plural "{count} by rush order in week {week}"
+msgstr[0] "{count} por pedido urgente en la semana {week}"
+msgstr[1] "{count} por pedido urgente en la semana {week}"
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{count} in week {week}"
+msgid_plural "{count} in week {week}"
+msgstr[0] "{count} en la semana {week}"
+msgstr[1] "{count} en la semana {week}"
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{good} + {rejects} = {count} piece."
+msgid_plural "{good} + {rejects} = {count} pieces."
+msgstr[0] "{good} + {rejects} = {count} unidad."
+msgstr[1] "{good} + {rejects} = {count} unidades."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{made} ÷ {hours} = {an_hour} an hour."
+msgstr "{made} ÷ {hours} = {an_hour} por hora."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{an_hour} ÷ {rate} × 100 = {pace}% of standard pace."
+msgstr "{an_hour} ÷ {rate} × 100 = {pace}% del ritmo estándar."
+
+#: web/static/js/lou-words.js web/static/js/worker-windows.js
+msgid "Your estimate"
+msgstr "Tu estimación"
+
+#. {label} is the name of a box, "Your estimate".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"This is where you keep what you find out. In {name}'s file, type {pace} "
+"under \"{label}\"."
+msgstr ""
+"Aquí anotas lo que descubres. En la ficha de {name}, escribe {pace} en "
+"\"{label}\"."
+
+#. {label} is the name of a box, "Your estimate".
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"This is where you keep what you find out. In {name}'s file, type the pace"
+" you worked out under \"{label}\"."
+msgstr ""
+"Aquí anotas lo que descubres. En la ficha de {name}, escribe en "
+"\"{label}\" el ritmo que calculaste."
+
+#: web/static/js/lou-words.js
+msgid "This was practice, so nothing is kept."
+msgstr "Esto fue una práctica, así que no se guarda nada."
+
+#: web/static/js/lou-words.js
+msgid ""
+"What you wrote in the workers' files goes with you into your game, and "
+"nothing else from this week does."
+msgstr ""
+"Lo que escribiste en las fichas te acompaña en tu juego. Nada más de esta"
+" semana pasa a él."
+
+#: web/static/js/lou-words.js
+msgid "Your game starts at week 2, right after this report."
+msgstr "Tu juego empieza en la semana 2, justo después de este reporte."
+
+#: web/static/js/lou-words.js
+msgid "This is week 1's report. Good pieces can be used, and rejects are lost."
+msgstr ""
+"Este es el reporte de la semana 1. Las unidades buenas se pueden usar y "
+"los rechazos se pierden."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"A machine can lose hours to changing over, repairs or missing material: "
+"{place} was set for {count} hour and worked {worked}."
+msgid_plural ""
+"A machine can lose hours to changing over, repairs or missing material: "
+"{place} was set for {count} hours and worked {worked}."
+msgstr[0] ""
+"Una máquina puede perder horas por preparación, reparaciones o falta de "
+"material: la {place} tenía {count} hora programada y trabajó {worked}."
+msgstr[1] ""
+"Una máquina puede perder horas por preparación, reparaciones o falta de "
+"material: la {place} tenía {count} horas programadas y trabajó {worked}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"The week cost {actual}. What was made should have cost {standard}, and "
+"that's the standard cost. Efficiency is the standard cost divided by the "
+"actual cost, {efficiency} here."
+msgstr ""
+"La semana costó {actual}. Lo que se hizo debió costar {standard}: ese es "
+"el costo estándar. La eficiencia es el costo estándar dividido entre el "
+"costo real, aquí {efficiency}."
+
+#. "Left" is a heading in the report. Use the word you gave it there.
+#: web/static/js/lou-words.js
+msgid "\"Left\" is what the next week starts with."
+msgstr "\"Queda\" es con lo que empieza la semana siguiente."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The finished {products} wait for the truck."
+msgstr "Los productos terminados esperan el camión: {products}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"These orders are still on their way. Raw material comes in lots: "
+"{orders}. The bought parts are listed below it."
+msgstr ""
+"Estos pedidos todavía están en camino. La materia prima llega por partes:"
+" {orders}. Las piezas compradas aparecen debajo."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"The report doesn't say how fast anyone works, but you can work it out. "
+"Try it for {name}:"
+msgstr ""
+"El reporte no dice qué tan rápido trabaja nadie, pero lo puedes calcular."
+" Inténtalo con {name}:"
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Rejects take time too, so add them to the good pieces: {good} + {rejects}."
+msgstr ""
+"Los rechazos también toman tiempo, así que súmalos a las unidades buenas:"
+" {good} + {rejects}."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Divide by the hours worked, {hours}. That's how many {name} makes in an "
+"hour."
+msgstr ""
+"Divide entre las horas reales, {hours}. Eso es lo que hace {name} en una "
+"hora."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Divide by the standard pace for {product}, {rate} an hour, and multiply "
+"by 100."
+msgstr ""
+"Divide entre la tasa estándar de {product}, {rate} por hora, y multiplica"
+" por 100."
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "It isn't {answer}%. Here's the working:"
+msgstr "No es {answer}%. Así se calcula:"
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Here's how {name}'s pace works out:"
+msgstr "Así se calcula el ritmo de {name}:"
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"That's right: {answer}%. Every worker has a file for your own estimate, "
+"and the forecast uses it. Choose {name} in the table to open the file."
+msgstr ""
+"Correcto: {answer}%. Cada persona tiene una ficha para tu propia "
+"estimación, y el pronóstico la usa. Elige a {name} en la tabla para abrir"
+" su ficha."
+
+#: web/static/js/lou-words.js
+msgid ""
+"That's all I have to show you. Any worker's pace can be worked out the "
+"same way."
+msgstr ""
+"Eso es todo lo que tengo para mostrarte. El ritmo de cualquier persona se"
+" calcula igual."
+
+#: web/static/js/lou.js
+msgid "Put it back"
+msgstr "Restaurar"
+
+#: web/static/js/plan-keeper.js web/static/js/worker-files.js
+msgid ""
+"Not saved yet. The site can't be reached, so keep this page open. It "
+"tries again by itself."
+msgstr ""
+"Todavía no se guarda. No hay conexión con el sitio, así que deja esta "
+"página abierta. Lo intenta sola otra vez."
+
+#: web/static/js/plan-keeper.js
+msgid ""
+"The site didn't answer, so this plan may not be sent yet. Press the "
+"button again."
+msgstr ""
+"El sitio no respondió, así que tal vez este plan no se envió. Presiona "
+"otra vez el botón."
+
+#: web/static/js/plan-keeper.js
+msgid "This week can't be changed from here any more."
+msgstr "Esta semana ya no se puede cambiar desde aquí."
+
+#: web/static/js/plan-keeper.js
+msgid "See this page as it is now"
+msgstr "Ver cómo está esta página ahora"
+
+#: web/static/js/playback.js
+msgid "Every machine is off this week."
+msgstr "Todas las máquinas están apagadas esta semana."
+
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{name} spends {count} hour changing over to {product}."
+msgid_plural "{name} spends {count} hours changing over to {product}."
+msgstr[0] "{name} usa {count} hora para cambiar a {product}."
+msgstr[1] "{name} usa {count} horas para cambiar a {product}."
+
+#: web/static/js/playback.js
+msgid "Machines are starting up."
+msgstr "Las máquinas arrancan."
+
+#: web/static/js/playback.js
+msgid "Parts are coming down to the shelf."
+msgstr "Las piezas bajan al estante."
+
+#: web/static/js/playback.js
+msgid "No parts are being made."
+msgstr "No se están haciendo piezas."
+
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{name}'s machine has stopped. The repair takes {count} hour."
+msgid_plural "{name}'s machine has stopped. The repair takes {count} hours."
+msgstr[0] "La máquina de {name} se detuvo. La reparación toma {count} hora."
+msgstr[1] "La máquina de {name} se detuvo. La reparación toma {count} horas."
+
+#: web/static/js/playback.js
+msgid "Halfway through."
+msgstr "Mitad de la semana."
+
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{names} is out of raw materials."
+msgid_plural "{names} are out of raw materials."
+msgstr[0] "{names} se quedó sin materia prima."
+msgstr[1] "{names} se quedaron sin materia prima."
+
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#. {part} is X', Y' or Z'.
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{names} is out of {part}."
+msgid_plural "{names} are out of {part}."
+msgstr[0] "{names} se quedó sin {part}."
+msgstr[1] "{names} se quedaron sin {part}."
+
+#: web/static/js/playback.js
+msgid "Finished products are stacking up at the dock."
+msgstr "Los productos terminados se acumulan en el muelle."
+
+#: web/static/js/playback.js
+msgid "No products are being finished."
+msgstr "No se está terminando ningún producto."
+
+#: web/static/js/playback.js
+msgid "The truck leaves empty."
+msgstr "El camión sale vacío."
+
+#: web/static/js/playback.js
+msgid "The truck is loaded and leaves full."
+msgstr "El camión está cargado y sale lleno."
+
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "The truck is loaded and leaves {percent}% full."
+msgstr "El camión está cargado y sale al {percent}%."
+
+#: web/static/js/playback.js
+msgid "That's the week done."
+msgstr "Terminó la semana."
+
+#. How many products are on the truck.
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{count} loaded"
+msgid_plural "{count} loaded"
+msgstr[0] "{count} cargado"
+msgstr[1] "{count} cargados"
+
+#. Said of one product on the truck.
+#: web/static/js/playback.js
+msgctxt "load of the truck"
+msgid "none ordered"
+msgstr "sin pedidos"
+
+#: web/static/js/reminders.js
+msgid "Reminder copied"
+msgstr "Aviso copiado"
+
+#: web/static/js/room-windows.js
+msgid "Regular order, arrives after the last week"
+msgstr "Pedido normal, llega después de la última semana"
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Regular order, arrives week {week}"
+msgstr "Pedido normal, llega en la semana {week}"
+
+#: web/static/js/room-windows.js
+msgid "Rush order, arrives after the last week"
+msgstr "Pedido urgente, llega después de la última semana"
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Rush order, arrives week {week}"
+msgstr "Pedido urgente, llega en la semana {week}"
+
+#: web/static/js/room-windows.js
+msgid "Bought parts arrive after the last week."
+msgstr "Las piezas compradas llegan después de la última semana."
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Bought parts arrive week {week}."
+msgstr "Las piezas compradas llegan en la semana {week}."
+
+#. How many units of raw material one part takes.
+#. {part} is X', Y' or Z'.
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "{part} uses {count}"
+msgid_plural "{part} uses {count}"
+msgstr[0] "{part} usa {count}"
+msgstr[1] "{part} usa {count}"
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "{cost} to place, any size"
+msgstr "{cost} por pedido, de cualquier tamaño"
+
+#. {uses} is a list such as "X' uses 1, Y' uses 2 and Z' uses 3".
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Parts are made from raw material. In units, {uses}."
+msgstr "Las piezas se hacen con materia prima. En unidades, {uses}."
+
+#: web/static/js/room-windows.js
+msgid "Arrives today"
+msgstr "Llega hoy"
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Arrives week {week}"
+msgstr "Llega en la semana {week}"
+
+#: web/static/js/room-windows.js
+msgid "This plan uses"
+msgstr "Este plan usa"
+
+#: web/static/js/room-windows.js
+msgid "Left at the end of the week"
+msgstr "Queda al final de la semana"
+
+#. {part} is X', Y' or Z'.
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Buy {part}"
+msgstr "Comprar {part}"
+
+#. One part, such as "an X'". English says "an" before X' and "a" before the
+#. others. Both can be the same in your language. It goes into {parts} in "a
+#. finished {product} needs {parts}".
+#. {part} is X', Y' or Z'.
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "an {part}"
+msgstr "una {part}"
+
+#. One part, such as "an X'". English says "an" before X' and "a" before the
+#. others. Both can be the same in your language. It goes into {parts} in "a
+#. finished {product} needs {parts}".
+#. {part} is X', Y' or Z'.
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "a {part}"
+msgstr "una {part}"
+
+#. {parts} is a list such as "an X' and a Y'".
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "a finished {product} needs {parts}"
+msgstr "un {product} terminado necesita {parts}"
+
+#: web/static/js/room-windows.js
+msgid "Ready"
+msgstr "Listas"
+
+#: web/static/js/room-windows.js
+msgid "Needed"
+msgstr "Necesarias"
+
+#: web/static/js/room-windows.js
+msgid "Assembly takes parts from here."
+msgstr "El ensamblaje toma las piezas de aquí."
+
+#: web/static/js/room-windows.js
+msgid "Buy"
+msgstr "Comprar"
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid ""
+"Ready means on the shelf, arriving today, and {share} of the good parts "
+"made this week."
+msgstr ""
+"\"Listas\" son las que están en el estante, las que llegan hoy y el "
+"{share} de las piezas buenas que se hacen esta semana."
+
+#. {prices} is a list such as "$40.00 for X, $50.00 for Y and $60.00 for Z".
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid ""
+"Each kind you order costs {cost} to place, and each part costs {prices} "
+"when it's used."
+msgstr "Pedir cada tipo cuesta {cost}, y cada pieza cuesta {prices} al usarla."
+
+#: web/static/js/room-windows.js
+msgid "A higher quality budget lowers the share that is rejected, up to a point."
+msgstr ""
+"Un presupuesto de calidad más alto baja la parte rechazada, hasta cierto "
+"punto."
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "About {share}% of work gets rejected, or {count} piece this week."
+msgid_plural "About {share}% of work gets rejected, or {count} pieces this week."
+msgstr[0] "Se rechaza cerca del {share}% del trabajo, o {count} unidad esta semana."
+msgstr[1] "Se rechaza cerca del {share}% del trabajo, o {count} unidades esta semana."
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid ""
+"How the maintenance budget worked in the original isn't known. Each "
+"repair costs {cost}."
+msgstr ""
+"No se sabe cómo funcionaba el presupuesto de mantenimiento en el juego "
+"original. Cada reparación cuesta {cost}."
+
+#: web/static/js/room-windows.js
+msgid "Two budgets cover the whole plant for the week, in dollars."
+msgstr "Dos presupuestos cubren toda la planta durante la semana, en dólares."
+
+#: web/static/js/room-windows.js
+msgid "Only you and your teacher can see this plant."
+msgstr "Solo tú y tu docente pueden ver esta planta."
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Truck, week {week}"
+msgstr "Camión, semana {week}"
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "One truck every {count} week takes what customers ordered."
+msgid_plural "One truck every {count} weeks takes what customers ordered."
+msgstr[0] "Un camión cada {count} semana se lleva lo que pidieron los clientes."
+msgstr[1] "Un camión cada {count} semanas se lleva lo que pidieron los clientes."
+
+#: web/static/js/room-windows.js
+msgid "You pay for each product that's late, and it's owed on the next truck."
+msgstr "Pagas por cada producto atrasado, y lo debes en el próximo camión."
+
+#: web/static/js/room-windows.js
+msgid "New order"
+msgstr "Pedido nuevo"
+
+#. A heading over the fine for each product that is late.
+#: web/static/js/room-windows.js
+msgid "Late, each"
+msgstr "Multa c/u"
+
+#: web/static/js/room-windows.js
+msgid "The new order is an estimate until the truck leaves."
+msgstr "El pedido nuevo es una estimación hasta que sale el camión."
+
+#: web/static/js/room-windows.js
+msgid ""
+"Click a worker or a room to look inside. To move someone, drag them onto "
+"another machine, or open their file and pick them up."
+msgstr ""
+"Haz clic en una persona o en un lugar para mirar dentro. Para mover a "
+"alguien, arrastra a esa persona a otra máquina, o abre su ficha y "
+"presiona \"Mover a\"."
+
+#: web/static/js/teacher.js
+msgid "The page couldn't be reached. Check your connection and try again."
+msgstr "No hay conexión con la página. Revisa tu conexión e inténtalo otra vez."
+
+#: web/static/js/teacher.js
+msgid ""
+"That choice wasn't saved, because the page couldn't be reached. Check "
+"your connection and pick it again."
+msgstr ""
+"Esa opción no se guardó porque no hay conexión con la página. Revisa tu "
+"conexión y elígela otra vez."
+
+#: web/static/js/teacher.js
+msgid "Not saved yet. Fill in the whole time."
+msgstr "Todavía no se guarda. Completa la hora."
+
+#: web/static/js/teacher.js
+msgid "Every name and link is copied."
+msgstr "Todos los nombres y enlaces están copiados."
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} isn't hired after all"
+msgstr "al final no contratas a {name}"
+
+#. The worker has no machine this week.
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is left off"
+msgstr "{name} queda fuera"
+
+#. The worker leaves the company and can't come back.
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} leaves for good, {cost}"
+msgstr "{name} se va para siempre, {cost}"
+
+#. The worker has no machine this week.
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is left off, {cost}"
+msgstr "{name} queda fuera, {cost}"
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "Trade with {name}"
+msgstr "Cambiar con {name}"
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "Move to {place}"
+msgstr "Mover a la {place}"
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "Hire {name} for {cost}"
+msgstr "Contratar a {name} por {cost}"
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is back at work"
+msgstr "{name} vuelve al trabajo"
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "Bring {name} back"
+msgstr "Traer de vuelta a {name}"
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} takes the machine back"
+msgstr "{name} recupera la máquina"
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} moves to {place}"
+msgstr "{name} pasa a la {place}"
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is hired, {cost}"
+msgstr "contratas a {name}, {cost}"
+
+#: web/static/js/trade-words.js
+msgid "The machine is switched off"
+msgstr "la máquina se apaga"
+
+#. The machine makes as many pieces as before.
+#: web/static/js/trade-words.js
+msgid "no change"
+msgstr "sin cambio"
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{place} stands empty"
+msgstr "la {place} queda vacía"
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{place} is off"
+msgstr "la {place} está apagada"
+
+#. How many more or fewer pieces a machine makes after a change. It goes into
+#. {change} in "{place} makes {count} {product}, {change}."
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} más"
+msgstr[1] "{count} más"
+
+#. How many more or fewer pieces a machine makes after a change. It goes into
+#. {change} in "{place} makes {count} {product}, {change}."
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{count} fewer"
+msgid_plural "{count} fewer"
+msgstr[0] "{count} menos"
+msgstr[1] "{count} menos"
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{place} makes {count} {product}."
+msgid_plural "{place} makes {count} {product}."
+msgstr[0] "la {place} hace {count} de {product}."
+msgstr[1] "la {place} hace {count} de {product}."
+
+#. {place} is the name of a machine. {change} is "40 more", "40 fewer" or "no
+#. change".
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{place} makes {count} {product}, {change}."
+msgid_plural "{place} makes {count} {product}, {change}."
+msgstr[0] "la {place} hace {count} de {product}, {change}."
+msgstr[1] "la {place} hace {count} de {product}, {change}."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is now on {place}."
+msgstr "{name} ahora está en la {place}."
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is at the gate, and leaves for good this week."
+msgstr "{name} está en la puerta y se va para siempre esta semana."
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is at the gate."
+msgstr "{name} está en la puerta."
+
+#. {place} is the name of a machine, such as "parts machine 2".
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is now on {place}, which is off."
+msgstr "{name} ahora está en la {place}, que está apagada."
+
+#: web/static/js/watch.js
+msgid "Results are in"
+msgstr "Llegaron los resultados"
+
+#: web/static/js/watch.js
+msgid "Opening the report."
+msgstr "Se abre el reporte."
+
+#: web/static/js/watch.js
+msgid "Open the report"
+msgstr "Abrir el reporte"
+
+#. A short word for the storeroom, where raw material is kept. It's on a small
+#. sign.
+#: web/static/js/watch.js
+msgid "Store"
+msgstr "Almac."
+
+#. How many products the truck needs.
+#: web/static/js/watch.js
+#, python-brace-format
+msgid "{count} needed"
+msgid_plural "{count} needed"
+msgstr[0] "piden {count}"
+msgstr[1] "piden {count}"
+
+#. Follows the heading "What happened": in the player's own plant.
+#: web/static/js/watch.js
+msgid "on your floor"
+msgstr "en tu planta"
+
+#: web/static/js/week-1-report.js
+msgid "Try again"
+msgstr "Otra vez"
+
+#: web/static/js/week-1-report.js
+msgid "Move on"
+msgstr "Continuar"
+
+#: web/static/js/week-1-report.js
+msgid "Type your answer as a number."
+msgstr "Escribe tu respuesta como un número."
+
+#. A button on the winners' screen.
+#: web/static/js/winners.js
+msgid "Leave full screen"
+msgstr "Salir de pantalla completa"
+
+#. Joins the words of a list: "X, Y and Z".
+#: web/static/js/wording.js
+#, python-brace-format
+msgid "{items} and {last}"
+msgstr "{items} y {last}"
+
+#: web/static/js/worker-windows.js
+msgid "Nobody is on this machine."
+msgstr "No hay nadie en esta máquina."
+
+#: web/static/js/worker-windows.js
+msgid "There is no such worker, so this machine stands empty."
+msgstr "Esa persona no existe, así que esta máquina queda vacía."
+
+#: web/static/js/worker-windows.js
+msgid "This worker has left for good, so this machine stands empty."
+msgstr "Esta persona se fue para siempre, así que esta máquina queda vacía."
+
+#: web/static/js/worker-windows.js
+msgid "This worker is on two machines, so both stand empty."
+msgstr "Esta persona está en dos máquinas, así que las dos quedan vacías."
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "The other window has {estimate}%, \"{note}\"."
+msgstr "La otra ventana tiene {estimate}%, \"{note}\"."
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "The other window has {estimate}% and no note."
+msgstr "La otra ventana tiene {estimate}% y ninguna nota."
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "The other window has no estimate, \"{note}\"."
+msgstr "La otra ventana no tiene estimación, \"{note}\"."
+
+#: web/static/js/worker-windows.js
+msgid "The other window has no estimate and no note."
+msgstr "La otra ventana no tiene estimación ni nota."
+
+#. Follows a percentage that the player writes in a box, such as 85%.
+#: web/static/js/worker-windows.js
+msgid "of standard pace"
+msgstr "del ritmo estándar"
+
+#: web/static/js/worker-windows.js
+msgid "Just a starting guess"
+msgstr "Solo una cifra inicial"
+
+#: web/static/js/worker-windows.js
+msgid "Keep mine"
+msgstr "Dejar la mía"
+
+#: web/static/js/worker-windows.js
+msgid "Use the other"
+msgstr "Usar la otra"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Nobody has seen {name} work yet. Their first week goes on file here."
+msgstr ""
+"Nadie ha visto trabajar a {name} todavía. Su primera semana quedará "
+"anotada aquí."
+
+#: web/static/js/worker-windows.js
+msgid "Week"
+msgstr "Sem."
+
+#: web/static/js/worker-windows.js
+msgctxt "what a worker made"
+msgid "Made"
+msgstr "Hizo"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Worked out from week {week}: {pace}"
+msgstr "Calculado con la semana {week}: {pace}"
+
+#: web/static/js/worker-windows.js
+msgid "How to work out a worker's pace"
+msgstr "Cómo calcular el ritmo de una persona"
+
+#: web/static/js/worker-windows.js
+msgid ""
+"Count good pieces and rejects. Say that's 1,400 in 38 hours, on a job "
+"with a standard of 50 an hour. 1,400 ÷ (38 × 50) = 74%."
+msgstr ""
+"Cuenta las unidades buenas y los rechazos. Digamos que son 1,400 en 38 "
+"horas, en un trabajo con una tasa estándar de 50 por hora. 1,400 ÷ (38 × "
+"50) = 74%."
+
+#: web/static/js/worker-windows.js
+msgid "Notes"
+msgstr "Notas"
+
+#: web/static/js/worker-windows.js
+msgid "What have you noticed?"
+msgstr "¿Qué has notado?"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Put {name} back"
+msgstr "Dejar a {name} en su lugar"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Hired this week, {cost}"
+msgstr "Contratación de esta semana, {cost}"
+
+#: web/static/js/worker-windows.js
+msgid "Hired this week"
+msgstr "Contratación de esta semana"
+
+#. A button that takes back the hiring of a worker.
+#: web/static/js/worker-windows.js
+msgid "Undo"
+msgstr "Deshacer"
+
+#: web/static/js/worker-windows.js
+msgid "Machine off"
+msgstr "Máquina apagada"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Machine off. {name} leaves for good this week"
+msgstr "Máquina apagada. {name} se va para siempre esta semana"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Machine off. {name} waits at the gate"
+msgstr "Máquina apagada. {name} espera en la puerta"
+
+#: web/static/js/worker-windows.js
+msgid "No overtime"
+msgstr "Sin horas extra"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} hour at time and a half"
+msgid_plural "{count} hours at time and a half"
+msgstr[0] "{count} hora extra, a 1.5 veces la paga"
+msgstr[1] "{count} horas extra, a 1.5 veces la paga"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} hour at {times} times the pay"
+msgid_plural "{count} hours at {times} times the pay"
+msgstr[0] "{count} hora extra, a {times} veces la paga"
+msgstr[1] "{count} horas extra, a {times} veces la paga"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} lost changing over"
+msgid_plural "{count} lost changing over"
+msgstr[0] "{count} de preparación"
+msgstr[1] "{count} de preparación"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Trained {trained} of {count} week so far"
+msgid_plural "Trained {trained} of {count} weeks so far"
+msgstr[0] "Entrenó {trained} de {count} semana hasta ahora"
+msgstr[1] "Entrenó {trained} de {count} semanas hasta ahora"
+
+#: web/static/js/worker-windows.js
+msgid "Never trained so far"
+msgstr "Hasta ahora no ha entrenado"
+
+#. "Train while working" is the name of a box to tick. Use the same words in
+#. both texts.
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Train while working, {cost}"
+msgstr "Entrenar mientras trabaja, {cost}"
+
+#: web/static/js/worker-windows.js
+msgid "Runs out of raw materials"
+msgstr "Se queda sin materia prima"
+
+#. {part} is X', Y' or Z'.
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Runs out of {part}"
+msgstr "Se queda sin {part}"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "At your estimate, {count} good {product}"
+msgid_plural "At your estimate, {count} good {product}"
+msgstr[0] "Según tu estimación, {count} unidad buena de {product}"
+msgstr[1] "Según tu estimación, {count} unidades buenas de {product}"
+
+#: web/static/js/worker-windows.js
+msgid "Put someone else on it."
+msgstr "Pon a otra persona."
+
+#: web/static/js/worker-windows.js
+msgid "Leave it empty"
+msgstr "Dejarla vacía"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "No. {number}, {place}"
+msgstr "N.º {number}, {place}"
+
+#: web/static/js/worker-windows.js
+msgid "Empty machine"
+msgstr "Máquina vacía"
+
+#: web/static/js/worker-windows.js
+msgid "Left off this week"
+msgstr "Queda fuera esta semana"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Leaves for good this week, {cost}"
+msgstr "Se va para siempre esta semana, {cost}"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Left off this week, {cost}"
+msgstr "Queda fuera esta semana, {cost}"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "No. {number}, left for good"
+msgstr "N.º {number}, se fue para siempre"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "No. {number}, at the gate"
+msgstr "N.º {number}, en la puerta"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "No. {number}, looking for work"
+msgstr "N.º {number}, busca trabajo"
+
+#: web/static/js/worker-windows.js
+msgid "Put them on a machine, and they take the place of whoever is there."
+msgstr "Pon a esta persona en una máquina y toma el lugar de quien esté ahí."
+
+#: web/static/js/worker-windows.js
+msgid "Back to the gate"
+msgstr "Volver a la puerta"
+
+#: web/static/js/worker-windows.js
+msgid "At the gate"
+msgstr "En la puerta"
+
+#: web/static/js/worker-windows.js
+msgid "Your crew"
+msgstr "Tu equipo"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} in training this week, {cost}."
+msgid_plural "{count} in training this week, {cost}."
+msgstr[0] "{count} en entrenamiento esta semana, {cost}."
+msgstr[1] "{count} en entrenamiento esta semana, {cost}."
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} in training this week."
+msgid_plural "{count} in training this week."
+msgstr[0] "{count} en entrenamiento esta semana."
+msgstr[1] "{count} en entrenamiento esta semana."
+
+#: web/static/js/worker-windows.js
+msgid "The figure is your own estimate of their pace."
+msgstr "La cifra es tu propia estimación de su ritmo."
+
+#. How fast the player thinks a worker is, compared to standard pace.
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{estimate}% by your estimate"
+msgstr "{estimate}% según tu estimación"
+
+#: web/static/js/worker-windows.js
+msgid "Off the plan"
+msgstr "Fuera del plan"
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Looking for work, {cost} each"
+msgstr "Buscan trabajo, {cost} por persona"
+
+#: web/static/js/worker-windows.js
+msgid ""
+"Drag someone onto a machine with a mouse, or open their file and pick "
+"them up. You'll see how fast they are once they've worked a week."
+msgstr ""
+"Arrastra a alguien a una máquina con un mouse, o abre su ficha y presiona"
+" \"Mover a\". Verás qué tan rápido trabaja cuando termine su primera "
+"semana."
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "A worker who is left off costs {cost} for the week."
+msgstr "Quien queda fuera cuesta {cost} por la semana."
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid ""
+"After {count} week off in a row they leave for good, and that costs "
+"{cost}."
+msgid_plural ""
+"After {count} weeks off in a row they leave for good, and that costs "
+"{cost}."
+msgstr[0] "Después de {count} semana libre se va para siempre, y eso cuesta {cost}."
+msgstr[1] ""
+"Después de {count} semanas libres seguidas se va para siempre, y eso "
+"cuesta {cost}."
+
+#. The worker leaves the company and can't come back.
+#. {names} is one name, or a list such as "Ana, Luis and Rosa".
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Left for good: {names}."
+msgstr "Bajas definitivas: {names}."
+

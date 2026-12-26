@@ -1,0 +1,453 @@
+[values]
+bold = "{bold} and {plain} go around words in bold type. Put them around the same words."
+small = "{small} and {normal} go around words in small type. Put them around the same words."
+hide = "{hide} and {show} go around words that only a screen reader says. Put them around the same words."
+may_break = "{may_break} shows nothing. It marks where a long word may go on to the next line."
+new_line = "{new_line} starts a new line."
+own_place = "{own_place} is the name of a machine, such as \"parts machine 2\"."
+key = "{key} is what it says on the button."
+names = "{names} is one name, or a list such as \"Ana, Luis and Rosa\"."
+part = "{part} is X', Y' or Z'."
+price = "{price} is an amount such as \"$12.00\"."
+prices = "{prices} is a list such as \"$40.00 for X, $50.00 for Y and $60.00 for Z\"."
+typed = "{typed} is what the player wrote in the box."
+student = "{student} is a student's name."
+company = "{company} is a company's name, which a student made up."
+winners = "{winners} is the names of one or more companies."
+player = "{player} is the player's name, or \"Single player\"."
+workers = "{workers} is a list of names, such as \"Ana, Luis and Rosa\"."
+
+[[notes]]
+texts = ["In {time}", "In, {time}", "{company}, in {time}", "{sent} of {count} in", "Everyone is in.", "{student} isn't in yet.", "Your plan is in", "Your week {week} plan is in."]
+says = "\"In\" means that the teacher has received the plan."
+
+[[notes]]
+context = "plans"
+texts = ["In"]
+says = "A heading over the plans that the teacher has received."
+
+[[notes]]
+texts = ["Not in yet"]
+says = "A heading over the students whose plans haven't been received."
+
+[[notes]]
+texts = ["In {time}", "In, {time}", "{company}, in {time}"]
+says = "{time} is when it was received: a day and a time, such as \"Thu 5:00 pm\"."
+
+[[notes]]
+texts = ["Plans are due {time}.", "Plans due {time}", "Plans were due {time}", "Plans were due {time}, so please send it soon.", "Plans were due {time}. A late plan still counts until your teacher runs the week.", "Week {week} runs by itself {time}, or run it now.", "Next: {time}."]
+says = "{time} is a day and a time, such as \"Thursday at 5:00 pm\" or \"Thu 5:00 pm\"."
+
+[[notes]]
+texts = ["{weekday}, {time}", "{weekday} {time}", "{weekday} at {time}", "{time} UTC", "{weekday}, {month} {day} at {time}"]
+says = "{time} is a time of day, such as \"5:00 pm\"."
+
+[[notes]]
+texts = ["{weekday} {time}"]
+says = "The day is short here, such as \"Thu\"."
+
+[[notes]]
+texts = ["{month} {day}, {year}"]
+says = "A date, such as \"Dec 25, 2026\"."
+
+[[notes]]
+texts = ["Parts {machines} runs out of raw materials", "Assembly {machines} runs out of {part} parts"]
+says = "{machines} is the numbers of the machines, such as \"2\" or \"1 and 3\". \"Parts\" and \"Assembly\" are the two departments."
+
+[[notes]]
+texts = ["There are {machines} for parts and {count} for assembly."]
+says = "{machines} is a count, such as \"4 machines\"."
+
+[[notes]]
+texts = ["{worker} lost {count} hour changing {machine} over to {product}, then made {units}."]
+says = "{machine} is the name of a machine, such as \"parts machine 2\". {units} is a number of pieces."
+
+[[notes]]
+texts = ["parts machine {number}", "assembly machine {number}"]
+says = "The name of a machine. It goes into other texts at {place}, {machine} and {names}, often in the middle of a sentence."
+
+[[notes]]
+texts = ["{other} is on {place}, and {name} is on {own_place}.", "{other} is on {place}, and {name} is at the gate.", "{place} has nobody on it, and {name} is on {own_place}.", "{place} has nobody on it, and {name} is at the gate.", "{name} picked up from {place}. Choose another machine, or press Escape to put them back.", "Open {name}'s machine, press \"{key}\", then choose {place} (with a mouse, you can just drag {name} there).", "Open the gate, choose {name}, press \"{key}\", then choose {place} (with a mouse, you can just drag {name} there).", "{place} makes {product} this week, so open {name}'s machine and choose {product}.", "You put {name} on {place}. Anyone can be moved the same way: open their machine, press \"Pick up\", then choose where they go (with a mouse, you can just drag them).", "{place} is set to {now}. Make it {product}.", "{place} is set to nothing. Make it {product}.", "The hours for {place} say {typed}. Make them {hours}.", "The hours for {place} are empty. Make them {hours}.", "I'm still waiting for {name} on {place}.", "I'm still waiting for {product} on {place}.", "Done: {name} on {place}.", "Done: {product} on {place}.", "Move to {place}", "{name} moves to {place}", "{place} stands empty", "{place} is off", "{name} is now on {place}.", "{name} is now on {place}, which is off."]
+says = "{place} is the name of a machine, such as \"parts machine 2\"."
+
+[[notes]]
+texts = ["the {things} on {place}"]
+says = "{things} is what was changed on a machine, such as \"worker and hours\". {place} is the machine, such as \"parts machine 2\". The whole goes into {places} in \"Still to change: {places}.\""
+
+[[notes]]
+texts = ["the quality checks", "the machine upkeep", "the regular order", "the rush order", "the X' order", "the Y' order", "the Z' order", "Still to change: {places}.", "{places} and {count} more"]
+says = "Part of a list of what is still to change in a plan. {places} is that list."
+
+[[notes]]
+texts = ["Still to change: {places}.", "{places} and {count} more"]
+says = "An example: \"the rush order and the worker on parts machine 2\"."
+
+[[notes]]
+texts = ["up {places}", "down {places}"]
+says = "{places} is a number: how many places a company went up or down in the standings."
+
+[[notes]]
+texts = ["You finished {place} of {companies}", "You finished {place}, at {efficiency}%.", "You are still {place}."]
+says = "{place} is a place in the standings, such as \"2nd\"."
+
+[[notes]]
+texts = ["You are in place {place} of {companies}."]
+says = "{place} is a number, such as 2."
+
+[[notes]]
+texts = ["You finished {place} of {companies}", "You are in place {place} of {companies}.", "{sent} of {companies} sent"]
+says = "{companies} is the number of companies."
+
+[[notes]]
+texts = ["{companies} shared first place with {efficiency}%.", "{companies} finished level with you."]
+says = "{companies} is the names of the companies."
+
+[[notes]]
+texts = ["You moved from {before} to {now}."]
+says = "{before} and {now} are places in the standings, such as \"4th\" and \"2nd\"."
+
+[[notes]]
+context = "place"
+texts = ["1st", "{number}st", "{number}nd", "{number}rd", "{number}th"]
+says = "A place in the standings. English has four endings: 21st, 2nd, 3rd, 4th. If your language has one way to write them, use it for all."
+
+[[notes]]
+texts = ["Level in first place."]
+says = "This company shares first place with another."
+
+[[notes]]
+texts = ["Place"]
+says = "A heading over places in the standings: 1, 2, 3."
+
+[[notes]]
+texts = ["Position on the road"]
+says = "A picture of a road, with a truck for each company. The better the company does, the further along its truck is."
+
+[[notes]]
+texts = ["Time"]
+says = "The time of day when plans are due."
+
+[[notes]]
+texts = ["Day"]
+says = "The day of the week when plans are due."
+
+[[notes]]
+texts = ["Makes"]
+says = "What a worker or a machine makes. In English it's a verb."
+
+[[notes]]
+texts = ["Check"]
+says = "A button. It checks the player's answer."
+
+[[notes]]
+texts = ["Measure"]
+says = "A heading over the names of figures, such as efficiency and on-time delivery. Only a screen reader says it."
+
+[[notes]]
+texts = ["What"]
+says = "A heading over the names of things in stock or on order. Only a screen reader says it."
+
+[[notes]]
+texts = ["Change"]
+says = "A heading over the buttons that change a student's link. Only a screen reader says it."
+
+[[notes]]
+texts = ["Pages"]
+says = "The name of the menu. Only a screen reader says it."
+
+[[notes]]
+texts = ["Leave"]
+says = "A button that closes the winners' screen."
+
+[[notes]]
+texts = ["Leave full screen", "Full screen"]
+says = "A button on the winners' screen."
+
+[[notes]]
+texts = ["Store"]
+says = "A short word for the storeroom, where raw material is kept. It's on a small sign."
+
+[[notes]]
+texts = ["Storeroom", "Parts shelf", "Office", "Gate", "Truck"]
+says = "A small sign on a picture of the plant. Keep it about as short as the English."
+
+[[notes]]
+texts = ["Gate"]
+says = "Workers who aren't on a machine this week wait at the gate."
+
+[[notes]]
+context = "sign in the plant"
+texts = ["fix", "Empty", "off"]
+says = "A small sign on a machine. Keep it about as short as the English."
+
+[[notes]]
+context = "sign in the plant"
+texts = ["fix"]
+says = "Something in the plan for this machine has to be corrected."
+
+[[notes]]
+context = "sign in the plant"
+texts = ["off"]
+says = "The machine isn't running this week."
+
+[[notes]]
+texts = ["{hours}h"]
+says = "A small sign on a machine: how many hours it runs this week, such as \"40h\"."
+
+[[notes]]
+texts = ["Floor", "Classic"]
+says = "One of the two ways to show the plant. \"Floor\" is a picture of the factory floor, and \"Classic\" is a form like the one from 1996."
+
+[[notes]]
+texts = ["Floor only", "Classic only"]
+says = "The teacher picks this, and then students see the plant in only one way."
+
+[[notes]]
+texts = ["Quality"]
+says = "A narrow heading over the money each company spends on quality checks."
+
+[[notes]]
+texts = ["Raw ordered"]
+says = "A narrow heading over how much raw material each company ordered."
+
+[[notes]]
+texts = ["Practice"]
+says = "Stands where the player's name would be while they play the guided first week. In English it's a noun."
+
+[[notes]]
+texts = ["Show"]
+says = "Shows a week the player picked. Also the name of a pair of buttons that choose what a window shows."
+
+[[notes]]
+texts = ["Late, each"]
+says = "A heading over the fine for each product that is late."
+
+[[notes]]
+texts = ["{count} off"]
+says = "How many workers have this week off. It's on a small sign at the gate."
+
+[[notes]]
+texts = ["{count} leaving"]
+says = "How many workers leave for good this week. It's on a small sign at the gate."
+
+[[notes]]
+texts = ["{count} short"]
+says = "How many products are missing for the truck's order to be complete."
+
+[[notes]]
+texts = ["{count} to go"]
+says = "How many products still have to be made before the truck leaves."
+
+[[notes]]
+texts = ["{count} spare"]
+says = "How many products are left over once the truck is full."
+
+[[notes]]
+texts = ["{count} needed"]
+says = "How many products the truck needs."
+
+[[notes]]
+texts = ["{count} loaded"]
+says = "How many products are on the truck."
+
+[[notes]]
+texts = ["{count} of {need} on hand", "{count} of {need} with this plan, {stock}"]
+says = "{need} is how many products the truck needs."
+
+[[notes]]
+texts = ["{count} of {need} with this plan, {stock}"]
+says = "{stock} is \"{count} on hand now\", with a number."
+
+[[notes]]
+context = "load of the truck"
+texts = ["full", "none ordered"]
+says = "Said of one product on the truck."
+
+[[notes]]
+texts = ["on hand", "this plan adds"]
+says = "Explains the color of the crates in the picture of the truck: what is in stock now, and what this plan will add."
+
+[[notes]]
+texts = ["on your floor"]
+says = "Follows the heading \"What happened\": in the player's own plant."
+
+[[notes]]
+texts = ["a {part}", "an {part}"]
+says = "One part, such as \"an X'\". English says \"an\" before X' and \"a\" before the others. Both can be the same in your language. It goes into {parts} in \"a finished {product} needs {parts}\"."
+
+[[notes]]
+texts = ["a finished {product} needs {parts}"]
+says = "{parts} is a list such as \"an X' and a Y'\"."
+
+[[notes]]
+texts = ["{part} uses {count}"]
+says = "How many units of raw material one part takes."
+
+[[notes]]
+texts = ["Parts are made from raw material. In units, {uses}."]
+says = "{uses} is a list such as \"X' uses 1, Y' uses 2 and Z' uses 3\"."
+
+[[notes]]
+texts = ["of standard pace"]
+says = "Follows a percentage that the player writes in a box, such as 85%."
+
+[[notes]]
+texts = ["{estimate}% by your estimate"]
+says = "How fast the player thinks a worker is, compared to standard pace."
+
+[[notes]]
+texts = ["{shipped} {small}of {ordered}{normal}"]
+says = "How many products left on the truck, and how many were ordered."
+
+[[notes]]
+texts = ["{count} more", "{count} fewer"]
+says = "How many more or fewer pieces a machine makes after a change. It goes into {change} in \"{place} makes {count} {product}, {change}.\""
+
+[[notes]]
+texts = ["{place} makes {count} {product}, {change}."]
+says = "{place} is the name of a machine. {change} is \"40 more\", \"40 fewer\" or \"no change\"."
+
+[[notes]]
+texts = ["no change"]
+says = "The machine makes as many pieces as before."
+
+[[notes]]
+texts = ["and {number} more"]
+says = "Ends a list of students: {number} more who aren't shown."
+
+[[notes]]
+texts = ["{hours}, {in_training}."]
+says = "{hours} is \"320 hours\". {in_training} is \"2 in training\" or \"nobody in training\"."
+
+[[notes]]
+texts = ["{items}, {next}", "{items} and {last}"]
+says = "Joins the words of a list: \"X, Y and Z\"."
+
+[[notes]]
+texts = ["{first}. {next}"]
+says = "Puts one sentence after another."
+
+[[notes]]
+texts = ["{words}."]
+says = "Ends a sentence."
+
+[[notes]]
+texts = ["{label}: {words}."]
+says = "What is said about a box or a product, such as \"X: 40 short.\""
+
+[[notes]]
+texts = ["{label}, slider"]
+says = "{label} is what the slider sets, such as \"Quality checks\". Only a screen reader says it."
+
+[[notes]]
+texts = ["This is where you keep what you find out. In {name}'s file, type {pace} under \"{label}\".", "This is where you keep what you find out. In {name}'s file, type the pace you worked out under \"{label}\"."]
+says = "{label} is the name of a box, \"Your estimate\"."
+
+[[notes]]
+texts = ["{length} (usual)"]
+says = "{length} is how long a game is, such as \"16 weeks and four trucks\". Most classes play the usual one."
+
+[[notes]]
+texts = ["a full course"]
+says = "As long as a course at school. It follows the number of weeks: \"16 weeks and a full course\"."
+
+[[notes]]
+texts = ["Pick {lengths} week."]
+says = "{lengths} is a list of numbers, such as \"12, 16, 20 or 24\"."
+
+[[notes]]
+texts = ["{link} (needs JavaScript)"]
+says = "{link} is the link \"Play week 1 with a guide\"."
+
+[[notes]]
+texts = ["Each student sees only their own place"]
+says = "\"Place\" is a place in the standings."
+
+[[notes]]
+texts = ["Order"]
+says = "A heading. In the report it's what the customers ordered. In the rules it's what a player can order."
+
+[[notes]]
+texts = ["Orders"]
+says = "A heading over the rules for what a player orders: raw material and parts."
+
+[[notes]]
+texts = ["Owed"]
+says = "A heading over products that missed the last truck and must go on the next one."
+
+[[notes]]
+texts = ["Came in", "Made", "Used", "Shipped"]
+says = "A heading over what happened to the stock during the week."
+
+[[notes]]
+context = "in stock"
+texts = ["Left"]
+says = "A heading over what was in stock at the end of the week. Lou quotes this heading in \"\"Left\" is what the next week starts with.\" Use the same word there."
+
+[[notes]]
+texts = ["\"Left\" is what the next week starts with."]
+says = "\"Left\" is a heading in the report. Use the word you gave it there."
+
+[[notes]]
+texts = ["Train while working, {cost}", "Tick \"Train while working\" for {name}. It costs {cost}, and {name} still works the whole week. Training raises a worker's pace from the next week on, up to a point."]
+says = "\"Train while working\" is the name of a box to tick. Use the same words in both texts."
+
+[[notes]]
+texts = ["Pick up {name}", "You put {name} on {place}. Anyone can be moved the same way: open their machine, press \"Pick up\", then choose where they go (with a mouse, you can just drag them)."]
+says = "\"Pick up\" is what it says on the button that moves a worker to another machine. Use the same words in both texts."
+
+[[notes]]
+texts = ["{name} is left off", "{name} is left off, {cost}"]
+says = "The worker has no machine this week."
+
+[[notes]]
+texts = ["{name} leaves for good, {cost}", "Left for good: {names}."]
+says = "The worker leaves the company and can't come back."
+
+[[notes]]
+texts = ["Undo"]
+says = "A button that takes back the hiring of a worker."
+
+[[notes]]
+texts = ["Done"]
+says = "The week has been worked out for this company."
+
+[[notes]]
+texts = ["Not yet"]
+says = "Under \"Last visit\": the student hasn't opened the game yet."
+
+[[notes]]
+texts = ["Everyone"]
+says = "A heading over a list of all the companies."
+
+[[notes]]
+texts = ["Practice plant"]
+says = "The company's name in the guided first week."
+
+[[notes]]
+texts = ["Heads-up"]
+says = "A narrow heading over what the teacher should look at, such as a truck that will leave far short."
+
+[[notes]]
+texts = ["Sched. hours"]
+says = "A narrow heading: the hours that were planned for the machine."
+
+[[notes]]
+texts = ["Plan costs", "Send week {week} plan", "Run week {week}"]
+says = "There's little room for this. Keep it about as short as the English."
+
+[[notes]]
+texts = ["Costs shown"]
+says = "The name of a pair of buttons: costs for one week, or since week 1. Only a screen reader says it."
+
+[[notes]]
+texts = ["Details"]
+says = "The name of the part of the page where the windows open. Only a screen reader says it."
+
+[[notes]]
+texts = ["Middle of class"]
+says = "The company in the middle: half the class did better, and half did worse."
+
+[[notes]]
+texts = ["Class name", "Class rules", "Start a class", "Start the class", "Worth raising in class"]
+says = "\"Class\" is a group of students with a teacher."

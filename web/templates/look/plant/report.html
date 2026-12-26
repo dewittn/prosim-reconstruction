@@ -99,7 +99,7 @@
         <thead><tr><th scope="col"><span class="vh">{{ say("What") }}</span></th><th scope="col">{{ weekdays()[0] }}</th><th scope="col">{{ say("Came in") }}</th><th scope="col">{{ say("Made") }}</th><th scope="col">{{ say("Used") }}</th><th scope="col">{{ say("Shipped") }}</th><th scope="col">{{ say_in("in stock", "Left") }}</th></tr></thead>
         <tbody>
           {% for row in view.stock %}
-          <tr><th scope="row">{% if row.made is none %}{{ row.what }}{% else %}{{ chip(row.what) }}{% endif %}</th><td>{{ number(row.monday) }}</td><td>{{ number(row.came_in) }}</td><td>{{ number(row.made) }}</td><td>{{ number(row.used) }}</td><td>{{ number(row.shipped) }}{% if row.ordered is not none and row.shipped < row.ordered %} <small>{{ say("of {ordered}", ordered=number(row.ordered)) }}</small>{% endif %}</td><td class="main">{{ number(row.left) }}</td></tr>
+          <tr><th scope="row">{% if row.made is none %}{{ row.what }}{% else %}{{ chip(row.what) }}{% endif %}</th><td>{{ number(row.monday) }}</td><td>{{ number(row.came_in) }}</td><td>{{ number(row.made) }}</td><td>{{ number(row.used) }}</td><td>{% if row.ordered is not none and row.shipped < row.ordered %}{{ say("{shipped} {small}of {ordered}{normal}", shipped=number(row.shipped), ordered=number(row.ordered), small="<small>"|safe, normal="</small>"|safe) }}{% else %}{{ number(row.shipped) }}{% endif %}</td><td class="main">{{ number(row.left) }}</td></tr>
           {% endfor %}
         </tbody>
       </table>

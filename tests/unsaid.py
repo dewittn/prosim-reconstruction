@@ -1,10 +1,15 @@
 import re
 from collections.abc import Iterator
+from functools import cache
+from pathlib import Path
 
 from tree_sitter import Node, Parser
 
+import web
 from scripts.collect_texts import JAVASCRIPT, NAMES_IN_SCRIPTS, TEXTS_IN_A_CALL
 
+SCRIPTS = Path(web.__file__).parent / "static" / "js"
+MAKES_THE_WORDS = SCRIPTS / "wording.js"
 A_VALUE = "\0"
 A_TAG = re.compile(r"<[^>]*>|[\w-]+=\"[^\"]*\"")
 READ_ALOUD = re.compile(r'(?:aria-label|placeholder|title|alt)="([^"]*)"')
@@ -12,6 +17,8 @@ A_LETTER = re.compile(r"[^\W\d_]")
 LOOKS_WRITTEN = re.compile(
     r"^\W*[A-Z][a-z]|[A-Za-z\0][,.;:]? [A-Za-z\0]*[A-Za-z]|[A-Za-z][,.;:]? \0|\0[a-z]"
 )
+A_GLUED_MARK = re.compile(r"\0\s*[.,:;!?](?=\s|$|<|\0)|^\s*[.,:;] ")
+A_LONE_MARK = re.compile(r"\s*[.,:;!?]\s*")
 ONE_WORD = re.compile(r"\W*[a-z]+\W*")
 NEVER_SHOWN = re.compile(r"^console\.|^(?:new )?\w*Error$")
 PASSED_ON = {"ternary_expression", "parenthesized_expression", "binary_expression"}
@@ -25,9 +32,9 @@ HANDED_BACK = {
     "variable_declarator",
 }
 SHOWS_ITS_WORDS = set(
-    """alreadyTags announce append capitalised copy fact html keepSaying key listed push
-    replaceChildren say sayBeside sayCount sayIn show slider speak tagHand tell
-    together windowOf""".split()
+    """alreadyTags announce append copy fact html keepSaying key push replaceChildren
+    say sayBeside sayCount sayIn show slider speak tagHand tell together
+    windowOf""".split()
 )
 HOLDS_WORDS = set(
     """hint label long message more name note problem says short spoken text title waits
@@ -35,8 +42,29 @@ HOLDS_WORDS = set(
 )
 
 
+def read_script(source: str) -> Node:
+    return Parser(JAVASCRIPT).parse(source.encode()).root_node
+
+
 def words(node: Node | None) -> str:
     return (node.text or b"").decode() if node else ""
+
+
+@cache
+def given_out_by(script: Path) -> set[str]:
+    root = read_script(script.read_text(encoding="utf-8"))
+    given_out = [
+        each for each in root.named_children if each.type == "export_statement"
+    ]
+    declared = [each.child_by_field_name("declaration") for each in given_out]
+    named = [
+        part
+        for each in declared
+        if each
+        for part in (each, *each.named_children)
+        if part.type in ("function_declaration", "variable_declarator")
+    ]
+    return {words(each.child_by_field_name("name")) for each in named}
 
 
 def told_apart(node: Node) -> str:
@@ -86,7 +114,9 @@ def may_be_shown(node: Node) -> bool:
         name = called_by(parent.parent).rpartition(".")[2]
         has_its_words_second = name in ("key", "windowOf")
         is_second = parent.named_children.index(node) == 1
-        return name in SHOWS_ITS_WORDS and (is_second or not has_its_words_second)
+        return name in SHOWS_ITS_WORDS | given_out_by(MAKES_THE_WORDS) and (
+            is_second or not has_its_words_second
+        )
     if parent.type == "pair":
         return words(parent.child_by_field_name("key")) in HOLDS_WORDS or is_a_value(
             parent
@@ -130,4 +160,28 @@ def unsaid_under(node: Node) -> Iterator[str]:
 
 
 def unsaid_in(source: str) -> list[str]:
-    return list(unsaid_under(Parser(JAVASCRIPT).parse(source.encode()).root_node))
+    return list(unsaid_under(read_script(source)))
+
+
+def is_joined(node: Node) -> bool:
+    parent = node.parent
+    if parent and parent.type == "binary_expression":
+        return words(parent.child_by_field_name("operator")) == "+"
+    call = parent.parent if parent and parent.type == "arguments" else None
+    return call is not None and called_by(call).endswith(".join")
+
+
+def glued_under(node: Node) -> Iterator[str]:
+    if node.type == "import_statement" or NEVER_SHOWN.search(called_by(node)):
+        return
+    if node.type in ("string", "template_string"):
+        text = A_TAG.sub("", told_apart(node)) if is_html(node) else told_apart(node)
+        is_mark = A_LONE_MARK.fullmatch(text) and is_joined(node)
+        if is_mark or A_GLUED_MARK.search(text):
+            yield text
+    for child in node.named_children:
+        yield from glued_under(child)
+
+
+def glued_in(source: str) -> list[str]:
+    return list(glued_under(read_script(source)))
