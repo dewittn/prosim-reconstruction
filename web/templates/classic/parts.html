@@ -4,6 +4,10 @@
 
 {% macro bold(words) %}<b>{{ words }}</b>{% endmacro %}
 
+{% macro who_is_in(this_week) -%}
+{% if this_week.companies == 1 %}{{ say("Your teacher can run the week now.") }}{% elif this_week.plans_in == this_week.companies %}{{ say_count("{count} company is in. Your teacher can run the week now.", "All {count} companies are in. Your teacher can run the week now.", this_week.companies) }}{% else %}{{ say_count("{sent} of {count} company is in. Your teacher runs the week once everyone is ready.", "{sent} of {count} companies are in. Your teacher runs the week once everyone is ready.", this_week.companies, sent=this_week.plans_in) }}{% endif %}
+{%- endmacro %}
+
 {% macro keep_link(game) %}
-{% if game.kind == "solo" %}<b>Keep this page's link.</b> It's the only way back to your game, so bookmark it or save it somewhere safe.{% else %}<b>Keep this page's link.</b> It opens your plant and nobody else's. If you lose it, ask your teacher.{% endif %}
+{% if game.kind == "solo" %}<b>{{ say("Keep this page's link.") }}</b> {{ say("It's the only way back to your game, so bookmark it or save it somewhere safe.") }}{% else %}<b>{{ say("Keep this page's link.") }}</b> {{ say("It opens your plant and nobody else's. If you lose it, ask your teacher.") }}{% endif %}
 {% endmacro %}

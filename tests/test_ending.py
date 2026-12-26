@@ -208,7 +208,7 @@ def test_week_keys_take_the_place_of_the_picker(client, db) -> None:
     assert "data-look-back" not in after
     keys = part(after, '<nav class="weeks"', "</nav>")
     assert re.findall(r"/reports/(\d+)", keys) == ["1", "2", "3"]
-    assert words(re.findall(r'aria-current="page">(.*?)</a>', keys)[0]) == "Week 3"
+    assert re.findall(r'aria-label="([^"]*)" aria-current="page"', keys) == ["Week 3"]
     assert 'id="coming"' not in after
     assert 'id="coming"' in client.get(f"/s/{plant.key}/reports/2").text
 

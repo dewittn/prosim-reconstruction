@@ -114,14 +114,14 @@ def test_a_plan_with_mistakes_is_saved_but_not_sent(client, db) -> None:
     refused = change(client, ana, "send", m3_hours="7", quality_budget="431")
     assert refused.headers["location"] == f"{link(ana)}?check=1"
     page = client.get(refused.headers["location"]).text
-    assert "Your week 2 plan wasn't sent.</b> 1 box needs a change." in page
+    assert "Your week 2 plan wasn't sent.</b> 1 box needs a change." in unescape(page)
     assert sheet_mistakes(page) == {"m3_hours": "Hours: Enter 0, or 20 to 60."}
     assert says_saved(page)
     assert budget(page) == "431"
     assert not is_locked(page)
     too_long = change(client, ana, "save", quality_budget="4" * 101)
     assert too_long.status_code == 422
-    assert "Your week 2 plan wasn't saved or sent.</b> 1 box" in too_long.text
+    assert "Your week 2 plan wasn't saved or sent.</b> 1 box" in unescape(too_long.text)
     assert sheet_mistakes(too_long.text) == {
         "quality_budget": "Enter at most 100 characters."
     }

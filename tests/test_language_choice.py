@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from tests.languages import make_language, marked
 from tests.pressing import press
-from tests.rounds import SAME_LUCK, play_weeks
+from tests.rounds import SAME_LUCK, a_class, play_weeks, send_all
 from tests.site import (
     CLASS_FORM,
     SOLO_FORM,
@@ -22,6 +22,7 @@ from tests.site import (
 from web.database.session import get_db_context
 from web.games.links import find_class, find_plant
 from web.games.models import Game, Plant
+from web.games.rules import choose_due_time
 
 IN_ESPERANTO = {"Accept-Language": "eo"}
 WELCOME = marked("Welcome, Ana. You run your own plant in Monday class.")
@@ -385,3 +386,18 @@ def test_two_students_play_in_two_languages_at_once(client, languages) -> None:
     figures = re.compile(r"\d[\d,.]*")
     assert figures.findall(words(esperanto)) == figures.findall(words(english))
     assert marked("Total Costs") in esperanto
+
+
+def test_a_language_never_makes_a_plant_look_changed(client, languages) -> None:
+    with get_db_context() as db:
+        game = a_class(db, 1)
+        choose_due_time(db, game, 4, "17:00")
+        send_all(db, game)
+        news = f"/s/{game.plants[0].key}/news?week=2"
+    answers = [
+        client.get(news, headers={"X-Page-Language": language}).json()
+        for language in ("en", "eo")
+    ]
+    assert answers[0]["plan"] != answers[1]["plan"]
+    marks = {answer["plant"] for answer in answers}
+    assert len(marks) == 1

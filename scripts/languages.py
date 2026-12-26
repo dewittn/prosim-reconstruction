@@ -9,6 +9,7 @@ from babel.messages.catalog import Catalog
 from babel.messages.pofile import write_po
 from collect_texts import Collected, collect_texts
 
+from prosim.io.printed_report import ReportLabel
 from web.saying import ON_THE_REPORT
 from web.translations import (
     UnreadableLanguage,
@@ -45,7 +46,8 @@ def template_of(collected: Collected) -> Catalog:
     widths = collected.widths()
     for text in collected.texts:
         width = widths[text.english[0]] if text.width else 0
-        room = [f"Room for {width} letters and spaces."] if width else []
+        each_line = " on each line" if "\n" in text.english[0] else ""
+        room = [f"Room for {width} letters and spaces{each_line}."] if width else []
         catalog.add(
             text.english[0] if len(text.english) == 1 else text.english,
             locations=[(text.file, 0)],
@@ -119,12 +121,20 @@ def problems_in(catalog: Catalog, code: str, widths: dict[str, int]) -> Iterator
         mistakes = mistakes_in(message, catalog.plural_expr)
         room = widths.get(english) if message.context == ON_THE_REPORT else None
         [first, *_] = forms_of(message.string)
-        if room and len(first) > room:
-            mistakes.append(
-                f"has {len(first)} letters and spaces on the report, with room for {room}"
-            )
+        if room and not ReportLabel(english, room).has_room_for(first):
+            mistakes.append(_too_large(first, ReportLabel(english, room)))
         for mistake in mistakes:
             yield f'{code}: the translation of "{english}" {mistake}.'
+
+
+def _too_large(words: str, label: ReportLabel) -> str:
+    lines, most = len(words.split("\n")), len(label.text.split("\n"))
+    if lines > most:
+        return f"has {lines} lines on the report, with room for {most}"
+    longest = max(map(len, words.split("\n")))
+    return (
+        f"has {longest} letters and spaces on the report, with room for {label.width}"
+    )
 
 
 def missing_from(catalog: Catalog, collected: Collected) -> Iterator[str]:

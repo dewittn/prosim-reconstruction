@@ -137,7 +137,7 @@ function record(page, number) {
         <th scope="col">${say("Week")}</th>
         <th scope="col">${sayIn("what a worker made", "Made")}</th>
         <th scope="col">${say("Hours")}</th>
-        <th scope="col">${say("Good")}</th>
+        <th scope="col">${sayIn("pieces", "Good")}</th>
         <th scope="col">${say("Rejects")}</th>
       </tr>
     </thead>

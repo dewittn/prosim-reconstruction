@@ -6,15 +6,16 @@ from prosim.engine.validation import describe_hours_problem
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions, MachineDecision, PartOrders
 from web.games.problems import PlanProblem
+from web.saying import say, to_say
 
 AMOUNTS = {
-    "quality_budget": "Quality Planning",
-    "maintenance_budget": "Plant Maintenance",
-    "raw_materials_regular": "Raw Materials (Reg)",
-    "raw_materials_expedited": "Raw Materials (Exp)",
-    "part_orders_x": "Finished Part X'",
-    "part_orders_y": "Finished Part Y'",
-    "part_orders_z": "Finished Part Z'",
+    "quality_budget": to_say("Quality Planning"),
+    "maintenance_budget": to_say("Plant Maintenance"),
+    "raw_materials_regular": to_say("Raw Materials (Reg)"),
+    "raw_materials_expedited": to_say("Raw Materials (Exp)"),
+    "part_orders_x": to_say("Finished Part X'"),
+    "part_orders_y": to_say("Finished Part Y'"),
+    "part_orders_z": to_say("Finished Part Z'"),
 }
 KINDS = ("1", "2", "3")
 LARGEST_AMOUNT = 1_000_000_000
@@ -87,7 +88,7 @@ def _read_machine(
 ) -> MachineDecision:
     kind = form.get(f"m{machine}_part_type", "")
     if kind not in KINDS:
-        mistakes[f"m{machine}_part_type"] = "Pick one from the list"
+        mistakes[f"m{machine}_part_type"] = say("Pick one from the list")
     return MachineDecision(
         operator_id=_read_worker(form, f"m{machine}_operator", mistakes),
         send_for_training=form.get(f"m{machine}_training") == "1",
@@ -103,7 +104,7 @@ def _read_worker(form: Mapping[str, str], field: str, mistakes: dict[str, str]) 
             return int(typed)
     except ValueError:
         pass
-    mistakes[field] = "Enter a whole number, or 0 for nobody"
+    mistakes[field] = say("Enter a whole number, or 0 for nobody")
     return 0
 
 
@@ -113,7 +114,9 @@ def _read_hours(form: Mapping[str, str], field: str, mistakes: dict[str, str]) -
     if hours is not None and describe_hours_problem(hours, limits) is None:
         return hours
     least, most = limits.min_scheduled_hours, limits.max_scheduled_hours
-    mistakes[field] = f"Enter 0, or {least:g} to {most:g}"
+    mistakes[field] = say(
+        "Enter 0, or {least} to {most}", least=f"{least:g}", most=f"{most:g}"
+    )
     return 0.0
 
 
@@ -122,9 +125,9 @@ def _read_amount(
 ) -> float:
     amount = _number(form.get(field, ""))
     if amount is None:
-        mistakes[field] = "Enter a number, 0 or more, like 10000"
+        mistakes[field] = say("Enter a number, 0 or more, like 10000")
     elif amount > LARGEST_AMOUNT:
-        mistakes[field] = f"Enter {LARGEST_AMOUNT} or less"
+        mistakes[field] = say("Enter {most} or less", most=LARGEST_AMOUNT)
     else:
         return amount
     return 0.0

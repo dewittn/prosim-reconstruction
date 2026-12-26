@@ -10,13 +10,23 @@ from web.games.classes import CLASS_LENGTHS, USUAL_CLASS_LENGTH, start_class
 from web.games.problems import FieldProblem
 from web.games.solo import RIVAL_COMPANIES, SOLO_LENGTHS, start_solo
 from web.language_menu import has_languages, menu_for_visitor, names_of_languages
-from web.saying import language_now
+from web.saying import language_now, say, say_count, to_say
 from web.translations import languages
+from web.wording import listed
 
 router = APIRouter()
 
-TRUCKS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
-GROUPS = {1: "one worker", 2: "two workers"}
+TRUCKS = {
+    2: to_say("two trucks"),
+    3: to_say("three trucks"),
+    4: to_say("four trucks"),
+    5: to_say("five trucks"),
+    6: to_say("six trucks"),
+}
+GROUPS_IN_TRAINING = {
+    1: to_say("Trains one worker at a time."),
+    2: to_say("Trains two workers at a time."),
+}
 
 
 @router.api_route("/", methods=["GET", "HEAD"])
@@ -80,14 +90,16 @@ def create_solo(request: Request, db: Database, form: Form) -> Response:
 
 def class_choices() -> dict[int, str]:
     return {
-        weeks: _length(weeks) + (" (usual)" if weeks == USUAL_CLASS_LENGTH else "")
+        weeks: say("{length} (usual)", length=_length(weeks))
+        if weeks == USUAL_CLASS_LENGTH
+        else _length(weeks)
         for weeks in CLASS_LENGTHS
     }
 
 
 def solo_choices() -> dict[int, str]:
     return {
-        weeks: f"{weeks} weeks, a full course"
+        weeks: listed([_weeks(weeks), say("a full course")])
         if weeks == USUAL_CLASS_LENGTH
         else _length(weeks)
         for weeks in SOLO_LENGTHS
@@ -96,16 +108,32 @@ def solo_choices() -> dict[int, str]:
 
 def _length(weeks: int) -> str:
     trucks = weeks // get_default_config().simulation.shipping_frequency
-    return f"{weeks} weeks, {TRUCKS.get(trucks, trucks)} trucks"
+    in_words = TRUCKS.get(trucks)
+    return listed(
+        [
+            _weeks(weeks),
+            in_words.said()
+            if in_words
+            else say_count("{count} truck", "{count} trucks", trucks),
+        ]
+    )
+
+
+def _weeks(weeks: int) -> str:
+    return say_count("{count} week", "{count} weeks", weeks)
 
 
 def rival_habits(style: str) -> str:
     plan = get_default_config().rivals[style]
-    trained = GROUPS.get(plan.trainees_per_week, "the whole crew")
-    return (
-        f"Runs a machine {plan.most_hours:g} hours a week at most."
-        f" Trains {trained} at a time."
+    group = GROUPS_IN_TRAINING.get(plan.trainees_per_week)
+    hours = say_count(
+        "Runs a machine {count} hour a week at most.",
+        "Runs a machine {count} hours a week at most.",
+        plan.most_hours,
+        count=f"{plan.most_hours:g}",
     )
+    trains = group.said() if group else say("Trains the whole crew at a time.")
+    return f"{hours} {trains}"
 
 
 def _class_form(

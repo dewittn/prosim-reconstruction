@@ -1,5 +1,5 @@
 {% extends "look/base.html" %}
-{% block title %}Winners - {{ game.name }} - PROSIM{% endblock %}
+{% block title %}{{ say("Winners") }} - {{ game.name }} - PROSIM{% endblock %}
 {% block extras %}
 <link rel="stylesheet" href="/static/css/hud.css">
 <link rel="stylesheet" href="/static/css/podium.css">
@@ -9,12 +9,12 @@
 <main class="stage" data-podium="{{ podium | tojson | forceescape }}">
   <canvas data-stage aria-hidden="true"></canvas>
   <div class="leave">
-    <button class="key" type="button" data-scripted data-whole-screen>Full screen</button>
-    <form action="standings"><button class="key">Leave</button></form>
+    <button class="key" type="button" data-scripted data-whole-screen>{{ say("Full screen") }}</button>
+    <form action="standings"><button class="key">{{ say("Leave") }}</button></form>
   </div>
   <header class="banner">
     <h1>{{ game.name }}</h1>
-    <p>{% set companies = game.plants | length %}{{ companies }} {{ "company" if companies == 1 else "companies" }}, {{ game.weeks }} weeks</p>
+    <p>{{ listed([say_count("{count} company", "{count} companies", game.plants | length), say_count("{count} week", "{count} weeks", game.weeks)]) }}</p>
   </header>
   <ol class="plates{% if steps | length == 1 and steps[0].is_crowded %} alone{% endif %}" style="--steps: {{ steps | length }}" data-plates>
     {% for step in steps %}

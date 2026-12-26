@@ -2,7 +2,7 @@
 {% import "look/teacher/parts.html" as parts %}
 {% import "look/plant/week_1.html" as week_1 %}
 {% set opens_files = not game.is_over and not guide %}
-{% block title %}{% if report %}Week {{ shown_week }} report{% else %}No report{% endif %} - {{ plant.shown_name }} - PROSIM{% endblock %}
+{% block title %}{% if report %}{{ say("Week {week} report", week=shown_week) }}{% else %}{{ say("No report") }}{% endif %} - {{ plant.shown_name }} - PROSIM{% endblock %}
 {% block tab %}report{% endblock %}
 {% block scripts %}<script type="module" src="/static/js/report.js"></script>{% if guide %}<link rel="stylesheet" href="/static/css/guide.css"><script type="module" src="/static/js/week-1-report.js"></script>{% endif %}{% endblock %}
 
@@ -18,8 +18,8 @@
 {{ parts.week_keys(home ~ "/reports", weeks_played, shown_week) }}
 {% else %}
 <form class="look-back" action="{{ home }}/reports" autocomplete="off" data-look-back>
-  <label for="week">Look back at week</label>
-  <select id="week" name="week">{% if not report %}<option value="" selected>Pick a week</option>{% endif %}{% for week in weeks_played %}<option {% if week == shown_week %}selected{% endif %}>{{ week }}</option>{% endfor %}</select>
+  <label for="week">{{ say("Look back at week") }}</label>
+  <select id="week" name="week">{% if not report %}<option value="" selected>{{ say("Pick a week") }}</option>{% endif %}{% for week in weeks_played %}<option {% if week == shown_week %}selected{% endif %}>{{ week }}</option>{% endfor %}</select>
 </form>
 {% endif %}
 {% endmacro %}
@@ -27,7 +27,7 @@
 {% macro costs(key, title, rows, before="") %}
 <div class="scroll" data-costs="{{ key }}" tabindex="0" role="region" aria-label="{{ title }}"{% if key == "so-far" %} hidden{% endif %}>
   <table class="figures money">
-    <thead><tr><th scope="col"><span class="vh">Cost</span></th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th><th scope="col">Total</th>{% if before %}<th scope="col">{{ before }}</th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col"><span class="vh">{{ say("Cost") }}</span></th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th><th scope="col">{{ say("Total") }}</th>{% if before %}<th scope="col">{{ before }}</th>{% endif %}</tr></thead>
     <tbody>
       {% for row in rows %}
       <tr class="{{ row.look }}"><th scope="row">{{ row.name }}</th>{% if row.products %}{% for amount in row.products %}<td>{{ number(amount) }}</td>{% endfor %}{% else %}<td colspan="3"></td>{% endif %}<td class="main">{{ number(row.total) }}</td>{% if before %}<td class="quiet">{{ number(row.before) }}</td>{% endif %}</tr>
@@ -39,28 +39,28 @@
 
 {% block book %}
 {% if not report %}
-<section class="win full"><div class="in"><p><b>There's no report for that week.</b> <a class="link" href="{{ home }}">Back to your plant</a></p>{{ look_back() }}</div></section>
+<section class="win full"><div class="in"><p><b>{{ say("There's no report for that week.") }}</b> <a class="link" href="{{ home }}">{{ say("Back to your plant") }}</a></p>{{ look_back() }}</div></section>
 {% else %}
 {% if filled_in %}<p class="win notice full" id="filled-in">{{ filled_in }}</p>{% endif %}
 <section class="win lead">
   <canvas class="strip" data-own data-strip="{{ view.loads | join(",") }}" aria-hidden="true"></canvas>
   <div class="in">
     <div class="head">
-      <p class="printed"><b>{{ plant.shown_name }}, week {{ view.week }}</b></p>
+      <p class="printed"><b>{{ say("{company}, week {week}", company=plant.shown_name, week=view.week) }}</b></p>
       <h2>{{ view.lead }}</h2>
       {% if view.output %}<p>{{ view.output }}</p>{% endif %}
       <p id="place">{{ view.place }}</p>
       <div class="row">
-        {% if not game.is_over and not guide %}<a class="key go" href="{{ plan_page }}">Plan week {{ game.week }}</a>{% endif %}
-        {% if view.can_watch %}<a class="key replay" href="{{ watch_link }}">Watch week {{ view.week }} again</a>{% endif %}
+        {% if not game.is_over and not guide %}<a class="key go" href="{{ plan_page }}">{{ say("Plan week {week}", week=game.week) }}</a>{% endif %}
+        {% if view.can_watch %}<a class="key replay" href="{{ watch_link }}">{{ say("Watch week {week} again", week=view.week) }}</a>{% endif %}
         {% if weeks_played | length > 1 and not game.is_over %}
         {{ look_back() }}
         {% endif %}
       </div>
     </div>
-    <div class="scroll" tabindex="0" role="region" aria-label="How the week went">
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ say("How the week went") }}">
       <table class="figures" id="measures">
-        <thead><tr><th scope="col"><span class="vh">Measure</span></th><th scope="col">Week {{ view.week }}</th><th scope="col">Since week 1</th></tr></thead>
+        <thead><tr><th scope="col"><span class="vh">{{ say("Measure") }}</span></th><th scope="col">{{ say("Week {week}", week=view.week) }}</th><th scope="col">{{ say("Since week 1") }}</th></tr></thead>
         <tbody>{% for each in view.measures %}<tr><th scope="row">{{ each.name }}</th><td class="{{ each.look }}">{{ each.week }}</td><td class="{{ each.look }}">{{ each.so_far }}</td></tr>{% endfor %}</tbody>
       </table>
     </div>
@@ -72,14 +72,14 @@
 <script type="application/json" data-reading>{{ dict(reading, home=home, is_practice=guide.is_practice) | tojson }}</script>
 {% endif %}
 <section class="win full" id="production">
-  <header class="bar"><h2>Production</h2>{% if opens_files %}<span>Click a worker to open their file</span>{% endif %}</header>
+  <header class="bar"><h2>{{ say("Production") }}</h2>{% if opens_files %}<span>{{ say("Click a worker to open their file") }}</span>{% endif %}</header>
   <div class="in departments">
     {% for title, rows in view.departments %}
     <div>
       <h3>{{ title }}</h3>
       <div class="scroll" tabindex="0" role="region" aria-label="{{ title }}">
         <table class="figures">
-          <thead><tr><th scope="col"><span class="vh">Machine</span></th><th scope="col">Worker</th><th scope="col">Makes</th><th scope="col">Sched. hours</th><th scope="col">Hours worked</th><th scope="col">Good</th><th scope="col">Rejects</th>{% if view.has_expected %}<th scope="col">You expected</th>{% endif %}</tr></thead>
+          <thead><tr><th scope="col"><span class="vh">{{ say("Machine") }}</span></th><th scope="col">{{ say("Worker") }}</th><th scope="col">{{ say("Makes") }}</th><th scope="col">{{ say("Sched. hours") }}</th><th scope="col">{{ say("Hours worked") }}</th><th scope="col">{{ say_in("pieces", "Good") }}</th><th scope="col">{{ say("Rejects") }}</th>{% if view.has_expected %}<th scope="col">{{ say("You expected") }}</th>{% endif %}</tr></thead>
           <tbody>
             {% for row in rows %}
             <tr data-row="{{ row.worker }}"><td class="machine">{{ row.number }}</td><th scope="row">{{ worker(row) }}</th><td>{{ chip(row.makes) }}</td><td>{{ "%g" | format(row.hours) }}</td><td{% if row.hours_worked < row.hours %} class="low"{% endif %}>{{ "%.1f" | format(row.hours_worked) }}</td><td class="main">{{ number(row.good) }}</td><td>{{ number(row.rejects) }}</td>{% if view.has_expected %}<td class="quiet">{{ number(row.expected) }}</td>{% endif %}</tr>
@@ -93,59 +93,59 @@
 </section>
 <div class="stack">
   <section class="win" id="stock">
-    <header class="bar"><h2>Stock</h2></header>
-    <div class="in"><div class="scroll" tabindex="0" role="region" aria-label="Stock">
+    <header class="bar"><h2>{{ say("Stock") }}</h2></header>
+    <div class="in"><div class="scroll" tabindex="0" role="region" aria-label="{{ say("Stock") }}">
       <table class="figures">
-        <thead><tr><th scope="col"><span class="vh">What</span></th><th scope="col">Monday</th><th scope="col">Came in</th><th scope="col">Made</th><th scope="col">Used</th><th scope="col">Shipped</th><th scope="col">Left</th></tr></thead>
+        <thead><tr><th scope="col"><span class="vh">{{ say("What") }}</span></th><th scope="col">{{ weekdays()[0] }}</th><th scope="col">{{ say("Came in") }}</th><th scope="col">{{ say("Made") }}</th><th scope="col">{{ say("Used") }}</th><th scope="col">{{ say("Shipped") }}</th><th scope="col">{{ say_in("in stock", "Left") }}</th></tr></thead>
         <tbody>
           {% for row in view.stock %}
-          <tr><th scope="row">{% if row.what | length > 2 %}{{ row.what }}{% else %}{{ chip(row.what) }}{% endif %}</th><td>{{ number(row.monday) }}</td><td>{{ number(row.came_in) }}</td><td>{{ number(row.made) }}</td><td>{{ number(row.used) }}</td><td>{{ number(row.shipped) }}{% if row.ordered is not none and row.shipped < row.ordered %} <small>of {{ number(row.ordered) }}</small>{% endif %}</td><td class="main">{{ number(row.left) }}</td></tr>
+          <tr><th scope="row">{% if row.made is none %}{{ row.what }}{% else %}{{ chip(row.what) }}{% endif %}</th><td>{{ number(row.monday) }}</td><td>{{ number(row.came_in) }}</td><td>{{ number(row.made) }}</td><td>{{ number(row.used) }}</td><td>{{ number(row.shipped) }}{% if row.ordered is not none and row.shipped < row.ordered %} <small>{{ say("of {ordered}", ordered=number(row.ordered)) }}</small>{% endif %}</td><td class="main">{{ number(row.left) }}</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div></div>
   </section>
   <section class="win" id="costs">
-    <header class="bar"><h2>Costs</h2>
-      <div class="flip" role="group" aria-label="Costs shown">
-        <button class="key" type="button" data-shows="week" aria-pressed="true">Week {{ view.week }}</button>
-        <button class="key" type="button" data-shows="so-far" aria-pressed="false">Since week 1</button>
+    <header class="bar"><h2>{{ say("Costs") }}</h2>
+      <div class="flip" role="group" aria-label="{{ say("Costs shown") }}">
+        <button class="key" type="button" data-shows="week" aria-pressed="true">{{ say("Week {week}", week=view.week) }}</button>
+        <button class="key" type="button" data-shows="so-far" aria-pressed="false">{{ say("Since week 1") }}</button>
       </div>
     </header>
     <div class="in">
-      {{ costs("week", "Costs for week %d"|format(view.week), view.costs, "Week %d"|format(view.week - 1) if view.week > 1 else "") }}
-      {{ costs("so-far", "Costs since week 1", view.costs_so_far) }}
+      {{ costs("week", say("Costs for week {week}", week=view.week), view.costs, say("Week {week}", week=view.week - 1) if view.week > 1 else "") }}
+      {{ costs("so-far", say("Costs since week 1"), view.costs_so_far) }}
     </div>
   </section>
 </div>
 <div class="stack">
   <section class="win" id="ordered">
-    <header class="bar"><h2>{% if view.is_truck_week %}This week's truck{% else %}Next truck, week {{ view.truck_week }}{% endif %}</h2></header>
+    <header class="bar"><h2>{% if view.is_truck_week %}{{ say("This week's truck") }}{% else %}{{ say("Next truck, week {week}", week=view.truck_week) }}{% endif %}</h2></header>
     <div class="in">
       <table class="figures">
-        <thead><tr><th scope="col"><span class="vh">Product</span></th><th scope="col">{% if view.is_truck_week %}Order{% else %}Estimated order{% endif %}</th><th scope="col">Owed</th><th scope="col">Total</th><th scope="col">In stock{% if view.is_truck_week %} now{% endif %}</th></tr></thead>
+        <thead><tr><th scope="col"><span class="vh">{{ say("Product") }}</span></th><th scope="col">{% if view.is_truck_week %}{{ say("Order") }}{% else %}{{ say("Estimated order") }}{% endif %}</th><th scope="col">{{ say("Owed") }}</th><th scope="col">{{ say("Total") }}</th><th scope="col">{% if view.is_truck_week %}{{ say("In stock now") }}{% else %}{{ say("In stock") }}{% endif %}</th></tr></thead>
         <tbody>{% for row in view.ordered %}<tr><th scope="row">{{ chip(row.product) }}</th><td>{{ number(row.order) }}</td><td>{{ number(row.owed) }}</td><td class="main">{{ number(row.total) }}</td><td>{{ number(row.in_stock) }}</td></tr>{% endfor %}</tbody>
       </table>
     </div>
   </section>
   {% if not view.is_last %}
   <section class="win" id="coming">
-    <header class="bar"><h2>On order</h2></header>
+    <header class="bar"><h2>{{ say("On order") }}</h2></header>
     <div class="in">
       {% if view.coming %}
       <table class="figures">
-        <thead><tr><th scope="col"><span class="vh">What</span></th><th scope="col">Arrives</th><th scope="col">Amount</th></tr></thead>
-        <tbody>{% for row in view.coming %}<tr><th scope="row">{{ row.what }}</th><td>Week {{ row.week }}</td><td class="main">{{ number(row.amount) }}</td></tr>{% endfor %}</tbody>
+        <thead><tr><th scope="col"><span class="vh">{{ say("What") }}</span></th><th scope="col">{{ say("Arrives") }}</th><th scope="col">{{ say("Amount") }}</th></tr></thead>
+        <tbody>{% for row in view.coming %}<tr><th scope="row">{{ row.what }}</th><td>{{ say("Week {week}", week=row.week) }}</td><td class="main">{{ number(row.amount) }}</td></tr>{% endfor %}</tbody>
       </table>
       {% else %}
-      <p>Nothing is on its way.</p>
+      <p>{{ say("Nothing is on its way.") }}</p>
       {% endif %}
     </div>
   </section>
   {% endif %}
   {% if view.news %}
   <section class="win" id="happened">
-    <header class="bar"><h2>What happened</h2></header>
+    <header class="bar"><h2>{{ say("What happened") }}</h2></header>
     <ul class="in did">
       {% for each in view.news %}<li>{% if each.product %}<span class="big">{{ chip(each.product) }}</span>{% else %}<canvas class="face" style="--size: 3" data-worker="{{ each.worker }}" width="14" height="14" aria-hidden="true"></canvas>{% endif %}<p>{{ each.text }}</p></li>{% endfor %}
     </ul>

@@ -1,5 +1,6 @@
 import { say } from "./language.js";
 import { html } from "./tags.js";
+import { asSentence } from "./wording.js";
 
 export const chip = (product, isPart = false) =>
   html`<i class="chip ${product.slice(0, 1)}"
@@ -53,7 +54,7 @@ export function problemWith(page, field) {
     id="${problemId(field)}"
     data-key="${problemId(field)}"
   >
-    ${mistake}.
+    ${asSentence(mistake)}
   </p>`;
 }
 

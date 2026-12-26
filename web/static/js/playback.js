@@ -1,16 +1,10 @@
-import { say, sayCount, sayIn, toSay } from "./language.js";
+import { say, sayCount, sayIn } from "./language.js";
 import { full, missing, onHand } from "./load-board.js";
 import { PRODUCTS } from "./pixels.js";
 import { RAW_MATERIALS, makesParts } from "./plan-view.js";
 import { count, listed } from "./wording.js";
 
-export const DAYS = [
-  { name: toSay("Monday"), short: toSay("Mon") },
-  { name: toSay("Tuesday"), short: toSay("Tue") },
-  { name: toSay("Wednesday"), short: toSay("Wed") },
-  { name: toSay("Thursday"), short: toSay("Thu") },
-  { name: toSay("Friday"), short: toSay("Fri") },
-];
+const DAYS_A_WEEK = 5;
 export const WEEK_LASTS = 9000;
 const TRUCK_IS_GONE_AFTER = 10600;
 const TRUCK_LEAVES_AT = 8700;
@@ -31,7 +25,7 @@ export const lengthOf = ({ truck }) =>
   truck ? TRUCK_IS_GONE_AFTER : WEEK_LASTS;
 
 function skyAt(day) {
-  if (day >= DAYS.length) return "dusk";
+  if (day >= DAYS_A_WEEK) return "dusk";
   const hour = day % 1;
   if (hour > 0.86) return "night";
   if (hour > 0.7) return "dusk";
@@ -42,7 +36,7 @@ function viewMachine(row, day) {
   const { machine, worker, makes, hours, in_training: trains } = row;
   const isWorkedOn = hours > 0;
   const changed = isWorkedOn
-    ? Math.min(TUESDAY, (row.setup_hours / hours) * DAYS.length)
+    ? Math.min(TUESDAY, (row.setup_hours / hours) * DAYS_A_WEEK)
     : 0;
   const isStopped =
     row.repair_hours > 0 && day >= WEDNESDAY && day < REPAIRED_AT;
@@ -66,7 +60,7 @@ function gone(milliseconds) {
 
 export function viewMoment(played, milliseconds) {
   const share = limited(milliseconds / WEEK_LASTS);
-  const day = share * DAYS.length;
+  const day = share * DAYS_A_WEEK;
   const { truck } = played;
   const settled = limited(share * STOCK_SETTLES_EARLY);
   const between = (start, end) => Math.round(start + (end - start) * settled);

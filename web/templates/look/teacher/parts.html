@@ -7,8 +7,8 @@
 {% endmacro %}
 
 {% macro week_keys(address, weeks, shown=0) %}
-<nav class="weeks" aria-label="Look back at a week">
-  {% for week in weeks %}<a class="key" href="{{ address }}/{{ week }}" {% if week == shown %}aria-current="page"{% endif %}><span class="vh">Week </span>{{ week }}</a>{% endfor %}
+<nav class="weeks" aria-label="{{ say("Look back at a week") }}">
+  {% for week in weeks %}<a class="key" href="{{ address }}/{{ week }}" aria-label="{{ say("Week {week}", week=week) }}" {% if week == shown %}aria-current="page"{% endif %}>{{ week }}</a>{% endfor %}
 </nav>
 {% endmacro %}
 
@@ -24,7 +24,7 @@
 {% endmacro %}
 
 {% macro moved(places) -%}
-{% if places %}<em class="moved {{ "up" if places > 0 else "down" }}">{{ "up" if places > 0 else "down" }} {{ places | abs }}</em>{% endif %}
+{% if places %}<em class="moved {{ "up" if places > 0 else "down" }}">{% if places > 0 %}{{ say("up {places}", places=places) }}{% else %}{{ say("down {places}", places=-places) }}{% endif %}</em>{% endif %}
 {%- endmacro %}
 
 {% macro action(address, week, what, words, look="") %}

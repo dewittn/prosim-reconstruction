@@ -1,11 +1,11 @@
 {% extends "classic/layout.html" %}
 {% import "classic/parts.html" as parts %}
-{% block title %}Standings - {{ plant.shown_name }}{% endblock %}
+{% block title %}{{ say("Standings") }} - {{ plant.shown_name }}{% endblock %}
 {% block extras %}<link rel="stylesheet" href="/static/css/chart.css">{% endblock %}
 {% block tab %}standings{% endblock %}
 
 {% macro moved(places) -%}
-{% if places %}<span class="mv {{ "up" if places > 0 else "dn" }}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="{{ "M5 1l4 7H1z" if places > 0 else "M5 9L1 2h8z" }}"/></svg>{{ "up" if places > 0 else "down" }} {{ places | abs }}</span>{% endif %}
+{% if places %}<span class="mv {{ "up" if places > 0 else "dn" }}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="{{ "M5 1l4 7H1z" if places > 0 else "M5 9L1 2h8z" }}"/></svg>{% if places > 0 %}{{ say("up {places}", places=places) }}{% else %}{{ say("down {places}", places=-places) }}{% endif %}</span>{% endif %}
 {%- endmacro %}
 
 {% block content %}
@@ -14,16 +14,16 @@
 {{ parts.told(problem) }}
 {% for each in not_sent %}<p class="note not-sent">{{ each }}</p>{% endfor %}
 <section class="stand" id="standings">
-  <h2>{% if game.is_over %}Final standings{% else %}After week {{ chart.weeks[-1] }}{% endif %}</h2>
+  <h2>{% if game.is_over %}{{ say("Final standings") }}{% else %}{{ say("After week {week}", week=chart.weeks[-1]) }}{% endif %}</h2>
   {% if game.names_shown == "own" %}<p>{{ say("You are in place {place} of {companies}.", place=parts.bold(standings.mine.place), companies=standings.companies) }}</p>{% endif %}
   <table class="ranks">
-    <thead><tr><th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if has_moved %}<th scope="col">Since last week</th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col">{{ say("Place") }}</th><th scope="col">{{ say("Company") }}</th><th scope="col">{{ say("Efficiency") }}</th>{% if has_moved %}<th scope="col">{{ say("Since last week") }}</th>{% endif %}</tr></thead>
     <tbody>
       {% for each in standings_shown %}
       {% set is_mine = each.number == plant.number %}
       <tr data-key="place-{{ each.number }}"{% if is_mine %} class="me"{% endif %}>
         <td>{{ each.place }}{{ moved(each.movement) }}</td>
-        <td class="name">{{ each.name }}{% if is_mine %} (you){% endif %}{% if each.student %}<small>{{ each.student }}</small>{% endif %}</td>
+        <td class="name">{% if is_mine %}{{ say("{company} (you)", company=each.name) }}{% else %}{{ each.name }}{% endif %}{% if each.student %}<small>{{ each.student }}</small>{% endif %}</td>
         <td>{{ "%.1f"|format(each.efficiency) }}%</td>
         {% if has_moved %}<td>{{ "%+.1f"|format(each.change)|replace("-", "−") }}</td>{% endif %}
       </tr>
@@ -31,24 +31,24 @@
     </tbody>
   </table>
   {% if standings.nearest | length < standings.rows | length %}
-  <p>{% if standings_shown | length < standings.rows | length %}<a href="{{ home }}/standings?show=all">Show all {{ standings.companies }} companies</a>{% else %}<a href="{{ home }}/standings">Show only the top and the companies near you</a>{% endif %}</p>
+  <p>{% if standings_shown | length < standings.rows | length %}<a href="{{ home }}/standings?show=all">{{ say_count("Show all {count} company", "Show all {count} companies", standings.companies) }}</a>{% else %}<a href="{{ home }}/standings">{{ say("Show only the top and the companies near you") }}</a>{% endif %}</p>
   {% endif %}
   {% if has_moved %}
-  <h3>Efficiency by week</h3>
+  <h3>{{ say("Efficiency by week") }}</h3>
   <figure class="chart" id="chart" data-scripted data-chart="{{ chart_data | tojson | forceescape }}"></figure>
-  {% if chart.lowest %}<p class="fine" data-scripted>The shaded band runs from the lowest to the highest in the class.</p>{% endif %}
+  {% if chart.lowest %}<p class="fine" data-scripted>{{ say("The shaded band runs from the lowest to the highest in the class.") }}</p>{% endif %}
   <details class="fine" id="numbers">
-    <summary>Show these numbers in a table</summary>
-    <div class="scroll" tabindex="0" role="region" aria-label="Efficiency by week">
+    <summary>{{ say("Show these numbers in a table") }}</summary>
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ say("Efficiency by week") }}">
       <table class="ranks">
-        <thead><tr><th scope="col">Company</th>{% for week in chart.weeks %}<th scope="col">Week {{ week }}</th>{% endfor %}</tr></thead>
+        <thead><tr><th scope="col">{{ say("Company") }}</th>{% for week in chart.weeks %}<th scope="col">{{ say("Week {week}", week=week) }}</th>{% endfor %}</tr></thead>
         <tbody>
           {% for line in chart.lines %}
           <tr data-key="numbers-{{ line.number }}"><td class="name">{{ line.name }}</td>{% for value in line.efficiency %}<td>{{ "%.1f"|format(value) }}%</td>{% endfor %}</tr>
           {% endfor %}
           {% if chart.lowest %}
-          {% for words, values in [("Middle of class", chart.middle), ("Lowest", chart.lowest), ("Highest", chart.highest)] %}
-          <tr data-key="{{ words }}"><td class="name">{{ words }}</td>{% for value in values %}<td>{{ "%.1f"|format(value) }}%</td>{% endfor %}</tr>
+          {% for key, words, values in [("Middle of class", say("Middle of class"), chart.middle), ("Lowest", say("Lowest"), chart.lowest), ("Highest", say("Highest"), chart.highest)] %}
+          <tr data-key="{{ key }}"><td class="name">{{ words }}</td>{% for value in values %}<td>{{ "%.1f"|format(value) }}%</td>{% endfor %}</tr>
           {% endfor %}
           {% endif %}
         </tbody>
@@ -56,9 +56,9 @@
     </div>
   </details>
   {% endif %}
-  <p class="fine">Efficiency is what your output should have cost, divided by what it did cost, since week 1.</p>
+  <p class="fine">{{ say("Efficiency is what your output should have cost, divided by what it did cost, since week 1.") }}</p>
   {% if next_game %}
-  <form method="post" action="{{ home }}/again"><input type="hidden" name="game" value="{{ next_game }}"><button class="btn main">Play again</button></form>
+  <form method="post" action="{{ home }}/again"><input type="hidden" name="game" value="{{ next_game }}"><button class="btn main">{{ say("Play again") }}</button></form>
   {% endif %}
 </section>
 {% endblock %}

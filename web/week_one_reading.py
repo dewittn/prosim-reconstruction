@@ -11,20 +11,24 @@ from web.report_view import MachineRow, ReportView
 def view_reading(
     now: Walkthrough, view: ReportView, report: WeeklyReport
 ) -> dict[str, Any]:
-    figures = {each.name: each.week for each in view.measures}
+    figures = {each.key: each.week for each in view.measures}
     return {
         "place": now.place,
         "answer": now.answer,
         "has_files": has_files(now),
         "worker": view_worker(report),
         "slowed": _most_slowed(view),
-        "actual_cost": figures["Actual cost"],
-        "standard_cost": figures["Standard cost"],
-        "efficiency": figures["Efficiency"],
+        "actual_cost": figures["actual_cost"],
+        "standard_cost": figures["standard_cost"],
+        "efficiency": figures["efficiency"],
         "raw_materials": view.stock[0].left,
         "products": {row.product: row.in_stock for row in view.ordered},
         "coming": [
-            {"what": row.what, "week": row.week, "amount": row.amount}
+            {
+                "kind": row.kind,
+                "week": row.week,
+                "amount": row.amount,
+            }
             for row in view.coming
         ],
     }

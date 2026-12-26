@@ -1,7 +1,7 @@
 {% extends "look/teacher/layout.html" %}
 {% import "look/fields.html" as fields %}
 {% macro outcome(rule) %}
-<p class="saved good" role="status">{% if saved == rule %}Saved.{% endif %}</p>
+<p class="saved good" role="status">{% if saved == rule %}{{ say("Saved.") }}{% endif %}</p>
 {{ fields.error(problem, rule) }}
 {% endmacro %}
 {% macro choices(rule, legend, options, chosen, hint="") %}
@@ -17,39 +17,39 @@
   </fieldset>
   {% if hint %}<p class="quiet">{{ hint }}</p>{% endif %}
   {{ outcome(rule) }}
-  {% if not game.is_over %}<button class="key unscripted">Save</button>{% endif %}
+  {% if not game.is_over %}<button class="key unscripted">{{ say("Save") }}</button>{% endif %}
 </form>
 {% endmacro %}
 {% block wall %}
 <section class="win" id="rules">
-  <header class="bar"><h2>Class rules</h2></header>
+  <header class="bar"><h2>{{ say("Class rules") }}</h2></header>
   <div class="in">
-    <p>{% if game.is_over %}The game is over, so its rules can't be changed.{% else %}These change how the class plays. The simulation stays the same.{% endif %}</p>
+    <p>{% if game.is_over %}{{ say("The game is over, so its rules can't be changed.") }}{% else %}{{ say("These change how the class plays. The simulation stays the same.") }}{% endif %}</p>
     <div class="rules">
-      {{ choices("names_shown", "Who sees the standings", names_shown, game.names_shown) }}
+      {{ choices("names_shown", say("Who sees the standings"), names_shown, game.names_shown) }}
       <form class="field" method="post" action="{{ address }}/rules" id="due" autocomplete="off"{% if not game.is_over %} data-saves{% endif %}>
         <input type="hidden" name="rule" value="due">
         <fieldset {% if game.is_over %}disabled {% endif %}{% if problem and problem.field == "due" %}aria-describedby="due-problem"{% endif %}>
-          <legend>When plans are due</legend>
+          <legend>{{ say("When plans are due") }}</legend>
           <div class="options">
-            <label class="option"><input type="radio" name="due" value="none" id="due-none" {% if not has_due_time %}checked{% endif %}>No set time</label>
-            <label class="option"><input type="radio" name="due" value="weekly" id="due-weekly" {% if has_due_time %}checked{% endif %}>Every week</label>
+            <label class="option"><input type="radio" name="due" value="none" id="due-none" {% if not has_due_time %}checked{% endif %}>{{ say("No set time") }}</label>
+            <label class="option"><input type="radio" name="due" value="weekly" id="due-weekly" {% if has_due_time %}checked{% endif %}>{{ say("Every week") }}</label>
             <div class="row due">
-              <select name="weekday" id="due-weekday" aria-label="Day">{% for day in days %}<option value="{{ loop.index0 }}" {% if loop.index0 == weekday %}selected{% endif %}>{{ day }}</option>{% endfor %}</select>
-              <input type="time" name="time" id="due-time" value="{{ due_time }}" aria-label="Time" required>
-              <select name="time_zone" id="due-zone" aria-label="Time zone" {% if not has_due_time %}data-browser-zone{% endif %}>{% for each in zones %}<option {% if each == zone %}selected{% endif %}>{{ each }}</option>{% endfor %}</select>
+              <select name="weekday" id="due-weekday" aria-label="{{ say("Day") }}">{% for day in days %}<option value="{{ loop.index0 }}" {% if loop.index0 == weekday %}selected{% endif %}>{{ day }}</option>{% endfor %}</select>
+              <input type="time" name="time" id="due-time" value="{{ due_time }}" aria-label="{{ say("Time") }}" required>
+              <select name="time_zone" id="due-zone" aria-label="{{ say("Time zone") }}" {% if not has_due_time %}data-browser-zone{% endif %}>{% for each in zones %}<option {% if each == zone %}selected{% endif %}>{{ each }}</option>{% endfor %}</select>
             </div>
           </div>
         </fieldset>
-        <p class="quiet">{% if due %}Next: {{ due }}.{% elif not has_due_time and not game.is_over %}You run each week when you're ready.{% endif %}</p>
+        <p class="quiet">{% if due %}{{ say("Next: {time}.", time=due) }}{% elif not has_due_time and not game.is_over %}{{ say("You run each week when you're ready.") }}{% endif %}</p>
         {{ outcome("due") }}
-        {% if not game.is_over %}<button class="key unscripted">Save</button>{% endif %}
+        {% if not game.is_over %}<button class="key unscripted">{{ say("Save") }}</button>{% endif %}
       </form>
-      {{ choices("when_missing", "When a plan is missing at the due time", when_missing, game.when_missing) }}
-      {{ choices("when_run", "When the week runs", when_run, game.when_run) }}
-      {{ choices("planning_help", "Planning help", planning_help, game.planning_help) }}
-      {{ choices("worker_pace", "How fast each worker is", worker_pace, game.worker_pace) }}
-      {{ choices("plant_view", "How students see the plant", plant_view, game.plant_view) }}
+      {{ choices("when_missing", say("When a plan is missing at the due time"), when_missing, game.when_missing) }}
+      {{ choices("when_run", say("When the week runs"), when_run, game.when_run) }}
+      {{ choices("planning_help", say("Planning help"), planning_help, game.planning_help) }}
+      {{ choices("worker_pace", say("How fast each worker is"), worker_pace, game.worker_pace) }}
+      {{ choices("plant_view", say("How students see the plant"), plant_view, game.plant_view) }}
       {% if languages %}{{ choices("language", say("Language"), languages, language, say("Students start in this language, and each can pick their own.")) }}{% endif %}
     </div>
   </div>

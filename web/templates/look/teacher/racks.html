@@ -5,8 +5,8 @@
 {% set here = view.sent if is_in else view.missing | length %}
 <section class="win rack {{ side }}" id="rack-{{ side }}">
   <header class="bar">
-    <h2>{{ "In" if is_in else "Not in yet" }}</h2>
-    {% if view.is_full and not is_in and here > 1 %}<button class="key" type="button" id="remind-all" data-scripted data-remind="{{ view.missing | map(attribute="number") | join(" ") }}" data-text="{{ view.remind_all }}" data-done="The reminder is copied. Paste it in a message to everyone in this rack.">Remind all {{ here }}</button>{% endif %}
+    <h2>{% if is_in %}{{ say_in("plans", "In") }}{% else %}{{ say("Not in yet") }}{% endif %}</h2>
+    {% if view.is_full and not is_in and here > 1 %}<button class="key" type="button" id="remind-all" data-scripted data-remind="{{ view.missing | map(attribute="number") | join(" ") }}" data-text="{{ view.remind_all }}" data-done="{{ say("The reminder is copied. Paste it in a message to everyone in this rack.") }}">{{ say_count("Remind {count}", "Remind all {count}", here) }}</button>{% endif %}
     <b class="count">{{ here }}</b>
   </header>
   <ul style="--rows: {{ (view.cards | length + 1) // 2 }}">
@@ -30,15 +30,15 @@
     <div class="who">
       <b>{{ card.name }}</b>
       {% if card.is_in %}
-      <span>{{ card.company }}</span><em>{{ card.line }}</em>
+      <span>{{ card.company }}</span><em>{{ capitalised(card.line) }}</em>
       {% else %}
-      <span data-line="{{ card.number }}">{{ card.line }}</span>
+      <span data-line="{{ card.number }}">{{ capitalised(card.line) }}</span>
       {% endif %}
     </div>
     {% if card.is_in %}
-    <a class="key" id="act-{{ card.number }}" data-swap href="{{ address }}?card={{ card.number }}#plan-{{ card.number }}">See plan<span class="vh"> from {{ card.name }}</span></a>
+    <a class="key" id="act-{{ card.number }}" data-swap href="{{ address }}?card={{ card.number }}#plan-{{ card.number }}" aria-label="{{ say("See plan from {student}", student=card.name) }}">{{ say("See plan") }}</a>
     {% else %}
-    {{ remind(card, "Remind") }}
+    {{ remind(card, say("Remind"), say("Remind {student}", student=card.name)) }}
     {% endif %}
   </div>
 </li>
@@ -53,28 +53,28 @@
 </li>
 {% endmacro %}
 
-{% macro remind(card, words) %}
-<button class="key" type="button" id="act-{{ card.number }}" data-scripted data-remind="{{ card.number }}" data-text="{{ card.reminder }}" data-path="{{ card.link }}" data-done="The reminder for {{ card.name }} is copied. Paste it in a message to them.">{{ words }}{% if words == "Remind" %}<span class="vh"> {{ card.name }}</span>{% endif %}</button>
+{% macro remind(card, words, label="") %}
+<button class="key" type="button" id="act-{{ card.number }}" data-scripted data-remind="{{ card.number }}" data-text="{{ card.reminder }}" data-path="{{ card.link }}" data-done="{{ say("The reminder for {student} is copied. Paste it in a message to them.", student=card.name) }}"{% if label %} aria-label="{{ label }}"{% endif %}>{{ words }}</button>
 {% endmacro %}
 
 {% macro readout(view) %}
 {% set card = view.picked %}
 {% if not card %}
-<p class="quiet hint">Pick a card to see more about a student.</p>
+<p class="quiet hint">{{ say("Pick a card to see more about a student.") }}</p>
 {% elif card.is_in %}
 <div class="well about" id="about">
-  <b>{{ card.name }}</b><span>{{ card.company }}, in {{ card.line }}</span>
+  <b>{{ card.name }}</b><span>{{ say("{company}, in {time}", company=card.company, time=card.line) }}</span>
   {% if view.picked_forecast %}
   {% set found = view.picked_forecast %}
-  <p>Truck forecast {{ found.truck_fill | int }}% full. {{ "{:,.0f}".format(found.hours) }} hours, {{ found.in_training or "nobody" }} in training.{% if found.heads_up %} {{ found.heads_up | join(". ") }}.{% endif %}</p>
+  <p>{{ say("Truck forecast {percent}% full.", percent=found.truck_fill | int) }} {{ say("{hours}, {in_training}.", hours=say_count("{count} hour", "{count} hours", found.hours | round | int, count="{:,.0f}".format(found.hours)), in_training=say_count("{count} in training", "{count} in training", found.in_training) if found.in_training else say("nobody in training")) }}{% if found.heads_up %} {{ say("{words}.", words=one_after_another(found.heads_up)) }}{% endif %}</p>
   {% endif %}
 </div>
 {% else %}
 <div class="well about" id="about">
   <b>{{ card.name }}</b><span>{{ card.company }}</span>
-  <p data-line="{{ card.number }}">{{ card.line }}</p>
+  <p data-line="{{ card.number }}">{{ capitalised(card.line) }}</p>
 </div>
-{{ remind(card, "Copy a reminder") }}
+{{ remind(card, say("Copy a reminder")) }}
 {% endif %}
 {% endmacro %}
 
@@ -86,23 +86,23 @@
     <form class="in" method="post" action="{{ address }}">
       <input type="hidden" name="week" value="{{ week }}">
       {% for number in asked.numbers %}<input type="hidden" name="missing" value="{{ number }}">{% endfor %}
-      {% if asked.has_changed %}<p class="well problem">The list changed while you were deciding. Here is the new one.</p>{% endif %}
+      {% if asked.has_changed %}<p class="well problem">{{ say("The list changed while you were deciding. Here is the new one.") }}</p>{% endif %}
       {% if not asked.is_one %}
       <ul class="names">
         {% for number, name in asked.names %}<li>{{ parts.face("student-" ~ number, 2) }}{{ name }}</li>{% endfor %}
-        {% if asked.more %}<li>and {{ asked.more }} more</li>{% endif %}
+        {% if asked.more %}<li>{{ say("and {number} more", number=asked.more) }}</li>{% endif %}
       </ul>
       {% endif %}
       <fieldset class="choices">
-        <legend>If you run week {{ week }} now, what should {{ asked.who }} do?</legend>
-        <label class="choice"><input type="radio" name="choice" value="repeat" {% if asked.suggested == "repeat" %}checked{% endif %}><span><b>Repeat last week's plan</b>Same jobs, hours and budgets as week {{ week - 1 }}. No new orders.</span></label>
-        <label class="choice"><input type="radio" name="choice" value="idle" {% if asked.suggested == "idle" %}checked{% endif %}><span><b>Leave the plant{% if not asked.is_one %}s{% endif %} idle</b>Nobody works. Fixed costs and truck fines still count.</span></label>
+        <legend>{% if asked.is_one %}{{ say("If you run week {week} now, what should {company} do?", week=week, company=asked.company) }}{% else %}{{ say("If you run week {week} now, what should their plants do?", week=week) }}{% endif %}</legend>
+        <label class="choice"><input type="radio" name="choice" value="repeat" {% if asked.suggested == "repeat" %}checked{% endif %}><span><b>{{ say("Repeat last week's plan") }}</b>{{ say("Same jobs, hours and budgets as week {week}. No new orders.", week=week - 1) }}</span></label>
+        <label class="choice"><input type="radio" name="choice" value="idle" {% if asked.suggested == "idle" %}checked{% endif %}><span><b>{% if asked.is_one %}{{ say("Leave the plant idle") }}{% else %}{{ say("Leave the plants idle") }}{% endif %}</b>{{ say("Nobody works. Fixed costs and truck fines still count.") }}</span></label>
       </fieldset>
       <div class="row">
-        <button class="key go" formmethod="dialog" value="wait">Wait for {{ asked.first_name }}</button>
-        <button class="key" name="do" value="run">Run week {{ week }} anyway</button>
+        <button class="key go" formmethod="dialog" value="wait">{% if asked.is_one %}{{ say("Wait for {student}", student=asked.first_name) }}{% else %}{{ say("Wait for them") }}{% endif %}</button>
+        <button class="key" name="do" value="run">{{ say("Run week {week} anyway", week=week) }}</button>
       </div>
-      <p class="quiet">{{ asked.first_name if asked.is_one else "They" }} will see which one you picked in the week {{ week }} report.</p>
+      <p class="quiet">{% if asked.is_one %}{{ say("{student} will see which one you picked in the week {week} report.", student=asked.first_name, week=week) }}{% else %}{{ say("They will see which one you picked in the week {week} report.", week=week) }}{% endif %}</p>
     </form>
   </div>
 </dialog>

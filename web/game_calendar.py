@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from prosim.config.schema import get_default_config
 from web.games.models import Game
+from web.saying import say, say_count
 
 
 @dataclass(frozen=True)
@@ -12,12 +13,23 @@ class CalendarWeek:
 
 def when_line(game: Game) -> str:
     if game.is_over:
-        return f"Finished after {game.weeks} weeks"
+        return say_count(
+            "Finished after {count} week", "Finished after {count} weeks", game.weeks
+        )
     weeks_left = _truck_week(game.week) - game.week
-    truck = {0: "truck leaves this week", 1: "truck in 1 week"}.get(
-        weeks_left, f"truck in {weeks_left} weeks"
+    if not weeks_left:
+        return say(
+            "Week {week} of {weeks}, truck leaves this week",
+            week=game.week,
+            weeks=game.weeks,
+        )
+    return say_count(
+        "Week {week} of {weeks}, truck in {count} week",
+        "Week {week} of {weeks}, truck in {count} weeks",
+        weeks_left,
+        week=game.week,
+        weeks=game.weeks,
     )
-    return f"Week {game.week} of {game.weeks}, {truck}"
 
 
 def calendar_of(game: Game) -> list[CalendarWeek]:

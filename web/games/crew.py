@@ -1,3 +1,5 @@
+from web.saying import say
+
 CREW = {
     1: "Walt",
     2: "Ines",
@@ -32,5 +34,5 @@ CREW = {
 
 def name_of(worker: int) -> str:
     if not worker:
-        return "Nobody"
-    return CREW.get(worker, f"Worker {worker}")
+        return say("Nobody")
+    return CREW.get(worker) or say("Worker {number}", number=worker)

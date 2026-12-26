@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from html import unescape
 
 import pytest
 
@@ -35,7 +36,7 @@ def test_a_class_of_40_long_names_fits(client) -> None:
 def test_too_much_is_refused_in_plain_words(client, sent) -> None:
     refused = client.post("/solo/new", **sent)
     assert refused.status_code == 413
-    assert "The site couldn't take what was sent" in refused.text
+    assert "The site couldn't take what was sent" in unescape(refused.text)
 
 
 def test_every_form_refuses_too_much_and_changes_nothing(client) -> None:

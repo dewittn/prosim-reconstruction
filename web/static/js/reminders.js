@@ -2,6 +2,7 @@ import { copy } from "./copying.js";
 import { say } from "./language.js";
 import { fullLink } from "./links.js";
 import { recall, remember } from "./remembering.js";
+import { asSentence } from "./wording.js";
 
 const placeFor = (page) =>
   `reminded ${location.pathname} ${page.querySelector("main").dataset.week}`;
@@ -15,7 +16,7 @@ export function markReminded(page) {
     for (const line of page.querySelectorAll(`[data-line="${number}"]`)) {
       if ("isReminded" in line.dataset) continue;
       line.dataset.isReminded = "";
-      line.textContent = `${say("Reminder copied.")} ${line.textContent}`;
+      line.textContent = `${asSentence(say("Reminder copied"))} ${line.textContent}`;
     }
     const card = page.querySelector(`.out [data-card="${number}"]`);
     if (!card || card.matches(".told")) continue;

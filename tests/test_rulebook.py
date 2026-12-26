@@ -64,7 +64,10 @@ def test_every_figure_comes_from_the_settings(client, monkeypatch, path) -> None
 def test_no_figure_is_typed_into_the_page() -> None:
     page = (FOLDER / "templates" / "look" / "rulebook.html").read_text()
     assert not re.search(r"\$\d", page)
-    typed = re.sub(r"{%.*?%}|{{.*?}}|<[^>]*>", " # ", page, flags=re.DOTALL)
+    outside = re.sub(r"{%.*?%}|{{.*?}}|<[^>]*>", " # ", page, flags=re.DOTALL)
+    assert not re.search(r"\d", outside)
+    said = re.findall(r'say\w*\(\s*((?:"(?:[^"\\]|\\.)*",?\s*)+)', page)
+    typed = re.sub(r"{\w+}|<[^>]*>", " # ", " ".join(said))
     assert re.findall(r"(?:\S+ +)?[^\s\w]*\d[\d.,]*", typed) == [
         "week 1",
         "Week 1",

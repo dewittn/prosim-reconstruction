@@ -1,10 +1,13 @@
+import json
+import subprocess
 from threading import Barrier, Thread
 
 import pytest
 from markupsafe import Markup
 
 from prosim.io.printed_report import printed_report
-from tests.languages import make_language, marked
+from tests.languages import make_language
+from tests.leftovers import CIRCLED, circled, left_in_english
 from tests.rounds import a_class, play_weeks
 from web import translations
 from web.database.session import get_db_context
@@ -160,20 +163,53 @@ def report(client):
 
 def test_a_translated_report_keeps_its_columns(report, tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(translations, "FOLDER", tmp_path)
-    make_language(tmp_path)
+    make_language(tmp_path, write=circled)
     english = printed_report(report)
     assert printed_report(report, translate=say_on_the_report) == english
     with speaking(translations.languages()["eo"]):
         translated = printed_report(report, translate=say_on_the_report)
-    assert marked("Total Costs") in translated
-    pairs = list(zip(english.splitlines(), translated.splitlines(), strict=True))
-    changed = [pair for pair in pairs if pair[0] != pair[1]]
-    assert len(changed) == 4
-    for before, after in changed:
-        assert len(after) == len(before)
-        assert after[20:] == before[20:]
+    assert circled("Total Costs") in translated
+    assert translated.translate({new: old for old, new in CIRCLED.items()}) == english
+    assert [line for line in translated.splitlines() if left_in_english(line)] == []
 
 
 def test_a_label_without_room_stays_english_on_the_report(report) -> None:
     too_long = printed_report(report, translate=lambda label: label * 9)
     assert too_long == printed_report(report)
+
+
+HOURS = [0, 0.5, 1, 1.04, 1.5, 2, 2.5, 5, 11, 21, 41.1, 45.6, 100, 1.96]
+SLAVIC = (
+    "n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2"
+)
+
+
+@pytest.mark.parametrize(
+    ("code", "rule", "forms"),
+    [
+        ("ru", SLAVIC, [2, 1, 0, 1, 1, 1, 1, 2, 2, 0, 1, 1, 2, 1]),
+        ("fr", "n > 1", [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0]),
+        ("es", "n != 1", [1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+        (
+            "cs",
+            "n==1 ? 0 : n>=2 && n<=4 ? 1 : 2",
+            [2, 1, 0, 1, 1, 1, 1, 2, 2, 2, 1, 1, 2, 1],
+        ),
+    ],
+)
+def test_part_of_an_hour_takes_its_own_form_here_and_in_scripts(
+    code, rule, forms, tmp_path, monkeypatch
+) -> None:
+    file = tmp_path / f"{code}.po"
+    header = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=utf-8\\n"\n'
+    number = max(forms) + 1
+    plurals = f'"Plural-Forms: nplurals={number}; plural=({rule});\\n"\n'
+    file.write_text(header + plurals, encoding="utf-8")
+    monkeypatch.setattr(translations, "FOLDER", tmp_path)
+    language = translations.languages()[code]
+    assert [language.form_for(hours) for hours in HOURS] == forms
+
+    ask = f"{HOURS}.map((hours) => globalThis.translation.whichForm(hours))"
+    script = f"{language.script}console.log(JSON.stringify({ask}))"
+    ran = subprocess.run(["bun", "-e", script], capture_output=True, check=True)
+    assert json.loads(ran.stdout) == forms

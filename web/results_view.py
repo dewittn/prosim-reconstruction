@@ -5,14 +5,15 @@ from web.games.models import FillIn
 from web.games.results import Note, Result, notes, week_results
 from web.games.snapshot import Snapshot
 from web.games.standings import MOST_SHOWN_WHOLE
+from web.saying import say, say_count, to_say
 from web.week_view import zone_of
 from web.when import full_time
 
 WEAK_TRUCK = 80
 SORTS = ("place", "company", "efficiency", "truck", "spent")
 FILLED_IN = {
-    FillIn.REPEAT: "no plan, repeated last week",
-    FillIn.IDLE: "no plan, stood idle",
+    FillIn.REPEAT: to_say("no plan, repeated last week"),
+    FillIn.IDLE: to_say("no plan, stood idle"),
 }
 
 
@@ -62,7 +63,9 @@ def view_results(
             result=result,
             student=seat.student_name or "",
             note=by_number.get(seat.number, ""),
-            filled_in=FILLED_IN[FillIn(seat.filled_in)] if seat.filled_in else "",
+            filled_in=FILLED_IN[FillIn(seat.filled_in)].said()
+            if seat.filled_in
+            else "",
         )
         for result in results
         if (seat := snapshot.seat(result.standing.number))
@@ -96,19 +99,29 @@ def _sort_key(row: ResultRow, sort: str) -> tuple[float | str, int, int]:
 
 def _trucks(weak: int) -> str:
     if not weak:
-        return f"Every truck left at least {WEAK_TRUCK}% full"
-    trucks = "1 truck" if weak == 1 else f"{weak} trucks"
-    return f"{trucks} left less than {WEAK_TRUCK}% full"
+        return say("Every truck left at least {percent}% full", percent=WEAK_TRUCK)
+    return say_count(
+        "{count} truck left less than {percent}% full",
+        "{count} trucks left less than {percent}% full",
+        weak,
+        percent=WEAK_TRUCK,
+    )
 
 
 def _checked(snapshot: Snapshot) -> str:
     game = snapshot.game
     if game.ran_by_itself and game.run_at:
         ran = full_time(game.run_at, zone_of(game))
-        return f"Week {game.week} ran by itself on {ran}. Check it, then send it."
+        return say(
+            "Week {week} ran by itself on {time}. Check it, then send it.",
+            week=game.week,
+            time=ran,
+        )
     if game.week == game.weeks:
-        return (
+        return say(
             "This is the last week. Check it, then send it. Every student gets their"
             " report and the final standings."
         )
-    return "Only you can see this. Check it, then send every student their own report."
+    return say(
+        "Only you can see this. Check it, then send every student their own report."
+    )

@@ -4,6 +4,7 @@ from web.games.models import Plant
 from web.games.results import fines_of, truck_fill
 from web.games.standings import Standing, StudentStandings
 from web.results_view import WEAK_TRUCK
+from web.saying import say, say_count
 from web.student_week import weeks_without_a_plan
 from web.wording import in_words, nth
 
@@ -34,7 +35,12 @@ class EndingView:
 def view_ending(plant: Plant, standings: StudentStandings) -> EndingView:
     others = [row for row in standings.rows if row.number != plant.number]
     mine = standings.mine
-    own = f"Your efficiency was {mine.efficiency:.1f}% over {plant.game.weeks} weeks."
+    own = say_count(
+        "Your efficiency was {efficiency}% over {count} week.",
+        "Your efficiency was {efficiency}% over {count} weeks.",
+        plant.game.weeks,
+        efficiency=f"{mine.efficiency:.1f}",
+    )
     return EndingView(
         title=_title(mine, standings.companies, others),
         words=" ".join([own, *_about_others(mine, others)]),
@@ -45,11 +51,15 @@ def view_ending(plant: Plant, standings: StudentStandings) -> EndingView:
 
 def _title(mine: Standing, companies: int, others: list[Standing]) -> str:
     if companies == 1:
-        return "You finished the game"
+        return say("You finished the game")
     if mine.place > 1 or not others:
-        return f"You finished {nth(mine.place)} of {companies}"
+        return say(
+            "You finished {place} of {companies}",
+            place=nth(mine.place),
+            companies=companies,
+        )
     is_shared = any(row.place == 1 for row in others)
-    return "You shared first place" if is_shared else "You won"
+    return say("You shared first place") if is_shared else say("You won")
 
 
 def _about_others(mine: Standing, others: list[Standing]) -> list[str]:
@@ -57,18 +67,69 @@ def _about_others(mine: Standing, others: list[Standing]) -> list[str]:
         return []
     first = [row for row in others if row.place == 1]
     if mine.place > 1:
-        won = "won" if len(first) == 1 else "shared first place"
-        return [f"{_names(first)} {won} with {first[0].efficiency:.1f}%."]
+        return [_who_won(first)]
     if first:
-        return [f"{_names(first)} finished level with you."]
-    second = [row for row in others if row.place == others[0].place]
-    return [f"{_names(second)} came next, at {second[0].efficiency:.1f}%."]
+        return [_who_is_level(first)]
+    return [_who_came_next([row for row in others if row.place == others[0].place])]
 
 
 def _names(rows: list[Standing]) -> str:
-    if len(rows) > MOST_NAMED:
-        return f"{len(rows)} companies"
     return in_words([row.name for row in rows])
+
+
+def _who_won(rows: list[Standing]) -> str:
+    efficiency = f"{rows[0].efficiency:.1f}"
+    if len(rows) == 1:
+        return say(
+            "{company} won with {efficiency}%.",
+            company=rows[0].name,
+            efficiency=efficiency,
+        )
+    if len(rows) > MOST_NAMED:
+        return say_count(
+            "{count} company shared first place with {efficiency}%.",
+            "{count} companies shared first place with {efficiency}%.",
+            len(rows),
+            efficiency=efficiency,
+        )
+    return say(
+        "{companies} shared first place with {efficiency}%.",
+        companies=_names(rows),
+        efficiency=efficiency,
+    )
+
+
+def _who_is_level(rows: list[Standing]) -> str:
+    if len(rows) > MOST_NAMED:
+        return say_count(
+            "{count} company finished level with you.",
+            "{count} companies finished level with you.",
+            len(rows),
+        )
+    return say_count(
+        "{companies} finished level with you.",
+        "{companies} finished level with you.",
+        len(rows),
+        companies=_names(rows),
+    )
+
+
+def _who_came_next(rows: list[Standing]) -> str:
+    efficiency = f"{rows[0].efficiency:.1f}"
+    if len(rows) > MOST_NAMED:
+        return say_count(
+            "{count} company came next, at {efficiency}%.",
+            "{count} companies came next, at {efficiency}%.",
+            len(rows),
+            efficiency=efficiency,
+        )
+    return say_count(
+        "{companies} came next, at {efficiency}%.",
+        "{companies} came next, at {efficiency}%.",
+        len(rows),
+        companies=_names(rows),
+        efficiency=efficiency,
+    )
 
 
 def _trucks(plant: Plant) -> list[TruckLine]:
@@ -82,5 +143,9 @@ def _trucks(plant: Plant) -> list[TruckLine]:
 def _truck(week: int, fill: float, fines: float) -> TruckLine:
     if not fines:
         return TruckLine(week, FULL, "")
-    dollars = f"${round(fines):,}" if round(fines) else "Under $1"
-    return TruckLine(week, min(NEARLY_FULL, int(fill)), f"{dollars} fine")
+    fine = (
+        say("{dollars} fine", dollars=f"${round(fines):,}")
+        if round(fines)
+        else say("Under $1 fine")
+    )
+    return TruckLine(week, min(NEARLY_FULL, int(fill)), fine)

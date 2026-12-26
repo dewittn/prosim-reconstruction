@@ -148,7 +148,7 @@
     text-align: right;
   }
   .students .visit::before {
-    content: "Last visit";
+    content: attr(data-label);
     display: block;
     color: var(--quiet);
   }

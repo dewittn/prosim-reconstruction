@@ -1,6 +1,6 @@
 import { ask, pageFrom } from "./asking.js";
 import { sentIn, typedIn } from "./form-values.js";
-import { isOtherLanguage, say, toSay } from "./language.js";
+import { isOtherLanguage, toSay } from "./language.js";
 import { merge } from "./merge.js";
 import { reopen } from "./reopening.js";
 
@@ -19,7 +19,7 @@ const AROUND_THE_SHEET = [".s-head", ".hud", "[data-status]"];
 const form = document.querySelector("[data-plan]");
 const state = document.querySelector("[data-save-state]");
 
-const savedWords = form.dataset.savedWords ?? say("Saved.");
+const savedWords = form.dataset.saysSaved;
 
 const typed = () => typedIn(form, "based_on");
 

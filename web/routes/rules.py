@@ -1,4 +1,6 @@
-from calendar import day_name
+from collections.abc import Mapping
+from enum import StrEnum
+from typing import TypeVar
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
@@ -30,11 +32,12 @@ from web.games.rules import (
 )
 from web.language_menu import has_languages, names_of_languages
 from web.routes.teacher import OwnClass, address, show
-from web.saying import to_say
+from web.saying import ToSay, to_say
 from web.week_view import zone_of
-from web.when import full_date
+from web.when import full_date, weekdays
 
 router = APIRouter()
+Rule = TypeVar("Rule", bound=StrEnum)
 
 NAMES_SHOWN = {
     NamesShown.COMPANY: to_say("Everyone, company names only"),
@@ -42,26 +45,26 @@ NAMES_SHOWN = {
     NamesShown.OWN_PLACE: to_say("Each student sees only their own place"),
 }
 WHEN_MISSING = {
-    WhenMissing.ASK: "Ask me",
-    WhenMissing.REPEAT: "Repeat last week's plan",
-    WhenMissing.IDLE: "Leave the plant idle",
+    WhenMissing.ASK: to_say("Ask me"),
+    WhenMissing.REPEAT: to_say("Repeat last week's plan"),
+    WhenMissing.IDLE: to_say("Leave the plant idle"),
 }
 WHEN_RUN = {
-    WhenRun.PRESS: "When I press run",
-    WhenRun.BY_ITSELF: "By itself at the due time",
+    WhenRun.PRESS: to_say("When I press run"),
+    WhenRun.BY_ITSELF: to_say("By itself at the due time"),
 }
 PLANNING_HELP = {
-    PlanningHelp.SHOW: "Show forecasts, based on students' own estimates",
-    PlanningHelp.HIDE: "Hide forecasts, as in 1996",
+    PlanningHelp.SHOW: to_say("Show forecasts, based on students' own estimates"),
+    PlanningHelp.HIDE: to_say("Hide forecasts, as in 1996"),
 }
 WORKER_PACE = {
-    WorkerPace.SECRET: "Students work it out",
-    WorkerPace.SHOWN: "Worked out for them after each week",
+    WorkerPace.SECRET: to_say("Students work it out"),
+    WorkerPace.SHOWN: to_say("Worked out for them after each week"),
 }
 PLANT_VIEW = {
-    PlantView.ANY: "Their choice",
-    PlantView.FLOOR: "Floor only",
-    PlantView.CLASSIC: "Classic only",
+    PlantView.ANY: to_say("Their choice"),
+    PlantView.FLOOR: to_say("Floor only"),
+    PlantView.CLASSIC: to_say("Classic only"),
 }
 CHOICES = {
     "names_shown": choose_names_shown,
@@ -107,6 +110,10 @@ def change_rule(request: Request, game: OwnClass, db: Database, form: Form) -> R
     )
 
 
+def _said(choices: Mapping[Rule, ToSay]) -> dict[Rule, str]:
+    return {rule: words.said() for rule, words in choices.items()}
+
+
 def _show_rules(
     request: Request,
     game: Game,
@@ -119,15 +126,15 @@ def _show_rules(
         game,
         "rules",
         status_code=status_code,
-        names_shown={rule: words.said() for rule, words in NAMES_SHOWN.items()},
-        when_missing=WHEN_MISSING,
-        when_run=WHEN_RUN,
-        planning_help=PLANNING_HELP,
-        worker_pace=WORKER_PACE,
-        plant_view=PLANT_VIEW,
+        names_shown=_said(NAMES_SHOWN),
+        when_missing=_said(WHEN_MISSING),
+        when_run=_said(WHEN_RUN),
+        planning_help=_said(PLANNING_HELP),
+        worker_pace=_said(WORKER_PACE),
+        plant_view=_said(PLANT_VIEW),
         languages=names_of_languages() if has_languages() else {},
         language=language_of_class(game).code,
-        days=list(day_name),
+        days=weekdays(),
         zones=time_zones(),
         zone=zone_of(game),
         weekday=game.due_weekday if is_set else USUAL_DAY,

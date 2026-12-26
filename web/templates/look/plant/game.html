@@ -1,7 +1,7 @@
 {% extends "look/plant/book.html" %}
 {% import "look/teacher/parts.html" as parts %}
 {% import "classic/parts.html" as plant_parts %}
-{% block title %}How it went - {{ plant.shown_name }} - PROSIM{% endblock %}
+{% block title %}{{ say("How it went") }} - {{ plant.shown_name }} - PROSIM{% endblock %}
 {% block tab %}game{% endblock %}
 {% block scripts %}
 {% if podium %}
@@ -18,7 +18,7 @@
       <h2>{{ view.title }}</h2>
       <p>{{ view.words }}</p>
       {% if next_game %}
-      <form method="post" action="{{ home }}/again"><input type="hidden" name="game" value="{{ next_game }}"><button class="key go">Play again</button></form>
+      <form method="post" action="{{ home }}/again"><input type="hidden" name="game" value="{{ next_game }}"><button class="key go">{{ say("Play again") }}</button></form>
       {% endif %}
     </div>
   </div>
@@ -26,7 +26,7 @@
 {% if view.not_sent %}<div class="win notice full" id="not-sent">{% for each in view.not_sent %}<p>{{ each }}</p>{% endfor %}</div>{% endif %}
 <div class="stack">
   <section class="win" id="by-week">
-    <header class="bar"><h2>Efficiency by week</h2></header>
+    <header class="bar"><h2>{{ say("Efficiency by week") }}</h2></header>
     <div class="in">
       {% include "look/plant/by_week.html" %}
     </div>
@@ -34,15 +34,15 @@
 </div>
 <div class="stack">
   <section class="win" id="trucks">
-    <header class="bar"><h2>Your trucks</h2></header>
+    <header class="bar"><h2>{{ say("Your trucks") }}</h2></header>
     <ul class="in trucks">
       {% for truck in view.trucks %}
-      <li><span>Week {{ truck.week }}</span><span class="led{% if truck.is_weak %} low{% endif %}" aria-hidden="true"><i style="width: {{ truck.percent }}%"></i></span><b>{{ truck.percent }}%<span class="vh"> full</span></b><em>{{ truck.fine }}</em></li>
+      <li><span>{{ say("Week {week}", week=truck.week) }}</span><span class="led{% if truck.is_weak %} low{% endif %}" aria-hidden="true"><i style="width: {{ truck.percent }}%"></i></span><b>{{ say("{percent}%{hide} full{show}", percent=truck.percent, hide='<span class="vh">'|safe, show="</span>"|safe) }}</b><em>{{ truck.fine }}</em></li>
       {% endfor %}
     </ul>
   </section>
   <section class="win" id="look-back">
-    <header class="bar"><h2>Look back at any week</h2></header>
+    <header class="bar"><h2>{{ say("Look back at any week") }}</h2></header>
     <div class="in">
       {{ parts.week_keys(home ~ "/reports", weeks_played) }}
       <p class="quiet">{{ plant_parts.keep_link(game) }}</p>

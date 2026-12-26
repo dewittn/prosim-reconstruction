@@ -4,6 +4,7 @@ from web.games.classes import FIRST_WEEK
 from web.games.models import PlanningHelp, Plant, PlantView, View
 from web.games.problems import FieldProblem, NoResults, ViewIsFixed
 from web.games.saving import all_or_nothing, wait_for_turn
+from web.saying import say
 
 
 def can_switch(plant: Plant) -> bool:
@@ -29,7 +30,7 @@ def has_forecasts(plant: Plant) -> bool:
 
 def choose_view(db: Session, plant: Plant, choice: str) -> None:
     if choice not in list(View):
-        raise FieldProblem("view", "Pick one of the choices.")
+        raise FieldProblem("view", say("Pick one of the choices."))
     with all_or_nothing(db):
         wait_for_turn(db, plant.game)
         if not can_switch(plant):

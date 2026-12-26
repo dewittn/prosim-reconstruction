@@ -5,7 +5,13 @@ from prosim.models.company import Company
 from web.games.due import USUAL_ZONE, time_zones
 from web.games.links import new_key
 from web.games.models import Game, Kind, Plant
-from web.games.names import already_used, read_name, read_name_list, repeated
+from web.games.names import (
+    already_used,
+    read_name_list,
+    read_name_of_class,
+    read_name_of_company,
+    repeated,
+)
 from web.games.problems import (
     ClassHasStarted,
     CompanyAlreadyNamed,
@@ -15,13 +21,13 @@ from web.games.problems import (
     UndoToAddStudents,
 )
 from web.games.saving import all_or_nothing, claim, wait_for_turn
+from web.saying import say, say_count
+from web.wording import either, listed
 
 CLASS_LENGTHS = (12, 16, 20, 24)
 USUAL_CLASS_LENGTH = 16
 MOST_STUDENTS = 40
 LONGEST_STUDENT_NAME = 60
-LONGEST_CLASS_NAME = 80
-LONGEST_COMPANY_NAME = 40
 FIRST_WEEK = 2
 
 
@@ -33,7 +39,7 @@ def start_class(
     time_zone: str = USUAL_ZONE,
     language: str | None = None,
 ) -> Game:
-    class_name = read_name(name, "name", "class", LONGEST_CLASS_NAME)
+    class_name = read_name_of_class(name)
     check_length(weeks, CLASS_LENGTHS)
     students = _read_students(student_list)
     game = Game(
@@ -86,18 +92,27 @@ def name_company(db: Session, plant: Plant, name: str) -> None:
 
 
 def read_company_name(text: str, used: list[str | None]) -> str:
-    name = read_name(text, "company_name", "company", LONGEST_COMPANY_NAME)
+    name = read_name_of_company(text)
     if already_used([name], used):
         raise FieldProblem(
-            "company_name", f"{name} is already used in this game. Pick another name."
+            "company_name",
+            say(
+                "{company} is already used in this game. Pick another name.",
+                company=name,
+            ),
         )
     return name
 
 
 def check_length(weeks: int, lengths: tuple[int, ...]) -> None:
     if weeks not in lengths:
-        choices = ", ".join(str(length) for length in lengths[:-1])
-        raise FieldProblem("weeks", f"Pick {choices} or {lengths[-1]} weeks.")
+        words = say_count(
+            "Pick {lengths} week.",
+            "Pick {lengths} weeks.",
+            lengths[-1],
+            lengths=either([str(length) for length in lengths]),
+        )
+        raise FieldProblem("weeks", words)
 
 
 def _names_used(plants: list[Plant]) -> list[str | None]:
@@ -125,27 +140,45 @@ def _read_students(text: str, already_there: list[Plant] | None = None) -> list[
     in_class = already_there or []
     students = read_name_list(text, "students")
     if not students:
-        raise _students_problem("Enter at least one student, one name on each line.")
+        raise _students_problem(
+            say("Enter at least one student, one name on each line.")
+        )
     if len(in_class) + len(students) > MOST_STUDENTS:
         raise _students_problem(
-            f"A class can have at most {MOST_STUDENTS} students."
-            f" This would make {len(in_class) + len(students)}."
+            say_count(
+                "A class can have at most {count} student. This would make {students}.",
+                "A class can have at most {count} students. This would make {students}.",
+                MOST_STUDENTS,
+                students=len(in_class) + len(students),
+            )
         )
     for name in students:
         if len(name) > LONGEST_STUDENT_NAME:
             raise _students_problem(
-                f"A student's name can be at most {LONGEST_STUDENT_NAME} characters"
-                f" long. This one is too long: {name[:LONGEST_STUDENT_NAME]}..."
+                say_count(
+                    "A student's name can be at most {count} character long. This one"
+                    " is too long: {start}...",
+                    "A student's name can be at most {count} characters long. This one"
+                    " is too long: {start}...",
+                    LONGEST_STUDENT_NAME,
+                    start=name[:LONGEST_STUDENT_NAME],
+                )
             )
     if twice := repeated(students):
         raise _students_problem(
-            f"More than one student has this name: {', '.join(twice)}."
-            " Add a last name or an initial to tell them apart."
+            say(
+                "More than one student has this name: {names}. Add a last name or an"
+                " initial to tell them apart.",
+                names=listed(twice),
+            )
         )
     if taken := already_used(students, _names_used(in_class)):
         raise _students_problem(
-            f"Already used in this class: {', '.join(taken)}."
-            " Add a last name or an initial to tell them apart."
+            say(
+                "Already used in this class: {names}. Add a last name or an initial to"
+                " tell them apart.",
+                names=listed(taken),
+            )
         )
     return students
 

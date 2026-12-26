@@ -10,7 +10,14 @@ import {
 } from "./plan-view.js";
 import { RUSH_ORDER, isRawMaterial } from "./room-windows.js";
 import { workingOf } from "./week-1-reading.js";
-import { capitalised, count, exactMoney, listed, money } from "./wording.js";
+import {
+  capitalised,
+  count,
+  exactMoney,
+  inARow,
+  listed,
+  money,
+} from "./wording.js";
 
 const MOST_PLACES_NAMED = 3;
 const AMOUNTS = {
@@ -27,11 +34,6 @@ const ON_A_MACHINE = {
   part_type: toSayIn("changed on a machine", "product"),
   hours: toSayIn("changed on a machine", "hours"),
   training: toSayIn("changed on a machine", "training"),
-};
-
-const ORDERS_IN_ENGLISH = {
-  "Raw material": "Raw Materials (Reg)",
-  "Raw material, rush": RUSH_ORDER,
 };
 
 function whoIsWhere(there, name, machine, ownMachine) {
@@ -297,9 +299,7 @@ export function placesIn(fields) {
   const places = [...amounts, ...machines];
   const more = places.length - MOST_PLACES_NAMED;
   if (more <= 0) return listed(places);
-  const named = places
-    .slice(0, MOST_PLACES_NAMED)
-    .reduce((items, next) => say("{items}, {next}", { items, next }));
+  const named = inARow(places.slice(0, MOST_PLACES_NAMED));
   return sayCount(
     "{places} and {count} more",
     "{places} and {count} more",
@@ -349,16 +349,13 @@ const whatIsLeft = (amount) =>
       )
     : say("There's no raw material left.");
 
-const kindOf = ({ kind, what }) => kind ?? ORDERS_IN_ENGLISH[what];
-
 const rawMaterialComing = ({ coming }) =>
   listed(
     coming
-      .map((order) => ({ ...order, what: kindOf(order) }))
-      .filter(isRawMaterial)
-      .map(({ what, week, amount }) => {
+      .filter(({ kind }) => isRawMaterial({ what: kind }))
+      .map(({ kind, week, amount }) => {
         const values = { count: count(amount), week };
-        return what === RUSH_ORDER
+        return kind === RUSH_ORDER
           ? sayCount(
               "{count} by rush order in week {week}",
               "{count} by rush order in week {week}",

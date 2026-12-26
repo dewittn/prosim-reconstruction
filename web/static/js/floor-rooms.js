@@ -16,7 +16,7 @@ import {
   isRawMaterial,
 } from "./room-windows.js";
 import { html } from "./tags.js";
-import { count, listed, money } from "./wording.js";
+import { count, inARow, listed, money } from "./wording.js";
 
 const PARTS_MACHINES = 4;
 const ROOMS = [
@@ -113,7 +113,7 @@ function stationButton(page, station) {
     data-machine="${machine}"
     ${lifted && html`data-lift="${lifted}"`}
     aria-pressed="${pressed(isChosen)}"
-    aria-label="${label.join(", ")}"
+    aria-label="${inARow(label)}"
   >
     <span class="sign"
       >${isOn && chip(product, makesParts(machine))}<b>${name}</b
@@ -221,7 +221,7 @@ function roomButton(page, { room, name, column, row, span = 1 }) {
     data-act="look"
     data-room="${room}"
     aria-pressed="${pressed(isChosen)}"
-    aria-label="${label.join(", ")}"
+    aria-label="${inARow(label)}"
   >
     <span class="sign"
       ><b>${name.said()}</b>${more && html`<em>${more}</em>`}</span

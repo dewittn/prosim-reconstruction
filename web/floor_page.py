@@ -12,6 +12,7 @@ from web.games.running import is_past_due
 from web.games.student_forecasts import forecast_plan
 from web.games.views import has_forecasts
 from web.games.worker_files import LONGEST_NOTE, estimates_of
+from web.saying import say
 from web.student_floor import view_floor
 from web.student_week import StudentWeek
 
@@ -36,9 +37,9 @@ def view_floor_page(
     return FloorPage(
         is_late=is_past_due(game, clock.now()),
         shows_forecasts=floor.shows_forecasts and counts,
-        truck_title="This week's truck"
+        truck_title=say("This week's truck")
         if leaves_now
-        else f"Truck for week {floor.truck_week}",
+        else say("Truck for week {week}", week=floor.truck_week),
         facts={
             "floor": asdict(floor),
             "stage": this_week.stage,

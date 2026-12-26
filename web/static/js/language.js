@@ -42,10 +42,16 @@ export const say = (text, values = {}) => fill(translated(text), values);
 export const sayIn = (context, text, values = {}) =>
   fill(translated(text, context), values);
 
+function numberShown(count, words = count) {
+  const shown = Number.parseFloat(String(words).replaceAll(",", ""));
+  return Number.isNaN(shown) ? count : shown;
+}
+
 export function sayCount(one, many, count, values = {}) {
   const forms = formsOf(`${one}${JOINS_FORMS}${many}`);
-  const usual = count === 1 ? one : many;
-  const text = forms ? forms[globalThis.translation.whichForm(count)] : usual;
+  const shown = numberShown(count, values.count);
+  const usual = shown === 1 ? one : many;
+  const text = forms ? forms[globalThis.translation.whichForm(shown)] : usual;
   return fill(text, { count, ...values });
 }
 

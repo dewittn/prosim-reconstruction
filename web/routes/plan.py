@@ -22,7 +22,7 @@ from web.games.sending import save_work, send_plan, take_back
 from web.games.solo import play_week
 from web.games.views import is_unseen
 from web.games.walkthrough import walkthrough_of
-from web.plan_sheet import Sheet
+from web.plan_sheet import BOX_LABELS, Sheet
 from web.routes.plant import (
     OwnPlant,
     back_to_plant,
@@ -183,7 +183,8 @@ def _show_plan(
             **facts,
             "sheet": sheet,
             "missed_last_week": bool(what_was_filled_in(plant, plant.game.week - 1)),
-            "amounts": AMOUNTS,
+            "amounts": {field: label.said() for field, label in AMOUNTS.items()},
+            "boxes": BOX_LABELS,
             "longest": MOST_TYPED_IN_ONE_BOX,
             "is_open": this_week.can_plan,
             "based_on": mark_of(plant.plan_for(plant.game.week)),
