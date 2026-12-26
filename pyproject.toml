@@ -75,7 +75,7 @@ where = ["."]
 include = ["prosim*", "web*"]
 
 [tool.setuptools.package-data]
-prosim = ["config/*.json", "i18n/locales/*.json"]
+prosim = ["config/*.json"]
 web = ["languages/*.po", "languages/*.pot"]
 
 [tool.ruff]

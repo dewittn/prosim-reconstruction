@@ -100,7 +100,7 @@ A teacher can have the week run at the due time. This needs no timer or backgrou
 
 ### Languages
 
-Each file in `web/languages/` that ends in `.po` is a language the site offers. With none there, the site is in English and has no choice of language. A file is read once, so restart the site after changing one. If a file can't be read, the site doesn't start and names it.
+Each file in `web/languages/` that ends in `.po` is a language the site offers next to English. With none there, the site has no choice of language. [CONTRIBUTING.md](../CONTRIBUTING.md#translations) explains how to add one. A file is read once, so restart the site after changing one. If a file can't be read, the site doesn't start and names it.
 
 A choice on the front page is kept in a cookie named `language`. The language of a class or a plant is kept in `classes.db`.
 

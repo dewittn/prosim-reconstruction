@@ -5,14 +5,33 @@
   src: url("../fonts/BarlowSemiCondensed-600.woff2") format("woff2");
 }
 @font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/BarlowSemiCondensed-600-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
+}
+@font-face {
   font-family: "Jersey 15";
   font-display: swap;
   src: url("../fonts/Jersey15.woff2") format("woff2");
 }
 @font-face {
+  font-family: "Jersey 15";
+  font-display: swap;
+  src: url("../fonts/Jersey15-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
+}
+@font-face {
   font-family: "Jersey 20";
   font-display: swap;
   src: url("../fonts/Jersey20.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Jersey 20";
+  font-display: swap;
+  src: url("../fonts/Jersey20-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
 }
 
 :root {

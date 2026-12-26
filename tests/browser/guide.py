@@ -9,6 +9,22 @@ RINGED = """() => [...document.querySelectorAll('main *')]
   .map(each => each.id || each.dataset.room || each.dataset.machine
     || each.dataset.check || each.className)"""
 
+IS_WHERE_IT_SCROLLS = """() => {
+  const lou = document.querySelector('.lou');
+  const { top: edge, bottom: end } = lou.getBoundingClientRect();
+  if (getComputedStyle(lou).position !== 'fixed') return edge < innerHeight && end > 0;
+  const focused = document.activeElement;
+  const isShown = focused !== document.body && !lou.contains(focused);
+  const ring = document.querySelector('.book[data-reading]')
+    && document.adoptedStyleSheets.flatMap(sheet => [...sheet.cssRules])
+      .find(({ selectorText }) => selectorText?.endsWith(':not(:focus-visible)'));
+  const ringed = ring && document.querySelector(ring.selectorText.split(':not(')[0]);
+  const place = isShown ? focused : ringed;
+  if (!place) return true;
+  const { top, bottom } = place.getBoundingClientRect();
+  return Math.min(bottom, edge) - Math.max(top, 0) > Math.min(100, (bottom - top) / 2);
+}"""
+
 
 def new_game(open_browser, **options) -> Page:
     page = open_page(open_browser, "/solo/new", **options)
@@ -32,6 +48,7 @@ def fits(page: Page) -> None:
 
 
 def scrolled(page: Page) -> None:
+    page.wait_for_function(IS_WHERE_IT_SCROLLS)
     before = None
     while (now := page.evaluate("scrollY")) != before:
         before = now

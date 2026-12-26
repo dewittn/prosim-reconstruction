@@ -6,9 +6,23 @@
 }
 @font-face {
   font-family: "Barlow";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/Barlow-400-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
+}
+@font-face {
+  font-family: "Barlow";
   font-weight: 500;
   font-display: swap;
   src: url("../fonts/Barlow-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/Barlow-500-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
 }
 @font-face {
   font-family: "Barlow";
@@ -18,9 +32,23 @@
 }
 @font-face {
   font-family: "Barlow";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/Barlow-600-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
+}
+@font-face {
+  font-family: "Barlow";
   font-weight: 700;
   font-display: swap;
   src: url("../fonts/Barlow-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/Barlow-700-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
 }
 @font-face {
   font-family: "Barlow Semi Condensed";
@@ -30,9 +58,23 @@
 }
 @font-face {
   font-family: "Barlow Semi Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/BarlowSemiCondensed-600-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
   font-weight: 700;
   font-display: swap;
   src: url("../fonts/BarlowSemiCondensed-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/BarlowSemiCondensed-700-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
 }
 @font-face {
   font-family: "IBM Plex Mono";
@@ -42,9 +84,23 @@
 }
 @font-face {
   font-family: "IBM Plex Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/IBMPlexMono-400-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
   font-weight: 600;
   font-display: swap;
   src: url("../fonts/IBMPlexMono-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/IBMPlexMono-600-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-024F, U+1E00-1E9F;
 }
 
 :root {
