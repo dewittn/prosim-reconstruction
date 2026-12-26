@@ -88,8 +88,8 @@ def test_a_half_typed_plan_survives_the_change_on_the_floor(open_browser) -> Non
     wait_for_script(page)
     assert page.evaluate(OUT_OF_SIGHT) == []
 
-    pick(page, "Office")
-    type_in(page, "Quality checks", "640")
+    pick(page, "«Office»")
+    type_in(page, "«Quality checks»", "640")
     set_language(key, "en")
     let_it_look(page)
     speaks(page, "en")

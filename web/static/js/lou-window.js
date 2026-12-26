@@ -1,3 +1,4 @@
+import { say } from "./language.js";
 import { mergeInto } from "./merge.js";
 import { html } from "./tags.js";
 
@@ -24,7 +25,9 @@ export const key = (act, words, look = "", isOff = false) =>
     ${words}
   </button>`;
 
-export const backKey = (before) => key("back", "Back", "", !before);
+export const nextKey = () => key("next", say("Next"), "go");
+export const showMeKey = () => key("show me", say("Show me"));
+export const backKey = (before) => key("back", say("Back"), "", !before);
 
 export function speak(words, buttons) {
   mergeInto(says, words);

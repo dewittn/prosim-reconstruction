@@ -1,4 +1,5 @@
 import { afterEachDraw, facts, look, viewPage, write } from "./floor-page.js";
+import { say } from "./language.js";
 import {
   afterEachPress,
   backKey,
@@ -7,8 +8,10 @@ import {
   isBeingPressed,
   key,
   listenToKeys,
+  nextKey,
   ringAround,
   show,
+  showMeKey,
   speak,
 } from "./lou-window.js";
 import { lookFrom } from "./looking-back.js";
@@ -47,10 +50,9 @@ function tell({ says, waits }) {
   speak(
     html`<p data-key="says">${says}</p>
       ${waits && html`<p class="waits" data-key="waits">${waits}</p>`}`,
-    html`${backKey(around().before)}
-    ${!step.isTask && key("next", "Next", "go")}
-    ${step.name === "differs" && key("put it back", "Put it back", "go")}
-    ${key("show me", "Show me")}`,
+    html`${backKey(around().before)} ${!step.isTask && nextKey()}
+    ${step.name === "differs" && key("put it back", say("Put it back"), "go")}
+    ${showMeKey()}`,
   );
 }
 

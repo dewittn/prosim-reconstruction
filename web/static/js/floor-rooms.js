@@ -1,6 +1,14 @@
 import { chip } from "./floor-parts.js";
+import { say, sayCount, sayIn, toSay } from "./language.js";
 import { PRODUCTS } from "./pixels.js";
-import { LEFT, fieldOf, makesParts, placeName, rowFor } from "./plan-view.js";
+import {
+  LEFT,
+  RAW_MATERIALS,
+  fieldOf,
+  makesParts,
+  placeName,
+  rowFor,
+} from "./plan-view.js";
 import {
   FIELDS_IN_ROOMS,
   arrivalsToday,
@@ -8,15 +16,15 @@ import {
   isRawMaterial,
 } from "./room-windows.js";
 import { html } from "./tags.js";
-import { count, listed } from "./wording.js";
+import { count, listed, money } from "./wording.js";
 
 const PARTS_MACHINES = 4;
 const ROOMS = [
-  { room: "store", name: "Storeroom", column: 0, row: 0 },
-  { room: "office", name: "Office", column: 5, row: 0 },
-  { room: "shelf", name: "Parts shelf", column: 0, row: 1 },
-  { room: "gate", name: "Gate", column: 0, row: 2 },
-  { room: "truck", name: "Truck", column: 4, row: 2, span: 2 },
+  { room: "store", name: toSay("Storeroom"), column: 0, row: 0 },
+  { room: "office", name: toSay("Office"), column: 5, row: 0 },
+  { room: "shelf", name: toSay("Parts shelf"), column: 0, row: 1 },
+  { room: "gate", name: toSay("Gate"), column: 0, row: 2 },
+  { room: "truck", name: toSay("Truck"), column: 4, row: 2, span: 2 },
 ];
 const FIELDS_ON_MACHINES = ["operator", "part_type", "hours"];
 const pressed = (isIt) => (isIt ? "true" : "false");
@@ -46,24 +54,47 @@ export function whereMistakesAre(page) {
 }
 
 function doing({ hours, isOn, why, makes }) {
-  if (hours <= 0) return "not working";
-  if (!isOn || why) return "standing empty, because nobody will come";
+  if (hours <= 0) return say("not working");
+  if (!isOn || why) return say("standing empty, because nobody will come");
   return makes
-    ? `making ${makes} for ${hours} hours`
-    : `with nothing chosen to make for ${hours} hours`;
+    ? sayCount(
+        "making {product} for {count} hour",
+        "making {product} for {count} hours",
+        hours,
+        { product: makes },
+      )
+    : sayCount(
+        "with nothing chosen to make for {count} hour",
+        "with nothing chosen to make for {count} hours",
+        hours,
+      );
 }
+
+const willRunOut = (what) =>
+  what === RAW_MATERIALS
+    ? say("will run out of raw materials")
+    : say("will run out of {part}", { part: what });
+
+const needsAChange = () => say("needs a change");
+const toFix = () => sayIn("sign in the plant", "fix");
+
+export const nobodyThere = () => sayIn("sign in the plant", "Empty");
+export const hoursOnTheSign = (hours) =>
+  hours > 0 ? say("{hours}h", { hours }) : sayIn("sign in the plant", "off");
 
 function stationButton(page, station) {
   const { machine, number, why, hours, product, isOn, trains } = station;
-  const name = why ? "Empty" : page.floor.workers[number].name;
+  const name = why ? nobodyThere() : page.floor.workers[number].name;
   const runsOut = rowFor(page, station)?.runs_out_of;
   const isMistaken = isWrong(page, { machine });
   const isChosen = page.selection.machine === machine;
   const label = [
-    `${why ? "Nobody" : name}, ${placeName(machine)}, ${doing(station)}`,
-    isOn && trains && "in training",
-    isOn && runsOut && `will run out of ${runsOut}`,
-    isMistaken && "needs a change",
+    why ? say("Nobody") : name,
+    placeName(machine),
+    doing(station),
+    isOn && trains && say("in training"),
+    isOn && runsOut && willRunOut(runsOut),
+    isMistaken && needsAChange(),
   ].filter(Boolean);
   const column = makesParts(machine) ? machine : machine - PARTS_MACHINES;
   const looks = [
@@ -72,7 +103,7 @@ function stationButton(page, station) {
     isUnderHand(page, machine) && "over",
   ].filter(Boolean);
   const lifted = whoCanBeLifted(page, station);
-  const hoursWords = isMistaken ? "fix" : hours > 0 ? `${hours}h` : "off";
+  const hoursWords = isMistaken ? toFix() : hoursOnTheSign(hours);
   return html`<button
     type="button"
     class="cell station ${looks.join(" ")}"
@@ -92,35 +123,61 @@ function stationButton(page, station) {
 }
 
 function aboutTheGate(off, leaving) {
-  const all = `${off} of your workers off the plan`;
-  if (!leaving) return [`${off} off`, all];
+  const all = sayCount(
+    "{count} of your workers off the plan",
+    "{count} of your workers off the plan",
+    off,
+  );
+  if (!leaving) return [sayCount("{count} off", "{count} off", off), all];
   return [
-    `${leaving} leaving`,
-    `${all}, ${leaving} leaving for good this week`,
+    sayCount("{count} leaving", "{count} leaving", leaving),
+    all,
+    sayCount(
+      "{count} leaving for good this week",
+      "{count} leaving for good this week",
+      leaving,
+    ),
   ];
 }
 
-const withToday = (isArriving) =>
-  isArriving ? ", counting what arrives today" : "";
-
 function aboutTheStore(page) {
   const today = arrivalsToday(page, isRawMaterial);
-  const units = count(page.floor.raw_materials + today);
-  return `${units} units of raw material on hand${withToday(today)}`;
+  const units = page.floor.raw_materials + today;
+  const values = { count: count(units) };
+  return today
+    ? sayCount(
+        "{count} unit of raw material on hand, counting what arrives today",
+        "{count} units of raw material on hand, counting what arrives today",
+        units,
+        values,
+      )
+    : sayCount(
+        "{count} unit of raw material on hand",
+        "{count} units of raw material on hand",
+        units,
+        values,
+      );
 }
 
 function aboutTheShelf(page) {
   const today = PRODUCTS.map((each) => arrivalsToday(page, isPart(`${each}'`)));
-  const parts = PRODUCTS.map(
-    (each, index) =>
-      `${count(page.floor.parts[`${each}'`] + today[index])} ${each}'`,
+  const parts = listed(
+    PRODUCTS.map(
+      (each, index) =>
+        `${count(page.floor.parts[`${each}'`] + today[index])} ${each}'`,
+    ),
   );
-  return `${listed(parts)} on hand${withToday(today.some(Boolean))}`;
+  return today.some(Boolean)
+    ? say("{parts} on hand, counting what arrives today", { parts })
+    : say("{parts} on hand", { parts });
 }
 
 function aboutTheOffice({ values }) {
-  const inDollars = (field) => `$${count(Number(values[field]) || 0)}`;
-  return `${inDollars("quality_budget")} for quality checks and ${inDollars("maintenance_budget")} for machine upkeep`;
+  const inDollars = (field) => money(Number(values[field]) || 0);
+  return say("{quality} for quality checks and {upkeep} for machine upkeep", {
+    quality: inDollars("quality_budget"),
+    upkeep: inDollars("maintenance_budget"),
+  });
 }
 
 function aboutRoom(page, room) {
@@ -129,15 +186,15 @@ function aboutRoom(page, room) {
   const leaving = crew.leftOff.filter(({ leaves }) => leaves).length;
   const words = {
     truck: [
-      `week ${floor.truck_week}`,
-      `leaves at the end of week ${floor.truck_week}`,
+      say("week {week}", { week: floor.truck_week }),
+      say("leaves at the end of week {week}", { week: floor.truck_week }),
     ],
     gate: off > 0 && aboutTheGate(off, page.showsForecasts ? leaving : 0),
     store: ["", aboutTheStore(page)],
     shelf: ["", aboutTheShelf(page)],
     office: ["", aboutTheOffice(page)],
   };
-  return words[room] || ["", ""];
+  return words[room] || [""];
 }
 
 function roomButton(page, { room, name, column, row, span = 1 }) {
@@ -146,9 +203,11 @@ function roomButton(page, { room, name, column, row, span = 1 }) {
     (selection.room === room && !selection.isUnchosen) ||
     (room === "gate" && selection.worker);
   const isMistaken = isWrong(page, { room });
-  const [short, long] = aboutRoom(page, room);
-  const label = [name, long, isMistaken && "needs a change"].filter(Boolean);
-  const more = isMistaken ? "fix" : short;
+  const [short, ...told] = aboutRoom(page, room);
+  const label = [name.said(), ...told, isMistaken && needsAChange()].filter(
+    Boolean,
+  );
+  const more = isMistaken ? toFix() : short;
   const looks = [
     isChosen && "chosen",
     isMistaken && "wrong",
@@ -164,9 +223,19 @@ function roomButton(page, { room, name, column, row, span = 1 }) {
     aria-pressed="${pressed(isChosen)}"
     aria-label="${label.join(", ")}"
   >
-    <span class="sign"><b>${name}</b>${more && html`<em>${more}</em>`}</span>
+    <span class="sign"
+      ><b>${name.said()}</b>${more && html`<em>${more}</em>`}</span
+    >
   </button>`;
 }
+
+const inStock = (units, product) =>
+  sayCount(
+    "{count} finished {product} in stock",
+    "{count} finished {product} in stock",
+    units,
+    { count: count(units), product },
+  );
 
 const pallet = (page, product, index) =>
   html`<div
@@ -175,12 +244,11 @@ const pallet = (page, product, index) =>
     data-key="pallet-${product}"
   >
     <span class="sign"
-      >${chip(product)}<b
-        >${count(page.floor.products[product])}<span class="vh">
-          finished ${product} in stock</span
-        ></b
+      >${chip(product)}<b aria-hidden="true"
+        >${count(page.floor.products[product])}</b
       ></span
     >
+    <span class="vh">${inStock(page.floor.products[product], product)}</span>
   </div>`;
 
 export const factoryRooms = (page) =>

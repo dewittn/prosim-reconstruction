@@ -1,3 +1,5 @@
+import { say } from "./language.js";
+
 const NARROW = 460;
 const LABEL_GAP = 20;
 const LABEL_AT = 22;
@@ -40,14 +42,18 @@ function kindOf(number, picked, isCrowd) {
   return isCrowd ? "leader" : "other";
 }
 
-function namedLines({ lines, middle, picked }) {
+export function namedLines({ lines, middle, picked }) {
   const named = lines.map(({ number, name, efficiency }) => ({
     name,
     values: efficiency,
     kind: kindOf(number, picked, middle !== null),
   }));
   if (middle) {
-    named.push({ name: "Middle of class", values: middle, kind: "middle" });
+    named.push({
+      name: say("Middle of class"),
+      values: middle,
+      kind: "middle",
+    });
   }
   return named;
 }
@@ -163,7 +169,9 @@ function drawSvg(plot, words) {
 
 function fillTip(tip, data, plot, index) {
   const title = document.createElement("b");
-  title.textContent = `After week ${data.weeks[index]}`;
+  title.textContent = say("After week {week}", {
+    week: data.weeks[index],
+  });
   const rows = [...plot.lines]
     .sort((a, b) => b.values[index] - a.values[index])
     .map((line) => {
@@ -190,7 +198,7 @@ export function drawChart(figure, isAnew = false) {
   const plot = plotChart(data, width);
   const svg = drawSvg(
     plot,
-    "Efficiency by week. The table below has the same numbers.",
+    say("Efficiency by week. The table below has the same numbers."),
   );
   const tip = document.createElement("div");
   tip.className = "tip";

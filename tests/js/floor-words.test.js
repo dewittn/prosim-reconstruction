@@ -163,7 +163,7 @@ test("the words about the forecast are safe to put on the page", () => {
   const told = (more) => {
     const words = forecastWords(pageWith({}, more));
     expect(words).toBeObject();
-    return `${html`${words}`}`.replace(/\s+/g, " ");
+    return `${html`${words}`}`.replace(/\s+/g, " ").replaceAll("&#39;", "'");
   };
   expect(told({ isWaiting: true })).toContain("The site can't be reached");
   expect(told({ forecast: null })).toContain("it's only as good as those");

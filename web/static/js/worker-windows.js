@@ -9,24 +9,51 @@ import {
   slider,
   windowOf,
 } from "./floor-parts.js";
+import { nobodyThere } from "./floor-rooms.js";
+import { say, sayCount, sayIn, toSay } from "./language.js";
 import { PRODUCTS } from "./pixels.js";
-import { fieldOf, isNew, placeName, rowFor, whatItMakes } from "./plan-view.js";
+import {
+  RAW_MATERIALS,
+  fieldOf,
+  isNew,
+  placeName,
+  rowFor,
+  whatItMakes,
+} from "./plan-view.js";
 import { html } from "./tags.js";
-import { count, listed, money, plural } from "./wording.js";
+import { capitalised, count, listed, money } from "./wording.js";
 
 const HOURS_STEP = 5;
 const TIME_AND_A_HALF = 1.5;
 const EMPTY = {
-  nobody: "Nobody is on this machine.",
-  "no such worker": "There is no such worker, so this machine stands empty.",
-  left: "This worker has left for good, so this machine stands empty.",
-  "on two machines": "This worker is on two machines, so both stand empty.",
+  nobody: toSay("Nobody is on this machine."),
+  "no such worker": toSay(
+    "There is no such worker, so this machine stands empty.",
+  ),
+  left: toSay("This worker has left for good, so this machine stands empty."),
+  "on two machines": toSay(
+    "This worker is on two machines, so both stand empty.",
+  ),
 };
 const inHundredths = (hours) => Math.round(hours * 100) / 100;
-const capital = (words) => `${words[0].toUpperCase()}${words.slice(1)}`;
 
 const fileLocked = (page) => (page.keepsFiles ? "" : html`disabled`);
 const nameOf = (page, number) => page.floor.workers[number]?.name;
+
+function whatTheOtherSays({ estimate, note: words }) {
+  if (estimate && words) {
+    return say('The other window has {estimate}%, "{note}".', {
+      estimate,
+      note: words,
+    });
+  }
+  if (estimate) {
+    return say("The other window has {estimate}% and no note.", { estimate });
+  }
+  return words
+    ? say('The other window has no estimate, "{note}".', { note: words })
+    : say("The other window has no estimate and no note.");
+}
 
 function estimateBox(page, number) {
   const file = page.fileOf(number);
@@ -34,7 +61,7 @@ function estimateBox(page, number) {
       ${face(number, 5)}
       <div>
         <label class="guess"
-          ><span>Your estimate</span
+          ><span>${say("Your estimate")}</span
           ><b
             ><input
               type="text"
@@ -51,7 +78,7 @@ function estimateBox(page, number) {
           ></label
         >
         <p class="quiet">
-          ${file.estimate ? "of standard pace" : "Just a starting guess"}
+          ${file.estimate ? say("of standard pace") : say("Just a starting guess")}
         </p>
       </div>
     </div>
@@ -66,24 +93,21 @@ function estimateBox(page, number) {
         </p>
         ${
           file.newer &&
-          html`<p>
-              The other window has
-              ${file.newer.estimate ? `${file.newer.estimate}%` : "no estimate"}${file.newer.note ? `, "${file.newer.note}"` : " and no note"}.
-            </p>
+          html`<p>${whatTheOtherSays(file.newer)}</p>
             <button
               class="key"
               type="button"
               data-act="keep mine"
               data-number="${number}"
             >
-              Keep mine</button
+              ${say("Keep mine")}</button
             ><button
               class="key"
               type="button"
               data-act="use newer"
               data-number="${number}"
             >
-              Use the other
+              ${say("Use the other")}
             </button>`
         }
       </div>`
@@ -94,7 +118,7 @@ function record(page, number) {
   const { name, last_weeks: weeks } = page.floor.workers[number];
   if (!weeks.length) {
     return html`<p class="well" data-key="record-${number}">
-      Nobody has seen ${name} work yet. Their first week goes on file here.
+      ${say("Nobody has seen {name} work yet. Their first week goes on file here.", { name })}
     </p>`;
   }
   const rows = weeks.toReversed().map(
@@ -110,11 +134,11 @@ function record(page, number) {
   return html`<table class="mini record" data-key="record-${number}">
     <thead>
       <tr>
-        <th scope="col">Week</th>
-        <th scope="col">Made</th>
-        <th scope="col">Hours</th>
-        <th scope="col">Good</th>
-        <th scope="col">Rejects</th>
+        <th scope="col">${say("Week")}</th>
+        <th scope="col">${sayIn("what a worker made", "Made")}</th>
+        <th scope="col">${say("Hours")}</th>
+        <th scope="col">${say("Good")}</th>
+        <th scope="col">${say("Rejects")}</th>
       </tr>
     </thead>
     <tbody>
@@ -126,7 +150,7 @@ function record(page, number) {
 function workedOut({ worked_out: pace }) {
   if (!pace) return "";
   return html`<p class="well">
-    Worked out from week ${pace.week}: <b>${pace.percent}%</b>
+    ${say("Worked out from week {week}: {pace}", { week: pace.week, pace: html`<b>${pace.percent}%</b>` })}
   </p>`;
 }
 
@@ -138,20 +162,19 @@ function aboutThem(page, number) {
 function notes(page, number) {
   const file = page.fileOf(number);
   return html`<details class="how">
-      <summary>How to work out a worker's pace</summary>
+      <summary>${say("How to work out a worker's pace")}</summary>
       <p>
-        Count good pieces and rejects. Say that's 1,400 in 38 hours, on a job
-        with a standard of 50 an hour. 1,400 ÷ (38 × 50) = 74%.
+        ${say("Count good pieces and rejects. Say that's 1,400 in 38 hours, on a job with a standard of 50 an hour. 1,400 ÷ (38 × 50) = 74%.")}
       </p>
     </details>
     <label class="memo" data-key="memo-${number}"
-      ><span>Notes</span
+      ><span>${say("Notes")}</span
       ><input
         type="text"
         autocomplete="off"
         maxlength="${page.limits.longest_note}"
         value="${file.note}"
-        placeholder="What have you noticed?"
+        placeholder="${say("What have you noticed?")}"
         data-file="note"
         data-worker-file="${number}"
         id="note-${number}"
@@ -170,14 +193,16 @@ function liftButton(page, number) {
     data-act="lift"
     data-number="${held || number}"
   >
-    ${icon("hand")}${held ? `Put ${name} back` : `Pick up ${name}`}
+    ${icon("hand")}${held ? say("Put {name} back", { name }) : say("Pick up {name}", { name })}
   </button>`;
 }
 
 function hiredThisWeek(page, { machine }) {
-  const cost = page.showsForecasts && `, ${money(page.rules.hiring_cost)}`;
+  const words = page.showsForecasts
+    ? say("Hired this week, {cost}", { cost: money(page.rules.hiring_cost) })
+    : say("Hired this week");
   return html`<div class="fresh" data-key="fresh">
-    <p>Hired this week${cost}</p>
+    <p>${words}</p>
     ${
       page.isOpen &&
       !page.hand &&
@@ -187,7 +212,7 @@ function hiredThisWeek(page, { machine }) {
         data-act="undo hire"
         data-machine="${machine}"
       >
-        Undo
+        ${say("Undo")}
       </button>`
     }
   </div>`;
@@ -196,7 +221,11 @@ function hiredThisWeek(page, { machine }) {
 function whatTheyMake(page, station) {
   const { machine } = station;
   const field = fieldOf(machine, "part_type");
-  return html`<div class="pick-product" role="group" aria-label="Makes">
+  return html`<div
+      class="pick-product"
+      role="group"
+      aria-label="${say("Makes")}"
+    >
       ${PRODUCTS.map((product, index) => {
         const makes = whatItMakes(machine, product);
         return html`<button
@@ -209,35 +238,53 @@ function whatTheyMake(page, station) {
           ${locked(page)}
         >
           ${crate(product)}<b>${makes}</b
-          ><small>${page.rules.rates[makes]} an hour</small>
+          ><small
+            >${sayCount("{count} an hour", "{count} an hour", page.rules.rates[makes])}</small
+          >
         </button>`;
       })}
     </div>
     ${problemWith(page, field)}`;
 }
 
+function whyItIsOff(page, { number }) {
+  const away = page.crew.leftOff.find((each) => each.number === number);
+  if (!away) return say("Machine off");
+  const name = nameOf(page, number);
+  return away.leaves && page.showsForecasts
+    ? say("Machine off. {name} leaves for good this week", { name })
+    : say("Machine off. {name} waits at the gate", { name });
+}
+
+function overtimeAt(times, hours) {
+  if (hours <= 0) return say("No overtime");
+  return times === TIME_AND_A_HALF
+    ? sayCount(
+        "{count} hour at time and a half",
+        "{count} hours at time and a half",
+        hours,
+      )
+    : sayCount(
+        "{count} hour at {times} times the pay",
+        "{count} hours at {times} times the pay",
+        hours,
+        { times },
+      );
+}
+
 function hoursHint(page, station) {
-  const { rules } = page;
+  const { regular_hours: regular, overtime_multiplier: times } = page.rules;
   const { hours } = station;
-  if (!hours) {
-    const name = nameOf(page, station.number);
-    const away = page.crew.leftOff.find(
-      ({ number }) => number === station.number,
-    );
-    if (!away) return "Machine off";
-    return away.leaves && page.showsForecasts
-      ? `Machine off. ${name} leaves for good this week`
-      : `Machine off. ${name} waits at the gate`;
-  }
-  const more = inHundredths(hours - rules.regular_hours);
-  const pay =
-    rules.overtime_multiplier === TIME_AND_A_HALF
-      ? "time and a half"
-      : `${rules.overtime_multiplier} times the pay`;
-  const overtime =
-    more > 0 ? `${plural(more, "hour")} at ${pay}` : "No overtime";
+  if (!hours) return whyItIsOff(page, station);
+  const overtime = overtimeAt(times, inHundredths(hours - regular));
   const setup = rowFor(page, station)?.setup_hours;
-  return setup ? `${overtime}, ${setup} lost changing over` : overtime;
+  if (!setup) return overtime;
+  const lost = sayCount(
+    "{count} lost changing over",
+    "{count} lost changing over",
+    setup,
+  );
+  return `${overtime}, ${lost}`;
 }
 
 function training(page, station) {
@@ -245,8 +292,13 @@ function training(page, station) {
   const worker = page.floor.workers[station.number];
   const [trained, worked] = [worker?.weeks_in_training, worker?.weeks_worked];
   const past = trained
-    ? `Trained ${trained} of ${plural(worked, "week")} so far`
-    : "Never trained so far";
+    ? sayCount(
+        "Trained {trained} of {count} week so far",
+        "Trained {trained} of {count} weeks so far",
+        worked,
+        { trained },
+      )
+    : say("Never trained so far");
   return html`<label class="check"
     ><input
       type="checkbox"
@@ -254,30 +306,37 @@ function training(page, station) {
       ${station.trains && html`checked`}
       ${locked(page)}
     /><span
-      >Train while working,
-      ${money(page.rules.training_cost)}${worked > 0 && html`<small>${past}</small>`}</span
+      >${say("Train while working, {cost}", { cost: money(page.rules.training_cost) })}${worked > 0 && html`<small>${past}</small>`}</span
     ></label
   >`;
 }
+
+const runsOutOf = (what) =>
+  what === RAW_MATERIALS
+    ? say("Runs out of raw materials")
+    : say("Runs out of {part}", { part: what });
 
 function expected(page, station) {
   const { makes, isOn } = station;
   if (!page.forecast || !isOn || !makes) return "";
   const row = rowFor(page, station);
-  const short =
-    row?.runs_out_of &&
-    html`. <b class="bad">Runs out of ${row.runs_out_of}</b>`;
-  return html`<p class="well out">
-    At your estimate, <b>${row ? count(row.good) : "?"}</b> good
-    ${makes}${short}
-  </p>`;
+  const good = row?.good ?? 0;
+  const words = sayCount(
+    "At your estimate, {count} good {product}",
+    "At your estimate, {count} good {product}",
+    good,
+    { count: html`<b>${row ? count(good) : "?"}</b>`, product: makes },
+  );
+  const what = row?.runs_out_of;
+  const short = what && html`. <b class="bad">${runsOutOf(what)}</b>`;
+  return html`<p class="well out">${words}${short}</p>`;
 }
 
 function whyItIsEmpty(page, { machine, why }) {
   const field = fieldOf(machine, "operator");
   const canClear = page.isOpen && !page.hand && page.values[field] !== "0";
   return html`<p class="well" data-key="why">
-      ${EMPTY[why]}${page.isOpen && " Put someone else on it."}
+      ${EMPTY[why].said()} ${page.isOpen && say("Put someone else on it.")}
     </p>
     ${
       canClear &&
@@ -288,7 +347,7 @@ function whyItIsEmpty(page, { machine, why }) {
         data-act="leave empty"
         data-set="${field}"
       >
-        Leave it empty
+        ${say("Leave it empty")}
       </button>`
     }`;
 }
@@ -299,17 +358,19 @@ export function stationWindow(page, station) {
   const isKnown = worker && why !== "left";
   const usual = {
     field: fieldOf(machine, "hours"),
-    label: "Hours",
+    label: say("Hours"),
     most: page.rules.most_hours,
     step: HOURS_STEP,
     hint: hoursHint(page, station),
     look: "hours",
   };
-  const place = placeName(machine);
+  const whereabouts = isKnown
+    ? say("No. {number}, {place}", { number, place: placeName(machine) })
+    : capitalised(placeName(machine));
   return windowOf(
     `station-${machine}`,
-    isKnown ? worker.name : "Empty machine",
-    note(isKnown ? `No. ${number}, ${place}` : capital(place)),
+    isKnown ? worker.name : say("Empty machine"),
+    note(whereabouts),
     html`${isKnown && aboutThem(page, number)}
     ${why && whyItIsEmpty(page, station)}
     ${isNew(worker) && station.isOn && hiredThisWeek(page, station)}
@@ -323,21 +384,31 @@ export function stationWindow(page, station) {
 
 function costOfTime(page, { leaves }) {
   const { rules, showsForecasts } = page;
-  if (!showsForecasts) return "Left off this week";
+  if (!showsForecasts) return say("Left off this week");
   return leaves
-    ? `Leaves for good this week, ${money(rules.leaving_cost)}`
-    : `Left off this week, ${money(rules.week_off_cost)}`;
+    ? say("Leaves for good this week, {cost}", {
+        cost: money(rules.leaving_cost),
+      })
+    : say("Left off this week, {cost}", {
+        cost: money(rules.week_off_cost),
+      });
+}
+
+function whereabouts(number, away, canCome) {
+  if (!canCome) return say("No. {number}, left for good", { number });
+  return away
+    ? say("No. {number}, at the gate", { number })
+    : say("No. {number}, looking for work", { number });
 }
 
 export function freeWorkerWindow(page, number) {
   const worker = page.floor.workers[number];
   const away = page.crew.leftOff.find((each) => each.number === number);
-  const where = away ? "at the gate" : "looking for work";
   const canCome = worker.standing !== "left for good";
   return windowOf(
     `worker-${number}`,
     worker.name,
-    note(`No. ${number}, ${canCome ? where : "left for good"}`),
+    note(whereabouts(number, away, canCome)),
     html`${aboutThem(page, number)}
       ${away && html`<p class="well">${costOfTime(page, away)}</p>`}
       ${notes(page, number)}
@@ -345,12 +416,12 @@ export function freeWorkerWindow(page, number) {
         page.isOpen &&
         canCome &&
         html`<p class="quiet">
-            Put them on a machine, and they take the place of whoever is there.
+            ${say("Put them on a machine, and they take the place of whoever is there.")}
           </p>
           ${liftButton(page, number)}`
       }
       <button class="key" type="button" data-act="look" data-room="gate">
-        Back to the gate
+        ${say("Back to the gate")}
       </button>`,
   );
 }
@@ -366,8 +437,8 @@ function flip(page) {
     >
       ${words}
     </button>`;
-  return html`<div class="flip" role="group" aria-label="Show">
-    ${key("gate", "At the gate")}${key("crew", "Your crew")}
+  return html`<div class="flip" role="group" aria-label="${say("Show")}">
+    ${key("gate", say("At the gate"))}${key("crew", say("Your crew"))}
   </div>`;
 }
 
@@ -375,7 +446,7 @@ function crewList(page) {
   const { stations, rules, showsForecasts } = page;
   const training = stations.filter(({ trains, isOn }) => trains && isOn).length;
   const cards = stations.map(({ machine, number, why }) => {
-    const name = why ? "Empty" : nameOf(page, number);
+    const name = why ? nobodyThere() : nameOf(page, number);
     const estimate = why ? "" : page.fileOf(number).estimate;
     return html`<li>
       <button
@@ -390,15 +461,23 @@ function crewList(page) {
       </button>
     </li>`;
   });
-  const cost = showsForecasts
-    ? `, ${money(training * rules.training_cost)}`
-    : "";
+  const inTraining = showsForecasts
+    ? sayCount(
+        "{count} in training this week, {cost}.",
+        "{count} in training this week, {cost}.",
+        training,
+        { cost: money(training * rules.training_cost) },
+      )
+    : sayCount(
+        "{count} in training this week.",
+        "{count} in training this week.",
+        training,
+      );
   return html`<ul class="crew">
       ${cards}
     </ul>
     <p class="quiet">
-      The figure is your own estimate of their pace. ${training} in training
-      this week${cost}.
+      ${say("The figure is your own estimate of their pace.")} ${inTraining}
     </p>`;
 }
 
@@ -417,7 +496,7 @@ function whoIsFree(page) {
       >
         ${face(each.number, 3)}<span
           ><b>${each.number} ${nameOf(page, each.number)}</b
-          >${estimate && html`<em>${estimate}% by your estimate</em>`}<em
+          >${estimate && html`<em>${say("{estimate}% by your estimate", { estimate })}</em>`}<em
             class="${looks}"
             >${costOfTime(page, each)}</em
           ></span
@@ -442,31 +521,31 @@ function whoIsFree(page) {
   const gone = crew.gone.map((number) => floor.workers[number].name);
   return html`${
       off.length > 0 &&
-      html`<h3>Off the plan</h3>
+      html`<h3>${say("Off the plan")}</h3>
         <ul class="wait">
           ${off}
         </ul>`
     }
-    <h3>Looking for work, ${money(rules.hiring_cost)} each</h3>
+    <h3>
+      ${say("Looking for work, {cost} each", { cost: money(rules.hiring_cost) })}
+    </h3>
     <ul class="pool">
       ${free}
     </ul>
     <p class="quiet">
-      Drag someone onto a machine with a mouse, or open their file and pick them
-      up. You'll see how fast they are once they've worked a week.
+      ${say("Drag someone onto a machine with a mouse, or open their file and pick them up. You'll see how fast they are once they've worked a week.")}
     </p>
     <p class="quiet">
-      A worker who is left off costs ${money(rules.week_off_cost)} for the week.
-      After ${plural(rules.weeks_off_before_leaving, "week")} off in a row they
-      leave for good, and that costs ${money(rules.leaving_cost)}.
+      ${say("A worker who is left off costs {cost} for the week.", { cost: money(rules.week_off_cost) })}
+      ${sayCount("After {count} week off in a row they leave for good, and that costs {cost}.", "After {count} weeks off in a row they leave for good, and that costs {cost}.", rules.weeks_off_before_leaving, { cost: money(rules.leaving_cost) })}
     </p>
-    ${gone.length > 0 && html`<p class="quiet">Left for good: ${listed(gone)}.</p>`}`;
+    ${gone.length > 0 && html`<p class="quiet">${say("Left for good: {names}.", { names: listed(gone) })}</p>`}`;
 }
 
 export const gateWindow = (page) =>
   windowOf(
     "gate",
-    "Gate",
+    say("Gate"),
     flip(page),
     html`${page.hand?.mode === "button" && liftButton(page, page.hand.worker)}
     ${page.gateShows === "crew" ? crewList(page) : whoIsFree(page)}`,

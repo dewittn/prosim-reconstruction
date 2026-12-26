@@ -1,3 +1,4 @@
+import { say } from "./language.js";
 import { html } from "./tags.js";
 
 export const chip = (product, isPart = false) =>
@@ -90,7 +91,7 @@ export function slider(page, { field, label, most, step, hint, look = "" }) {
     <div><label for="${field}">${label}</label>${box(page, field)}</div>
     <input
       type="range"
-      aria-label="${label}, slider"
+      aria-label="${say("{label}, slider", { label })}"
       min="0"
       max="${most}"
       step="${step}"
