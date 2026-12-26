@@ -7,6 +7,11 @@ from babel.lists import format_list
 
 from web.saying import language_now, say, say_in
 
+SPANISH = "es"
+SAID_BEFORE_THE_SAME_SOUND = {
+    "standard": (" y ", " e ", re.compile(r"[ií]|h[ií](?![ae])", re.IGNORECASE)),
+    "or": (" o ", " u ", re.compile(r"h?[oó]|8|11(?!\d)", re.IGNORECASE)),
+}
 FIRST_LETTER = re.compile(r"^[\W_]*[^\W\d_]")
 
 
@@ -23,9 +28,18 @@ def _listed(
 ) -> str:
     language = language_now()
     if not language.is_english:
-        return format_list(each, style, language.locale)
+        words = format_list(each, style, language.locale)
+        is_spanish = language.locale.language == SPANISH
+        return _said_in_spanish(words, each[-1], style) if is_spanish else words
     *others, last = each
     return f"{', '.join(others)} {joined_by} {last}" if others else last
+
+
+def _said_in_spanish(words: str, last: str, style: Literal["standard", "or"]) -> str:
+    usual, other, sound = SAID_BEFORE_THE_SAME_SOUND[style]
+    if not (sound.match(last) and words.endswith(f"{usual}{last}")):
+        return words
+    return f"{words.removesuffix(f'{usual}{last}')}{other}{last}"
 
 
 def nth(place: int) -> str:

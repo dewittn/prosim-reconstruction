@@ -117,6 +117,23 @@ def test_the_page_keeps_its_place_while_it_changes(open_browser) -> None:
     expect(card).to_have_class("card picked")
 
 
+def test_a_long_name_wraps_on_its_card(open_browser) -> None:
+    key = new_game(2)
+    with get_db_context() as db, in_one_step(db):
+        for plant in find_class(db, key).plants:
+            plant.student_name = "María Fernanda Rodríguez"
+            plant.company_name = "Industrias Rodríguez y Compañía"
+    send(key, but=(2,))
+    page = open_page(open_browser, f"/t/{key}", width=375, height=812)
+    expect(page.locator(".card")).to_have_count(2)
+    cut_off = """[...document.querySelectorAll('.slot, .card, .who > *')]
+      .filter(each => getComputedStyle(each).display !== 'inline')
+      .filter(each => each.scrollWidth > each.clientWidth
+        || !each.closest('.who') && each.scrollHeight > each.clientHeight)
+      .map(each => each.outerHTML.slice(0, 80))"""
+    assert page.evaluate(cut_off) == []
+
+
 def test_an_open_question_and_a_notice_outlast_a_look(open_browser, trouble) -> None:
     key = new_game(2)
     send(key, but=(2,))

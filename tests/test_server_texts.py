@@ -66,6 +66,13 @@ CODES = {
     "templates/look/plant/floor.html": {"being run"},
     "templates/look/plant/game.html": {'<span class="vh">'},
     "translations.py": {
+        '^"Plural-Forms:',
+        "uv run scripts/languages.py update",
+        "It doesn't say how its language counts. Run \0",
+        "Rename the file to \0",
+        "the language's code, such as fr.po or pt_BR.po",
+        "Plural-Forms",
+        "nplurals=\0; plural=\0;",
         "The language file \0 can't be read. \0",
         "has no {\0}",
         "has other markup than the English",

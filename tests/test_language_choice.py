@@ -19,6 +19,7 @@ from tests.site import (
     typed_plan,
     words,
 )
+from web import translations
 from web.database.session import get_db_context
 from web.games.links import find_class, find_plant
 from web.games.models import Game, Plant
@@ -67,7 +68,10 @@ def every_page(client) -> Iterator[tuple[str, str]]:
     yield "front", "/"
 
 
-def test_with_english_alone_nothing_offers_a_language(client) -> None:
+def test_with_english_alone_nothing_offers_a_language(
+    client, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(translations, "FOLDER", tmp_path)
     pages = [*every_page(client)]
     teacher = new_class(client)
     pages += [("new class", "/class/new"), ("rules", f"{teacher}/rules")]

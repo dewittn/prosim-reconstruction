@@ -58,7 +58,7 @@ uv run scripts/check.py
 ### Development Tools
 
 ```bash
-# Run every check: lint, format, types, comments, tests, browser tests, and the checks on scripts and styles
+# Run every check: lint, format, types, comments, tests, browser tests, and the checks on scripts, styles and language files
 uv run scripts/check.py
 
 # Fix formatting and import order
@@ -83,6 +83,7 @@ uv run pytest
 - **Python Version**: 3.11+
 - **Type Hints**: Required for all public functions
 - **Comments and docstrings**: None in the code, styles or templates, except docstrings on CLI commands. Quirks and evidence go in `docs/`
+- **Website text**: Mark it for translation, as the code around it does (`web/saying.py`), then run `uv run scripts/languages.py update`
 - **Formatting**: `ruff format`
 - **Linting**: Ruff with project configuration
 - **Testing**: Pytest with 80%+ coverage target
@@ -136,25 +137,25 @@ Fixes #123
 
 You can add a language, or correct one, without writing code. Each language is one text file in `web/languages/`.
 
-The Spanish hasn't been read through by a fluent speaker yet. Corrections are welcome, even a single word.
+The Spanish hasn't been read through by a fluent speaker yet. Corrections are welcome, even a single word. The Spanish words chosen for the game's terms are listed at the top of `web/languages/es.po`.
 
 ### Start a file
 
 1. Get the project, as in [Installation](#installation). You only need Git and uv for this.
 2. Copy `web/languages/template.pot`, which holds every text in English.
 3. Name the copy after the [code of your language](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes), with `.po` at the end: `fr.po` for French, `pt_BR.po` for Brazilian Portuguese. Keep it in the same folder.
+4. Run `uv run scripts/languages.py update`. It gives each count as many forms as your language has. If that isn't two, it tells you which numbers each form is for.
 
-[Poedit](https://poedit.net) is a free program for these files. In Poedit, open `template.pot`, choose to create a new translation, pick your language, and save it under that name. It fills in how your language counts. Texts you mark "Needs work" stay in English in the game.
-
-A plain text editor works too. Run the `update` command [below](#check-it) once first: it writes how your language counts at the top of the file.
+[Poedit](https://poedit.net) is a free program for these files. Open your copy in it, or any plain text editor. In Poedit, texts you mark "Needs work" stay in English in the game.
 
 Translate as much as you like. Whatever is missing shows in English, and the game still works.
 
 ### What to watch for
 
 - **Names in braces**, such as `{week}` or `{name}`, are filled in by the game. Keep them exactly as they are, but put them wherever your sentence needs them. The same goes for tags such as `<b>`.
+- **Notes** say where a text is shown, or what a name in braces stands for. In a plain text editor they're the lines that start with `#.`. If a text still puzzles you, [ask](https://github.com/dewittn/prosim-reconstruction/issues). The notes are kept in `web/languages/notes.toml`, and you can add one there.
 - **A context** tells two uses of one English word apart. "worker" with the context "changed on a machine" is one item in a list of changes.
-- **Plurals** have a box for each form your language uses. Fill in all of them, even if they're the same.
+- **Plurals** have a box for each form your language uses. Fill in all of them, even if they're the same. A count with an empty form stays in English.
 - **Capitals**: when a sentence starts with a name in braces, the game gives it its capital.
 - **Labels on the printed report** have a note such as "Room for 20 letters and spaces". Shorten the word if it doesn't fit, because the columns can't move.
 - **Signs on the factory floor** are small. Keep "Storeroom", "Parts shelf", "Office", "Gate", "Truck", "Empty", "off" and "fix" about as short as the English.

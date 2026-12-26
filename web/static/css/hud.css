@@ -144,7 +144,7 @@
 }
 
 :is(a, button).tongue {
-  margin: -6px 0 -6px 6px;
+  margin: -8px 0 -8px 6px;
   padding: 6px 0;
 }
 .languages {
