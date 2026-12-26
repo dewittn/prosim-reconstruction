@@ -1,0 +1,49 @@
+{% macro keys(menu, look="key", sheet="") %}
+{% for each in menu.choices %}
+<button class="{{ look }}" name="language" value="{{ each.value }}" lang="{{ each.code }}" data-language="{{ menu.address }}" data-here="{{ menu.here }}" formaction="{{ menu.address }}"{% if sheet %} form="{{ sheet }}"{% endif %}{% if each.is_chosen %} aria-current="true"{% endif %}>{{ each.words }}</button>
+{% endfor %}
+{% endmacro %}
+
+{% macro row(menu) %}
+<form class="field" method="post" action="{{ menu.address }}">
+  <input type="hidden" name="here" value="{{ menu.here }}">
+  {{ row_of_keys(menu) }}
+</form>
+{% endmacro %}
+
+{% macro row_of_keys(menu) %}
+<fieldset class="field">
+  <legend>{{ say("Language") }}</legend>
+  <div class="row">{{ keys(menu) }}</div>
+</fieldset>
+{% endmacro %}
+
+{% macro opener(menu, look) %}
+<button class="{{ look }}" type="button" popovertarget="languages">{{ say("Language: {language}", language=menu.now) }}</button>
+{% endmacro %}
+
+{% macro short_opener(menu) %}
+<button class="link tongue" type="button" popovertarget="languages" aria-label="{{ say("Language: {language}", language=menu.now) }}">{{ menu.now }}</button>
+{% endmacro %}
+
+{% macro window(menu) %}
+<div class="languages" id="languages" popover role="dialog" aria-labelledby="languages-title">
+  <div class="win">
+    <header class="bar"><h2 id="languages-title">{{ say("Language") }}</h2></header>
+    <form class="in" method="post" action="{{ menu.address }}">
+      <input type="hidden" name="here" value="{{ menu.here }}">
+      <div class="row">{{ keys(menu) }}</div>
+    </form>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro paper(menu, sheet="") %}
+<div class="languages" id="languages" popover role="dialog" aria-labelledby="languages-title">
+  <h2 id="languages-title">{{ say("Language") }}</h2>
+  <form method="post" action="{{ menu.address }}">
+    <input type="hidden" name="here" value="{{ menu.here }}">
+    {{ keys(menu, "btn", sheet) }}
+  </form>
+</div>
+{% endmacro %}

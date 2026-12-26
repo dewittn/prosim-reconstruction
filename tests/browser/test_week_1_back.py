@@ -126,6 +126,7 @@ def test_a_press_at_the_edge_of_lou_counts(open_browser, how, place) -> None:
         page.reload()
         lou_says(page, "That's the whole plan for week 1.")
     else:
+        page.emulate_media(reduced_motion="reduce")
         page.goto("/week-1/report")
         for _ in range(4):
             press(page, "Next")

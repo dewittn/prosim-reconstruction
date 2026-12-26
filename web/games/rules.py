@@ -14,6 +14,7 @@ from web.games.due import (
     read_clock_time,
     time_zones,
 )
+from web.games.languages import read_language
 from web.games.models import (
     Game,
     NamesShown,
@@ -49,6 +50,13 @@ def choose_worker_pace(db: Session, game: Game, choice: str) -> None:
 
 def choose_plant_view(db: Session, game: Game, choice: str) -> None:
     _choose(db, game, PlantView, "plant_view", choice)
+
+
+def choose_class_language(db: Session, game: Game, choice: str) -> None:
+    language = read_language("language", choice)
+    settle(db, game)
+    with all_or_nothing(db):
+        _change(db, game, true(), language=language)
 
 
 def choose_when_run(db: Session, game: Game, choice: str) -> None:

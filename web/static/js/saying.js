@@ -9,7 +9,7 @@ function show(text) {
   message.textContent = text;
 }
 
-export function say(text, wait = SHORT_WAIT) {
+export function announce(text, wait = SHORT_WAIT) {
   show(text);
   hiding = setTimeout(() => show(lasting), wait);
 }

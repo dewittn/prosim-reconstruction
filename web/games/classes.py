@@ -31,6 +31,7 @@ def start_class(
     student_list: str,
     weeks: int = USUAL_CLASS_LENGTH,
     time_zone: str = USUAL_ZONE,
+    language: str | None = None,
 ) -> Game:
     class_name = read_name(name, "name", "class", LONGEST_CLASS_NAME)
     check_length(weeks, CLASS_LENGTHS)
@@ -43,6 +44,7 @@ def start_class(
         seed=new_seed(),
         teacher_key=new_key(),
         time_zone=time_zone if time_zone in time_zones() else USUAL_ZONE,
+        language=language,
     )
     _add_plants(game, students)
     with all_or_nothing(db):

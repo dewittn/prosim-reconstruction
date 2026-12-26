@@ -11,7 +11,7 @@
 <section class="win full" id="standings">
   <header class="bar"><h2>{% if game.is_over %}Final standings{% else %}After week {{ chart.weeks[-1] }}{% endif %}</h2><span>The further along the road, the better the efficiency</span></header>
   <div class="in">
-    {% if game.names_shown == "own" %}<p>You are in place <b>{{ standings.mine.place }}</b> of {{ standings.companies }}.</p>{% endif %}
+    {% if game.names_shown == "own" %}<p>{{ say("You are in place {place} of {companies}.", place=plant_parts.bold(standings.mine.place), companies=standings.companies) }}</p>{% endif %}
     <div class="scroll" tabindex="0" role="region" aria-label="Standings">
       <table class="table road{% if is_big %} full{% endif %}">
         <thead><tr>

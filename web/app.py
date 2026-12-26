@@ -24,6 +24,7 @@ from web.routes import (
     finished_class,
     floor,
     front,
+    languages,
     old_addresses,
     plan,
     plant,
@@ -32,6 +33,7 @@ from web.routes import (
     teacher,
     week_one,
 )
+from web.saying import CALLS_FOR_TEMPLATES
 
 FOLDER = Path(__file__).parent
 
@@ -66,6 +68,7 @@ def create_app() -> FastAPI:
     game_rules = get_default_config()
     templates.env.globals["rules"] = game_rules
     templates.env.globals["limits"] = game_rules.simulation
+    templates.env.globals.update(CALLS_FOR_TEMPLATES)
     app.state.templates = templates
 
     for routes in (
@@ -79,6 +82,7 @@ def create_app() -> FastAPI:
         ending,
         floor,
         week_one,
+        languages,
         old_addresses,
     ):
         app.include_router(routes.router)

@@ -1,5 +1,6 @@
 {% extends "look/base.html" %}
 {% import "classic/parts.html" as plant_parts %}
+{% import "look/languages.html" as tongues %}
 {% block title %}Your plant is ready - {{ plant.shown_name }} - PROSIM{% endblock %}
 {% block window %}
 <section class="win">
@@ -16,5 +17,6 @@
     </div>
     <p class="quiet">{{ plant_parts.keep_link(game) }}</p>
   </form>
+  {% if languages %}<div class="in">{{ tongues.row(languages) }}</div>{% endif %}
 </section>
 {% endblock %}

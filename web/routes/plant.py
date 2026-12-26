@@ -19,7 +19,9 @@ from web.games.snapshot import take_snapshot
 from web.games.standings import student_standings
 from web.games.views import can_switch, shown_view
 from web.games.weeks_played import view_week_played
+from web.language_menu import menu_for_plant
 from web.report_view import view_report
+from web.saying import say_on_the_report, settled_language
 from web.standings_view import view_road
 from web.student_head import view_head
 from web.student_hud import report_link, view_hud, watch_link
@@ -72,6 +74,7 @@ def news(plant: SettledPlant, db: Database, week: str = "") -> dict[str, str]:
         "plant": view_student_week(db, plant).mark,
         "plan": why_plan_is_closed(plant, whole_number(week)),
         "saves": mark_of(plant.plan_for(plant.game.week)),
+        "language": settled_language().code,
     }
 
 
@@ -117,7 +120,8 @@ def report_page(request: Request, plant: OwnPlant, db: Database, week: str) -> R
 
 
 def _as_printed(plant: Plant, report: WeeklyReport) -> str:
-    return printed_report(report, is_last=report.week == plant.game.weeks)
+    is_last = report.week == plant.game.weeks
+    return printed_report(report, is_last, translate=say_on_the_report)
 
 
 @router.api_route("/s/{key}/weeks/{week}/watch", methods=["GET", "HEAD"])
@@ -217,10 +221,20 @@ def show_plant_page(
         "can_switch": can_switch(plant),
         "without_scripts": f"?{request.url.include_query_params(view=View.CLASSIC.value).query}",
         "this_week": this_week,
+        "languages": menu_for_plant(plant, here_or(request, f"{home}{here}"))
+        if plant.key
+        else None,
     }
     return get_templates(request).TemplateResponse(
         request, page, {**common, **facts}, status_code=status_code
     )
+
+
+def here_or(request: Request, page: str) -> str:
+    if request.method == "POST":
+        return page
+    query = request.url.query
+    return f"{request.url.path}?{query}" if query else request.url.path
 
 
 def back_to_plant(plant: Plant) -> Response:
@@ -236,6 +250,11 @@ def show_naming_page(
     return get_templates(request).TemplateResponse(
         request,
         "look/name_company.html",
-        {"plant": plant, "problem": problem, "company_name": typed},
+        {
+            "plant": plant,
+            "problem": problem,
+            "company_name": typed,
+            "languages": menu_for_plant(plant, f"/s/{plant.key}"),
+        },
         status_code=422 if problem else 200,
     )

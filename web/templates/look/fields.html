@@ -25,6 +25,18 @@
 </div>
 {% endmacro %}
 
+{% macro languages(names, chosen) %}
+<fieldset class="field" aria-describedby="language-hint">
+  <legend>{{ say("Language") }}</legend>
+  <div class="options">
+    {% for code, name in names.items() %}
+    <label class="option"><input type="radio" name="language" value="{{ code }}" {% if code == chosen %}checked{% endif %}><span lang="{{ code }}">{{ name }}</span></label>
+    {% endfor %}
+  </div>
+  <p class="quiet" id="language-hint">{{ say("Students start in this language, and each can pick their own.") }}</p>
+</fieldset>
+{% endmacro %}
+
 {% macro lengths(choices, chosen, problem) %}
 <fieldset class="field" {% if problem and problem.field == "weeks" %}aria-describedby="weeks-problem"{% endif %}>
   <legend>How long</legend>

@@ -1,6 +1,8 @@
 import { ask, pageFrom } from "./asking.js";
 import { sentIn, typedIn } from "./form-values.js";
+import { isOtherLanguage } from "./language.js";
 import { merge } from "./merge.js";
+import { reopen } from "./reopening.js";
 
 const PAUSE_WHILE_TYPING = 1000;
 const MILLISECONDS_BETWEEN_LOOKS = 4000;
@@ -160,13 +162,15 @@ async function look() {
   if (document.visibilityState !== "visible" || isSending) return;
   try {
     const { text } = await ask(form.dataset.news, LONGEST_WAIT);
-    const { plan, plant, saves } = JSON.parse(text);
+    const { plan, plant, saves, language } = JSON.parse(text);
+    const { homePage } = form.dataset;
+    if (isOtherLanguage(language) && (await reopen(homePage))) return;
     noteSaves(Number(saves));
     if (closed && !plan) tell("");
     closed = plan;
     if (closed) overtake();
     if (closed && !hasOwnWork() && !otherWork.isUnsaved()) {
-      location.replace(form.dataset.homePage);
+      location.replace(homePage);
       return;
     }
     if (closed) tellClosed();

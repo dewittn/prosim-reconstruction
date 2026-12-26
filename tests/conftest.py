@@ -3,7 +3,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.languages import make_language
 from tests.saved_games import use_new_database
+from web import translations
 from web.app import app
 
 ARCHIVE_PATH = Path(__file__).parent.parent / "archive"
@@ -33,6 +35,14 @@ def sample_rept_file(data_path: Path) -> Path:
 @pytest.fixture
 def human_readable_report(data_path: Path) -> Path:
     return data_path / "week1.txt"
+
+
+@pytest.fixture
+def languages(tmp_path, monkeypatch) -> Path:
+    folder = tmp_path / "languages"
+    make_language(folder)
+    monkeypatch.setattr(translations, "FOLDER", folder)
+    return folder
 
 
 @pytest.fixture

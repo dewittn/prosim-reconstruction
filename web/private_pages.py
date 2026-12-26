@@ -1,11 +1,19 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import Response
 from starlette.datastructures import MutableHeaders
+from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from web.database.session import WrongTables, check_tables, get_engine
 from web.dependencies import get_templates
 from web.games.problems import LinkProblem
+from web.saying import Page, speaking
+from web.translations import UnreadableLanguage, languages
+from web.visitors import (
+    DECIDES_THE_LANGUAGE,
+    language_of_open_page,
+    language_of_visitor,
+)
 
 PRIVATE_AREAS = ("/s", "/t")
 PRIVATE_HEADERS = {
@@ -21,16 +29,33 @@ class Site(FastAPI):
             await receive()
             await send({"type": "lifespan.startup.failed", "message": problem})
             return
-        await super().__call__(scope, receive, send)
+        if scope["type"] != "http":
+            await super().__call__(scope, receive, send)
+            return
+        visit = HTTPConnection(scope)
+        settled, asked_for = language_of_visitor(visit), language_of_open_page(visit)
+        with speaking(settled, asked_for) as page:
+            await super().__call__(scope, receive, tell_caches(send, page))
 
     def build_middleware_stack(self) -> ASGIApp:
         return keep_private(super().build_middleware_stack())
 
 
+def tell_caches(send: Send, page: Page) -> Send:
+    async def send_with_vary(message: Message) -> None:
+        is_start = message["type"] == "http.response.start"
+        if is_start and page.depends_on_the_visitor:
+            MutableHeaders(scope=message).add_vary_header(DECIDES_THE_LANGUAGE)
+        await send(message)
+
+    return send_with_vary
+
+
 def _problem_with_file() -> str | None:
     try:
+        languages()
         check_tables(get_engine())
-    except WrongTables as problem:
+    except (UnreadableLanguage, WrongTables) as problem:
         return str(problem)
     return None
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ language_now().code }}" data-language="{{ settled_language().code }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,9 +7,11 @@
   <link rel="icon" href="data:,">
   {% block extras %}{% endblock %}
   <link rel="stylesheet" href="/static/css/classic.css">
+  {% if language_now().texts %}<script src="/languages/{{ language_now().code }}.js?v={{ language_now().mark }}"></script>{% endif %}
   <script type="module" src="/static/js/{% block script %}plant{% endblock %}.js"></script>
 </head>
 <body>
+{% import "look/languages.html" as tongues %}
 <header class="s-head">
   {% if can_switch %}
   <div class="seg" role="group" aria-label="How the plant looks" data-scripted>
@@ -17,6 +19,7 @@
     <button type="button" data-scripted data-view="classic" data-home-page="{{ home }}" data-here="{{ here }}" aria-pressed="true">Classic</button>
   </div>
   {% endif %}
+  {% if languages %}{{ tongues.opener(languages, "btn tiny tongue") }}{% endif %}
   <div class="s-id"><h1 tabindex="-1" data-home>{{ plant.shown_name }}</h1><p>{{ head.line }}</p></div>
   <nav class="tabs" aria-label="Pages">
     {% for each in head.tabs %}
@@ -28,6 +31,7 @@
 {% block content %}{% endblock %}
 <p class="note">{% block keep %}{% endblock %} <a href="/rules" target="_blank">Rules of the game (opens in a new tab)</a></p>
 </main>
+{% if languages %}{{ tongues.paper(languages, typed_in | default("")) }}{% endif %}
 <p class="toast" role="status" data-message></p>
 </body>
 </html>

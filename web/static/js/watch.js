@@ -225,8 +225,8 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   leaveFor(link.href);
 });
-offerBothViews(async () => {
-  await markWatched();
+offerBothViews(async (what) => {
+  if (what === "view") await markWatched();
   return "";
 });
 stillness.addEventListener("change", () => {

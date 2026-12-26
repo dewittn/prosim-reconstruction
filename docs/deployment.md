@@ -98,9 +98,17 @@ Each line shows the date the class was made, the link's path and the class name.
 
 A teacher can have the week run at the due time. This needs no timer or background job: the first visit to any page of the class after that moment runs the week, as if it had run on time. Results still wait for the teacher to send them.
 
+### Languages
+
+Each file in `web/languages/` that ends in `.po` is a language the site offers. With none there, the site is in English and has no choice of language. A file is read once, so restart the site after changing one. If a file can't be read, the site doesn't start and names it.
+
+A choice on the front page is kept in a cookie named `language`. The language of a class or a plant is kept in `classes.db`.
+
 ### After an Update
 
-If `classes.db` was made by a version with different tables, the site doesn't start. It names the file and leaves it as it is. Move the file somewhere safe to start with a new one.
+A `classes.db` made by the version just before this one is brought up to date when the site starts, and every class is kept. The older version can't open the file after that, so make a backup first if you may want to go back.
+
+If `classes.db` was made by any other version with different tables, the site doesn't start. It names the file and leaves it as it is. Move the file somewhere safe to start with a new one.
 
 ### Building and Running
 

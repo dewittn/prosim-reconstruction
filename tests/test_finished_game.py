@@ -49,6 +49,7 @@ def kept(game_id: int) -> list[dict[str, object]]:
                 name: getattr(row, name)
                 for name in inspect(type(row)).columns.keys()
                 if name not in HOW_SOMEONE_LOOKS
+                and (type(row), name) != (Plant, "language")
             }
             for row in rows
         ]
@@ -138,7 +139,7 @@ def every_choice(page: str) -> dict[str, set[str]]:
 @pytest.mark.parametrize("is_due", [False, True])
 @pytest.mark.parametrize("when_run", list(WhenRun))
 def test_no_rule_of_a_finished_class_can_be_changed(
-    client, db, is_due, when_run
+    client, db, languages, is_due, when_run
 ) -> None:
     game = finished(db, [70, 60])
     game.when_run = when_run
@@ -309,6 +310,7 @@ def test_a_solo_game_can_be_played_again(client, db, weeks, view) -> None:
     player = solo_finished(db, weeks, view)
     link = f"/s/{player.key}"
     player.watched_week = weeks
+    player.language = "eo"
     db.commit()
     home = client.get(link).headers["location"]
     assert home == f"{link}/{'game' if view == View.FLOOR else 'standings'}"
@@ -330,7 +332,7 @@ def test_a_solo_game_can_be_played_again(client, db, weeks, view) -> None:
     assert [(each.shown_name, each.rival_style) for each in game.plants] == [
         (each.shown_name, each.rival_style) for each in old.plants
     ]
-    assert (new.view, new.plans) == (view, [])
+    assert (new.view, new.plans, new.language) == (view, [], "eo")
     assert client.get(new_link).status_code == 200
     assert client.get(home).status_code == 200
 

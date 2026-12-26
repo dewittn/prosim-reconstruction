@@ -16,12 +16,14 @@ class Tags {
   }
 }
 
-function written(value) {
+export function written(value) {
   if (value === null || value === undefined || value === false) return "";
   if (Array.isArray(value)) return value.map(written).join("");
   if (value instanceof Tags) return value.text;
   return String(value).replace(/[&<>"']/g, (letter) => ESCAPED[letter]);
 }
+
+export const areTags = (value) => value instanceof Tags;
 
 export const alreadyTags = (text) => new Tags(text);
 

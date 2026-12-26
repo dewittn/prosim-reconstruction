@@ -96,20 +96,56 @@ def test_a_file_from_another_version_stops_the_site(
     assert file.stat().st_mtime_ns == saved_at
 
 
+START_WITH_LANGUAGES = """
+import sys
+from pathlib import Path
+import uvicorn
+from web import translations
+translations.FOLDER = Path(sys.argv[1])
+uvicorn.run("web.app:app", port=0)
+"""
+
+
+@pytest.mark.parametrize(
+    ("charset", "rule"), [("utf-8", "n % 0"), ("nonsense", "n != 1")]
+)
+def test_a_broken_language_file_stops_the_site(tmp_path, charset, rule) -> None:
+    file = tmp_path / "eo.po"
+    file.write_text(
+        'msgid ""\nmsgstr ""\n'
+        f'"Content-Type: text/plain; charset={charset}\\n"\n'
+        f'"Plural-Forms: nplurals=2; plural=({rule});\\n"\n'
+        '\nmsgid "Send"\nmsgstr "Sendu ĝin"\n',
+        encoding="utf-8",
+    )
+    database = f"sqlite:///{tmp_path / 'classes.db'}"
+    started = subprocess.run(
+        [sys.executable, "-c", START_WITH_LANGUAGES, str(tmp_path)],
+        cwd=PROJECT,
+        env={**os.environ, "PROSIM_DATABASE_URL": database},
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert started.returncode != 0
+    assert str(file) in started.stderr
+    assert "Traceback" not in started.stderr
+
+
 def test_the_version_goes_up_when_the_tables_change() -> None:
     columns = {
         name: " ".join(column.name for column in table.columns)
         for name, table in Base.metadata.tables.items()
     }
     assert (TABLES_VERSION, columns) == (
-        7,
+        8,
         {
             "games": "id kind name weeks week seed teacher_key created_at opened_at"
             " run_at ran_by_itself due_at waiting due_weekday due_time time_zone names_shown"
-            " when_missing when_run planning_help worker_pace plant_view",
+            " when_missing when_run planning_help worker_pace plant_view language",
             "plants": "id game_id number student_name company_name key rival_style"
             " company_json next_company_json last_visit view watched_week"
-            " walkthrough_json",
+            " walkthrough_json language",
             "plans": "id plant_id week work_json saves decisions_json sent_at filled_in"
             " estimates_json",
             "worker_files": "id plant_id worker estimate note saves",

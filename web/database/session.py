@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from sqlite3 import Connection
 
+from sqlalchemy import Connection as DatabaseConnection
 from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -13,7 +14,9 @@ _engine: Engine | None = None
 _SessionLocal: sessionmaker[Session] | None = None
 
 SECONDS_TO_WAIT = 30
-TABLES_VERSION = 7
+TABLES_VERSION = 8
+VERSION_BEFORE = 7
+NEW_COLUMNS = {"games": "language VARCHAR(16)", "plants": "language VARCHAR(16)"}
 
 
 class WrongTables(RuntimeError):
@@ -68,9 +71,24 @@ def init_db() -> None:
     engine = get_engine()
     check_tables(engine)
     if engine.dialect.name == "sqlite":
-        with engine.begin() as connection:
-            connection.execute(text(f"PRAGMA user_version = {TABLES_VERSION}"))
+        _bring_up_to_date(engine)
     Base.metadata.create_all(bind=engine)
+
+
+def _bring_up_to_date(engine: Engine) -> None:
+    with engine.connect() as connection:
+        connection.execute(text("BEGIN IMMEDIATE"))
+        if _version_of(connection) == VERSION_BEFORE:
+            kept = inspect(connection).get_table_names()
+            for table, column in NEW_COLUMNS.items():
+                if table in kept:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {column}"))
+        connection.execute(text(f"PRAGMA user_version = {TABLES_VERSION}"))
+        connection.commit()
+
+
+def _version_of(connection: DatabaseConnection) -> int:
+    return int(connection.execute(text("PRAGMA user_version")).scalar_one())
 
 
 def check_tables(engine: Engine) -> None:
@@ -78,8 +96,8 @@ def check_tables(engine: Engine) -> None:
         return
     has_tables = bool(inspect(engine).get_table_names())
     with engine.connect() as connection:
-        version = connection.execute(text("PRAGMA user_version")).scalar()
-    if has_tables and version != TABLES_VERSION:
+        version = _version_of(connection)
+    if has_tables and version not in (VERSION_BEFORE, TABLES_VERSION):
         raise WrongTables(Path(engine.url.database or "").resolve())
 
 

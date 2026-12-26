@@ -1,13 +1,15 @@
 {% extends "look/base.html" %}
 {% import "look/fields.html" as fields %}
-{% block title %}Name your company - PROSIM{% endblock %}
+{% import "look/languages.html" as tongues %}
+{% block title %}{{ say("Name your company") }} - PROSIM{% endblock %}
 {% block window %}
 <section class="win">
-  <header class="bar"><h1>Name your company</h1></header>
-  <form class="in" method="post">
-    <p>Welcome, {{ plant.student_name }}. You run your own plant in {{ plant.game.name }}.</p>
+  <header class="bar"><h1>{{ say("Name your company") }}</h1></header>
+  <form class="in" method="post" action="/s/{{ plant.key }}">
+    <p>{{ say("Welcome, {student}. You run your own plant in {game}.", student=plant.student_name, game=plant.game.name) }}</p>
     {{ fields.text("company_name", "Company name", company_name, problem, "You can't change it later. Until you pick one, your class sees your own name.") }}
-    <button class="key go">Use this name</button>
+    <button class="key go">{{ say("Use this name") }}</button>
+    {% if languages %}{{ tongues.row_of_keys(languages) }}{% endif %}
   </form>
 </section>
 {% endblock %}

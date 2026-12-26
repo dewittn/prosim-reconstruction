@@ -1,4 +1,5 @@
-import { say } from "./saying.js";
+import { say } from "./language.js";
+import { announce } from "./saying.js";
 
 const LONG_WAIT = 8000;
 
@@ -16,12 +17,14 @@ export async function copy(text, element, done) {
   if (element.matches("textarea")) element.value = text;
   try {
     await navigator.clipboard.writeText(text);
-    say(done);
+    announce(done);
     return true;
   } catch {
     select(element);
-    say(
-      "Your browser didn't allow copying. The text is selected, so copy it yourself.",
+    announce(
+      say(
+        "Your browser didn't allow copying. The text is selected, so copy it yourself.",
+      ),
       LONG_WAIT,
     );
     return false;

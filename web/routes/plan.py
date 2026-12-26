@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
@@ -80,8 +80,20 @@ def change_plan(
     if plant.needs_name:
         return back_to_plant(plant)
     typed = {field: text(form, field) for field in form}
+    return answer_to_a_change(
+        request, plant, db, typed, lambda: _change_plan(db, plant, typed)
+    )
+
+
+def answer_to_a_change(
+    request: Request,
+    plant: Plant,
+    db: Database,
+    typed: Mapping[str, str],
+    change: Callable[[], str],
+) -> Response:
     try:
-        next_page = _change_plan(db, plant, typed)
+        next_page = change()
     except PlanProblem as problem:
         if not _is_saved(plant, typed):
             sheet = Sheet(_shown(plant, typed), mistakes=problem.mistakes)

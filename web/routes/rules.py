@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse, Response
 from web.dependencies import Database
 from web.forms import Form, text, whole_number
 from web.games.due import USUAL_ZONE, time_zones
+from web.games.languages import language_of_class
 from web.games.models import (
     Game,
     NamesShown,
@@ -17,6 +18,7 @@ from web.games.models import (
 )
 from web.games.problems import FieldProblem, GameOver, Problem
 from web.games.rules import (
+    choose_class_language,
     choose_due_time,
     choose_names_shown,
     choose_planning_help,
@@ -26,16 +28,18 @@ from web.games.rules import (
     choose_worker_pace,
     remove_due_time,
 )
+from web.language_menu import has_languages, names_of_languages
 from web.routes.teacher import OwnClass, address, show
+from web.saying import to_say
 from web.week_view import zone_of
 from web.when import full_date
 
 router = APIRouter()
 
 NAMES_SHOWN = {
-    NamesShown.COMPANY: "Everyone, company names only",
-    NamesShown.STUDENT: "Everyone, with student names",
-    NamesShown.OWN_PLACE: "Each student sees only their own place",
+    NamesShown.COMPANY: to_say("Everyone, company names only"),
+    NamesShown.STUDENT: to_say("Everyone, with student names"),
+    NamesShown.OWN_PLACE: to_say("Each student sees only their own place"),
 }
 WHEN_MISSING = {
     WhenMissing.ASK: "Ask me",
@@ -66,6 +70,7 @@ CHOICES = {
     "planning_help": choose_planning_help,
     "worker_pace": choose_worker_pace,
     "plant_view": choose_plant_view,
+    "language": choose_class_language,
 }
 USUAL_DAY = 3
 USUAL_TIME = "17:00"
@@ -114,12 +119,14 @@ def _show_rules(
         game,
         "rules",
         status_code=status_code,
-        names_shown=NAMES_SHOWN,
+        names_shown={rule: words.said() for rule, words in NAMES_SHOWN.items()},
         when_missing=WHEN_MISSING,
         when_run=WHEN_RUN,
         planning_help=PLANNING_HELP,
         worker_pace=WORKER_PACE,
         plant_view=PLANT_VIEW,
+        languages=names_of_languages() if has_languages() else {},
+        language=language_of_class(game).code,
         days=list(day_name),
         zones=time_zones(),
         zone=zone_of(game),
