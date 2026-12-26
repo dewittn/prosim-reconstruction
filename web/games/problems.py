@@ -1,3 +1,6 @@
+from web.saying import say
+
+
 class Problem(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
@@ -102,9 +105,11 @@ class PlanAlreadySent(Problem):
 class PlanChangedElsewhere(Problem):
     def __init__(self) -> None:
         super().__init__(
-            "Nothing was saved, because this plan was changed in another window after"
-            " you opened this page. Press the same button again to keep this one"
-            " instead."
+            say(
+                "Nothing was saved, because this plan was changed in another window"
+                " after you opened this page. Press the same button again to keep this"
+                " one instead."
+            )
         )
 
 

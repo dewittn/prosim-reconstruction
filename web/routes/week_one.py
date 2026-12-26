@@ -55,9 +55,11 @@ from web.games.week_one import (
 )
 from web.games.weeks_played import view_playback
 from web.games.worker_files import estimates_of
+from web.language_menu import menu_for_plant
 from web.plan_sheet import Sheet
 from web.report_view import view_report
-from web.routes.plant import show_plant_page
+from web.routes.plant import here_or, show_plant_page
+from web.saying import settled_language
 from web.student_hud import view_hud
 from web.student_week import view_student_week
 from web.week_one_reading import view_reading, view_worker
@@ -117,7 +119,12 @@ def leave_week_1(request: Request, problem: Exception) -> Response:
     assert isinstance(problem, WalkthroughOver)
     asked = request.url.path.rpartition("/")[2]
     if asked == "news":
-        over = {"plant": "over", "plan": problem.message, "saves": "0"}
+        over = {
+            "plant": "over",
+            "plan": problem.message,
+            "saves": "0",
+            "language": settled_language().code,
+        }
         return JSONResponse(over)
     if request.method == "POST" and asked in ASKED_BY_SCRIPTS:
         return JSONResponse({"problem": problem.message}, 409)
@@ -137,7 +144,12 @@ def show_offer(request: Request, plant: Plant) -> Response:
     return get_templates(request).TemplateResponse(
         request,
         "look/plant/offer.html",
-        {"plant": plant, "game": plant.game, "home": f"/s/{plant.key}/week-1"},
+        {
+            "plant": plant,
+            "game": plant.game,
+            "home": f"/s/{plant.key}/week-1",
+            "languages": menu_for_plant(plant, f"/s/{plant.key}?offer=1"),
+        },
     )
 
 
@@ -270,6 +282,7 @@ def news(visit: OnVisit, db: Database, week: str = "") -> dict[str, str]:
         "plant": view_student_week(db, plant).mark,
         "plan": "" if is_open else WeekAlreadyRun(1).message,
         "saves": str(visit.now.saves),
+        "language": settled_language().code,
     }
 
 
@@ -413,6 +426,9 @@ def _show(
         "guide": visit,
         "hud": replace(hud, who="Practice") if visit.is_practice else hud,
         "without_scripts": visit.way_out,
+        "languages": menu_for_plant(visit.plant, here_or(request, visit.home))
+        if visit.plant
+        else None,
     }
     return show_plant_page(
         request, page, plant, this_week, {**common, **facts}, home=visit.home

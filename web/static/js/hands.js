@@ -10,7 +10,7 @@ import {
   release,
   undoHire,
 } from "./carrying.js";
-import { say } from "./saying.js";
+import { announce } from "./saying.js";
 import { nextPlace } from "./plan-view.js";
 import { GATE } from "./trades.js";
 
@@ -246,7 +246,7 @@ export function useHands(main, sheet) {
   sheet.addEventListener("overtaken", () => {
     if (!heldBy()) return;
     putBack();
-    say(
+    announce(
       "The plan changed under your hand, so nobody was moved.",
       LONG_ENOUGH_TO_READ,
     );

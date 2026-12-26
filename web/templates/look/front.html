@@ -1,4 +1,5 @@
 {% extends "look/base.html" %}
+{% import "look/languages.html" as tongues %}
 {% block logo %}<h1 class="logo">PROSIM</h1>{% endblock %}
 {% block window %}
 <section class="win">
@@ -11,6 +12,7 @@
     </nav>
     <p>Are you a student in a class? Use the link from your teacher.</p>
     <a class="key" href="/rules">Read the rules</a>
+    {% if languages %}{{ tongues.row(languages) }}{% endif %}
   </div>
 </section>
 {% endblock %}

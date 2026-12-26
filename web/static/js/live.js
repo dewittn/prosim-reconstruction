@@ -1,6 +1,8 @@
 import { ask, pageFrom } from "./asking.js";
+import { isOtherLanguage } from "./language.js";
 import { merge } from "./merge.js";
 import { drawPictures } from "./pictures.js";
+import { reopen } from "./reopening.js";
 import { keepSaying, stopSaying } from "./saying.js";
 
 const MILLISECONDS_BETWEEN_LOOKS = 4000;
@@ -56,6 +58,11 @@ function keepFocus(change) {
 const tabOf = (page) => page.querySelector("main").dataset.tab;
 const weekOf = (page) => page.querySelector("main").dataset.week;
 
+const languageOf = (page) => page.documentElement.dataset.language;
+
+const reopensInItsLanguage = async ({ page, address }) =>
+  isOtherLanguage(languageOf(page)) && (await reopen(address));
+
 function show(page) {
   for (const prepare of readers) prepare(page);
   if (weekOf(page) !== weekOf(document)) {
@@ -93,6 +100,7 @@ export function visit(address, options) {
       location.assign(found.address);
       return;
     }
+    if (await reopensInItsLanguage(found)) return;
     show(found.page);
     history.replaceState(null, "", found.address);
   });
@@ -114,8 +122,8 @@ async function look(news) {
     await inTurn(async () => {
       if (await hasNews(news, signal)) {
         const found = await fetchPage(address, LONGEST_LOOK, { signal });
-        if (tabOf(found.page) === tabOf(document)) show(found.page);
-        else location.assign(address);
+        if (tabOf(found.page) !== tabOf(document)) location.assign(address);
+        else if (!(await reopensInItsLanguage(found))) show(found.page);
       }
       noteReached();
     });

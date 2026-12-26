@@ -4,6 +4,7 @@ import { sentIn, typedIn } from "./form-values.js";
 import { fullLink, linkList } from "./links.js";
 import { beforeEachChange, keepCurrent, visit } from "./live.js";
 import { copyReminder, markReminded } from "./reminders.js";
+import { carryTyping } from "./reopening.js";
 import { keepSaying } from "./saying.js";
 import { fillTimeZone } from "./time-zone.js";
 
@@ -138,6 +139,8 @@ if (!("commandForElement" in HTMLButtonElement.prototype)) {
       openAsModal(document.getElementById(button.getAttribute("commandfor")));
   });
 }
+
+carryTyping(() => document.getElementById("students"));
 
 const address = new URL(location);
 if (address.searchParams.has("just")) {

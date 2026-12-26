@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from web.games.due import USUAL_ZONE
+from web.games.languages import language_of_class
 from web.games.models import FillIn, Game, Waiting, WhenMissing, WhenRun
 from web.games.plans import Progress, progress
 from web.games.running import is_past_due, needs_a_choice
@@ -10,6 +11,8 @@ from web.games.snapshot import Seat, Snapshot
 from web.games.standings import MOST_SHOWN_WHOLE
 from web.games.teacher_forecasts import Forecast, forecast
 from web.reminders import reminder_for_one, reminder_for_several
+from web.saying import say, say_count, speaking
+from web.translations import languages
 from web.when import WallClock, full_time, short_time, wall_clock
 
 WEAKEST_SHOWN = 6
@@ -150,9 +153,15 @@ def _card(game: Game, seat: Seat, now: datetime) -> Card:
         company=seat.company_name or "No company name yet",
         is_in=seat.is_in,
         line=line,
-        reminder=reminder_for_one(game, name, now),
+        reminder=_reminder(game, seat, now),
         link=f"/s/{seat.key}",
     )
+
+
+def _reminder(game: Game, seat: Seat, now: datetime) -> str:
+    own = languages().get(seat.language or "", language_of_class(game))
+    with speaking(own):
+        return reminder_for_one(game, seat.student_name or "", now)
 
 
 def _plan_rows(snapshot: Snapshot) -> list[PlanRow]:
@@ -197,9 +206,13 @@ def _news(snapshot: Snapshot, now: datetime) -> tuple[str, str]:
     if len(missing) == len(snapshot.seats) and not is_past_due(game, now):
         return "", f"Week {game.week} is open. No plans yet."
     who = (
-        f"{missing[0].student_name} isn't in yet."
+        say("{student} isn't in yet.", student=missing[0].student_name)
         if len(missing) == 1
-        else f"{len(missing)} students aren't in yet."
+        else say_count(
+            "{count} student isn't in yet.",
+            "{count} students aren't in yet.",
+            len(missing),
+        )
     )
     if game.waiting == Waiting.PLANS_MISSING:
         return who, "Plans were missing at the due time, so the week waits for you."

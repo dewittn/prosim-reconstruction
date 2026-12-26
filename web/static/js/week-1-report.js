@@ -24,6 +24,7 @@ import {
   recallReading,
   rememberReading,
 } from "./practice.js";
+import { carryTyping } from "./reopening.js";
 import { html } from "./tags.js";
 import {
   giveAnswer,
@@ -191,6 +192,7 @@ sum.addEventListener("submit", (event) => {
   goTo(giveAnswer(now, worker, answer));
   lou.focus({ preventScroll: true });
 });
+carryTyping(() => sum.elements.pace);
 listenToKeys({
   back: () => lookAt(around().before),
   next: () => (seenAgain ? lookAt(around().after) : goTo(goOn(now))),

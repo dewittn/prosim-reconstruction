@@ -23,6 +23,7 @@ class Seat:
     decisions_json: str | None
     sent_at: datetime | None
     filled_in: str | None
+    language: str | None
 
     @property
     def shown_name(self) -> str:
@@ -77,6 +78,7 @@ def take_snapshot(db: Session, game: Game, week: int | None = None) -> Snapshot:
                 Plan.decisions_json,
                 Plan.sent_at,
                 Plan.filled_in,
+                Plant.language,
             )
             .join(Plant, Plant.game_id == Game.id)
             .outerjoin(Plan, and_(Plan.plant_id == Plant.id, Plan.week == plan_week))

@@ -1,4 +1,10 @@
-const FROM_OUR_SCRIPTS = { "X-From-Script": "1" };
+const headers = () => {
+  const spoken = globalThis.document?.documentElement.lang;
+  return {
+    "X-From-Script": "1",
+    ...(spoken && { "X-Page-Language": spoken }),
+  };
+};
 
 export async function ask(address, limit, { signal, ...options } = {}) {
   const control = new AbortController();
@@ -10,7 +16,7 @@ export async function ask(address, limit, { signal, ...options } = {}) {
     const answer = await fetch(address, {
       cache: "no-store",
       ...options,
-      headers: FROM_OUR_SCRIPTS,
+      headers: headers(),
       signal: control.signal,
     });
     const text = await answer.text();

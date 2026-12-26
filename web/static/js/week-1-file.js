@@ -1,4 +1,6 @@
+import { offerBothViews } from "./both-views.js";
 import { filesOnSheet } from "./files-on-sheet.js";
+import { whyFileWaits } from "./files-waiting.js";
 import { listen } from "./floor-hands.js";
 import {
   afterEachDraw,
@@ -34,6 +36,7 @@ import {
   rememberFiles,
   rememberReading,
 } from "./practice.js";
+import { beforeReopening } from "./reopening.js";
 import { html } from "./tags.js";
 import { afterWriting, isWrittenIn } from "./week-1-reading.js";
 import { keepWorkerFiles } from "./worker-files.js";
@@ -128,5 +131,11 @@ listenToKeys({
 afterEachPress(follow);
 afterEachDraw(follow);
 follow();
+offerBothViews(async (what) => {
+  const stuck = await files.saveBeforeLeaving();
+  if (!stuck) return "";
+  return whyFileWaits(what, floor.workers[stuck].name, files.read(stuck));
+});
+beforeReopening(async () => !(await files.saveBeforeLeaving()));
 keepCurrentWith(main.dataset);
 document.documentElement.classList.add("listening");

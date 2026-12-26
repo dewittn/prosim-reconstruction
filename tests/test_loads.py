@@ -81,6 +81,7 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/solo/new": ["/solo/new"],
         "/rules": ["/rules"],
         "/health": [],
+        "/languages/{code}.js": ["/languages/en.js"],
         "/t/{key}": [teacher_link],
         "/t/{key}/standings": [f"{teacher_link}/standings"],
         "/t/{key}/students": [f"{teacher_link}/students"],
@@ -101,6 +102,7 @@ def test_no_page_loads_anything_from_another_host(client) -> None:
         "/s/{key}/week-1/file": [f"{sent}/week-1/file"],
         "/s/{key}/week-1/news": [],
         "/s/{key}/plan": [],
+        "/s/{key}/language": [],
         "/s/{key}/standings": [
             f"{plant}/standings" for plant in [solo, ana, solo_floor]
         ],

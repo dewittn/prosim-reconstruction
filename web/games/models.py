@@ -114,6 +114,7 @@ class Game(Base):
     planning_help: Mapped[str] = mapped_column(String(8), default=PlanningHelp.SHOW)
     worker_pace: Mapped[str] = mapped_column(String(8), default=WorkerPace.SECRET)
     plant_view: Mapped[str] = mapped_column(String(8), default=PlantView.ANY)
+    language: Mapped[str | None] = mapped_column(String(16))
 
     plants: Mapped[list["Plant"]] = relationship(
         back_populates="game", order_by="Plant.number"
@@ -145,6 +146,7 @@ class Plant(Base):
     view: Mapped[str] = mapped_column(String(8), default=View.FLOOR)
     watched_week: Mapped[int] = mapped_column(default=0)
     walkthrough_json: Mapped[str | None] = mapped_column(Text, deferred=True)
+    language: Mapped[str | None] = mapped_column(String(16))
 
     game: Mapped[Game] = relationship(back_populates="plants")
     plans: Mapped[list["Plan"]] = relationship(

@@ -15,7 +15,7 @@
 {% for each in not_sent %}<p class="note not-sent">{{ each }}</p>{% endfor %}
 <section class="stand" id="standings">
   <h2>{% if game.is_over %}Final standings{% else %}After week {{ chart.weeks[-1] }}{% endif %}</h2>
-  {% if game.names_shown == "own" %}<p>You are in place <b>{{ standings.mine.place }}</b> of {{ standings.companies }}.</p>{% endif %}
+  {% if game.names_shown == "own" %}<p>{{ say("You are in place {place} of {companies}.", place=parts.bold(standings.mine.place), companies=standings.companies) }}</p>{% endif %}
   <table class="ranks">
     <thead><tr><th scope="col">Place</th><th scope="col">Company</th><th scope="col">Efficiency</th>{% if has_moved %}<th scope="col">Since last week</th>{% endif %}</tr></thead>
     <tbody>

@@ -162,6 +162,30 @@ a {
   background: var(--ink);
   color: var(--paper);
 }
+.tongue {
+  float: right;
+  margin: 8px 0 0 20px;
+}
+.languages {
+  width: min(440px, 100vw - 24px);
+  padding: 20px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: inherit;
+}
+.languages form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.languages [aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.languages::backdrop {
+  background: rgb(21 48 42 / 0.4);
+}
 .s-id h1 {
   font-size: 28px;
   overflow-wrap: anywhere;
@@ -483,6 +507,10 @@ summary {
   }
 }
 @media (max-width: 620px) {
+  .tongue,
+  .tongue ~ .tabs {
+    clear: right;
+  }
   .s-id h1 {
     font-size: 23px;
   }
@@ -533,6 +561,7 @@ summary {
   }
   .s-head,
   .note,
+  .languages,
   .toast {
     display: none;
   }

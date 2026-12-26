@@ -221,6 +221,9 @@ def test_practice_by_touch_on_a_phone(open_browser) -> None:
     page.goto("/week-1")
     wait_for_script(page)
     lou_says(page, "I'm Lou.")
+    page.goto("/week-1/report")
+    wait_for_script(page)
+    expect(page.locator("[name=pace]")).to_have_value("")
 
 
 def test_week_1_by_keyboard_without_motion(open_browser) -> None:

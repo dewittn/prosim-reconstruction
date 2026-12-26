@@ -11,6 +11,7 @@
     {{ fields.text("name", "Class name", name, problem) }}
     {{ fields.lengths(lengths, weeks, problem) }}
     {{ fields.students(students, problem, 10, "Students") }}
+    {% if languages %}{{ fields.languages(languages, language) }}{% endif %}
     <button class="key go">Start the class</button>
   </form>
 </section>

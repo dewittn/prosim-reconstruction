@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ language_now().code }}" data-language="{{ settled_language().code }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}PROSIM{% endblock %}</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/css/game.css">
+  {% if language_now().texts %}<script src="/languages/{{ language_now().code }}.js?v={{ language_now().mark }}"></script>{% endif %}
   <script type="module" src="/static/js/look.js"></script>
   {% block extras %}{% endblock %}
 </head>

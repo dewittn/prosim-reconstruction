@@ -39,12 +39,14 @@ def start_solo(
     key: str = "",
     view: str = View.FLOOR,
     has_a_guide: bool = False,
+    language: str | None = None,
 ) -> Plant:
     check_length(weeks, SOLO_LENGTHS)
     _check_rivals(rival_styles)
     rivals = [RIVAL_COMPANIES[style] for style in rival_styles]
     name = read_company_name(company_name, [*rivals])
     player = _solo_plant(1, name, key=key or new_key(), view=view)
+    player.language = language
     if has_a_guide:
         offer_walkthrough(player)
     game = Game(
@@ -77,7 +79,15 @@ def play_again(db: Session, finished: Plant, press: str) -> Plant:
     rivals = [plant.rival_style for plant in game.plants if plant.rival_style]
     name = finished.shown_name
     try:
-        return start_solo(db, name, game.weeks, rivals, key, finished.view)
+        return start_solo(
+            db,
+            name,
+            game.weeks,
+            rivals,
+            key,
+            finished.view,
+            language=finished.language,
+        )
     except IntegrityError:
         return find_plant(db, key)
 

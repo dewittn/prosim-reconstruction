@@ -1,0 +1,184 @@
+# The texts of PROSIM.
+# To add a language, copy this file and translate the copy.
+# Name the copy after the language's code, such as fr.po.
+# Names in braces, such as {week}, stay as they are.
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PROSIM III\n"
+"Report-Msgid-Bugs-To: https://github.com/dewittn/prosim-"
+"reconstruction/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. Room for 20 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Costs for Week:"
+msgstr ""
+
+#. Room for 20 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Cumulative Cost:"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Total Costs"
+msgstr ""
+
+#: web/games/languages.py
+msgid "Pick one of the choices."
+msgstr ""
+
+#: web/games/problems.py
+msgid ""
+"Nothing was saved, because this plan was changed in another window after "
+"you opened this page. Press the same button again to keep this one "
+"instead."
+msgstr ""
+
+#: web/language_menu.py
+#, python-brace-format
+msgid "Same as the class ({language})"
+msgstr ""
+
+#: web/reminders.py
+#, python-brace-format
+msgid "Hi {student}, your week {week} plan for {game} isn't in yet."
+msgstr ""
+
+#: web/reminders.py
+msgid "Here is your link:"
+msgstr ""
+
+#: web/reminders.py
+#, python-brace-format
+msgid "Hi, your week {week} plan for {game} isn't in yet."
+msgstr ""
+
+#: web/reminders.py
+msgid "Please send it when it's ready."
+msgstr ""
+
+#: web/reminders.py
+#, python-brace-format
+msgid "Plans were due {time}, so please send it soon."
+msgstr ""
+
+#: web/reminders.py
+#, python-brace-format
+msgid "Plans are due {time}."
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Everyone, company names only"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Everyone, with student names"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Each student sees only their own place"
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "{student} isn't in yet."
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "{count} student isn't in yet."
+msgid_plural "{count} students aren't in yet."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+msgid "See the newer plan"
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "1 box needs a change. It's marked below."
+msgid_plural "{count} boxes need a change. Each is marked below."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#, python-brace-format
+msgid "You are in place {place} of {companies}."
+msgstr ""
+
+#: web/templates/look/fields.html web/templates/look/languages.html
+#: web/templates/look/teacher/rules.html
+msgid "Language"
+msgstr ""
+
+#: web/templates/look/fields.html web/templates/look/teacher/rules.html
+msgid "Students start in this language, and each can pick their own."
+msgstr ""
+
+#: web/templates/look/languages.html
+#, python-brace-format
+msgid "Language: {language}"
+msgstr ""
+
+#: web/templates/look/name_company.html
+msgid "Name your company"
+msgstr ""
+
+#: web/templates/look/name_company.html
+#, python-brace-format
+msgid "Welcome, {student}. You run your own plant in {game}."
+msgstr ""
+
+#: web/templates/look/name_company.html
+msgid "Use this name"
+msgstr ""
+
+#: web/static/js/both-views.js
+msgid "The site can't be reached, so the view wasn't changed. Press it again."
+msgstr ""
+
+#: web/static/js/both-views.js
+msgid "The site can't be reached, so the language wasn't changed. Press it again."
+msgstr ""
+
+#: web/static/js/both-views.js
+msgid "Your last change isn't saved, so the view wasn't changed."
+msgstr ""
+
+#: web/static/js/both-views.js
+msgid "Your last change isn't saved, so the language wasn't changed."
+msgstr ""
+
+#: web/static/js/copying.js
+msgid ""
+"Your browser didn't allow copying. The text is selected, so copy it "
+"yourself."
+msgstr ""
+
+#: web/static/js/files-waiting.js
+#, python-brace-format
+msgid "{name}'s file isn't saved, so the plan wasn't sent."
+msgstr ""
+
+#: web/static/js/files-waiting.js
+#, python-brace-format
+msgid "{name}'s file isn't saved, so the view wasn't changed."
+msgstr ""
+
+#: web/static/js/files-waiting.js
+#, python-brace-format
+msgid "{name}'s file isn't saved, so the language wasn't changed."
+msgstr ""
+
+#: web/static/js/files-waiting.js
+msgid "Choose which one to keep."
+msgstr ""
+

@@ -4,7 +4,7 @@
 <p class="saved good" role="status">{% if saved == rule %}Saved.{% endif %}</p>
 {{ fields.error(problem, rule) }}
 {% endmacro %}
-{% macro choices(rule, legend, options, chosen) %}
+{% macro choices(rule, legend, options, chosen, hint="") %}
 <form class="field" method="post" action="{{ address }}/rules" id="{{ rule }}" autocomplete="off"{% if not game.is_over %} data-saves{% endif %}>
   <input type="hidden" name="rule" value="{{ rule }}">
   <fieldset {% if game.is_over %}disabled {% endif %}{% if problem and problem.field == rule %}aria-describedby="{{ rule }}-problem"{% endif %}>
@@ -15,6 +15,7 @@
       {% endfor %}
     </div>
   </fieldset>
+  {% if hint %}<p class="quiet">{{ hint }}</p>{% endif %}
   {{ outcome(rule) }}
   {% if not game.is_over %}<button class="key unscripted">Save</button>{% endif %}
 </form>
@@ -49,6 +50,7 @@
       {{ choices("planning_help", "Planning help", planning_help, game.planning_help) }}
       {{ choices("worker_pace", "How fast each worker is", worker_pace, game.worker_pace) }}
       {{ choices("plant_view", "How students see the plant", plant_view, game.plant_view) }}
+      {% if languages %}{{ choices("language", say("Language"), languages, language, say("Students start in this language, and each can pick their own.")) }}{% endif %}
     </div>
   </div>
 </section>

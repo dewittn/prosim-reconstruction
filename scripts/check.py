@@ -10,6 +10,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from languages import check_languages
 from page_comments import style_comments, template_comments
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +26,7 @@ PYTEST = ("pytest", "-q", "--no-header", "--no-cov")
 BROWSER_TESTS = "tests/browser"
 FOUR_AT_ONCE = ("-n", "4")
 THREE_AT_ONCE = ("-n", "3")
+TELLS_MORE = {"languages"}
 
 BANNER = re.compile(r"^#\s*[-=]{3,}")
 DIRECTIVE = re.compile(r"^#(!|\s*(noqa|type:|pragma:|fmt:|ruff:|mypy:))")
@@ -253,6 +255,7 @@ def main() -> int:
         ),
         "script format": lambda: check_format(allowed["format"]),
         "script tests": lambda: run_bun("test", "tests/js"),
+        "languages": check_languages,
     }
     with ThreadPoolExecutor() as pool:
         running = {name: pool.submit(check) for name, check in checks.items()}
@@ -262,6 +265,8 @@ def main() -> int:
         print(f"{'pass' if passed else 'FAIL'}  {name}")
         if not passed:
             print(output.rstrip(), end="\n\n")
+        elif output and name in TELLS_MORE:
+            print(output)
     return 0 if all(passed for passed, _ in results.values()) else 1
 
 

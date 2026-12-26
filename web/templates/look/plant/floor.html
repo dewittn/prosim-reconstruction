@@ -16,9 +16,9 @@
 <main class="yard" data-tab="{{ "floor" if is_open else "floor-locked" }}" data-week="{{ week }}" data-stage="{{ stage }}" data-mark="{{ this_week.mark }}" data-news="{{ home }}/news{% if guide and guide.is_practice %}?week={{ this_week.week }}{% endif %}">
   <canvas class="world" data-own data-world aria-hidden="true"></canvas>
   <div class="notices">
-    {% if guide and problem and not count %}<p class="win notice" role="alert"{% if is_closed %} data-closed{% endif %}>{{ problem.message }}{% if sheet.was_changed %} <a class="link" href="{{ home }}">See the newer plan</a>{% endif %}</p>{% endif %}
+    {% if guide and problem and not count %}<p class="win notice" role="alert"{% if is_closed %} data-closed{% endif %}>{{ problem.message }}{% if sheet.was_changed %} <a class="link" href="{{ home }}">{{ say("See the newer plan") }}</a>{% endif %}</p>{% endif %}
     {% if count %}
-    <p class="win notice" role="alert" tabindex="-1" autofocus id="mistakes"><b>{% if is_solo %}Week {{ week }} wasn't run.{% else %}Your week {{ week }} plan wasn't sent.{% endif %}</b> {% if count == 1 %}1 box needs a change. It's marked below.{% else %}{{ count }} boxes need a change. Each is marked below.{% endif %}</p>
+    <p class="win notice" role="alert" tabindex="-1" autofocus id="mistakes"><b>{% if is_solo %}Week {{ week }} wasn't run.{% else %}Your week {{ week }} plan wasn't sent.{% endif %}</b> {{ say_count("1 box needs a change. It's marked below.", "{count} boxes need a change. Each is marked below.", count) }}</p>
     {% endif %}
     <div data-status>{% if is_open and floor.is_late %}<p class="win notice" id="late">{{ this_week.due }}</p>{% endif %}</div>
     {% if stage == "being run" and not this_week.sent %}

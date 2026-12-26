@@ -8,11 +8,12 @@ OLD_ADDRESSES = {"/new", "/help", "/theme", "/game", "/teacher"}
 OLD_ADDRESSES |= {"/game/{rest:path}", "/teacher/{rest:path}"}
 OPEN_TO_ANYONE = {"/", "/rules", "/class/new", "/solo/new", "/health"}
 OPEN_TO_ANYONE |= {"/static", "/s", "/t", *OLD_ADDRESSES}
+OPEN_TO_ANYONE |= {"/language", "/languages/{code}.js"}
 PARTS = ["plan", "forecast", "workers", "news", "watched", "watch", "report"]
 PARTS += ["reading", "file"]
 PRACTICE = ["/week-1", *(f"/week-1/{part}" for part in PARTS)]
 NO_SUCH_METHOD = 405
-VALUES = {"week": ["1", "2"]}
+VALUES = {"week": ["1", "2"], "code": ["en"]}
 THE_REST = "{rest:path}"
 
 
@@ -63,6 +64,9 @@ def tries(client, key: str, week: int = 3) -> list:
         {"worker": "3", "estimate": "91", "note": "Quick", "based_on": "0"},
         {"worker": "3", "estimate": "92", "based_on": "9"},
         {"view": "classic"},
+        {"language": ""},
+        {"language": "en"},
+        {**typed_plan(week), "based_on": "9", "language": "en"},
         {"do": "start"},
         {"do": "leave"},
         {"week": "2"},

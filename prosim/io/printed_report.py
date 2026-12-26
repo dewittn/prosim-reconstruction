@@ -1,4 +1,5 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 
 from prosim.config.defaults import LEAD_TIMES
 from prosim.models.orders import OrderType
@@ -10,6 +11,19 @@ from prosim.models.report import (
     PerformanceMetrics,
     WeeklyReport,
 )
+
+
+@dataclass(frozen=True)
+class ReportLabel:
+    text: str
+    width: int
+
+
+Translate = Callable[[str], str]
+Print = Callable[[ReportLabel], str]
+WEEKLY_COSTS = ReportLabel("Costs for Week:", 20)
+CUMULATIVE_COSTS = ReportLabel("Cumulative Cost:", 20)
+TOTAL_COSTS = ReportLabel("Total Costs", 58)
 
 PRODUCT_COSTS = {
     "Labor": "labor",
@@ -45,12 +59,15 @@ ORDER_LINES = [
 REGULAR_ORDER_SLOTS = LEAD_TIMES["raw_materials_regular"]
 
 
-def printed_report(report: WeeklyReport, is_last: bool = False) -> str:
+def printed_report(
+    report: WeeklyReport, is_last: bool = False, translate: Translate = str
+) -> str:
+    put = _printer(translate)
     on_order = [] if is_last else report.pending_orders
     lines = [
         *["[Cost Information]", ""],
-        *_costs("Costs for Week:", report.weekly_costs),
-        *_costs("Cumulative Cost:", report.cumulative_costs),
+        *_costs(put(WEEKLY_COSTS), report.weekly_costs, put),
+        *_costs(put(CUMULATIVE_COSTS), report.cumulative_costs, put),
         *["[Order Information]", ""],
         *_orders(on_order),
         *["[Production Information]", ""],
@@ -71,6 +88,15 @@ def printed_report(report: WeeklyReport, is_last: bool = False) -> str:
     return "\n".join(line.rstrip() for line in lines) + "\n"
 
 
+def _printer(translate: Translate) -> Print:
+    def put(label: ReportLabel) -> str:
+        words = translate(label.text)
+        fits = len(words) <= label.width
+        return (words if fits else label.text).ljust(label.width)
+
+    return put
+
+
 def in_tenths(value: float) -> float:
     return round(value, 1) + 0.0
 
@@ -87,7 +113,7 @@ def _units(count: float, width: int) -> str:
     return f" {round(count):>{width - 2}}."
 
 
-def _costs(title: str, costs: CostReport) -> Iterator[str]:
+def _costs(title: str, costs: CostReport, put: Print) -> Iterator[str]:
     products = [costs.x_costs, costs.y_costs, costs.z_costs]
 
     def line(label: str, amounts: list[float]) -> str:
@@ -98,7 +124,7 @@ def _costs(title: str, costs: CostReport) -> Iterator[str]:
     def overhead_line(label: str, amount: float) -> str:
         return f"{label:<58}{_dollars(amount, 11)}"
 
-    yield f"{title:<20}{'X':>12}{'Y':>11}{'Z':>11}{'Total':>14}"
+    yield f"{title}{'X':>12}{'Y':>11}{'Z':>11}{'Total':>14}"
     yield ""
     for label, name in PRODUCT_COSTS.items():
         yield line(label, [getattr(product, name) for product in products])
@@ -110,7 +136,7 @@ def _costs(title: str, costs: CostReport) -> Iterator[str]:
     yield ""
     yield overhead_line("Sub-Total", costs.overhead.subtotal)
     yield ""
-    yield overhead_line("Total Costs", costs.total_costs)
+    yield overhead_line(put(TOTAL_COSTS), costs.total_costs)
     yield from ["", ""]
 
 

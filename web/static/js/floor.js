@@ -1,5 +1,5 @@
 import { alsoKeep, saveBeforeLeaving } from "./plan-keeper.js";
-import { NOT_SAVED, offerBothViews } from "./both-views.js";
+import { notSaved, offerBothViews } from "./both-views.js";
 import {
   askInHandAgain,
   noteForecast,
@@ -17,10 +17,12 @@ import {
   openFloor,
 } from "./floor-page.js";
 import { filesOnSheet } from "./files-on-sheet.js";
+import { whyFileWaits } from "./files-waiting.js";
 import { listen } from "./floor-hands.js";
 import { followForecast, tryPlans } from "./forecasts.js";
 import { useHands } from "./hands.js";
-import { say } from "./saying.js";
+import { beforeReopening } from "./reopening.js";
+import { announce } from "./saying.js";
 import { readSheet } from "./sheet.js";
 import { keepWorkerFiles } from "./worker-files.js";
 
@@ -86,22 +88,24 @@ async function whyFilesWait(whatWaits) {
   const worker = await files.saveBeforeLeaving();
   if (!worker) return "";
   look({ worker });
-  const { newer, says } = files.read(worker);
-  const why = newer ? "Choose which one to keep." : says;
-  return `${floor.workers[worker].name}'s file isn't saved, so ${whatWaits}. ${why}`;
+  const { name } = floor.workers[worker];
+  return whyFileWaits(whatWaits, name, files.read(worker));
 }
 
 alsoKeep({
   isUnsaved: () => files.stuck() > 0,
   async isReadyToSend() {
-    const problem = await whyFilesWait("the plan wasn't sent");
-    if (problem) say(problem, LONG_ENOUGH_TO_READ);
+    const problem = await whyFilesWait("sending");
+    if (problem) announce(problem, LONG_ENOUGH_TO_READ);
     return !problem;
   },
 });
-offerBothViews(async () => {
-  const problem = await whyFilesWait("the view wasn't changed");
+offerBothViews(async (what) => {
+  const problem = await whyFilesWait(what);
   if (problem) return problem;
-  return (await saveBeforeLeaving()) ? "" : NOT_SAVED;
+  return (await saveBeforeLeaving()) ? "" : notSaved(what);
 });
+beforeReopening(
+  async () => !(await files.saveBeforeLeaving()) && saveBeforeLeaving(),
+);
 document.documentElement.classList.add("listening");

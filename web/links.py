@@ -45,13 +45,15 @@ def _class_lines(wanted: str) -> list[str]:
     if not inspect(get_engine()).has_table(Game.__tablename__):
         return []
     with get_db_context() as db:
-        classes = db.scalars(
-            select(Game).where(Game.kind == Kind.CLASS).order_by(Game.id.desc())
+        classes = db.execute(
+            select(Game.created_at, Game.teacher_key, Game.name)
+            .where(Game.kind == Kind.CLASS)
+            .order_by(Game.id.desc())
         )
         return [
-            f"{game.created_at:%Y-%m-%d}  /t/{game.teacher_key}  {game.name}"
-            for game in classes
-            if wanted in same_name_key(game.name)
+            f"{created_at:%Y-%m-%d}  /t/{teacher_key}  {name}"
+            for created_at, teacher_key, name in classes
+            if wanted in same_name_key(name)
         ]
 
 
