@@ -1,6 +1,7 @@
 import "./charts.js";
 import { copy } from "./copying.js";
 import { sentIn, typedIn } from "./form-values.js";
+import { say, toSay } from "./language.js";
 import { fullLink, linkList } from "./links.js";
 import { beforeEachChange, keepCurrent, visit } from "./live.js";
 import { copyReminder, markReminded } from "./reminders.js";
@@ -9,11 +10,13 @@ import { keepSaying } from "./saying.js";
 import { fillTimeZone } from "./time-zone.js";
 
 const PAUSE_WHILE_TYPING = 900;
-const COULD_NOT_REACH =
-  "The page couldn't be reached. Check your connection and try again.";
-const NOT_SAVED =
-  "That choice wasn't saved, because the page couldn't be reached. Check your connection and pick it again.";
-const NO_WHOLE_TIME = "Not saved yet. Fill in the whole time.";
+const COULD_NOT_REACH = toSay(
+  "The page couldn't be reached. Check your connection and try again.",
+);
+const NOT_SAVED = toSay(
+  "That choice wasn't saved, because the page couldn't be reached. Check your connection and pick it again.",
+);
+const NO_WHOLE_TIME = toSay("Not saved yet. Fill in the whole time.");
 const { tab } = document.querySelector("main").dataset;
 
 function writeFullLinks(page) {
@@ -31,7 +34,7 @@ function copyEveryLink() {
     })),
   );
   const box = document.querySelector("[data-every-link]");
-  copy(list, box, "Every name and link is copied.");
+  copy(list, box, say("Every name and link is copied."));
 }
 
 async function show(address, options) {
@@ -39,7 +42,7 @@ async function show(address, options) {
     await visit(address, options);
     return true;
   } catch {
-    keepSaying(COULD_NOT_REACH);
+    keepSaying(COULD_NOT_REACH.said());
     return false;
   }
 }
@@ -61,14 +64,14 @@ async function save(form) {
   clearTimeout(typing.get(form));
   typing.delete(form);
   if (!form.checkValidity()) {
-    sayBeside(form, NO_WHOLE_TIME);
+    sayBeside(form, NO_WHOLE_TIME.said());
     return;
   }
   const body = new URLSearchParams(new FormData(form));
   if (await show(form.action, { method: "POST", body })) return;
   form.reset();
   fillTimeZone();
-  keepSaying(NOT_SAVED);
+  keepSaying(NOT_SAVED.said());
 }
 
 function saveSoon(form) {

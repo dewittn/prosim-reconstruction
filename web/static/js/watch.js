@@ -1,19 +1,20 @@
 import { ask } from "./asking.js";
 import { offerBothViews } from "./both-views.js";
 import { chip, face, icon, windowOf } from "./floor-parts.js";
+import { hoursOnTheSign, nobodyThere } from "./floor-rooms.js";
 import {
   fitScale,
   isAllInView,
   paintFactory,
   paintWorld,
 } from "./floor-scene.js";
+import { say, sayCount } from "./language.js";
 import { drawLoads, loadRow } from "./load-board.js";
 import { mergeInto } from "./merge.js";
 import { drawPictures } from "./pictures.js";
 import { PRODUCTS } from "./pixels.js";
 import { makesParts } from "./plan-view.js";
 import {
-  DAYS,
   lengthOf,
   linesOf,
   loadWord,
@@ -21,7 +22,7 @@ import {
   viewMoment,
 } from "./playback.js";
 import { html } from "./tags.js";
-import { count } from "./wording.js";
+import { count, inARow } from "./wording.js";
 
 const MILLISECONDS_A_FRAME = 160;
 const LONGEST_STEP = 250;
@@ -38,6 +39,7 @@ const places = {
   line: at("line"),
   scroller: at("scroller"),
 };
+const days = [...places.days.children];
 const { week: played, names } = JSON.parse(at("facts").textContent);
 const lastsFor = lengthOf(played);
 
@@ -71,10 +73,10 @@ async function leaveFor(address) {
 function showTheWay() {
   main.classList.add("still");
   for (const each of document.querySelectorAll("[data-day]")) {
-    each.textContent = "Results are in";
+    each.textContent = say("Results are in");
   }
-  places.line.textContent = "Opening the report.";
-  document.getElementById("skip").textContent = "Open the report";
+  places.line.textContent = say("Opening the report.");
+  document.getElementById("skip").textContent = say("Open the report");
 }
 
 function sign(place, body) {
@@ -91,9 +93,11 @@ function stationSign({ machine, worker, makes, hours }) {
   const isPart = makesParts(machine);
   const place = { column: isPart ? machine : machine - 4, row: isPart ? 0 : 1 };
   const product = hours > 0 && chip(makes.slice(0, 1), isPart);
-  const name = worker ? names[worker] : "Empty";
-  const words = hours > 0 ? `${hours}h` : "off";
-  return sign(place, html`${product}<b>${name}</b><em>${words}</em>`);
+  const name = worker ? names[worker] : nobodyThere();
+  return sign(
+    place,
+    html`${product}<b>${name}</b><em>${hoursOnTheSign(hours)}</em>`,
+  );
 }
 
 function signs(moment) {
@@ -105,16 +109,16 @@ function signs(moment) {
         >`,
     ),
   );
-  const store = html`<b>Store</b
+  const store = html`<b>${say("Store")}</b
     ><em data-stock="raw">${count(moment.rawMaterials)}</em>`;
   return [
     sign({ column: 0, row: 0 }, store),
-    sign({ column: 0, row: 1 }, html`<b>Parts shelf</b>`),
-    sign({ column: 5, row: 0 }, html`<b>Office</b>`),
-    sign({ column: 0, row: 2 }, html`<b>Gate</b>`),
+    sign({ column: 0, row: 1 }, html`<b>${say("Parts shelf")}</b>`),
+    sign({ column: 5, row: 0 }, html`<b>${say("Office")}</b>`),
+    sign({ column: 0, row: 2 }, html`<b>${say("Gate")}</b>`),
     played.machines.map(stationSign),
     pallets,
-    sign({ column: 4, row: 2, span: 2 }, html`<b>Truck</b>`),
+    sign({ column: 4, row: 2, span: 2 }, html`<b>${say("Truck")}</b>`),
   ];
 }
 
@@ -130,17 +134,22 @@ function loads(moment) {
       share,
       solid: share,
       word: html`<b class="${look}">${words}</b>`,
-      spoken: `${words}, ${count(need)} needed`,
+      spoken: inARow([
+        words,
+        sayCount("{count} needed", "{count} needed", need, {
+          count: count(need),
+        }),
+      ]),
     });
   });
 }
 
 function logOf(day) {
-  const entries = DAYS.slice(0, day + 1).flatMap((name, index) =>
+  const entries = days.slice(0, day + 1).flatMap(({ dataset }, index) =>
     linesOf(played, names, index).map(
       ({ worker, icon: picture, text }, line) => {
         const drawn = worker ? face(worker, 2) : icon(picture ?? "week");
-        const title = line === 0 && html`<b>${name}</b>`;
+        const title = line === 0 && html`<b>${dataset.name}</b>`;
         return html`<li>
           ${drawn}
           <p>${title}${text}</p>
@@ -150,8 +159,8 @@ function logOf(day) {
   );
   return windowOf(
     "log",
-    `Week ${shown}`,
-    html`<span>on your floor</span>`,
+    say("Week {week}", { week: shown }),
+    html`<span>${say("on your floor")}</span>`,
     html`<ol class="log">
       ${entries}
     </ol>`,
@@ -171,13 +180,9 @@ function follow(day) {
 function showDay(day) {
   shownDay = day;
   for (const each of document.querySelectorAll("[data-day]")) {
-    each.textContent = DAYS[day];
+    each.textContent = days[day].dataset.name;
   }
-  const lit = (index) => (index <= day ? "lit" : "");
-  mergeInto(
-    places.days,
-    html`${DAYS.map((name, index) => html`<li class="${lit(index)}">${name.slice(0, 3)}</li>`)}`,
-  );
+  days.forEach((each, index) => each.classList.toggle("lit", index <= day));
   mergeInto(places.log, logOf(day));
   const lines = linesOf(played, names, day).map(({ text }) => text);
   places.line.textContent = lines.join(" ");

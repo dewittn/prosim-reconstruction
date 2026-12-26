@@ -44,13 +44,12 @@ SAID_IN = {
     "aria-valuetext",
     *("placeholder", "title", "label", "content"),
     *("data-done", "data-file-words", "data-label", "data-said"),
-    *("data-saved-words", "data-text"),
+    *("data-says-saved", "data-text"),
 }
 KEYS_FOR_SCRIPTS = {
     *("being run", "open", "sent", "floor", "made", "goodbye"),
     *("on the payroll", "to hire", "left for good"),
     *("broke down", "changed over", "missed the truck", "ran out", "raw materials"),
-    *("Bought X'", "Bought Y'", "Bought Z'", "Raw material", "Raw material, rush"),
     *("Finished Part X'", "Finished Part Y'", "Finished Part Z'"),
     *("Raw Materials (Reg)", "Raw Materials (Exp)"),
 }

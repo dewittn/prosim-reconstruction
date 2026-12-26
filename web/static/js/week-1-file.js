@@ -18,11 +18,12 @@ import {
   firstInSight,
   goodbye,
   isBeingPressed,
-  key,
   listenToKeys,
+  nextKey,
   ringAround,
   sayGoodbye,
   show,
+  showMeKey,
   speak,
   waysOut,
 } from "./lou-window.js";
@@ -96,8 +97,8 @@ function follow() {
     });
     speak(
       html`<p data-key="says">${says}</p>`,
-      html`${backKey(true)} ${isLookingBack && key("next", "Next", "go")}
-      ${!isOver && key("show me", "Show me")}`,
+      html`${backKey(true)} ${isLookingBack && nextKey()}
+      ${!isOver && showMeKey()}`,
     );
     sayGoodbye(isOver);
   }

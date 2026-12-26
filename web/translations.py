@@ -34,8 +34,7 @@ SCRIPT = """globalThis.translation = {
   kinds: new Intl.PluralRules(%(language)s),
   wholeNumbers: %(whole_numbers)s,
   whichForm(count) {
-    const shown = Math.round(count * 10) / 10;
-    const n = Number.isInteger(shown) ? shown : this.wholeNumbers[this.kinds.select(shown)];
+    const n = Number.isInteger(count) ? count : this.wholeNumbers[this.kinds.select(count)];
     return Number(%(rule)s);
   },
 };
@@ -84,10 +83,9 @@ class Language:
         return {kind: found.get(kind, found.get(KIND_FOR_PARTS, 0)) for kind in KINDS}
 
     def form_for(self, count: float) -> int:
-        shown = round(count, 1)
-        whole = int(shown)
-        if whole != shown:
-            whole = self._whole_numbers[self.locale.plural_form(shown)]
+        whole = int(count)
+        if whole != count:
+            whole = self._whole_numbers[self.locale.plural_form(count)]
         return self.which_form(whole)
 
     @cached_property

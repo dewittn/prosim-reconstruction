@@ -1,3 +1,4 @@
+import { say, sayCount, toSay, toSayIn } from "./language.js";
 import {
   MACHINES,
   fieldOf,
@@ -7,45 +8,70 @@ import {
   whatItMakes,
   workerOn,
 } from "./plan-view.js";
+import { RUSH_ORDER, isRawMaterial } from "./room-windows.js";
 import { workingOf } from "./week-1-reading.js";
-import { count, exactMoney, listed, money, plural } from "./wording.js";
+import {
+  capitalised,
+  count,
+  exactMoney,
+  inARow,
+  listed,
+  money,
+} from "./wording.js";
 
 const MOST_PLACES_NAMED = 3;
 const AMOUNTS = {
-  quality_budget: "the quality checks",
-  maintenance_budget: "the machine upkeep",
-  raw_materials_regular: "the regular order",
-  raw_materials_expedited: "the rush order",
-  part_orders_x: "the X' order",
-  part_orders_y: "the Y' order",
-  part_orders_z: "the Z' order",
+  quality_budget: toSay("the quality checks"),
+  maintenance_budget: toSay("the machine upkeep"),
+  raw_materials_regular: toSay("the regular order"),
+  raw_materials_expedited: toSay("the rush order"),
+  part_orders_x: toSay("the X' order"),
+  part_orders_y: toSay("the Y' order"),
+  part_orders_z: toSay("the Z' order"),
 };
 const ON_A_MACHINE = {
-  operator: "worker",
-  part_type: "product",
-  hours: "hours",
-  training: "training",
+  operator: toSayIn("changed on a machine", "worker"),
+  part_type: toSayIn("changed on a machine", "product"),
+  hours: toSayIn("changed on a machine", "hours"),
+  training: toSayIn("changed on a machine", "training"),
 };
 
-const capital = (words) => `${words[0].toUpperCase()}${words.slice(1)}`;
+function whoIsWhere(there, name, machine, ownMachine) {
+  if (there && ownMachine) {
+    return say("{other} is on {place}, and {name} is on {own_place}.", {
+      other: there.name,
+      place: placeName(machine),
+      name,
+      own_place: placeName(ownMachine),
+    });
+  }
+  if (there) {
+    return say("{other} is on {place}, and {name} is at the gate.", {
+      other: there.name,
+      place: placeName(machine),
+      name,
+    });
+  }
+  if (ownMachine) {
+    return say("{place} has nobody on it, and {name} is on {own_place}.", {
+      place: placeName(machine),
+      name,
+      own_place: placeName(ownMachine),
+    });
+  }
+  return say("{place} has nobody on it, and {name} is at the gate.", {
+    place: placeName(machine),
+    name,
+  });
+}
 
 function whereTheyAre(values, workers, machine, worker) {
   const there = workers[workerOn(values, machine)];
   const { name } = workers[worker];
-  const place = placeName(machine);
   const now = machineOf(values, worker);
-  const onIt = there
-    ? `${there.name} is on ${place}`
-    : `${capital(place)} has nobody on it`;
-  const whereabouts = now
-    ? `${name} is on ${placeName(now)}`
-    : `${name} is at the gate`;
-  const toFind = now
-    ? `Open ${name}'s machine`
-    : `Open the gate, choose ${name}`;
   return {
-    whereabouts: `${onIt}, and ${whereabouts}`,
-    toFind,
+    whereabouts: whoIsWhere(there, name, machine, now),
+    isOnAMachine: now > 0,
     isSomeoneElseThere: Boolean(there),
   };
 }
@@ -67,70 +93,219 @@ function about({ floor, rules, week_1: week1 }, values) {
   };
 }
 
+const together = (...sentences) =>
+  sentences.filter(Boolean).map(capitalised).join(" ");
+
+const whatHiringCosts = ({ hiring_cost: cost }) =>
+  say("Hiring costs {cost}.", { cost: money(cost) });
+
+const pickUp = (name) => say("Pick up {name}", { name });
+
+const howToMove = ({ isOnAMachine, name, place }) =>
+  isOnAMachine
+    ? say(
+        'Open {name}\'s machine, press "{key}", then choose {place} (with a mouse, you can just drag {name} there).',
+        { name, key: pickUp(name), place },
+      )
+    : say(
+        'Open the gate, choose {name}, press "{key}", then choose {place} (with a mouse, you can just drag {name} there).',
+        { name, key: pickUp(name), place },
+      );
+
+const lateCosts = ({ late_products: costs }) =>
+  listed(
+    Object.entries(costs).map(([product, cost]) =>
+      say("{price} for {product}", { price: exactMoney(cost), product }),
+    ),
+  );
+
 const SAYS = {
   place: () =>
-    "I'm Lou. The machines on the top floor turn raw material into parts, and the ones below put the parts together into products: X, Y and Z. Most of week 1 is planned already, and I'll show you the rest.",
+    say(
+      "I'm Lou. The machines on the top floor turn raw material into parts, and the ones below put the parts together into products: X, Y and Z. Most of week 1 is planned already, and I'll show you the rest.",
+    ),
   material: ({ amount, arrives, rules }) =>
-    `Parts are made from raw material, and it has to be ordered ahead. Open the storeroom and put ${amount} in the regular order. It arrives in week ${arrives}, and placing it costs ${money(rules.raw_material_order_cost)}, whatever the size.`,
-  worker: ({ name, place, whereabouts, toFind, rules }) =>
-    `${whereabouts}. ${toFind}, press "Pick up ${name}", then choose ${place} (with a mouse, you can just drag ${name} there). Hiring costs ${money(rules.hiring_cost)}.`,
-  product: ({ name, place, makes }) =>
-    `A machine makes one thing all week. ${capital(place)} makes ${makes} this week, so open ${name}'s machine and choose ${makes}.`,
+    say(
+      "Parts are made from raw material, and it has to be ordered ahead. Open the storeroom and put {amount} in the regular order. It arrives in week {week}, and placing it costs {cost}, whatever the size.",
+      { amount, week: arrives, cost: money(rules.raw_material_order_cost) },
+    ),
+  worker: (known) =>
+    together(known.whereabouts, howToMove(known), whatHiringCosts(known.rules)),
+  product: ({ name, machine, makes }) =>
+    together(
+      say("A machine makes one thing all week."),
+      say(
+        "{place} makes {product} this week, so open {name}'s machine and choose {product}.",
+        { place: placeName(machine), product: makes, name },
+      ),
+    ),
   hours: ({ name, hours, rules }) =>
-    `Now open ${name}'s machine and set the hours to ${hours}. Anything above ${rules.regular_hours} is overtime, and those hours cost more.`,
+    say(
+      "Now open {name}'s machine and set the hours to {hours}. Anything above {regular_hours} is overtime, and those hours cost more.",
+      { name, hours, regular_hours: rules.regular_hours },
+    ),
   training: ({ name, rules }) =>
-    `Tick "Train while working" for ${name}. It costs ${money(rules.training_cost)}, and ${name} still works the whole week. Training raises a worker's pace from the next week on, up to a point.`,
+    say(
+      'Tick "Train while working" for {name}. It costs {cost}, and {name} still works the whole week. Training raises a worker\'s pace from the next week on, up to a point.',
+      { name, cost: money(rules.training_cost) },
+    ),
   office: () =>
-    "The office has two budgets for the week. More money for quality checks means less of the work is rejected, up to a point. How the upkeep budget worked in the original game isn't known.",
+    say(
+      "The office has two budgets for the week. More money for quality checks means less of the work is rejected, up to a point. How the upkeep budget worked in the original game isn't known.",
+    ),
   truck: ({ floor, rules }) =>
-    `A truck collects what customers ordered every ${plural(rules.weeks_between_trucks, "week")}. The first one leaves at the end of week ${floor.truck_week}. Each product that's late costs ${listed(Object.entries(rules.late_products).map(([product, cost]) => `${exactMoney(cost)} for ${product}`))}, and you still owe it on the next truck.`,
+    together(
+      sayCount(
+        "A truck collects what customers ordered every {count} week.",
+        "A truck collects what customers ordered every {count} weeks.",
+        rules.weeks_between_trucks,
+      ),
+      say("The first one leaves at the end of week {week}.", {
+        week: floor.truck_week,
+      }),
+      say(
+        "Each product that's late costs {prices}, and you still owe it on the next truck.",
+        { prices: lateCosts(rules) },
+      ),
+    ),
   forecast: ({ floor }) =>
-    `This is a forecast of your plan: how full the truck would be, and what the week costs. It takes a worker at ${floor.starting_guess}% of standard pace until you put your own estimate in their file, so it's only as good as those guesses.`,
+    say(
+      "This is a forecast of your plan: how full the truck would be, and what the week costs. It takes a worker at {guess}% of standard pace until you put your own estimate in their file, so it's only as good as those guesses.",
+      { guess: floor.starting_guess },
+    ),
   send: ({ floor }) =>
-    `That's the whole plan for week ${floor.week}. Press "Run week ${floor.week}" to see how it went.`,
+    say(
+      'That\'s the whole plan for week {week}. Press "{key}" to see how it went.',
+      { week: floor.week, key: say("Run week {week}", { week: floor.week }) },
+    ),
   differs: ({ floor }, others) =>
-    `The plan for week ${floor.week} was different from yours. Still to change: ${placesIn(others)}. Put it back, or change it yourself.`,
+    together(
+      say("The plan for week {week} was different from yours.", {
+        week: floor.week,
+      }),
+      say("Still to change: {places}.", { places: placesIn(others) }),
+      say("Put it back, or change it yourself."),
+    ),
 };
 
 const SAYS_AGAIN = {
   worker: ({ name, place, rules }) =>
-    `You put ${name} on ${place}. Anyone can be moved the same way: open their machine, press "Pick up", then choose where they go (with a mouse, you can just drag them). Hiring costs ${money(rules.hiring_cost)}.`,
+    together(
+      say(
+        'You put {name} on {place}. Anyone can be moved the same way: open their machine, press "Pick up", then choose where they go (with a mouse, you can just drag them).',
+        { name, place },
+      ),
+      whatHiringCosts(rules),
+    ),
 };
 
 const INSTEAD = {
   material: ({ amount }, typed) =>
-    `The regular order ${typed.trim() ? `says ${typed.trim()}` : "is empty"}. Make it ${amount}.`,
-  product: ({ makes, machine }, typed) =>
-    `${capital(placeName(machine))} is set to ${whatItMakes(machine, productOf(typed)) || "nothing"}. Make it ${makes}.`,
+    typed.trim()
+      ? say("The regular order says {typed}. Make it {amount}.", {
+          typed: typed.trim(),
+          amount,
+        })
+      : say("The regular order is empty. Make it {amount}.", { amount }),
+  product({ makes, machine }, typed) {
+    const place = placeName(machine);
+    const now = whatItMakes(machine, productOf(typed));
+    return now
+      ? say("{place} is set to {now}. Make it {product}.", {
+          place,
+          now,
+          product: makes,
+        })
+      : say("{place} is set to nothing. Make it {product}.", {
+          place,
+          product: makes,
+        });
+  },
   hours: ({ hours, place }, typed) =>
-    `The hours for ${place} ${typed.trim() ? `say ${typed.trim()}` : "are empty"}. Make them ${hours}.`,
+    typed.trim()
+      ? say("The hours for {place} say {typed}. Make them {hours}.", {
+          place,
+          typed: typed.trim(),
+          hours,
+        })
+      : say("The hours for {place} are empty. Make them {hours}.", {
+          place,
+          hours,
+        }),
 };
 
-const WAITS_FOR = {
-  material: ({ amount }) => `${amount} in the regular order`,
-  worker: ({ name, place }) => `${name} on ${place}`,
-  product: ({ makes, place }) => `${makes} on ${place}`,
-  hours: ({ hours, place }) => `${hours} hours on ${place}`,
-  training: ({ name }) => `${name}'s training`,
+const STILL_WAITS = {
+  material: ({ amount }) =>
+    sayCount(
+      "I'm still waiting for {count} in the regular order.",
+      "I'm still waiting for {count} in the regular order.",
+      Number(amount),
+      { count: amount },
+    ),
+  worker: ({ name, place }) =>
+    say("I'm still waiting for {name} on {place}.", { name, place }),
+  product: ({ makes, place }) =>
+    say("I'm still waiting for {product} on {place}.", {
+      product: makes,
+      place,
+    }),
+  hours: ({ hours, place }) =>
+    sayCount(
+      "I'm still waiting for {count} hour on {place}.",
+      "I'm still waiting for {count} hours on {place}.",
+      Number(hours),
+      { place },
+    ),
+  training: ({ name }) =>
+    say("I'm still waiting for {name}'s training.", { name }),
+};
+
+const IS_DONE = {
+  material: ({ amount }) =>
+    sayCount(
+      "Done: {count} in the regular order.",
+      "Done: {count} in the regular order.",
+      Number(amount),
+      { count: amount },
+    ),
+  worker: ({ name, place }) => say("Done: {name} on {place}.", { name, place }),
+  product: ({ makes, place }) =>
+    say("Done: {product} on {place}.", { product: makes, place }),
+  hours: ({ hours, place }) =>
+    sayCount(
+      "Done: {count} hour on {place}.",
+      "Done: {count} hours on {place}.",
+      Number(hours),
+      { place },
+    ),
+  training: ({ name }) => say("Done: {name}'s training.", { name }),
 };
 
 export function placesIn(fields) {
   const amounts = Object.keys(AMOUNTS)
     .filter((field) => fields.includes(field))
-    .map((field) => AMOUNTS[field]);
+    .map((field) => AMOUNTS[field].said());
   const machines = MACHINES.map((machine) => {
     const changed = Object.keys(ON_A_MACHINE)
       .filter((what) => fields.includes(fieldOf(machine, what)))
-      .map((what) => ON_A_MACHINE[what]);
+      .map((what) => ON_A_MACHINE[what].said());
     return changed.length
-      ? `the ${listed(changed)} on ${placeName(machine)}`
+      ? say("the {things} on {place}", {
+          things: listed(changed),
+          place: placeName(machine),
+        })
       : "";
   }).filter(Boolean);
   const places = [...amounts, ...machines];
   const more = places.length - MOST_PLACES_NAMED;
   if (more <= 0) return listed(places);
-  const named = places.slice(0, MOST_PLACES_NAMED);
-  return `${named.join(", ")} and ${more} more`;
+  const named = inARow(places.slice(0, MOST_PLACES_NAMED));
+  return sayCount(
+    "{places} and {count} more",
+    "{places} and {count} more",
+    more,
+    { places: named },
+  );
 }
 
 function whatIsThereNow({ name, boxes = [] }, known, { start }, values) {
@@ -144,37 +319,57 @@ function whatIsThereNow({ name, boxes = [] }, known, { start }, values) {
 export function whatLouSays(step, facts, values) {
   const { name, others } = step;
   const known = about(facts, values);
-  const wait = WAITS_FOR[name]?.(known);
   if (step.isSeenAgain) {
     return {
-      says: (SAYS_AGAIN[name] ?? SAYS[name])(known, others),
-      waits: wait ? `Done: ${wait}.` : "",
+      says: capitalised((SAYS_AGAIN[name] ?? SAYS[name])(known, others)),
+      waits: capitalised(IS_DONE[name]?.(known) ?? ""),
       isAboutTheBox: true,
     };
   }
   const isTaken = name === "worker" && known.isSomeoneElseThere;
-  const kept = others.length ? "Your other changes are kept. " : "";
+  const hasOthers = others.length > 0;
   const instead = whatIsThereNow(step, known, facts.week_1, values);
-  const waiting =
-    wait && (kept || isTaken) ? `I'm still waiting for ${wait}.` : "";
+  const waiting = hasOthers || isTaken ? STILL_WAITS[name]?.(known) : "";
   const waits = instead || waiting;
+  const kept = hasOthers && say("Your other changes are kept.");
   return {
-    says: SAYS[name](known, others),
-    waits: waits && kept + waits,
+    says: capitalised(SAYS[name](known, others)),
+    waits: waits ? together(kept, waits) : "",
     isAboutTheBox: Boolean(instead),
   };
 }
 
-const stockWords = (amount) => (amount ? count(amount) : "no");
+const whatIsLeft = (amount) =>
+  amount
+    ? sayCount(
+        "There's {count} raw material left.",
+        "There's {count} raw material left.",
+        amount,
+        { count: count(amount) },
+      )
+    : say("There's no raw material left.");
 
-function orderWords({ coming }) {
-  const rows = coming.filter(({ what }) => what.startsWith("Raw material"));
-  const each = rows.map(
-    ({ amount, week, what }) =>
-      `${count(amount)}${what.endsWith("rush") ? " by rush order" : ""} in week ${week}`,
+const rawMaterialComing = ({ coming }) =>
+  listed(
+    coming
+      .filter(({ kind }) => isRawMaterial({ what: kind }))
+      .map(({ kind, week, amount }) => {
+        const values = { count: count(amount), week };
+        return kind === RUSH_ORDER
+          ? sayCount(
+              "{count} by rush order in week {week}",
+              "{count} by rush order in week {week}",
+              amount,
+              values,
+            )
+          : sayCount(
+              "{count} in week {week}",
+              "{count} in week {week}",
+              amount,
+              values,
+            );
+      }),
   );
-  return listed(each);
-}
 
 const hoursIn = (hours) => Number(hours.toFixed(1));
 
@@ -183,56 +378,140 @@ function workingLines(worker) {
   const { made, anHour, pace } = workingOf(worker);
   const inAnHour = Number(anHour.toFixed(2));
   return [
-    `${good} + ${rejects} = ${made} pieces.`,
-    `${made} ÷ ${hoursIn(hours)} = ${inAnHour} an hour.`,
-    `${inAnHour} ÷ ${rate} × 100 = ${pace}% of standard pace.`,
+    sayCount(
+      "{good} + {rejects} = {count} piece.",
+      "{good} + {rejects} = {count} pieces.",
+      made,
+      { good, rejects },
+    ),
+    say("{made} ÷ {hours} = {an_hour} an hour.", {
+      made,
+      hours: hoursIn(hours),
+      an_hour: inAnHour,
+    }),
+    say("{an_hour} ÷ {rate} × 100 = {pace}% of standard pace.", {
+      an_hour: inAnHour,
+      rate,
+      pace,
+    }),
   ];
+}
+
+const PRACTICE_FILE = toSay("This is practice, so the file isn't kept.");
+
+function whatToWrite({ name }, answer) {
+  const label = say("Your estimate");
+  return answer
+    ? say(
+        'This is where you keep what you find out. In {name}\'s file, type {pace} under "{label}".',
+        { name, pace: Math.round(answer), label },
+      )
+    : say(
+        'This is where you keep what you find out. In {name}\'s file, type the pace you worked out under "{label}".',
+        { name, label },
+      );
+}
+
+function whatGoesAlong({ is_practice: isPractice, has_files: hasFiles }) {
+  if (isPractice) return say("This was practice, so nothing is kept.");
+  return hasFiles
+    ? say(
+        "What you wrote in the workers' files goes with you into your game, and nothing else from this week does.",
+      )
+    : say("Your game starts at week 2, right after this report.");
 }
 
 const READS = {
   made: ({ slowed }) => ({
-    says: `This is week 1's report. Good pieces can be used, and rejects are lost. A machine can lose hours to changing over, repairs or missing material: ${placeName(slowed.machine)} was set for ${slowed.hours} hours and worked ${slowed.hours_worked}.`,
+    says: together(
+      say(
+        "This is week 1's report. Good pieces can be used, and rejects are lost.",
+      ),
+      sayCount(
+        "A machine can lose hours to changing over, repairs or missing material: {place} was set for {count} hour and worked {worked}.",
+        "A machine can lose hours to changing over, repairs or missing material: {place} was set for {count} hours and worked {worked}.",
+        slowed.hours,
+        { place: placeName(slowed.machine), worked: slowed.hours_worked },
+      ),
+    ),
   }),
   cost: (report) => ({
-    says: `The week cost ${report.actual_cost}. What was made should have cost ${report.standard_cost}, and that's the standard cost. Efficiency is the standard cost divided by the actual cost, ${report.efficiency} here.`,
+    says: say(
+      "The week cost {actual}. What was made should have cost {standard}, and that's the standard cost. Efficiency is the standard cost divided by the actual cost, {efficiency} here.",
+      {
+        actual: report.actual_cost,
+        standard: report.standard_cost,
+        efficiency: report.efficiency,
+      },
+    ),
   }),
   stock: ({ raw_materials: raw, products }) => ({
-    says: `"Left" is what the next week starts with. There's ${stockWords(raw)} raw material left. The finished ${listed(Object.entries(products).map(([product, amount]) => `${product} (${count(amount)})`))} wait for the truck.`,
+    says: together(
+      say('"Left" is what the next week starts with.'),
+      whatIsLeft(raw),
+      say("The finished {products} wait for the truck.", {
+        products: listed(
+          Object.entries(products).map(
+            ([product, amount]) => `${product} (${count(amount)})`,
+          ),
+        ),
+      }),
+    ),
   }),
   coming: (report) => ({
-    says: `These orders are still on their way. Raw material comes in lots: ${orderWords(report)}. The bought parts are listed below it.`,
+    says: say(
+      "These orders are still on their way. Raw material comes in lots: {orders}. The bought parts are listed below it.",
+      { orders: rawMaterialComing(report) },
+    ),
   }),
   sum: ({ worker }) => ({
-    says: `The report doesn't say how fast anyone works, but you can work it out. Try it for ${worker.name}:`,
+    says: say(
+      "The report doesn't say how fast anyone works, but you can work it out. Try it for {name}:",
+      { name: worker.name },
+    ),
     lines: [
-      `Rejects take time too, so add them to the good pieces: ${worker.good} + ${worker.rejects}.`,
-      `Divide by the hours worked, ${hoursIn(worker.hours)}. That's how many ${worker.name} makes in an hour.`,
-      `Divide by the standard pace for ${worker.makes}, ${worker.rate} an hour, and multiply by 100.`,
+      say(
+        "Rejects take time too, so add them to the good pieces: {good} + {rejects}.",
+        { good: worker.good, rejects: worker.rejects },
+      ),
+      say(
+        "Divide by the hours worked, {hours}. That's how many {name} makes in an hour.",
+        { hours: hoursIn(worker.hours), name: worker.name },
+      ),
+      say(
+        "Divide by the standard pace for {product}, {rate} an hour, and multiply by 100.",
+        { product: worker.makes, rate: worker.rate },
+      ),
     ],
   }),
   wrong: ({ worker, answer }) => ({
-    says: `It isn't ${answer}%. Here's the working:`,
+    says: say("It isn't {answer}%. Here's the working:", { answer }),
     lines: workingLines(worker),
   }),
   solved: ({ worker }) => ({
-    says: `Here's how ${worker.name}'s pace works out:`,
+    says: say("Here's how {name}'s pace works out:", { name: worker.name }),
     lines: workingLines(worker),
   }),
   file: ({ worker, answer }) => ({
-    says: `That's right: ${answer}%. Every worker has a file for your own estimate, and the forecast uses it. Choose ${worker.name} in the table to open the file.`,
+    says: say(
+      "That's right: {answer}%. Every worker has a file for your own estimate, and the forecast uses it. Choose {name} in the table to open the file.",
+      { answer, name: worker.name },
+    ),
   }),
   write: ({ worker, answer, is_practice: isPractice }) => ({
-    says: `This is where you keep what you find out. In ${worker.name}'s file, type ${answer ? Math.round(answer) : "the pace you worked out"} under "Your estimate".${isPractice ? " This is practice, so the file isn't kept." : ""}`,
+    says: together(
+      whatToWrite(worker, answer),
+      isPractice && PRACTICE_FILE.said(),
+    ),
   }),
-  goodbye: ({ is_practice: isPractice, has_files: hasFiles }) => {
-    const howTo = "Any worker's pace can be worked out the same way.";
-    const end = isPractice
-      ? "This was practice, so nothing is kept."
-      : hasFiles
-        ? "What you wrote in the workers' files goes with you into your game, and nothing else from this week does."
-        : "Your game starts at week 2, right after this report.";
-    return { says: `That's all I have to show you. ${howTo} ${end}` };
-  },
+  goodbye: (report) => ({
+    says: together(
+      say(
+        "That's all I have to show you. Any worker's pace can be worked out the same way.",
+      ),
+      whatGoesAlong(report),
+    ),
+  }),
 };
 
 export const whatLouReads = (name, report) => ({

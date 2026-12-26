@@ -5,13 +5,22 @@ from babel.messages.catalog import Message
 from babel.messages.pofile import read_po, write_po
 
 import web
-from web.translations import forms_of
+from web.translations import NAMED_VALUE, forms_of
 
 TEMPLATE = Path(web.__file__).parent / "languages" / "template.pot"
 
 
 def marked(text: str) -> str:
     return f"«{text}»"
+
+
+def marked_around_values(text: str) -> str:
+    values = [f"{{{name}}}" for name in NAMED_VALUE.findall(text)]
+    between = NAMED_VALUE.sub("\0", text).split("\0")
+    parts = [f"⟦{each}⟧" if each else "" for each in between]
+    return "".join(
+        part + value for part, value in zip(parts, [*values, ""], strict=True)
+    )
 
 
 def make_language(

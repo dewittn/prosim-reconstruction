@@ -1,7 +1,9 @@
 import { chip } from "./floor-parts.js";
+import { say, sayCount, sayIn } from "./language.js";
 import { PRODUCTS, dither, drawCrate, fill } from "./pixels.js";
+import { RAW_MATERIALS } from "./plan-view.js";
 import { html } from "./tags.js";
-import { count, listed, money, plural } from "./wording.js";
+import { count, listed, money } from "./wording.js";
 
 const CRATES_IN_A_BAY = 20;
 const CRATES_A_ROW = 10;
@@ -13,29 +15,50 @@ export function viewLoads({ floor, forecast }) {
   return PRODUCTS.map((product) => {
     const { estimate, owed } = floor.next_orders[product];
     const need = estimate + owed;
-    const onHand = floor.products[product];
-    const total = onHand + (forecast?.loads[product].made ?? 0);
+    const stock = floor.products[product];
+    const total = stock + (forecast?.loads[product].made ?? 0);
     const share = (units) => (need > 0 ? units / need : 1);
     return {
       product,
       need,
-      onHand,
+      stock,
       total,
-      shareOnHand: share(onHand),
+      shareOnHand: share(stock),
       share: share(total),
     };
   });
 }
 
-function wordFor(page, { need, onHand, total }) {
-  if (!page.forecast) return html`<b>${count(onHand)} on hand</b>`;
+export const onHand = (units) =>
+  sayCount("{count} on hand", "{count} on hand", units, {
+    count: count(units),
+  });
+
+const onHandNow = (units) =>
+  sayCount("{count} on hand now", "{count} on hand now", units, {
+    count: count(units),
+  });
+
+export const missing = (units) =>
+  sayCount("{count} short", "{count} short", units, { count: count(units) });
+
+export const full = () => sayIn("load of the truck", "full");
+
+const spare = (units) =>
+  sayCount("{count} spare", "{count} spare", units, { count: count(units) });
+
+const toGo = (units) =>
+  sayCount("{count} to go", "{count} to go", units, { count: count(units) });
+
+function wordFor(page, { need, stock, total }) {
+  if (!page.forecast) return html`<b>${onHand(stock)}</b>`;
   const gap = need - total;
   if (gap > 0) {
     return page.floor.truck_week === page.floor.week
-      ? html`<b class="bad">${count(gap)} short</b>`
-      : html`<b>${count(gap)} to go</b>`;
+      ? html`<b class="bad">${missing(gap)}</b>`
+      : html`<b>${toGo(gap)}</b>`;
   }
-  const words = -gap > WORTH_SAYING ? `${count(-gap)} spare` : "full";
+  const words = -gap > WORTH_SAYING ? spare(-gap) : full();
   return html`<b class="good">${words}</b>`;
 }
 
@@ -50,14 +73,26 @@ export const loadRow = ({ product, need, word, solid, share, spoken }) =>
       height="18"
       aria-hidden="true"
     ></canvas
-    ><span class="vh">${product}: ${spoken}.</span>
+    ><span class="vh"
+      >${say("{label}: {words}.", { label: product, words: spoken })}</span
+    >
   </div>`;
 
 function plannedLoad(page, load) {
-  const { product, need, onHand, total, shareOnHand, share } = load;
+  const { product, need, stock, total, shareOnHand, share } = load;
   const spoken = page.forecast
-    ? `${count(total)} of ${count(need)} with this plan, ${count(onHand)} on hand now`
-    : `${count(onHand)} of ${count(need)} on hand`;
+    ? sayCount(
+        "{count} of {need} with this plan, {stock}",
+        "{count} of {need} with this plan, {stock}",
+        total,
+        { count: count(total), need: count(need), stock: onHandNow(stock) },
+      )
+    : sayCount(
+        "{count} of {need} on hand",
+        "{count} of {need} on hand",
+        stock,
+        { count: count(stock), need: count(need) },
+      );
   const word = wordFor(page, load);
   return loadRow({ product, need, word, solid: shareOnHand, share, spoken });
 }
@@ -87,11 +122,28 @@ export function drawLoads(place) {
   }
 }
 
+const inHundreds = (cost) => money(Math.round(cost / 100) * 100);
+
 export const costBoard = ({ forecast }) =>
-  forecast
-    ? html`<span>Plan costs</span>
-        <b>${money(Math.round(forecast.cost / 100) * 100)}</b>`
-    : html`<span>Plan costs</span> <b>?</b>`;
+  html`<span>${say("Plan costs")}</span>
+    <b>${forecast ? inHundreds(forecast.cost) : "?"}</b>`;
+
+function willRunOut(names, what) {
+  const values = { names: listed(names) };
+  return what === RAW_MATERIALS
+    ? sayCount(
+        "{names} will run out of raw materials.",
+        "{names} will run out of raw materials.",
+        names.length,
+        values,
+      )
+    : sayCount(
+        "{names} will run out of {part}.",
+        "{names} will run out of {part}.",
+        names.length,
+        { ...values, part: what },
+      );
+}
 
 function runningShort({ forecast, floor }) {
   const byWhat = new Map();
@@ -100,27 +152,24 @@ function runningShort({ forecast, floor }) {
     const names = byWhat.get(what) ?? [];
     byWhat.set(what, [...names, floor.workers[worker].name]);
   }
-  return [...byWhat]
-    .map(([what, names]) => `${listed(names)} will run out of ${what}.`)
-    .join(" ");
+  return [...byWhat].map(([what, names]) => willRunOut(names, what)).join(" ");
 }
 
 export function forecastWords(page) {
   const mistakes = Object.keys(page.mistakes).length;
   if (mistakes) {
-    return html`<b class="bad"
-      >${plural(mistakes, "box").replace("boxs", "boxes")}
-      ${mistakes === 1 ? "needs" : "need"} a change. The forecast waits for
-      that.</b
-    >`;
+    const words = sayCount(
+      "{count} box needs a change. The forecast waits for that.",
+      "{count} boxes need a change. The forecast waits for that.",
+      mistakes,
+    );
+    return html`<b class="bad">${words}</b>`;
   }
   if (page.isWaiting) {
-    return html`The site can't be reached, so this forecast is waiting. You can
-    still change the plan.`;
+    return html`${say("The site can't be reached, so this forecast is waiting. You can still change the plan.")}`;
   }
   if (page.forecastProblem) return html`${page.forecastProblem}`;
   const short = page.forecast && runningShort(page);
   if (short) return html`<b class="bad">${short}</b>`;
-  return html`This forecast uses your estimate of each worker, so it's only as
-  good as those.`;
+  return html`${say("This forecast uses your estimate of each worker, so it's only as good as those.")}`;
 }

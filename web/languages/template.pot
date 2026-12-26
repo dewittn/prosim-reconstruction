@@ -603,7 +603,7 @@ msgid ""
 "tell them apart."
 msgstr ""
 
-#: web/games/crew.py
+#: web/games/crew.py web/static/js/floor-rooms.js
 msgid "Nobody"
 msgstr ""
 
@@ -1088,12 +1088,12 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: web/report_news.py
+#: web/report_news.py web/static/js/plan-view.js
 #, python-brace-format
 msgid "parts machine {number}"
 msgstr ""
 
-#: web/report_news.py
+#: web/report_news.py web/static/js/plan-view.js
 #, python-brace-format
 msgid "assembly machine {number}"
 msgstr ""
@@ -1186,19 +1186,20 @@ msgstr ""
 msgid "Fines for a short truck"
 msgstr ""
 
-#: web/report_view.py
+#: web/report_view.py web/static/js/room-windows.js
 msgid "Quality checks"
 msgstr ""
 
-#: web/report_view.py
+#: web/report_view.py web/static/js/room-windows.js
 msgid "Machine upkeep"
 msgstr ""
 
-#: web/report_view.py web/templates/look/teacher/week.html
+#: web/report_view.py web/templates/look/rulebook.html
+#: web/templates/look/teacher/week.html
 msgid "Training"
 msgstr ""
 
-#: web/report_view.py
+#: web/report_view.py web/templates/look/rulebook.html
 msgid "Hiring"
 msgstr ""
 
@@ -1855,12 +1856,12 @@ msgctxt "place"
 msgid "{number}th"
 msgstr ""
 
-#: web/wording.py
+#: web/static/js/wording.js web/wording.py
 #, python-brace-format
 msgid "{items}, {next}"
 msgstr ""
 
-#: web/wording.py
+#: web/static/js/wording.js web/wording.py
 #, python-brace-format
 msgid "{first}. {next}"
 msgstr ""
@@ -1935,7 +1936,8 @@ msgstr ""
 msgid "Work/{may_break}Train"
 msgstr ""
 
-#: web/templates/classic/plan.html web/templates/look/teacher/week.html
+#: web/static/js/worker-windows.js web/templates/classic/plan.html
+#: web/templates/look/teacher/week.html
 msgid "Hours"
 msgstr ""
 
@@ -1949,9 +1951,9 @@ msgctxt "a worker's week"
 msgid "Train"
 msgstr ""
 
-#: web/templates/classic/plan.html
+#: web/static/js/load-board.js web/templates/classic/plan.html
 #, python-brace-format
-msgid "{box}: {mistake}."
+msgid "{label}: {words}."
 msgstr ""
 
 #: web/templates/classic/plan.html web/templates/look/plant/floor.html
@@ -2008,21 +2010,28 @@ msgstr ""
 msgid "You didn't send a week {week} plan. Your teacher ran the week without it."
 msgstr ""
 
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#: web/templates/look/teacher/rules.html
+msgid "Saved."
+msgstr ""
+
 #: web/templates/classic/plan.html
 #, python-brace-format
 msgid "{company}, decisions for week {week}"
 msgstr ""
 
-#: web/templates/classic/plan.html
+#: web/static/js/wording.js web/templates/classic/plan.html
+#: web/templates/look/rulebook.html web/templates/look/teacher/racks.html
 #, python-brace-format
-msgid "{mistake}."
+msgid "{words}."
 msgstr ""
 
 #: web/templates/classic/plan.html
 msgid "Part Department"
 msgstr ""
 
-#: web/templates/classic/plan.html web/templates/look/rulebook.html
+#: web/static/js/room-windows.js web/templates/classic/plan.html
+#: web/templates/look/rulebook.html
 msgid "Part"
 msgstr ""
 
@@ -2030,8 +2039,8 @@ msgstr ""
 msgid "Assembly Department"
 msgstr ""
 
-#: web/templates/classic/plan.html web/templates/look/plant/report.html
-#: web/templates/look/rulebook.html
+#: web/static/js/room-windows.js web/templates/classic/plan.html
+#: web/templates/look/plant/report.html web/templates/look/rulebook.html
 msgid "Product"
 msgstr ""
 
@@ -2039,7 +2048,8 @@ msgstr ""
 msgid "Save for later"
 msgstr ""
 
-#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#: web/static/js/lou-words.js web/templates/classic/plan.html
+#: web/templates/look/plant/floor.html
 #, python-brace-format
 msgid "Run week {week}"
 msgstr ""
@@ -2047,11 +2057,6 @@ msgstr ""
 #: web/templates/classic/plan.html web/templates/look/plant/floor.html
 #, python-brace-format
 msgid "Send week {week} plan"
-msgstr ""
-
-#: web/templates/classic/plan.html web/templates/look/plant/floor.html
-#: web/templates/look/teacher/rules.html
-msgid "Saved."
 msgstr ""
 
 #: web/templates/classic/report.html web/templates/look/plant/report.html
@@ -2074,7 +2079,7 @@ msgstr ""
 msgid "Pick a week"
 msgstr ""
 
-#: web/templates/classic/report.html
+#: web/static/js/worker-windows.js web/templates/classic/report.html
 msgid "Show"
 msgstr ""
 
@@ -2088,7 +2093,8 @@ msgstr ""
 msgid "down {places}"
 msgstr ""
 
-#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#: web/static/js/chart.js web/templates/classic/standings.html
+#: web/templates/look/plant/standings.html
 #: web/templates/look/teacher/standings.html
 #, python-brace-format
 msgid "After week {week}"
@@ -2136,15 +2142,17 @@ msgstr ""
 msgid "Show these numbers in a table"
 msgstr ""
 
-#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
-#: web/templates/look/plant/game.html web/templates/look/plant/report.html
-#: web/templates/look/plant/watch.html web/templates/look/teacher/parts.html
+#: web/static/js/watch.js web/templates/classic/standings.html
+#: web/templates/look/plant/by_week.html web/templates/look/plant/game.html
+#: web/templates/look/plant/report.html web/templates/look/plant/watch.html
+#: web/templates/look/teacher/parts.html
 #: web/templates/look/teacher/standings.html
 #, python-brace-format
 msgid "Week {week}"
 msgstr ""
 
-#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/static/js/chart.js web/templates/classic/standings.html
+#: web/templates/look/plant/by_week.html
 #: web/templates/look/teacher/standings.html
 msgid "Middle of class"
 msgstr ""
@@ -2363,7 +2371,7 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: web/templates/look/plant/floor.html
+#: web/static/js/room-windows.js web/templates/look/plant/floor.html
 msgid "on hand"
 msgstr ""
 
@@ -2392,7 +2400,7 @@ msgstr ""
 msgid "Kept in this browser tab."
 msgstr ""
 
-#: web/templates/look/plant/floor.html
+#: web/static/js/lou-words.js web/templates/look/plant/floor.html
 msgid "This is practice, so the file isn't kept."
 msgstr ""
 
@@ -2491,7 +2499,7 @@ msgstr ""
 msgid "Worker"
 msgstr ""
 
-#: web/templates/look/plant/report.html
+#: web/static/js/worker-windows.js web/templates/look/plant/report.html
 msgid "Makes"
 msgstr ""
 
@@ -2503,12 +2511,12 @@ msgstr ""
 msgid "Hours worked"
 msgstr ""
 
-#: web/templates/look/plant/report.html
+#: web/static/js/worker-windows.js web/templates/look/plant/report.html
 msgctxt "pieces"
 msgid "Good"
 msgstr ""
 
-#: web/templates/look/plant/report.html
+#: web/static/js/worker-windows.js web/templates/look/plant/report.html
 msgid "Rejects"
 msgstr ""
 
@@ -2580,7 +2588,7 @@ msgstr ""
 msgid "Estimated order"
 msgstr ""
 
-#: web/templates/look/plant/report.html
+#: web/static/js/room-windows.js web/templates/look/plant/report.html
 msgid "Owed"
 msgstr ""
 
@@ -2771,10 +2779,12 @@ msgid_plural "{count} units"
 msgstr[0] ""
 msgstr[1] ""
 
-#: web/templates/look/rulebook.html
+#: web/static/js/worker-windows.js web/templates/look/rulebook.html
 #, python-brace-format
-msgid "{rate} an hour"
-msgstr ""
+msgid "{count} an hour"
+msgid_plural "{count} an hour"
+msgstr[0] ""
+msgstr[1] ""
 
 #: web/templates/look/rulebook.html
 msgid "Made from"
@@ -2802,8 +2812,15 @@ msgstr ""
 
 #: web/templates/look/rulebook.html
 #, python-brace-format
-msgid "There is {count} machine for parts and {assembly} for assembly."
-msgid_plural "There are {count} machines for parts and {assembly} for assembly."
+msgid "There are {machines} for parts and {count} for assembly."
+msgid_plural "There are {machines} for parts and {count} for assembly."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} machine"
+msgid_plural "{count} machines"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -2815,7 +2832,7 @@ msgid ""
 msgstr ""
 
 #: web/templates/look/rulebook.html
-msgid "Set-up."
+msgid "Set-up"
 msgstr ""
 
 #: web/templates/look/rulebook.html
@@ -2836,7 +2853,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: web/templates/look/rulebook.html
-msgid "Breakdowns."
+msgid "Breakdowns"
 msgstr ""
 
 #: web/templates/look/rulebook.html
@@ -2867,18 +2884,10 @@ msgid ""
 msgstr ""
 
 #: web/templates/look/rulebook.html
-msgid "Hiring."
-msgstr ""
-
-#: web/templates/look/rulebook.html
 #, python-brace-format
 msgid ""
 "Put a number from {first} to {last} on a machine. That worker is hired "
 "and works that same week."
-msgstr ""
-
-#: web/templates/look/rulebook.html
-msgid "Training."
 msgstr ""
 
 #: web/templates/look/rulebook.html
@@ -2888,7 +2897,7 @@ msgid ""
 msgstr ""
 
 #: web/templates/look/rulebook.html
-msgid "Time off."
+msgid "Time off"
 msgstr ""
 
 #: web/templates/look/rulebook.html
@@ -2909,7 +2918,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: web/templates/look/rulebook.html
-msgid "No-shows."
+msgid "No-shows"
 msgstr ""
 
 #: web/templates/look/rulebook.html
@@ -3290,11 +3299,6 @@ msgid "nobody in training"
 msgstr ""
 
 #: web/templates/look/teacher/racks.html
-#, python-brace-format
-msgid "{heads_up}."
-msgstr ""
-
-#: web/templates/look/teacher/racks.html
 msgid "Copy a reminder"
 msgstr ""
 
@@ -3398,6 +3402,7 @@ msgstr ""
 msgid "Results of week {week}"
 msgstr ""
 
+#: web/static/js/floor-rooms.js web/static/js/watch.js
 #: web/templates/look/teacher/results.html
 msgid "Truck"
 msgstr ""
@@ -3722,7 +3727,7 @@ msgstr[1] ""
 msgid "Winners"
 msgstr ""
 
-#: web/templates/look/teacher/winners.html
+#: web/static/js/winners.js web/templates/look/teacher/winners.html
 msgid "Full screen"
 msgstr ""
 
@@ -3763,6 +3768,29 @@ msgstr ""
 msgid "Your last change isn't saved, so the language wasn't changed."
 msgstr ""
 
+#: web/static/js/carrying.js
+#, python-brace-format
+msgid ""
+"{name} picked up from {place}. Choose another machine, or press Escape to"
+" put them back."
+msgstr ""
+
+#: web/static/js/carrying.js
+#, python-brace-format
+msgid ""
+"{name} picked up from the gate. Choose a machine, or press Escape to put "
+"them back."
+msgstr ""
+
+#: web/static/js/carrying.js
+#, python-brace-format
+msgid "{name} is back where they were."
+msgstr ""
+
+#: web/static/js/chart.js
+msgid "Efficiency by week. The table below has the same numbers."
+msgstr ""
+
 #: web/static/js/copying.js
 msgid ""
 "Your browser didn't allow copying. The text is selected, so copy it "
@@ -3786,5 +3814,1527 @@ msgstr ""
 
 #: web/static/js/files-waiting.js
 msgid "Choose which one to keep."
+msgstr ""
+
+#: web/static/js/floor-page.js
+#, python-brace-format
+msgid ""
+"{name} is in your hand. Drop them on a machine to trade places, or press "
+"Escape."
+msgstr ""
+
+#: web/static/js/floor-page.js
+#, python-brace-format
+msgid "{name} is in your hand. Drop them on a machine, or press Escape."
+msgstr ""
+
+#: web/static/js/floor-parts.js
+#, python-brace-format
+msgid "{label}, slider"
+msgstr ""
+
+#: web/static/js/floor-rooms.js web/static/js/room-windows.js
+msgid "Storeroom"
+msgstr ""
+
+#: web/static/js/floor-rooms.js web/static/js/room-windows.js
+#: web/static/js/watch.js
+msgid "Office"
+msgstr ""
+
+#: web/static/js/floor-rooms.js web/static/js/room-windows.js
+#: web/static/js/watch.js
+msgid "Parts shelf"
+msgstr ""
+
+#: web/static/js/floor-rooms.js web/static/js/watch.js
+#: web/static/js/worker-windows.js
+msgid "Gate"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+msgid "not working"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+msgid "standing empty, because nobody will come"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "making {product} for {count} hour"
+msgid_plural "making {product} for {count} hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "with nothing chosen to make for {count} hour"
+msgid_plural "with nothing chosen to make for {count} hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/floor-rooms.js
+msgid "will run out of raw materials"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "will run out of {part}"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+msgid "needs a change"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+msgctxt "sign in the plant"
+msgid "fix"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+msgctxt "sign in the plant"
+msgid "Empty"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{hours}h"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+msgctxt "sign in the plant"
+msgid "off"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+msgid "in training"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} of your workers off the plan"
+msgid_plural "{count} of your workers off the plan"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} off"
+msgid_plural "{count} off"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} leaving"
+msgid_plural "{count} leaving"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} leaving for good this week"
+msgid_plural "{count} leaving for good this week"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} unit of raw material on hand, counting what arrives today"
+msgid_plural "{count} units of raw material on hand, counting what arrives today"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} unit of raw material on hand"
+msgid_plural "{count} units of raw material on hand"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{parts} on hand, counting what arrives today"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{parts} on hand"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{quality} for quality checks and {upkeep} for machine upkeep"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "week {week}"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "leaves at the end of week {week}"
+msgstr ""
+
+#: web/static/js/floor-rooms.js
+#, python-brace-format
+msgid "{count} finished {product} in stock"
+msgid_plural "{count} finished {product} in stock"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/hands.js
+msgid "The plan changed under your hand, so nobody was moved."
+msgstr ""
+
+#: web/static/js/live.js
+msgid ""
+"The site can't be reached, so this page may be out of date. It will catch"
+" up by itself."
+msgstr ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} on hand"
+msgid_plural "{count} on hand"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} on hand now"
+msgid_plural "{count} on hand now"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} short"
+msgid_plural "{count} short"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+msgctxt "load of the truck"
+msgid "full"
+msgstr ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} spare"
+msgid_plural "{count} spare"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} to go"
+msgid_plural "{count} to go"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} of {need} with this plan, {stock}"
+msgid_plural "{count} of {need} with this plan, {stock}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} of {need} on hand"
+msgid_plural "{count} of {need} on hand"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+msgid "Plan costs"
+msgstr ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{names} will run out of raw materials."
+msgid_plural "{names} will run out of raw materials."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{names} will run out of {part}."
+msgid_plural "{names} will run out of {part}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+#, python-brace-format
+msgid "{count} box needs a change. The forecast waits for that."
+msgid_plural "{count} boxes need a change. The forecast waits for that."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/load-board.js
+msgid ""
+"The site can't be reached, so this forecast is waiting. You can still "
+"change the plan."
+msgstr ""
+
+#: web/static/js/load-board.js
+msgid ""
+"This forecast uses your estimate of each worker, so it's only as good as "
+"those."
+msgstr ""
+
+#: web/static/js/lou-window.js
+msgid "Next"
+msgstr ""
+
+#: web/static/js/lou-window.js
+msgid "Show me"
+msgstr ""
+
+#: web/static/js/lou-window.js
+msgid "Back"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "the quality checks"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "the machine upkeep"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "the regular order"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "the rush order"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "the X' order"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "the Y' order"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "the Z' order"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgctxt "changed on a machine"
+msgid "worker"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgctxt "changed on a machine"
+msgid "product"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgctxt "changed on a machine"
+msgid "hours"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgctxt "changed on a machine"
+msgid "training"
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{other} is on {place}, and {name} is on {own_place}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{other} is on {place}, and {name} is at the gate."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{place} has nobody on it, and {name} is on {own_place}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{place} has nobody on it, and {name} is at the gate."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Hiring costs {cost}."
+msgstr ""
+
+#: web/static/js/lou-words.js web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Pick up {name}"
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Open {name}'s machine, press \"{key}\", then choose {place} (with a "
+"mouse, you can just drag {name} there)."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Open the gate, choose {name}, press \"{key}\", then choose {place} (with "
+"a mouse, you can just drag {name} there)."
+msgstr ""
+
+#: web/static/js/lou-words.js web/static/js/room-windows.js
+#, python-brace-format
+msgid "{price} for {product}"
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid ""
+"I'm Lou. The machines on the top floor turn raw material into parts, and "
+"the ones below put the parts together into products: X, Y and Z. Most of "
+"week 1 is planned already, and I'll show you the rest."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Parts are made from raw material, and it has to be ordered ahead. Open "
+"the storeroom and put {amount} in the regular order. It arrives in week "
+"{week}, and placing it costs {cost}, whatever the size."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "A machine makes one thing all week."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"{place} makes {product} this week, so open {name}'s machine and choose "
+"{product}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Now open {name}'s machine and set the hours to {hours}. Anything above "
+"{regular_hours} is overtime, and those hours cost more."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Tick \"Train while working\" for {name}. It costs {cost}, and {name} "
+"still works the whole week. Training raises a worker's pace from the next"
+" week on, up to a point."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid ""
+"The office has two budgets for the week. More money for quality checks "
+"means less of the work is rejected, up to a point. How the upkeep budget "
+"worked in the original game isn't known."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "A truck collects what customers ordered every {count} week."
+msgid_plural "A truck collects what customers ordered every {count} weeks."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The first one leaves at the end of week {week}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Each product that's late costs {prices}, and you still owe it on the next"
+" truck."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format, python-format
+msgid ""
+"This is a forecast of your plan: how full the truck would be, and what "
+"the week costs. It takes a worker at {guess}% of standard pace until you "
+"put your own estimate in their file, so it's only as good as those "
+"guesses."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "That's the whole plan for week {week}. Press \"{key}\" to see how it went."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The plan for week {week} was different from yours."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Still to change: {places}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "Put it back, or change it yourself."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"You put {name} on {place}. Anyone can be moved the same way: open their "
+"machine, press \"Pick up\", then choose where they go (with a mouse, you "
+"can just drag them)."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The regular order says {typed}. Make it {amount}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The regular order is empty. Make it {amount}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{place} is set to {now}. Make it {product}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{place} is set to nothing. Make it {product}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The hours for {place} say {typed}. Make them {hours}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The hours for {place} are empty. Make them {hours}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {count} in the regular order."
+msgid_plural "I'm still waiting for {count} in the regular order."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {name} on {place}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {product} on {place}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {count} hour on {place}."
+msgid_plural "I'm still waiting for {count} hours on {place}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "I'm still waiting for {name}'s training."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {count} in the regular order."
+msgid_plural "Done: {count} in the regular order."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {name} on {place}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {product} on {place}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {count} hour on {place}."
+msgid_plural "Done: {count} hours on {place}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Done: {name}'s training."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "the {things} on {place}"
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{places} and {count} more"
+msgid_plural "{places} and {count} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+msgid "Your other changes are kept."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "There's {count} raw material left."
+msgid_plural "There's {count} raw material left."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+msgid "There's no raw material left."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{count} by rush order in week {week}"
+msgid_plural "{count} by rush order in week {week}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{count} in week {week}"
+msgid_plural "{count} in week {week}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{good} + {rejects} = {count} piece."
+msgid_plural "{good} + {rejects} = {count} pieces."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "{made} ÷ {hours} = {an_hour} an hour."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format, python-format
+msgid "{an_hour} ÷ {rate} × 100 = {pace}% of standard pace."
+msgstr ""
+
+#: web/static/js/lou-words.js web/static/js/worker-windows.js
+msgid "Your estimate"
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"This is where you keep what you find out. In {name}'s file, type {pace} "
+"under \"{label}\"."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"This is where you keep what you find out. In {name}'s file, type the pace"
+" you worked out under \"{label}\"."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "This was practice, so nothing is kept."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid ""
+"What you wrote in the workers' files goes with you into your game, and "
+"nothing else from this week does."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "Your game starts at week 2, right after this report."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "This is week 1's report. Good pieces can be used, and rejects are lost."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"A machine can lose hours to changing over, repairs or missing material: "
+"{place} was set for {count} hour and worked {worked}."
+msgid_plural ""
+"A machine can lose hours to changing over, repairs or missing material: "
+"{place} was set for {count} hours and worked {worked}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"The week cost {actual}. What was made should have cost {standard}, and "
+"that's the standard cost. Efficiency is the standard cost divided by the "
+"actual cost, {efficiency} here."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid "\"Left\" is what the next week starts with."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "The finished {products} wait for the truck."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"These orders are still on their way. Raw material comes in lots: "
+"{orders}. The bought parts are listed below it."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"The report doesn't say how fast anyone works, but you can work it out. "
+"Try it for {name}:"
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Rejects take time too, so add them to the good pieces: {good} + {rejects}."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Divide by the hours worked, {hours}. That's how many {name} makes in an "
+"hour."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"Divide by the standard pace for {product}, {rate} an hour, and multiply "
+"by 100."
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "It isn't {answer}%. Here's the working:"
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid "Here's how {name}'s pace works out:"
+msgstr ""
+
+#: web/static/js/lou-words.js
+#, python-brace-format
+msgid ""
+"That's right: {answer}%. Every worker has a file for your own estimate, "
+"and the forecast uses it. Choose {name} in the table to open the file."
+msgstr ""
+
+#: web/static/js/lou-words.js
+msgid ""
+"That's all I have to show you. Any worker's pace can be worked out the "
+"same way."
+msgstr ""
+
+#: web/static/js/lou.js
+msgid "Put it back"
+msgstr ""
+
+#: web/static/js/plan-keeper.js web/static/js/worker-files.js
+msgid ""
+"Not saved yet. The site can't be reached, so keep this page open. It "
+"tries again by itself."
+msgstr ""
+
+#: web/static/js/plan-keeper.js
+msgid ""
+"The site didn't answer, so this plan may not be sent yet. Press the "
+"button again."
+msgstr ""
+
+#: web/static/js/plan-keeper.js
+msgid "This week can't be changed from here any more."
+msgstr ""
+
+#: web/static/js/plan-keeper.js
+msgid "See this page as it is now"
+msgstr ""
+
+#: web/static/js/playback.js
+msgid "Every machine is off this week."
+msgstr ""
+
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{name} spends {count} hour changing over to {product}."
+msgid_plural "{name} spends {count} hours changing over to {product}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/playback.js
+msgid "Machines are starting up."
+msgstr ""
+
+#: web/static/js/playback.js
+msgid "Parts are coming down to the shelf."
+msgstr ""
+
+#: web/static/js/playback.js
+msgid "No parts are being made."
+msgstr ""
+
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{name}'s machine has stopped. The repair takes {count} hour."
+msgid_plural "{name}'s machine has stopped. The repair takes {count} hours."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/playback.js
+msgid "Halfway through."
+msgstr ""
+
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{names} is out of raw materials."
+msgid_plural "{names} are out of raw materials."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{names} is out of {part}."
+msgid_plural "{names} are out of {part}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/playback.js
+msgid "Finished products are stacking up at the dock."
+msgstr ""
+
+#: web/static/js/playback.js
+msgid "No products are being finished."
+msgstr ""
+
+#: web/static/js/playback.js
+msgid "The truck leaves empty."
+msgstr ""
+
+#: web/static/js/playback.js
+msgid "The truck is loaded and leaves full."
+msgstr ""
+
+#: web/static/js/playback.js
+#, python-brace-format, python-format
+msgid "The truck is loaded and leaves {percent}% full."
+msgstr ""
+
+#: web/static/js/playback.js
+msgid "That's the week done."
+msgstr ""
+
+#: web/static/js/playback.js
+#, python-brace-format
+msgid "{count} loaded"
+msgid_plural "{count} loaded"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/playback.js
+msgctxt "load of the truck"
+msgid "none ordered"
+msgstr ""
+
+#: web/static/js/reminders.js
+msgid "Reminder copied"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Regular order, arrives after the last week"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Regular order, arrives week {week}"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Rush order, arrives after the last week"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Rush order, arrives week {week}"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Bought parts arrive after the last week."
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Bought parts arrive week {week}."
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "{part} uses {count}"
+msgid_plural "{part} uses {count}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "{cost} to place, any size"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Parts are made from raw material. In units, {uses}."
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Arrives today"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Arrives week {week}"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "This plan uses"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Left at the end of the week"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Buy {part}"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "an {part}"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "a {part}"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "a finished {product} needs {parts}"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Ready"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Needed"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Assembly takes parts from here."
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Buy"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid ""
+"Ready means on the shelf, arriving today, and {share} of the good parts "
+"made this week."
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid ""
+"Each kind you order costs {cost} to place, and each part costs {prices} "
+"when it's used."
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "A higher quality budget lowers the share that is rejected, up to a point."
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format, python-format
+msgid "About {share}% of work gets rejected, or {count} piece this week."
+msgid_plural "About {share}% of work gets rejected, or {count} pieces this week."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid ""
+"How the maintenance budget worked in the original isn't known. Each "
+"repair costs {cost}."
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Two budgets cover the whole plant for the week, in dollars."
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Only you and your teacher can see this plant."
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "Truck, week {week}"
+msgstr ""
+
+#: web/static/js/room-windows.js
+#, python-brace-format
+msgid "One truck every {count} week takes what customers ordered."
+msgid_plural "One truck every {count} weeks takes what customers ordered."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/room-windows.js
+msgid "You pay for each product that's late, and it's owed on the next truck."
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "New order"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "Late, each"
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid "The new order is an estimate until the truck leaves."
+msgstr ""
+
+#: web/static/js/room-windows.js
+msgid ""
+"Click a worker or a room to look inside. To move someone, drag them onto "
+"another machine, or open their file and pick them up."
+msgstr ""
+
+#: web/static/js/teacher.js
+msgid "The page couldn't be reached. Check your connection and try again."
+msgstr ""
+
+#: web/static/js/teacher.js
+msgid ""
+"That choice wasn't saved, because the page couldn't be reached. Check "
+"your connection and pick it again."
+msgstr ""
+
+#: web/static/js/teacher.js
+msgid "Not saved yet. Fill in the whole time."
+msgstr ""
+
+#: web/static/js/teacher.js
+msgid "Every name and link is copied."
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} isn't hired after all"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is left off"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} leaves for good, {cost}"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is left off, {cost}"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "Trade with {name}"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "Move to {place}"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "Hire {name} for {cost}"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is back at work"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "Bring {name} back"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} takes the machine back"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} moves to {place}"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is hired, {cost}"
+msgstr ""
+
+#: web/static/js/trade-words.js
+msgid "The machine is switched off"
+msgstr ""
+
+#: web/static/js/trade-words.js
+msgid "no change"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{place} stands empty"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{place} is off"
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{count} fewer"
+msgid_plural "{count} fewer"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{place} makes {count} {product}."
+msgid_plural "{place} makes {count} {product}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{place} makes {count} {product}, {change}."
+msgid_plural "{place} makes {count} {product}, {change}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is now on {place}."
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is at the gate, and leaves for good this week."
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is at the gate."
+msgstr ""
+
+#: web/static/js/trade-words.js
+#, python-brace-format
+msgid "{name} is now on {place}, which is off."
+msgstr ""
+
+#: web/static/js/watch.js
+msgid "Results are in"
+msgstr ""
+
+#: web/static/js/watch.js
+msgid "Opening the report."
+msgstr ""
+
+#: web/static/js/watch.js
+msgid "Open the report"
+msgstr ""
+
+#: web/static/js/watch.js
+msgid "Store"
+msgstr ""
+
+#: web/static/js/watch.js
+#, python-brace-format
+msgid "{count} needed"
+msgid_plural "{count} needed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/watch.js
+msgid "on your floor"
+msgstr ""
+
+#: web/static/js/week-1-report.js
+msgid "Try again"
+msgstr ""
+
+#: web/static/js/week-1-report.js
+msgid "Move on"
+msgstr ""
+
+#: web/static/js/week-1-report.js
+msgid "Type your answer as a number."
+msgstr ""
+
+#: web/static/js/winners.js
+msgid "Leave full screen"
+msgstr ""
+
+#: web/static/js/wording.js
+#, python-brace-format
+msgid "{items} and {last}"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Nobody is on this machine."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "There is no such worker, so this machine stands empty."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "This worker has left for good, so this machine stands empty."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "This worker is on two machines, so both stand empty."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "The other window has {estimate}%, \"{note}\"."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "The other window has {estimate}% and no note."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "The other window has no estimate, \"{note}\"."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "The other window has no estimate and no note."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "of standard pace"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Just a starting guess"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Keep mine"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Use the other"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Nobody has seen {name} work yet. Their first week goes on file here."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Week"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgctxt "what a worker made"
+msgid "Made"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Worked out from week {week}: {pace}"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "How to work out a worker's pace"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid ""
+"Count good pieces and rejects. Say that's 1,400 in 38 hours, on a job "
+"with a standard of 50 an hour. 1,400 ÷ (38 × 50) = 74%."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Notes"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "What have you noticed?"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Put {name} back"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Hired this week, {cost}"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Hired this week"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Undo"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Machine off"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Machine off. {name} leaves for good this week"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Machine off. {name} waits at the gate"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "No overtime"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} hour at time and a half"
+msgid_plural "{count} hours at time and a half"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} hour at {times} times the pay"
+msgid_plural "{count} hours at {times} times the pay"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} lost changing over"
+msgid_plural "{count} lost changing over"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Trained {trained} of {count} week so far"
+msgid_plural "Trained {trained} of {count} weeks so far"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/worker-windows.js
+msgid "Never trained so far"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Train while working, {cost}"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Runs out of raw materials"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Runs out of {part}"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "At your estimate, {count} good {product}"
+msgid_plural "At your estimate, {count} good {product}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/worker-windows.js
+msgid "Put someone else on it."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Leave it empty"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "No. {number}, {place}"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Empty machine"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Left off this week"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Leaves for good this week, {cost}"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Left off this week, {cost}"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "No. {number}, left for good"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "No. {number}, at the gate"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "No. {number}, looking for work"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Put them on a machine, and they take the place of whoever is there."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Back to the gate"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "At the gate"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Your crew"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} in training this week, {cost}."
+msgid_plural "{count} in training this week, {cost}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{count} in training this week."
+msgid_plural "{count} in training this week."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/worker-windows.js
+msgid "The figure is your own estimate of their pace."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "{estimate}% by your estimate"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid "Off the plan"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Looking for work, {cost} each"
+msgstr ""
+
+#: web/static/js/worker-windows.js
+msgid ""
+"Drag someone onto a machine with a mouse, or open their file and pick "
+"them up. You'll see how fast they are once they've worked a week."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "A worker who is left off costs {cost} for the week."
+msgstr ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid ""
+"After {count} week off in a row they leave for good, and that costs "
+"{cost}."
+msgid_plural ""
+"After {count} weeks off in a row they leave for good, and that costs "
+"{cost}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/static/js/worker-windows.js
+#, python-brace-format
+msgid "Left for good: {names}."
 msgstr ""
 

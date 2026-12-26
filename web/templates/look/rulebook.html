@@ -68,7 +68,7 @@
       <tbody>
         {% for part, rate in making.parts_rates.items() %}
         {% set units = making.raw_materials_per_part[part] %}
-        <tr><th scope="row">{{ part }}</th><td>{{ say_count("{count} unit", "{count} units", units, count="%g"|format(units)) }}</td><td>{{ say("{rate} an hour", rate=rate) }}</td></tr>
+        <tr><th scope="row">{{ part }}</th><td>{{ say_count("{count} unit", "{count} units", units, count="%g"|format(units)) }}</td><td>{{ say_count("{count} an hour", "{count} an hour", rate) }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -78,7 +78,7 @@
         {% for product, rate in making.assembly_rates.items() %}
         {% set recipe = [] %}
         {% for part, count in making.bom[product].items() %}{% set _ = recipe.append("%s %s"|format(count, part)) %}{% endfor %}
-        <tr><th scope="row">{{ product }}</th><td>{{ in_words(recipe) }}</td><td>{{ say("{rate} an hour", rate=rate) }}</td></tr>
+        <tr><th scope="row">{{ product }}</th><td>{{ in_words(recipe) }}</td><td>{{ say_count("{count} an hour", "{count} an hour", rate) }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -91,9 +91,9 @@
 <section class="win" id="machines">
   {{ heading("machines") }}
   <div class="in">
-    <p>{{ say_count("There is {count} machine for parts and {assembly} for assembly.", "There are {count} machines for parts and {assembly} for assembly.", plant.parts_machines, assembly=plant.assembly_machines) }} {{ say("Each one gets a worker, something to make, and its hours for the week: {least} to {most}, or 0 to leave it off.", least="%g"|format(plant.min_scheduled_hours), most="%g"|format(plant.max_scheduled_hours)) }}</p>
-    <p><b>{{ say("Set-up.") }}</b> {{ say("A machine that changes to another product, or to another part, loses some of its hours first.") }} {{ say_count("The change takes {count} hour for X or X', {y} for Y or Y' and {z} for Z or Z'.", "The change takes {count} hours for X or X', {y} for Y or Y' and {z} for Z or Z'.", making.setup_hours.X, count="%g"|format(making.setup_hours.X), y="%g"|format(making.setup_hours.Y), z="%g"|format(making.setup_hours.Z)) }}</p>
-    <p><b>{{ say("Breakdowns.") }}</b> {{ say("A machine can break down. It then loses {percent}% of its scheduled hours that week, and the repair costs money. How the maintenance budget worked in the original isn't known.", percent="%g"|format((machines.repair.share_of_hours_lost * 100)|round(6))) }}</p>
+    <p>{{ say_count("There are {machines} for parts and {count} for assembly.", "There are {machines} for parts and {count} for assembly.", plant.assembly_machines, machines=say_count("{count} machine", "{count} machines", plant.parts_machines)) }} {{ say("Each one gets a worker, something to make, and its hours for the week: {least} to {most}, or 0 to leave it off.", least="%g"|format(plant.min_scheduled_hours), most="%g"|format(plant.max_scheduled_hours)) }}</p>
+    <p><b>{{ say("{words}.", words=say("Set-up")) }}</b> {{ say("A machine that changes to another product, or to another part, loses some of its hours first.") }} {{ say_count("The change takes {count} hour for X or X', {y} for Y or Y' and {z} for Z or Z'.", "The change takes {count} hours for X or X', {y} for Y or Y' and {z} for Z or Z'.", making.setup_hours.X, count="%g"|format(making.setup_hours.X), y="%g"|format(making.setup_hours.Y), z="%g"|format(making.setup_hours.Z)) }}</p>
+    <p><b>{{ say("{words}.", words=say("Breakdowns")) }}</b> {{ say("A machine can break down. It then loses {percent}% of its scheduled hours that week, and the repair costs money. How the maintenance budget worked in the original isn't known.", percent="%g"|format((machines.repair.share_of_hours_lost * 100)|round(6))) }}</p>
     <p>{% set term %}<b>{{ say("Productive hours") }}</b>{% endset %}{{ say("{productive_hours} on the report are the hours a machine really ran: its scheduled hours, less set-up, breakdowns and time lost to missing material.", productive_hours=term) }}</p>
   </div>
 </section>
@@ -102,10 +102,10 @@
   {{ heading("workers") }}
   <div class="in">
     <p>{{ say("Workers go by number, and a number is the same person in every company. Workers 1 to {last} are with you from the start.", last=first_new_worker - 1) }}</p>
-    <p><b>{{ say("Hiring.") }}</b> {{ say("Put a number from {first} to {last} on a machine. That worker is hired and works that same week.", first=first_new_worker, last=last_worker) }}</p>
-    <p><b>{{ say("Training.") }}</b> {{ say("A worker in training still works that week. Training raises their pace from the next week on, up to a point.") }}</p>
-    <p><b>{{ say("Time off.") }}</b> {{ say("A worker who isn't on any machine, or whose machine has 0 hours, is off that week.") }} {{ say_count("After {count} week off in a row they leave for good and can't be hired again.", "After {count} weeks off in a row they leave for good and can't be hired again.", staff.weeks_off_before_leaving) }}</p>
-    <p><b>{{ say("No-shows.") }}</b> {{ say("A machine stands empty if its worker has left or doesn't exist. If a worker is on two machines, both stand empty and the worker is off that week.") }}</p>
+    <p><b>{{ say("{words}.", words=say("Hiring")) }}</b> {{ say("Put a number from {first} to {last} on a machine. That worker is hired and works that same week.", first=first_new_worker, last=last_worker) }}</p>
+    <p><b>{{ say("{words}.", words=say("Training")) }}</b> {{ say("A worker in training still works that week. Training raises their pace from the next week on, up to a point.") }}</p>
+    <p><b>{{ say("{words}.", words=say("Time off")) }}</b> {{ say("A worker who isn't on any machine, or whose machine has 0 hours, is off that week.") }} {{ say_count("After {count} week off in a row they leave for good and can't be hired again.", "After {count} weeks off in a row they leave for good and can't be hired again.", staff.weeks_off_before_leaving) }}</p>
+    <p><b>{{ say("{words}.", words=say("No-shows")) }}</b> {{ say("A machine stands empty if its worker has left or doesn't exist. If a worker is on two machines, both stand empty and the worker is off that week.") }}</p>
   </div>
 </section>
 

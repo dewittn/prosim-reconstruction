@@ -67,8 +67,8 @@ def visit_day(visit: datetime, now: datetime, zone: str) -> str:
     )
 
 
-def weekdays() -> list[str]:
-    names = get_day_names("wide", "stand-alone", language_now().locale)
+def weekdays(width: Width = "wide") -> list[str]:
+    names = get_day_names(width, "stand-alone", language_now().locale)
     return [capitalised(names[day]) for day in range(DAYS_IN_A_WEEK)]
 
 

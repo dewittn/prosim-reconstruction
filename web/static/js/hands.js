@@ -10,6 +10,7 @@ import {
   release,
   undoHire,
 } from "./carrying.js";
+import { say } from "./language.js";
 import { announce } from "./saying.js";
 import { nextPlace } from "./plan-view.js";
 import { GATE } from "./trades.js";
@@ -247,7 +248,7 @@ export function useHands(main, sheet) {
     if (!heldBy()) return;
     putBack();
     announce(
-      "The plan changed under your hand, so nobody was moved.",
+      say("The plan changed under your hand, so nobody was moved."),
       LONG_ENOUGH_TO_READ,
     );
   });

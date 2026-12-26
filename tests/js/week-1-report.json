@@ -5,38 +5,32 @@
     {
       "amount": 12000,
       "kind": "Raw Materials (Reg)",
-      "week": 2,
-      "what": "Raw material"
+      "week": 2
     },
     {
       "amount": 10000,
       "kind": "Raw Materials (Reg)",
-      "week": 4,
-      "what": "Raw material"
+      "week": 4
     },
     {
       "amount": 10000,
       "kind": "Raw Materials (Exp)",
-      "week": 2,
-      "what": "Raw material, rush"
+      "week": 2
     },
     {
       "amount": 600,
       "kind": "Finished Part X'",
-      "week": 2,
-      "what": "Bought X'"
+      "week": 2
     },
     {
       "amount": 500,
       "kind": "Finished Part Y'",
-      "week": 2,
-      "what": "Bought Y'"
+      "week": 2
     },
     {
       "amount": 400,
       "kind": "Finished Part Z'",
-      "week": 2,
-      "what": "Bought Z'"
+      "week": 2
     }
   ],
   "efficiency": "64.7%",

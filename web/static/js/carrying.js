@@ -13,7 +13,9 @@ import {
 } from "./floor-page.js";
 import { emptyHand, moveHand, tagHand, takeInHand } from "./held-worker.js";
 import { startHop } from "./hop.js";
+import { say } from "./language.js";
 import { isNew, placeName } from "./plan-view.js";
+import { capitalised } from "./wording.js";
 import { recall, remember } from "./remembering.js";
 import {
   saidOfDrop,
@@ -67,8 +69,17 @@ export function lift({ worker, mode, hasFist, x, y }) {
   moveHand({ x, y }, hand);
   if (from) note({ selection: { machine: from } });
   const isWorking = worksAt(before.stations, worker) > 0;
-  const place = isWorking ? placeName(from) : "the gate";
-  hand.opening = `${nameOf(worker)} picked up from ${place}. Choose ${isWorking ? "another" : "a"} machine, or press Escape to put them back.`;
+  const name = nameOf(worker);
+  hand.opening = isWorking
+    ? say(
+        "{name} picked up from {place}. Choose another machine, or press Escape to put them back.",
+        { name, place: placeName(from) },
+      )
+    : say(
+        "{name} picked up from the gate. Choose a machine, or press Escape to put them back.",
+        { name },
+      );
+  hand.opening = capitalised(hand.opening);
   speak(hand.opening);
   change({ hand });
 }
@@ -136,6 +147,9 @@ export function noteForecast() {
   if (hand) showTag();
 }
 
+const saidOfPuttingBack = ({ worker }) =>
+  say("{name} is back where they were.", { name: nameOf(worker) });
+
 function letGo() {
   const mine = hand;
   trials.stop();
@@ -149,12 +163,12 @@ export function release() {
   const mine = letGo();
   const selection = shownBy(mine);
   if (selection) note({ selection });
-  speak(`${nameOf(mine.worker)} is back where they were.`);
+  speak(saidOfPuttingBack(mine));
 }
 
 export function putBack({ isStaying } = {}) {
   if (isStaying) release();
-  else speak(`${nameOf(letGo().worker)} is back where they were.`);
+  else speak(saidOfPuttingBack(letGo()));
   draw();
 }
 

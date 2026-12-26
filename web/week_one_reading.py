@@ -5,7 +5,7 @@ from prosim.models.report import WeeklyReport
 from web.games.crew import name_of
 from web.games.walkthrough import Walkthrough
 from web.games.week_one import worker_to_work_out
-from web.report_view import ORDER_NAMES, MachineRow, ReportView
+from web.report_view import MachineRow, ReportView
 
 
 def view_reading(
@@ -26,7 +26,6 @@ def view_reading(
         "coming": [
             {
                 "kind": row.kind,
-                "what": ORDER_NAMES[row.kind].text,
                 "week": row.week,
                 "amount": row.amount,
             }

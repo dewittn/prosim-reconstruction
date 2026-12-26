@@ -1,23 +1,25 @@
 import { ask, pageFrom } from "./asking.js";
 import { sentIn, typedIn } from "./form-values.js";
-import { isOtherLanguage } from "./language.js";
+import { isOtherLanguage, toSay } from "./language.js";
 import { merge } from "./merge.js";
 import { reopen } from "./reopening.js";
 
 const PAUSE_WHILE_TYPING = 1000;
 const MILLISECONDS_BETWEEN_LOOKS = 4000;
 const LONGEST_WAIT = 15000;
-const OUT_OF_REACH =
-  "Not saved yet. The site can't be reached, so keep this page open. It tries again by itself.";
-const NO_ANSWER =
-  "The site didn't answer, so this plan may not be sent yet. Press the button again.";
-const CLOSED = "This week can't be changed from here any more.";
-const SEE_IT_NOW = "See this page as it is now";
+const OUT_OF_REACH = toSay(
+  "Not saved yet. The site can't be reached, so keep this page open. It tries again by itself.",
+);
+const NO_ANSWER = toSay(
+  "The site didn't answer, so this plan may not be sent yet. Press the button again.",
+);
+const CLOSED = toSay("This week can't be changed from here any more.");
+const SEE_IT_NOW = toSay("See this page as it is now");
 const AROUND_THE_SHEET = [".s-head", ".hud", "[data-status]"];
 const form = document.querySelector("[data-plan]");
 const state = document.querySelector("[data-save-state]");
 
-const savedWords = form.dataset.savedWords ?? "Saved.";
+const savedWords = form.dataset.saysSaved;
 
 const typed = () => typedIn(form, "based_on");
 
@@ -45,7 +47,7 @@ function tell(text, link = "") {
   state.append(" ", toThePlan);
 }
 
-const tellClosed = () => tell(closed, SEE_IT_NOW);
+const tellClosed = () => tell(closed, SEE_IT_NOW.said());
 const overtake = () => form.dispatchEvent(new Event("overtaken"));
 
 function noteSaves(count) {
@@ -95,7 +97,7 @@ function readAnswer(page, work) {
   if (page.querySelector("[data-locked]") || (next && !isOpen)) {
     unanswered = null;
     saved = work;
-    closed = CLOSED;
+    closed = CLOSED.said();
     return;
   }
   if (!next && !problem) throw new Error("Another page");
@@ -127,7 +129,7 @@ async function saveAll() {
     try {
       readAnswer(pageFrom((await post(work, "save")).text), work);
     } catch {
-      tell(OUT_OF_REACH);
+      tell(OUT_OF_REACH.said());
       return false;
     }
   }
@@ -228,7 +230,7 @@ async function send(isPressedAgain) {
       }
       nextPage = address;
     } catch {
-      tell(NO_ANSWER);
+      tell(NO_ANSWER.said());
       return;
     }
   }

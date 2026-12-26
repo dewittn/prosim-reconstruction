@@ -24,7 +24,7 @@
       <div class="in">
         <div class="loads" data-loads></div>
         <div class="act"><a class="key go" id="skip" href="{{ next_page }}">{{ say("Skip to the report") }}</a></div>
-        <ol class="days" aria-hidden="true" data-days></ol>
+        <ol class="days" aria-hidden="true" data-scripted data-days>{% for name in weekdays()[:5] %}<li data-name="{{ name }}">{{ weekdays("abbreviated")[loop.index0] }}</li>{% endfor %}</ol>
         <p class="msg" role="status" data-line></p>
       </div>
     </section>

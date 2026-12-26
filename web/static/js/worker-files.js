@@ -1,12 +1,19 @@
 import { ask } from "./asking.js";
+import { toSay } from "./language.js";
 
 const LONGEST_WAIT = 15000;
 const PAUSE_WHILE_TYPING = 1000;
 const MILLISECONDS_BEFORE_TRYING_AGAIN = 4000;
 const SITE_TROUBLE = 500;
 const CHANGED_ELSEWHERE = 409;
-const NOT_YET =
-  "Not saved yet. The site can't be reached, so keep this page open. It tries again by itself.";
+const NOT_YET = toSay(
+  "Not saved yet. The site can't be reached, so keep this page open. It tries again by itself.",
+);
+
+function tell(file, says, isOutOfReach = false) {
+  file.says = says;
+  file.isOutOfReach = isOutOfReach;
+}
 
 const asTyped = ({ estimate, note, mark }) => ({
   estimate: estimate === null ? "" : String(estimate),
@@ -24,6 +31,7 @@ const openFiles = (workers) =>
         says: "",
         newer: null,
         isBad: false,
+        isOutOfReach: false,
       },
     ]),
   );
@@ -32,7 +40,7 @@ export function keepWorkerFiles({
   address,
   workers,
   sendAlong = () => ({}),
-  savedWords = "Saved.",
+  savedWords,
   onSaved,
   onNews,
 }) {
@@ -50,7 +58,7 @@ export function keepWorkerFiles({
     for (const [what, value] of Object.entries(work)) {
       if (file.typed[what] === value) delete file.typed[what];
     }
-    file.says = savedWords;
+    tell(file, savedWords);
     onSaved(answer, work);
   }
 
@@ -72,7 +80,7 @@ export function keepWorkerFiles({
       const answer = JSON.parse(text);
       if (status < 400) noteSaved(file, work, answer);
       else {
-        file.says = Object.values(answer.mistakes ?? {})[0] ?? answer.problem;
+        tell(file, Object.values(answer.mistakes ?? {})[0] ?? answer.problem);
         if (status === CHANGED_ELSEWHERE && answer.file) {
           file.newer = asTyped(answer.file);
         } else {
@@ -81,7 +89,7 @@ export function keepWorkerFiles({
       }
     } catch {
       if (isLetGo) return;
-      file.says = NOT_YET;
+      tell(file, NOT_YET.said(), true);
       clearTimeout(timer);
       timer = setTimeout(saveAll, MILLISECONDS_BEFORE_TRYING_AGAIN);
     }
@@ -107,7 +115,7 @@ export function keepWorkerFiles({
     if (!(what in file.typed) && text === file.saved[what]) return;
     file.typed[what] = text;
     file.isBad = false;
-    if (!file.newer) file.says = "";
+    if (!file.newer) tell(file, "");
     clearTimeout(timer);
     if (isDone) saveAll();
     else timer = setTimeout(saveAll, PAUSE_WHILE_TYPING);
@@ -117,7 +125,7 @@ export function keepWorkerFiles({
     const file = files.get(worker);
     file.saved = file.newer;
     file.newer = null;
-    file.says = "";
+    tell(file, "");
     if (!isMine) {
       file.typed = {};
       onSaved();
@@ -159,8 +167,8 @@ export function keepWorkerFiles({
   });
   addEventListener("beforeunload", (event) => {
     if (isLetGo) return;
-    const { newer, isBad, says } = files.get(stuck()) ?? {};
-    if (newer || isBad || says === NOT_YET) event.preventDefault();
+    const { newer, isBad, isOutOfReach } = files.get(stuck()) ?? {};
+    if (newer || isBad || isOutOfReach) event.preventDefault();
   });
   return {
     read,

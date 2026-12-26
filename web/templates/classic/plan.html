@@ -39,7 +39,7 @@
         <td>{{ number(row ~ "hours", 5, words.hours.said(number=loop.index)) }}</td>
       </tr>
       {% if is_wrong %}
-      <tr class="mistake"><td colspan="5">{% for column, words in columns.items() if row ~ column in sheet.mistakes %}<p id="{{ row }}{{ column }}-problem">{{ say("{box}: {mistake}.", box=words, mistake=sheet.mistakes[row ~ column]) }}</p>{% endfor %}</td></tr>
+      <tr class="mistake"><td colspan="5">{% for column, words in columns.items() if row ~ column in sheet.mistakes %}<p id="{{ row }}{{ column }}-problem">{{ say("{label}: {words}.", label=words, words=sheet.mistakes[row ~ column]) }}</p>{% endfor %}</td></tr>
       {% endif %}
       {% endfor %}
     </tbody>
@@ -65,7 +65,7 @@
 <p class="note">{{ say("You didn't send a week {week} plan. Your teacher ran the week without it.", week=game.week - 1) }}</p>
 {% endif %}
 <div class="paper">
-  <form class="sheet" {% if is_open %}id="sheet" method="post" action="{{ home }}/plan" autocomplete="off" data-plan data-home-page="{{ home }}" data-view="classic" data-news="{{ home }}/news?week={{ game.week }}" data-mark="{{ this_week.mark }}"{% if sheet.is_saved %} data-saved{% endif %}{% if sheet.was_changed %} data-waits{% endif %}{% if sheet.is_chosen %} data-chosen{% endif %}{% else %}data-locked{% endif %}>
+  <form class="sheet" {% if is_open %}id="sheet" method="post" action="{{ home }}/plan" autocomplete="off" data-plan data-home-page="{{ home }}" data-says-saved="{{ say("Saved.") }}" data-view="classic" data-news="{{ home }}/news?week={{ game.week }}" data-mark="{{ this_week.mark }}"{% if sheet.is_saved %} data-saved{% endif %}{% if sheet.was_changed %} data-waits{% endif %}{% if sheet.is_chosen %} data-chosen{% endif %}{% else %}data-locked{% endif %}>
     {% if is_open %}
     <input type="hidden" name="week" value="{{ game.week }}">
     <input type="hidden" name="based_on" value="{{ based_on }}">
@@ -77,7 +77,7 @@
           {% for field, label in amounts.items() %}
           <tr {% if field in sheet.mistakes %}class="bad"{% endif %}><th scope="row"><label for="{{ field }}">{{ label }}</label></th><td>{{ number(field, 7) }}</td></tr>
           {% if field in sheet.mistakes %}
-          <tr class="mistake"><td colspan="2"><p id="{{ field }}-problem">{{ say("{mistake}.", mistake=sheet.mistakes[field]) }}</p></td></tr>
+          <tr class="mistake"><td colspan="2"><p id="{{ field }}-problem">{{ say("{words}.", words=sheet.mistakes[field]) }}</p></td></tr>
           {% endif %}
           {% endfor %}
         </tbody>

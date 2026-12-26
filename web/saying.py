@@ -84,10 +84,11 @@ def say_in(context: str, text: str, /, **values: object) -> str:
 def say_count(one: str, many: str, count: float, /, **values: object) -> str:
     language = language_now()
     forms = language.texts.get(("", (one, many)))
+    shown = _number_shown(count, str(values.get(COUNT, count)))
     if forms:
-        text = forms[language.form_for(count)]
+        text = forms[language.form_for(shown)]
     else:
-        text = one if round(count, 1) == 1 else many
+        text = one if shown == 1 else many
     return _fill(text, {COUNT: count, **values})
 
 
@@ -110,6 +111,13 @@ CALLS_FOR_TEMPLATES = {
     "language_now": language_now,
     "settled_language": settled_language,
 }
+
+
+def _number_shown(count: float, words: str) -> float:
+    try:
+        return float(words.replace(",", ""))
+    except ValueError:
+        return count
 
 
 def _translated(text: str, context: str = "") -> str:

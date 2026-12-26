@@ -66,7 +66,7 @@
   <b>{{ card.name }}</b><span>{{ say("{company}, in {time}", company=card.company, time=card.line) }}</span>
   {% if view.picked_forecast %}
   {% set found = view.picked_forecast %}
-  <p>{{ say("Truck forecast {percent}% full.", percent=found.truck_fill | int) }} {{ say("{hours}, {in_training}.", hours=say_count("{count} hour", "{count} hours", found.hours | round | int, count="{:,.0f}".format(found.hours)), in_training=say_count("{count} in training", "{count} in training", found.in_training) if found.in_training else say("nobody in training")) }}{% if found.heads_up %} {{ say("{heads_up}.", heads_up=one_after_another(found.heads_up)) }}{% endif %}</p>
+  <p>{{ say("Truck forecast {percent}% full.", percent=found.truck_fill | int) }} {{ say("{hours}, {in_training}.", hours=say_count("{count} hour", "{count} hours", found.hours | round | int, count="{:,.0f}".format(found.hours)), in_training=say_count("{count} in training", "{count} in training", found.in_training) if found.in_training else say("nobody in training")) }}{% if found.heads_up %} {{ say("{words}.", words=one_after_another(found.heads_up)) }}{% endif %}</p>
   {% endif %}
 </div>
 {% else %}
