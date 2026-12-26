@@ -5,6 +5,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Status: In Development](https://img.shields.io/badge/Status-In%20Development-orange)]()
 
+![The Harbor Works factory floor while planning week 6 of 12: workers at their machines, products waiting for the truck, and below the factory a forecast of how full the truck will be](docs/images/floor.png)
+
+PROSIM is a weekly production management game that runs in a web browser. A teacher can run it for a whole class, or you can play it on your own against the computer.
+
 ## What is PROSIM?
 
 **PROSIM** (Production Simulation) is a computer-based business simulation game that teaches production and operations management. Originally developed in **1968** by **Paul S. Greenlaw** and **Michael P. Hottenstein** at Penn State University, it was one of the pioneering educational simulations of its era.
@@ -38,12 +42,7 @@ The original PROSIM software is now **abandonware** - no copies are known to exi
 
 The game can be played to the end, by a class or alone. [The history](docs/history.md#how-the-reconstruction-went) says how it got here and what is left to do.
 
-This reconstruction is based on:
-
-- Reverse-engineered spreadsheets achieving ~97% prediction accuracy
-- Preserved DECS (decision) and REPT (report) files from actual gameplay
-- Course materials, presentations, and textbook references
-- Forensic analysis of game mechanics through input/output correlation
+The reconstruction is based on reverse-engineered spreadsheets from 2004 with ~97% prediction accuracy, DECS (decision) and REPT (report) files saved from real games, course materials, presentations and textbook references. The mechanics were worked out by comparing what went into those games with what came out.
 
 ## Historical Timeline
 
@@ -81,21 +80,67 @@ pip install -e ".[web]"
 uvicorn web.app:app
 ```
 
-Then open http://localhost:8000. There are two ways to play:
+Then open http://localhost:8000. There are two ways to play.
 
-- **Start a class.** A teacher names the class, picks 12, 16, 20 or 24 weeks and pastes the students' names. Every student gets their own plant and a private link to it, and the teacher gets a link to a page with all of them. Each week the students send their plans, the teacher runs the week for everyone, checks the results and sends them back. The teacher also sets the class rules: when plans are due, who sees the standings, what a missing plan does, whether the week runs by itself, whether students see forecasts, whether they are told how fast each worker is, and whether they use the floor, Classic or both.
-- **Play alone** against one to three computer rivals, for 8 or 16 weeks. A new game offers to show you around: Lou, the foreman, sets up week 1 with you, plays it and reads its report with you, down to working out how fast one worker is. You can step back to anything you missed. It takes about five minutes and can be left at any time. Your game starts at week 2 either way. Pressing the button runs the week, plays it on the floor and opens the report.
+#### Start a class
 
-A plant can be run in two ways, with a switch between them on every page. Both edit the same plan:
+![The teacher's page for a class of twelve: eight plans are in, four are not, and a large red button runs the week for everyone](docs/images/teacher.png)
 
-- **Floor** is a picture of the factory. Click a worker, a machine or a room to set that part of the plan. Drag a worker to another machine and the two trade places, and hire people at the gate. Each worker has a file for your own estimate of their pace and a note, and the truck shows how full it should be if the plan goes as you expect. When results arrive, the week plays from Monday to Friday, and a full report follows.
-- **Classic** is the 1996 original's way: a decision sheet, the printed report and the standings, with numbers only. The report follows the original's layout. No picture of the original's decision screen is left, so the sheet is a reconstruction.
+A teacher names the class, picks 12, 16, 20 or 24 weeks and pastes the students' names. Every student gets their own plant and a private link to it, and the teacher gets a link to a page with all of them.
 
-When the last week's results are in, the game is over and nothing in it can be changed. Every link keeps working. On the floor, a plant opens on "How it went", with the podium, the final place, every truck and every report, and in Classic on the final standings. The teacher can put the first three places on the big screen, on a podium with fireworks, look back at any week, download the results as a file for a spreadsheet, and start a new class. A solo player can play again with the same rivals.
+Each week the students send their plans, the teacher runs the week for everyone, checks the results and sends them back.
+
+The teacher also sets the class rules: when plans are due, who sees the standings, what a missing plan does, whether the week runs by itself, whether students see forecasts, whether they are told how fast each worker is, and whether they use the floor, Classic or both.
+
+#### Play alone
+
+Play against one to three computer rivals, for 8 or 16 weeks. A new game offers to show you around: Lou, the foreman, sets up week 1 with you, plays it and reads its report with you, down to working out how fast one worker is. You can step back to anything you missed. It takes about five minutes and can be left at any time.
+
+Your game starts at week 2 either way. Pressing the button runs the week, plays it on the floor and opens the report.
+
+#### Two views of the same plant
+
+A plant can be run in two ways, with a switch between them on every page. Both edit the same plan.
+
+##### Floor
+
+![Week 5 being played on the factory floor on Wednesday at sunset, the moment a worker's machine breaks down](docs/images/week.png)
+
+Floor is a picture of the factory. Click a worker, a machine or a room to set that part of the plan. Drag a worker to another machine and the two trade places, and hire people at the gate.
+
+Each worker has a file for your own estimate of their pace and a note, and the truck shows how full it should be if the plan goes as you expect. When results arrive, the week plays from Monday to Friday, and a full report follows.
 
 The floor needs JavaScript. Without it, a plant opens in Classic. A device set to less motion skips the animations and opens the report at once.
 
+##### Classic
+
+![The Classic view's printed report on green-striped printer paper](docs/images/classic.png)
+
+Classic is the 1996 original's way: a decision sheet, the printed report and the standings, with numbers only. The report follows the original's layout. No picture of the original's decision screen is left, so the sheet is a reconstruction.
+
+#### When the game is over
+
+![The first three places on a podium with fireworks at the end of a class](docs/images/podium.png)
+
+When the last week's results are in, the game is over and nothing in it can be changed. Every link keeps working. On the floor, a plant opens on "How it went", with the podium, the final place, every truck and every report, and in Classic on the final standings.
+
+The teacher can put the first three places on the big screen, on a podium with fireworks, look back at any week, download the results as a file for a spreadsheet, and start a new class. A solo player can play again with the same rivals.
+
+#### Languages
+
+![Week 1 of a solo game played in Spanish, with Lou the foreman showing the player around](docs/images/spanish.png)
+
+The game is in English and Spanish. That covers both views, the guided week, the teacher's pages and the printed report.
+
+PROSIM was used overseas a lot, which is why translation was added. The teacher chooses the class's language, and each student can change their own. A solo game starts in the browser's language when the game has it.
+
+No fluent Spanish speaker has checked the Spanish yet, so corrections are welcome. Another language can be added without writing code, and whatever is not translated yet shows in English. See the [translation guide](CONTRIBUTING.md#translations).
+
+#### Rules and practice
+
 The rules and prices are at `/rules`, open to anyone and linked from the front page and from every plant. The same guided week 1 can be practised from there, at `/week-1`, without a game. Nothing of it is kept.
+
+#### Links instead of accounts
 
 There are no accounts. Whoever has a link can open what it leads to, so keep it: it's the only way back. See the [Deployment Guide](docs/deployment.md) for running it for a class.
 
