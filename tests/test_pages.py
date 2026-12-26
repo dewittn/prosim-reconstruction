@@ -22,7 +22,8 @@ from web.games.classes import FIRST_WEEK
 from web.games.links import find_class, find_plant
 from web.games.models import Game
 from web.games.solo import RIVAL_COMPANIES
-from web.routes.front import rival_habits
+from web.routes import front
+from web.routes.front import class_choices, rival_habits, solo_choices
 
 
 def test_the_front_page_offers_two_choices_and_no_games(client) -> None:
@@ -235,6 +236,23 @@ def test_what_is_said_about_a_rival_comes_from_its_settings() -> None:
 
 
 METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD", "BREW"]
+
+
+@pytest.mark.parametrize(
+    ("every", "class_words", "solo_words"),
+    [
+        (4, "12 weeks, three trucks", "8 weeks, two trucks"),
+        (2, "12 weeks, six trucks", "8 weeks, four trucks"),
+        (1, "12 weeks, 12 trucks", "8 weeks, 8 trucks"),
+    ],
+)
+def test_the_lengths_count_trucks_by_the_rules(
+    monkeypatch, every, class_words, solo_words
+) -> None:
+    rules = get_default_config().merge({"simulation": {"shipping_frequency": every}})
+    monkeypatch.setattr(front, "get_default_config", lambda: rules)
+    assert class_choices()[12] == class_words
+    assert solo_choices() == {8: solo_words, 16: "16 weeks, a full course"}
 
 
 def test_every_link_that_does_not_work_looks_the_same(client) -> None:

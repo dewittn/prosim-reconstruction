@@ -12,6 +12,7 @@ from tests.browser.pages import (
     wait_for_script,
 )
 from tests.guided import bring_to, note_place
+from tests.languages import marked
 from tests.rounds import a_class
 from tests.site import typed_plan
 from web.app import app
@@ -108,7 +109,7 @@ def test_the_language_changes_without_scripts(chromium, site) -> None:
         expect(page.get_by_label("Part machine 3 hours")).to_have_value("lots")
         page.get_by_label("Part machine 3 hours").fill("7")
         page.get_by_label("Part machine 3 hours").press("Enter")
-        expect(page.get_by_text("Saved.", exact=True)).to_be_visible()
+        expect(page.get_by_text(marked("Saved."), exact=True)).to_be_visible()
         assert saved_work(key)["m3_hours"] == "7"
         speaks(page, "eo")
     page.goto("/")

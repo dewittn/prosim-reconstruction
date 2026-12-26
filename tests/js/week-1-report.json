@@ -4,31 +4,37 @@
   "coming": [
     {
       "amount": 12000,
+      "kind": "Raw Materials (Reg)",
       "week": 2,
       "what": "Raw material"
     },
     {
       "amount": 10000,
+      "kind": "Raw Materials (Reg)",
       "week": 4,
       "what": "Raw material"
     },
     {
       "amount": 10000,
+      "kind": "Raw Materials (Exp)",
       "week": 2,
       "what": "Raw material, rush"
     },
     {
       "amount": 600,
+      "kind": "Finished Part X'",
       "week": 2,
       "what": "Bought X'"
     },
     {
       "amount": 500,
+      "kind": "Finished Part Y'",
       "week": 2,
       "what": "Bought Y'"
     },
     {
       "amount": 400,
+      "kind": "Finished Part Z'",
       "week": 2,
       "what": "Bought Z'"
     }

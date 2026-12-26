@@ -1,12 +1,13 @@
 import logging
 from dataclasses import dataclass
 
-from prosim.engine.production import RAW_MATERIALS
 from prosim.engine.simulation import Simulation, SimulationWeekResult
 from prosim.models.company import Company
 from prosim.models.decisions import Decisions
 from web.games.forecasting import rules_without_breakdowns, what_ran_out
 from web.games.snapshot import Seat
+from web.saying import say_count
+from web.wording import in_words
 
 log = logging.getLogger(__name__)
 
@@ -59,28 +60,33 @@ def _truck_fill(company: Company, week: SimulationWeekResult, truck_week: int) -
 
 def _shortages(week: SimulationWeekResult) -> list[str]:
     production = week.weekly_report.production
-    waiting: dict[tuple[str, str], list[str]] = {}
-    for department, machines in (
-        ("Parts", production.parts_department),
-        ("Assembly", production.assembly_department),
-    ):
-        for number, machine in enumerate(machines, start=1):
-            if material := what_ran_out(machine):
-                waiting.setdefault((department, material), []).append(str(number))
-    return [
-        f"{department} {_and(numbers)} {_run(numbers)} out of {_named(material)}"
-        for (department, material), numbers in waiting.items()
+    without_raw_materials = [
+        str(number)
+        for number, machine in enumerate(production.parts_department, start=1)
+        if what_ran_out(machine)
     ]
+    without_part: dict[str, list[str]] = {}
+    for number, machine in enumerate(production.assembly_department, start=1):
+        if part := what_ran_out(machine):
+            without_part.setdefault(part, []).append(str(number))
+    parts = [_parts_shortage(without_raw_materials)] if without_raw_materials else []
+    return [*parts, *(_assembly_shortage(*each) for each in without_part.items())]
 
 
-def _and(numbers: list[str]) -> str:
-    *others, last = numbers
-    return f"{', '.join(others)} and {last}" if others else last
+def _parts_shortage(machines: list[str]) -> str:
+    return say_count(
+        "Parts {machines} runs out of raw materials",
+        "Parts {machines} run out of raw materials",
+        len(machines),
+        machines=in_words(machines),
+    )
 
 
-def _run(numbers: list[str]) -> str:
-    return "runs" if len(numbers) == 1 else "run"
-
-
-def _named(material: str) -> str:
-    return material if material == RAW_MATERIALS else f"{material} parts"
+def _assembly_shortage(part: str, machines: list[str]) -> str:
+    return say_count(
+        "Assembly {machines} runs out of {part} parts",
+        "Assembly {machines} run out of {part} parts",
+        len(machines),
+        machines=in_words(machines),
+        part=part,
+    )

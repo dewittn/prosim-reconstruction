@@ -3,9 +3,20 @@ from dataclasses import dataclass
 
 from web.games.models import Game, NamesShown, Plant
 from web.games.standings import TOP_PLACES, Standing
-from web.wording import in_words, nth
+from web.saying import say, to_say
+from web.wording import in_words
 
 MOST_IN_LARGE_LETTERS = 3
+TITLES = {
+    1: to_say("1st place"),
+    2: to_say("2nd place"),
+    3: to_say("3rd place"),
+}
+SAID_ALOUD = {
+    1: to_say("1st place: {winners}, {efficiency}%."),
+    2: to_say("2nd place: {winners}, {efficiency}%."),
+    3: to_say("3rd place: {winners}, {efficiency}%."),
+}
 
 
 @dataclass(frozen=True)
@@ -23,7 +34,7 @@ class Step:
 
     @property
     def title(self) -> str:
-        return f"{nth(self.place)} place"
+        return TITLES[self.place].said()
 
     @property
     def is_crowded(self) -> bool:
@@ -32,7 +43,9 @@ class Step:
     @property
     def said(self) -> str:
         names = in_words([_said(winner) for winner in self.winners])
-        return f"{self.title}: {names}, {self.efficiency:.1f}%."
+        return SAID_ALOUD[self.place].said(
+            winners=names, efficiency=f"{self.efficiency:.1f}"
+        )
 
 
 def view_podium(game: Game, rows: Sequence[Standing]) -> list[Step]:
@@ -64,7 +77,7 @@ def _looks_of(plant: Plant) -> str:
 
 
 def _winner(plant: Plant, has_students: bool) -> Winner:
-    unnamed = f"Company {plant.number}"
+    unnamed = say("Company {number}", number=plant.number)
     if not has_students:
         return Winner(plant.company_name or unnamed, None)
     if not plant.company_name:
@@ -73,4 +86,6 @@ def _winner(plant: Plant, has_students: bool) -> Winner:
 
 
 def _said(winner: Winner) -> str:
-    return f"{winner.name} ({winner.student})" if winner.student else winner.name
+    if not winner.student:
+        return winner.name
+    return say("{company} ({student})", company=winner.name, student=winner.student)

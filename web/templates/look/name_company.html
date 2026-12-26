@@ -7,7 +7,7 @@
   <header class="bar"><h1>{{ say("Name your company") }}</h1></header>
   <form class="in" method="post" action="/s/{{ plant.key }}">
     <p>{{ say("Welcome, {student}. You run your own plant in {game}.", student=plant.student_name, game=plant.game.name) }}</p>
-    {{ fields.text("company_name", "Company name", company_name, problem, "You can't change it later. Until you pick one, your class sees your own name.") }}
+    {{ fields.text("company_name", say("Company name"), company_name, problem, say("You can't change it later. Until you pick one, your class sees your own name.")) }}
     <button class="key go">{{ say("Use this name") }}</button>
     {% if languages %}{{ tongues.row_of_keys(languages) }}{% endif %}
   </form>

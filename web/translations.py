@@ -17,6 +17,9 @@ COUNT = "count"
 NUMBERS_TRIED = range(201)
 JOINS_CONTEXT = "\x04"
 JOINS_FORMS = "\x00"
+NUMBERS_OF_A_KIND = (*range(1, 201), 0)
+KINDS = ("zero", "one", "two", "few", "many", "other")
+KIND_FOR_PARTS = "few"
 LARGE_NUMBERS = (1_000, 10_000, 100_000, 1_000_000, 1_000_000_000)
 NEEDS_CHARSET = "utf-8"
 NAMED_VALUE = re.compile(r"\{(\w+)\}")
@@ -24,6 +27,19 @@ MARKUP = re.compile(r"<[^<>]*>?|&#?\w+;")
 WELL_FORMED = re.compile(r'(msg\w+(\[\d+\])?\s+)?"([^"\\]|\\.)*"|#.*|')
 DIVIDES_BY_ANYTHING = re.compile(r"/|%(?!\s*[1-9])")
 Key = tuple[str, tuple[str, ...]]
+
+
+SCRIPT = """globalThis.translation = {
+  texts: %(texts)s,
+  kinds: new Intl.PluralRules(%(language)s),
+  wholeNumbers: %(whole_numbers)s,
+  whichForm(count) {
+    const shown = Math.round(count * 10) / 10;
+    const n = Number.isInteger(shown) ? shown : this.wholeNumbers[this.kinds.select(shown)];
+    return Number(%(rule)s);
+  },
+};
+"""
 
 
 class UnreadableLanguage(RuntimeError):
@@ -39,6 +55,14 @@ class Language:
     plural_rule: str
     which_form: Callable[[int], int]
 
+    @property
+    def is_english(self) -> bool:
+        return self.code == ENGLISH
+
+    @cached_property
+    def locale(self) -> Locale:
+        return Locale.parse(self.code, sep="-")
+
     @cached_property
     def script(self) -> str:
         texts = {
@@ -46,8 +70,25 @@ class Language:
             + JOINS_FORMS.join(english): forms
             for (context, english), forms in self.texts.items()
         }
-        rule = f"(n) => Number({self.plural_rule})"
-        return f"globalThis.translation = {{texts: {json.dumps(texts)}, whichForm: {rule}}};\n"
+        return SCRIPT % {
+            "texts": json.dumps(texts),
+            "rule": self.plural_rule,
+            "language": json.dumps(self.code),
+            "whole_numbers": json.dumps(self._whole_numbers),
+        }
+
+    @cached_property
+    def _whole_numbers(self) -> dict[str, int]:
+        kind_of = self.locale.plural_form
+        found = {kind_of(number): number for number in reversed(NUMBERS_OF_A_KIND)}
+        return {kind: found.get(kind, found.get(KIND_FOR_PARTS, 0)) for kind in KINDS}
+
+    def form_for(self, count: float) -> int:
+        shown = round(count, 1)
+        whole = int(shown)
+        if whole != shown:
+            whole = self._whole_numbers[self.locale.plural_form(shown)]
+        return self.which_form(whole)
 
     @cached_property
     def mark(self) -> str:

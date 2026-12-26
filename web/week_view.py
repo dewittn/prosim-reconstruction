@@ -11,17 +11,18 @@ from web.games.snapshot import Seat, Snapshot
 from web.games.standings import MOST_SHOWN_WHOLE
 from web.games.teacher_forecasts import Forecast, forecast
 from web.reminders import reminder_for_one, reminder_for_several
-from web.saying import say, say_count, speaking
+from web.saying import say, say_count, say_in, speaking, to_say
 from web.translations import languages
 from web.when import WallClock, full_time, short_time, wall_clock
+from web.wording import one_after_another
 
 WEAKEST_SHOWN = 6
 MOST_NAMED = 8
 FAR_SHORT = 80
 HOW_FAR = {
-    Progress.NOT_OPENED: "Hasn't opened week {week}",
-    Progress.OPENED: "Opened, no plan started",
-    Progress.STARTED: "Plan started, not sent",
+    Progress.NOT_OPENED: to_say("Hasn't opened week {week}"),
+    Progress.OPENED: to_say("Opened, no plan started"),
+    Progress.STARTED: to_say("Plan started, not sent"),
 }
 
 
@@ -47,7 +48,7 @@ class PlanRow:
 @dataclass(frozen=True)
 class Question:
     title: str
-    who: str
+    company: str
     first_name: str
     names: list[tuple[int, str]]
     more: int
@@ -145,12 +146,12 @@ def _card(game: Game, seat: Seat, now: datetime) -> Card:
     line = (
         short_time(seat.sent_at, zone_of(game))
         if seat.sent_at
-        else HOW_FAR[far].format(week=game.week)
+        else HOW_FAR[far].said(week=game.week)
     )
     return Card(
         number=seat.number,
         name=name,
-        company=seat.company_name or "No company name yet",
+        company=seat.company_name or say("No company name yet"),
         is_in=seat.is_in,
         line=line,
         reminder=_reminder(game, seat, now),
@@ -177,34 +178,39 @@ def _plan_rows(snapshot: Snapshot) -> list[PlanRow]:
 
 def _heads_up(found: Forecast) -> str:
     if found.heads_up:
-        return ". ".join(found.heads_up)
-    return "Truck will leave far short" if found.truck_fill < FAR_SHORT else "None"
+        return one_after_another(found.heads_up)
+    if found.truck_fill < FAR_SHORT:
+        return say("Truck will leave far short")
+    return say_in("heads-up", "None")
 
 
 def _due(game: Game, now: datetime) -> str:
     if game.due_at is None:
-        return "No set due time"
+        return say("No set due time")
     due = short_time(game.due_at, zone_of(game))
-    return f"Plans were due {due}" if game.due_at <= now else f"Plans due {due}"
+    if game.due_at <= now:
+        return say("Plans were due {time}", time=due)
+    return say("Plans due {time}", time=due)
 
 
 def _alarm(game: Game) -> str:
     if game.waiting != Waiting.FAILED or game.due_at is None:
         return ""
-    return (
-        f"Week {game.week} should have run by itself on"
-        f" {full_time(game.due_at, zone_of(game))}, but something went wrong. No"
+    return say(
+        "Week {week} should have run by itself on {time}, but something went wrong. No"
         " company has moved on, and every plan is still here. Run it yourself to try"
-        " again."
+        " again.",
+        week=game.week,
+        time=full_time(game.due_at, zone_of(game)),
     )
 
 
 def _news(snapshot: Snapshot, now: datetime) -> tuple[str, str]:
     game, missing = snapshot.game, snapshot.missing
     if not missing:
-        return "Everyone is in.", _advice_when_ready(game)
+        return say("Everyone is in."), _advice_when_ready(game)
     if len(missing) == len(snapshot.seats) and not is_past_due(game, now):
-        return "", f"Week {game.week} is open. No plans yet."
+        return "", say("Week {week} is open. No plans yet.", week=game.week)
     who = (
         say("{student} isn't in yet.", student=missing[0].student_name)
         if len(missing) == 1
@@ -215,22 +221,31 @@ def _news(snapshot: Snapshot, now: datetime) -> tuple[str, str]:
         )
     )
     if game.waiting == Waiting.PLANS_MISSING:
-        return who, "Plans were missing at the due time, so the week waits for you."
-    if not needs_a_choice(game, now):
-        does = (
-            "repeat last week's plan"
-            if game.when_missing == WhenMissing.REPEAT
-            else "stand idle"
+        return who, say(
+            "Plans were missing at the due time, so the week waits for you."
         )
-        return who, f"The due time has passed, so their plants will {does}."
-    return who, "Running now would skip a week of their decisions."
+    if not needs_a_choice(game, now):
+        return who, _what_plants_will_do(game)
+    return who, say("Running now would skip a week of their decisions.")
+
+
+def _what_plants_will_do(game: Game) -> str:
+    if game.when_missing == WhenMissing.REPEAT:
+        return say(
+            "The due time has passed, so their plants will repeat last week's plan."
+        )
+    return say("The due time has passed, so their plants will stand idle.")
 
 
 def _advice_when_ready(game: Game) -> str:
     if game.when_run == WhenRun.BY_ITSELF and game.due_at and not game.waiting:
         due = short_time(game.due_at, zone_of(game))
-        return f"Week {game.week} runs by itself {due}, or run it now."
-    return f"Safe to run week {game.week}."
+        return say(
+            "Week {week} runs by itself {time}, or run it now.",
+            week=game.week,
+            time=due,
+        )
+    return say("Safe to run week {week}.", week=game.week)
 
 
 def _question(
@@ -242,11 +257,15 @@ def _question(
     is_one = len(missing) == 1
     name = missing[0].student_name or ""
     return Question(
-        title=f"{name} hasn't sent a plan"
+        title=say("{student} hasn't sent a plan", student=name)
         if is_one
-        else f"{len(missing)} students haven't sent a plan",
-        who=missing[0].shown_name if is_one else "their plants",
-        first_name=name.split(" ")[0] if is_one else "them",
+        else say_count(
+            "{count} student hasn't sent a plan",
+            "{count} students haven't sent a plan",
+            len(missing),
+        ),
+        company=missing[0].shown_name,
+        first_name=name.split(" ")[0],
         names=[(seat.number, seat.student_name or "") for seat in missing[:MOST_NAMED]],
         more=max(0, len(missing) - MOST_NAMED),
         numbers=[seat.number for seat in missing],

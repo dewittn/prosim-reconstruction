@@ -1,21 +1,21 @@
 {% extends "look/teacher/layout.html" %}
 {% block wall %}
 <section class="win" id="road">
-  <header class="bar"><h2>{% if game.is_over %}Final standings{% else %}After week {{ view.week }}{% endif %}</h2><span>The further along the road, the better the efficiency</span></header>
+  <header class="bar"><h2>{% if game.is_over %}{{ say("Final standings") }}{% else %}{{ say("After week {week}", week=view.week) }}{% endif %}</h2><span>{{ say("The further along the road, the better the efficiency") }}</span></header>
   <div class="in">
-    {% if game.is_over %}<p>Every link still works. Students can look back at every week, but nothing can be changed.</p>
+    {% if game.is_over %}<p>{{ say("Every link still works. Students can look back at every week, but nothing can be changed.") }}</p>
     <div class="row">
-      <a class="key" href="{{ address }}/winners">Show the winners on the big screen</a>
-      <a class="key" href="{{ address }}/results.csv" download>Download results</a>
-      <a class="key go" href="/class/new">Start a new class</a>
+      <a class="key" href="{{ address }}/winners">{{ say("Show the winners on the big screen") }}</a>
+      <a class="key" href="{{ address }}/results.csv" download>{{ say("Download results") }}</a>
+      <a class="key go" href="/class/new">{{ say("Start a new class") }}</a>
     </div>
     {% endif %}
-    <div class="scroll" tabindex="0" role="region" aria-label="Standings">
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ say("Standings") }}">
       <table class="table road{% if view.is_full %} full{% endif %}">
         <thead><tr>
-          <th scope="col">Place</th><th scope="col">Company</th>
-          <th scope="col" class="scale"><span class="marks" aria-hidden="true">{% for mark, along in view.marks %}<i style="left: {{ along }}%">{{ mark }}%</i>{% endfor %}</span><span class="vh">Position on the road</span></th>
-          <th scope="col">Efficiency</th><th scope="col">Since last week</th>{% if view.has_trucks %}<th scope="col">Last truck</th>{% endif %}
+          <th scope="col">{{ say("Place") }}</th><th scope="col">{{ say("Company") }}</th>
+          <th scope="col" class="scale"><span class="marks" aria-hidden="true">{% for mark, along in view.marks %}<i style="left: {{ along }}%">{{ mark }}%</i>{% endfor %}</span><span class="vh">{{ say("Position on the road") }}</span></th>
+          <th scope="col">{{ say("Efficiency") }}</th><th scope="col">{{ say("Since last week") }}</th>{% if view.has_trucks %}<th scope="col">{{ say("Last truck") }}</th>{% endif %}
         </tr></thead>
         <tbody>
           {% for row in view.rows %}
@@ -27,7 +27,7 @@
             <td class="lane"><span><canvas data-truck="{{ "picked" if is_picked else "plain" }}" width="34" height="16" style="left: {{ row.along }}%" aria-hidden="true"></canvas></span></td>
             <td>{{ "%.1f" | format(each.efficiency) }}%</td>
             <td>{% if each.change is not none %}{{ "%+.1f" | format(each.change) | replace("-", "−") }}{% endif %}</td>
-            {% if view.has_trucks %}<td>{{ row.last_truck | int }}% full</td>{% endif %}
+            {% if view.has_trucks %}<td>{{ say("{percent}% full", percent=row.last_truck | int) }}</td>{% endif %}
           </tr>
           {% endfor %}
         </tbody>
@@ -37,27 +37,27 @@
 </section>
 {% if game.is_over %}
 <section class="win" id="look-back">
-  <header class="bar"><h2>Look back at any week</h2></header>
+  <header class="bar"><h2>{{ say("Look back at any week") }}</h2></header>
   <div class="in">{{ parts.week_keys(address ~ "/weeks", view.chart.weeks) }}</div>
 </section>
 {% endif %}
 <section class="win" id="by-week">
-  <header class="bar"><h2>Efficiency by week</h2><span>Pick a company above to highlight it</span></header>
+  <header class="bar"><h2>{{ say("Efficiency by week") }}</h2><span>{{ say("Pick a company above to highlight it") }}</span></header>
   <div class="in">
     <figure class="chart" id="chart" data-scripted data-chart="{{ view.chart_data | tojson | forceescape }}"></figure>
-    {% if view.chart.lowest %}<p class="quiet" data-scripted>The shaded band runs from the lowest to the highest in the class.</p>{% endif %}
+    {% if view.chart.lowest %}<p class="quiet" data-scripted>{{ say("The shaded band runs from the lowest to the highest in the class.") }}</p>{% endif %}
     <details id="numbers">
-      <summary>Show these numbers in a table</summary>
-      <div class="scroll" tabindex="0" role="region" aria-label="Efficiency by week">
+      <summary>{{ say("Show these numbers in a table") }}</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="{{ say("Efficiency by week") }}">
         <table class="table tight">
-          <thead><tr><th scope="col">Company</th>{% for week in view.chart.weeks %}<th scope="col">Week {{ week }}</th>{% endfor %}</tr></thead>
+          <thead><tr><th scope="col">{{ say("Company") }}</th>{% for week in view.chart.weeks %}<th scope="col">{{ say("Week {week}", week=week) }}</th>{% endfor %}</tr></thead>
           <tbody>
             {% for row in view.rows %}
             <tr data-key="numbers-{{ row.standing.number }}"><th scope="row">{{ row.standing.name }}</th>{% for value in view.history[row.standing.number] %}<td>{{ "%.1f" | format(value) }}%</td>{% endfor %}</tr>
             {% endfor %}
             {% if view.chart.lowest %}
-            {% for words, values in [("Middle of class", view.chart.middle), ("Lowest", view.chart.lowest), ("Highest", view.chart.highest)] %}
-            <tr data-key="{{ words }}" class="sums"><th scope="row">{{ words }}</th>{% for value in values %}<td>{{ "%.1f" | format(value) }}%</td>{% endfor %}</tr>
+            {% for key, words, values in [("Middle of class", say("Middle of class"), view.chart.middle), ("Lowest", say("Lowest"), view.chart.lowest), ("Highest", say("Highest"), view.chart.highest)] %}
+            <tr data-key="{{ key }}" class="sums"><th scope="row">{{ words }}</th>{% for value in values %}<td>{{ "%.1f" | format(value) }}%</td>{% endfor %}</tr>
             {% endfor %}
             {% endif %}
           </tbody>

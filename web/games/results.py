@@ -6,6 +6,7 @@ from prosim.models.report import WeeklyReport
 from web.games.classes import FIRST_WEEK
 from web.games.snapshot import Snapshot
 from web.games.standings import MOST_SHOWN_WHOLE, Standing, rank
+from web.saying import say, say_count
 
 PRODUCTS = ("X", "Y", "Z")
 MOST_WATCHED = 3
@@ -103,14 +104,18 @@ def _truck_and_training_facts(results: list[Result]) -> list[tuple[int, str]]:
         if each.truck_fill is not None and (is_small or each.fines):
             facts.append((number, _truck_fact(each.truck_fill, each.fines)))
         if each.nobody_trained:
-            facts.append((number, "Nobody has been trained since week 1."))
+            facts.append((number, say("Nobody has been trained since week 1.")))
     return facts
 
 
 def _truck_fact(fill: float, fines: float) -> str:
     if not fines:
-        return "The truck left full."
-    return f"The truck left {int(fill)}% full, with ${fines:,.0f} in fines."
+        return say("The truck left full.")
+    return say(
+        "The truck left {percent}% full, with {fines} in fines.",
+        percent=int(fill),
+        fines=f"${fines:,.0f}",
+    )
 
 
 def _movement_facts(results: list[Result]) -> list[tuple[int, str]]:
@@ -119,14 +124,26 @@ def _movement_facts(results: list[Result]) -> list[tuple[int, str]]:
     facts = []
     for number, places in moves.items():
         if places == drop < 0:
-            facts.append((number, f"Down {_places(-drop)}, the biggest drop."))
+            facts.append((number, _drop(-drop)))
         if places == climb > 0:
-            facts.append((number, f"Up {_places(climb)}, the biggest climb."))
+            facts.append((number, _climb(climb)))
     return facts
 
 
-def _places(count: int) -> str:
-    return "1 place" if count == 1 else f"{count} places"
+def _drop(places: int) -> str:
+    return say_count(
+        "Down {count} place, the biggest drop.",
+        "Down {count} places, the biggest drop.",
+        places,
+    )
+
+
+def _climb(places: int) -> str:
+    return say_count(
+        "Up {count} place, the biggest climb.",
+        "Up {count} places, the biggest climb.",
+        places,
+    )
 
 
 def _lead_facts(results: list[Result]) -> list[tuple[int, str]]:
@@ -135,6 +152,12 @@ def _lead_facts(results: list[Result]) -> list[tuple[int, str]]:
     if not behind:
         return []
     if len(first) > 1:
-        return [(each.number, "Level in first place.") for each in first]
+        return [(each.number, say("Level in first place.")) for each in first]
     lead = first[0].efficiency - behind[0].efficiency
-    return [(first[0].number, f"In front by {lead:.1f} points.")]
+    words = say_count(
+        "In front by {count} points.",
+        "In front by {count} points.",
+        lead,
+        count=f"{lead:.1f}",
+    )
+    return [(first[0].number, words)]

@@ -81,13 +81,13 @@ def say_in(context: str, text: str, /, **values: object) -> str:
     return _fill(_translated(text, context), values)
 
 
-def say_count(one: str, many: str, count: int, /, **values: object) -> str:
+def say_count(one: str, many: str, count: float, /, **values: object) -> str:
     language = language_now()
     forms = language.texts.get(("", (one, many)))
     if forms:
-        text = forms[language.which_form(count)]
+        text = forms[language.form_for(count)]
     else:
-        text = one if count == 1 else many
+        text = one if round(count, 1) == 1 else many
     return _fill(text, {COUNT: count, **values})
 
 

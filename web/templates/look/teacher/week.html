@@ -1,44 +1,45 @@
 {% extends "look/teacher/layout.html" %}
 {% import "look/teacher/racks.html" as racks %}
+{% import "classic/parts.html" as plant_parts %}
 {% block wall %}
 {{ parts.problem(problem.message if problem) }}
 {% if view.alarm %}<p class="win notice problem" role="alert" id="alarm">{{ view.alarm }}</p>{% endif %}
 {% if just_sent %}
 <section class="win notice" id="just-sent">
-  <p><b class="good">Week {{ game.week - 1 }} is back with the class.</b> Every student can see their own report, and week {{ game.week }} is open.</p>
-  <a class="key" href="{{ address }}/standings">See standings</a>
+  <p><b class="good">{{ say("Week {week} is back with the class.", week=game.week - 1) }}</b> {{ say("Every student can see their own report, and week {week} is open.", week=game.week) }}</p>
+  <a class="key" href="{{ address }}/standings">{{ say("See standings") }}</a>
 </section>
 {% endif %}
 <div class="punch{% if view.is_full %} full{% endif %}">
   {{ racks.rack(view, "out", address) }}
   <section class="win post" id="post">
-    <h2 class="vh">Run the week</h2>
+    <h2 class="vh">{{ say("Run the week") }}</h2>
     <figure class="clock">
       <canvas data-clock="{{ view.clock.hands }}" width="60" height="60" aria-hidden="true"></canvas>
-      <figcaption><b>{{ view.clock.day }}, {{ view.clock.time }}</b><span>{{ view.due }}</span></figcaption>
+      <figcaption><b>{{ view.clock.words }}</b><span>{{ view.due }}</span></figcaption>
     </figure>
     <form class="starter" method="post" action="{{ address }}" data-runs>
       <input type="hidden" name="week" value="{{ game.week }}">
       <button class="run" id="run" name="do" value="run" {% if view.light == "off" %}disabled{% endif %}>
         <canvas data-run="{{ view.light }}" width="76" height="76" aria-hidden="true"></canvas>
-        <span>Run<br>week {{ game.week }}</span>
+        <span>{{ say("Run{new_line}week {week}", new_line="<br>"|safe, week=game.week) }}</span>
       </button>
-      {% if view.light == "off" %}<button class="link" name="do" value="run">Run it without any plans</button>{% endif %}
+      {% if view.light == "off" %}<button class="link" name="do" value="run">{{ say("Run it without any plans") }}</button>{% endif %}
     </form>
-    <p class="well tally"><b>{{ view.sent }}</b> of {{ view.cards | length }} in</p>
+    <p class="well tally">{{ say_count("{sent} of {count} in", "{sent} of {count} in", view.cards | length, sent=plant_parts.bold(view.sent)) }}</p>
     <p class="say" role="status">{% if view.news %}<b class="{{ "bad" if view.missing else "good" }}">{{ view.news }}</b> {% endif %}{{ view.advice }}</p>
     {% if view.is_full %}{{ racks.readout(view) }}{% endif %}
   </section>
   {{ racks.rack(view, "in", address) }}
 </div>
-<textarea class="by-hand" rows="3" readonly hidden data-by-hand data-own aria-label="Reminder"></textarea>
+<textarea class="by-hand" rows="3" readonly hidden data-by-hand data-own aria-label="{{ say("Reminder") }}"></textarea>
 {% if view.plans %}
 <section class="win" id="plans">
-  <header class="bar"><h2>Plans so far</h2><span>{% if view.is_full %}Weakest truck forecast first. {% endif %}Only you can see these</span></header>
+  <header class="bar"><h2>{{ say("Plans so far") }}</h2><span>{% if view.is_full %}{{ say("Weakest truck forecast first.") }} {% endif %}{{ say("Only you can see these") }}</span></header>
   <div class="in">
-    <div class="scroll" tabindex="0" role="region" aria-label="Plans so far">
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ say("Plans so far") }}">
       <table class="table">
-        <thead><tr><th scope="col">Company</th><th scope="col">Truck forecast</th><th scope="col">Hours</th><th scope="col">Training</th><th scope="col">Raw ordered</th><th scope="col">Quality</th><th scope="col">Heads-up</th></tr></thead>
+        <thead><tr><th scope="col">{{ say("Company") }}</th><th scope="col">{{ say("Truck forecast") }}</th><th scope="col">{{ say("Hours") }}</th><th scope="col">{{ say("Training") }}</th><th scope="col">{{ say("Raw ordered") }}</th><th scope="col">{{ say("Quality") }}</th><th scope="col">{{ say("Heads-up") }}</th></tr></thead>
         <tbody>
           {% for row in view.plans %}
           <tr id="plan-{{ row.number }}" {% if view.picked and view.picked.number == row.number %}class="picked"{% endif %}>
@@ -55,7 +56,7 @@
       </table>
     </div>
     {% if view.can_show_more %}
-    <div><a class="key" id="how-many" data-swap href="{{ address }}?{% if view.picked %}card={{ view.picked.number }}&amp;{% endif %}plans={{ "few" if view.shows_every_plan else "all" }}#plans">{% if view.shows_every_plan %}Show only the weakest {{ view.plans_when_few }}{% else %}Show all {{ view.plans_sent }} plans{% endif %}</a></div>
+    <div><a class="key" id="how-many" data-swap href="{{ address }}?{% if view.picked %}card={{ view.picked.number }}&amp;{% endif %}plans={{ "few" if view.shows_every_plan else "all" }}#plans">{% if view.shows_every_plan %}{{ say("Show only the weakest {number}", number=view.plans_when_few) }}{% else %}{{ say_count("Show {count} plan", "Show all {count} plans", view.plans_sent) }}{% endif %}</a></div>
     {% endif %}
   </div>
 </section>

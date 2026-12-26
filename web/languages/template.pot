@@ -30,8 +30,757 @@ msgctxt "printed report"
 msgid "Total Costs"
 msgstr ""
 
-#: web/games/languages.py
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Labor"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Machine Set-Up"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Machine Repair"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Purchased Finished Parts"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Equipment Usage"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Parts Carrying Cost"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Products Carrying Cost"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Demand Penalty"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Quality Planning"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Plant Maintenance"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Training Cost"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Hiring Cost"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Layoff and Firing Cost"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials Carrying Cost"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Ordering Cost"
+msgstr ""
+
+#. Room for 58 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Fixed Expense"
+msgstr ""
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials (Exp)"
+msgstr ""
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials (Reg)"
+msgstr ""
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Finished Part X'"
+msgstr ""
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Finished Part Y'"
+msgstr ""
+
+#. Room for 32 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Finished Part Z'"
+msgstr ""
+
+#. Room for 30 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Types of Order"
+msgstr ""
+
+#. Room for 20 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Week Due"
+msgstr ""
+
+#. Room for 17 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Amounts"
+msgstr ""
+
+#. Room for 8 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Machine"
+msgstr ""
+
+#. Room for 9 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Operator"
+msgstr ""
+
+#. Room for 7 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Sched.\n"
+"Hours"
+msgstr ""
+
+#. Room for 11 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Productive\n"
+"  Hours"
+msgstr ""
+
+#. Room for 12 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Production"
+msgstr ""
+
+#. Room for 12 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Rejects"
+msgstr ""
+
+#. Room for 9 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "  Part"
+msgstr ""
+
+#. Room for 9 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Product"
+msgstr ""
+
+#. Room for 12 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Beginning\n"
+"Inventory"
+msgstr ""
+
+#. Room for 11 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+" Orders\n"
+"Received"
+msgstr ""
+
+#. Room for 14 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Used in\n"
+"Production"
+msgstr ""
+
+#. Room for 14 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Ending\n"
+"Inventory"
+msgstr ""
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Production\n"
+"This  Week"
+msgstr ""
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Demand\n"
+"This Week"
+msgstr ""
+
+#. Room for 14 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+" Estimated\n"
+"   Demand\n"
+"This Month"
+msgstr ""
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Carry Over\n"
+"   From\n"
+"Last Month"
+msgstr ""
+
+#. Room for 14 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Estimated\n"
+"Total Demand\n"
+" This Month"
+msgstr ""
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Total\n"
+"Std. Costs"
+msgstr ""
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"  Total\n"
+"Act. Costs"
+msgstr ""
+
+#. Room for 13 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"Percent of\n"
+"Efficiency"
+msgstr ""
+
+#. Room for 12 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"$ Variance\n"
+" Per Unit"
+msgstr ""
+
+#. Room for 12 letters and spaces on each line.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid ""
+"% On-Time\n"
+" Delivery"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Cost Information]"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Order Information]"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Production Information]"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Part Department:"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Assembly Department:"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Inventory Information]"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Demand Information]"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "[Performance Measures]"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Current Week:"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Cumulative:"
+msgstr ""
+
+#. Room for 13 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Total"
+msgstr ""
+
+#. Room for 24 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Sub-Total"
+msgstr ""
+
+#. Room for 60 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "* * No (More) Scheduled Receipt * *"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Raw Materials:"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Parts:"
+msgstr ""
+
+#. Room for 40 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "Products:"
+msgstr ""
+
+#. Room for 11 letters and spaces.
+#: prosim/io/printed_report.py
+msgctxt "printed report"
+msgid "NA"
+msgstr ""
+
+#: web/ending_view.py
+#, python-brace-format, python-format
+msgid "Your efficiency was {efficiency}% over {count} week."
+msgid_plural "Your efficiency was {efficiency}% over {count} weeks."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/ending_view.py
+msgid "You finished the game"
+msgstr ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "You finished {place} of {companies}"
+msgstr ""
+
+#: web/ending_view.py
+msgid "You shared first place"
+msgstr ""
+
+#: web/ending_view.py
+msgid "You won"
+msgstr ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{company} won with {efficiency}%."
+msgstr ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{count} company shared first place with {efficiency}%."
+msgid_plural "{count} companies shared first place with {efficiency}%."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{companies} shared first place with {efficiency}%."
+msgstr ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{count} company finished level with you."
+msgid_plural "{count} companies finished level with you."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{companies} finished level with you."
+msgid_plural "{companies} finished level with you."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{count} company came next, at {efficiency}%."
+msgid_plural "{count} companies came next, at {efficiency}%."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{companies} came next, at {efficiency}%."
+msgid_plural "{companies} came next, at {efficiency}%."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/ending_view.py
+#, python-brace-format
+msgid "{dollars} fine"
+msgstr ""
+
+#: web/ending_view.py
+msgid "Under $1 fine"
+msgstr ""
+
+#: web/floor_page.py web/templates/look/plant/report.html
+msgid "This week's truck"
+msgstr ""
+
+#: web/floor_page.py
+#, python-brace-format
+msgid "Truck for week {week}"
+msgstr ""
+
+#: web/game_calendar.py
+#, python-brace-format
+msgid "Finished after {count} week"
+msgid_plural "Finished after {count} weeks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/game_calendar.py
+#, python-brace-format
+msgid "Week {week} of {weeks}, truck leaves this week"
+msgstr ""
+
+#: web/game_calendar.py
+#, python-brace-format
+msgid "Week {week} of {weeks}, truck in {count} week"
+msgid_plural "Week {week} of {weeks}, truck in {count} weeks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/classes.py
+#, python-brace-format
+msgid "{company} is already used in this game. Pick another name."
+msgstr ""
+
+#: web/games/classes.py
+#, python-brace-format
+msgid "Pick {lengths} week."
+msgid_plural "Pick {lengths} weeks."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/classes.py
+msgid "Enter at least one student, one name on each line."
+msgstr ""
+
+#: web/games/classes.py
+#, python-brace-format
+msgid "A class can have at most {count} student. This would make {students}."
+msgid_plural "A class can have at most {count} students. This would make {students}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/classes.py
+#, python-brace-format
+msgid ""
+"A student's name can be at most {count} character long. This one is too "
+"long: {start}..."
+msgid_plural ""
+"A student's name can be at most {count} characters long. This one is too "
+"long: {start}..."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/classes.py
+#, python-brace-format
+msgid ""
+"More than one student has this name: {names}. Add a last name or an "
+"initial to tell them apart."
+msgstr ""
+
+#: web/games/classes.py
+#, python-brace-format
+msgid ""
+"Already used in this class: {names}. Add a last name or an initial to "
+"tell them apart."
+msgstr ""
+
+#: web/games/crew.py
+msgid "Nobody"
+msgstr ""
+
+#: web/games/crew.py
+#, python-brace-format
+msgid "Worker {number}"
+msgstr ""
+
+#: web/games/languages.py web/games/rules.py web/games/views.py
 msgid "Pick one of the choices."
+msgstr ""
+
+#: web/games/names.py
+msgid "Enter a name for the class."
+msgstr ""
+
+#: web/games/names.py
+#, python-brace-format
+msgid ""
+"The name of the class can be at most {count} character long. This one has"
+" {length}."
+msgid_plural ""
+"The name of the class can be at most {count} characters long. This one "
+"has {length}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/names.py
+msgid "Enter a name for the company."
+msgstr ""
+
+#: web/games/names.py
+#, python-brace-format
+msgid ""
+"The name of the company can be at most {count} character long. This one "
+"has {length}."
+msgid_plural ""
+"The name of the company can be at most {count} characters long. This one "
+"has {length}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/names.py
+#, python-brace-format
+msgid ""
+"This list is too long. It can have at most {count} character, and this "
+"one has {length}."
+msgid_plural ""
+"This list is too long. It can have at most {count} characters, and this "
+"one has {length}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/plan_form.py
+msgid "Quality Planning"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Plant Maintenance"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Raw Materials (Reg)"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Raw Materials (Exp)"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Finished Part X'"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Finished Part Y'"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Finished Part Z'"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Pick one from the list"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Enter a whole number, or 0 for nobody"
+msgstr ""
+
+#: web/games/plan_form.py
+#, python-brace-format
+msgid "Enter 0, or {least} to {most}"
+msgstr ""
+
+#: web/games/plan_form.py
+msgid "Enter a number, 0 or more, like 10000"
+msgstr ""
+
+#: web/games/plan_form.py
+#, python-brace-format
+msgid "Enter {most} or less"
+msgstr ""
+
+#: web/games/plans.py
+#, python-brace-format
+msgid "Enter at most {count} character"
+msgid_plural "Enter at most {count} characters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/problems.py
+msgid "This link doesn't work. Ask your teacher for a new one."
+msgstr ""
+
+#: web/games/problems.py
+msgid "That student isn't in this class."
+msgstr ""
+
+#: web/games/problems.py
+msgid ""
+"This class has already played a week together, so no more students can be"
+" added."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"Week {week} has been run, so no more students can be added now. Undo the "
+"run to add them."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "Your company is already called {company}."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "Week {week} has already been run. Nothing was changed."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "Week {week} isn't open yet. Send a plan for week {open_week}."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "The game ended after week {week}."
+msgstr ""
+
+#: web/games/problems.py
+msgid "Only a finished game you played alone can be played again."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"Week {week} is being run, so its plans can't be changed now. Nothing was "
+"changed."
+msgstr ""
+
+#: web/games/problems.py
+msgid "You've left week 1 in another window."
+msgstr ""
+
+#: web/games/problems.py
+msgid ""
+"Week 1 wasn't run, because this isn't its plan yet. Lou says what's still"
+" missing."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"Your plan for week {week} has already been sent. Take it back to change "
+"it."
 msgstr ""
 
 #: web/games/problems.py
@@ -41,9 +790,237 @@ msgid ""
 "instead."
 msgstr ""
 
+#: web/games/problems.py
+msgid ""
+"Nothing was saved, because this worker's file was changed in another "
+"window after you opened this page."
+msgstr ""
+
+#: web/games/problems.py
+msgid "This class plays without forecasts."
+msgstr ""
+
+#: web/games/problems.py
+msgid "Your teacher chose how the plant looks for this class."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "There are no results for week {week}."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "There is no sent plan for week {week} to take back. Nothing was changed."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"{count} student hasn't sent a plan for week {week}. Choose what to do "
+"about missing plans before you run it."
+msgid_plural ""
+"{count} students haven't sent a plan for week {week}. Choose what to do "
+"about missing plans before you run it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid ""
+"Something went wrong while running week {week}. No company has moved on, "
+"and every plan is still here."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "Week {week} hasn't been run. Nothing was changed."
+msgstr ""
+
+#: web/games/problems.py
+#, python-brace-format
+msgid "The results for week {week} have already been sent. Nothing was changed."
+msgstr ""
+
+#: web/games/results.py
+msgid "Nobody has been trained since week 1."
+msgstr ""
+
+#: web/games/results.py web/report_news.py
+msgid "The truck left full."
+msgstr ""
+
+#: web/games/results.py
+#, python-brace-format, python-format
+msgid "The truck left {percent}% full, with {fines} in fines."
+msgstr ""
+
+#: web/games/results.py
+#, python-brace-format
+msgid "Down {count} place, the biggest drop."
+msgid_plural "Down {count} places, the biggest drop."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/results.py
+#, python-brace-format
+msgid "Up {count} place, the biggest climb."
+msgid_plural "Up {count} places, the biggest climb."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/results.py
+msgid "Level in first place."
+msgstr ""
+
+#: web/games/results.py
+#, python-brace-format
+msgid "In front by {count} points."
+msgid_plural "In front by {count} points."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/rules.py
+msgid "First set when plans are due. The week runs at that time."
+msgstr ""
+
+#: web/games/rules.py
+msgid "Pick a day of the week."
+msgstr ""
+
+#: web/games/rules.py
+msgid "Pick a time zone from the list."
+msgstr ""
+
+#: web/games/rules.py
+msgid "Enter a time, such as 17:00."
+msgstr ""
+
+#: web/games/rules.py
+msgid ""
+"Weeks run by themselves at the due time. To remove it, first choose to "
+"run them yourself."
+msgstr ""
+
+#: web/games/solo.py
+msgid "Pick at least one rival."
+msgstr ""
+
+#: web/games/solo.py
+msgid "Pick each rival from the list, once."
+msgstr ""
+
+#: web/games/teacher_forecasts.py
+#, python-brace-format
+msgid "Parts {machines} runs out of raw materials"
+msgid_plural "Parts {machines} run out of raw materials"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/teacher_forecasts.py
+#, python-brace-format
+msgid "Assembly {machines} runs out of {part} parts"
+msgid_plural "Assembly {machines} run out of {part} parts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/worker_files.py
+#, python-brace-format
+msgid "Pick a worker from 1 to {last}."
+msgstr ""
+
+#: web/games/worker_files.py
+#, python-brace-format
+msgid "A note can be at most {count} character."
+msgid_plural "A note can be at most {count} characters."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/games/worker_files.py
+#, python-brace-format
+msgid "Enter a whole number from {least} to {most}, or leave it empty."
+msgstr ""
+
 #: web/language_menu.py
 #, python-brace-format
 msgid "Same as the class ({language})"
+msgstr ""
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Part machine {number} operator"
+msgstr ""
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Part machine {number} work or train"
+msgstr ""
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Part machine {number} part"
+msgstr ""
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Part machine {number} hours"
+msgstr ""
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Assembly machine {number} operator"
+msgstr ""
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Assembly machine {number} work or train"
+msgstr ""
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Assembly machine {number} product"
+msgstr ""
+
+#: web/plan_sheet.py
+#, python-brace-format
+msgid "Assembly machine {number} hours"
+msgstr ""
+
+#: web/podium_view.py
+msgid "1st place"
+msgstr ""
+
+#: web/podium_view.py
+msgid "2nd place"
+msgstr ""
+
+#: web/podium_view.py
+msgid "3rd place"
+msgstr ""
+
+#: web/podium_view.py
+#, python-brace-format
+msgid "1st place: {winners}, {efficiency}%."
+msgstr ""
+
+#: web/podium_view.py
+#, python-brace-format
+msgid "2nd place: {winners}, {efficiency}%."
+msgstr ""
+
+#: web/podium_view.py
+#, python-brace-format
+msgid "3rd place: {winners}, {efficiency}%."
+msgstr ""
+
+#: web/podium_view.py
+#, python-brace-format
+msgid "Company {number}"
+msgstr ""
+
+#: web/podium_view.py
+#, python-brace-format
+msgid "{company} ({student})"
 msgstr ""
 
 #: web/reminders.py
@@ -69,9 +1046,429 @@ msgstr ""
 msgid "Plans were due {time}, so please send it soon."
 msgstr ""
 
-#: web/reminders.py
+#: web/reminders.py web/student_week.py
 #, python-brace-format
 msgid "Plans are due {time}."
+msgstr ""
+
+#: web/report_news.py
+msgid "The truck left empty."
+msgstr ""
+
+#: web/report_news.py
+#, python-brace-format, python-format
+msgid "The truck left {percent}% full."
+msgstr ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "{worker}'s machine broke down for {count} hour."
+msgid_plural "{worker}'s machine broke down for {count} hours."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "The repair cost {cost}."
+msgstr ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "The repair cost {cost} and about {units} {product}."
+msgstr ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid ""
+"{worker} lost {count} hour changing {machine} over to {product}, then "
+"made {units}."
+msgid_plural ""
+"{worker} lost {count} hours changing {machine} over to {product}, then "
+"made {units}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "parts machine {number}"
+msgstr ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "assembly machine {number}"
+msgstr ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "{worker} ran out of raw materials, and lost {count} hour of work."
+msgid_plural "{worker} ran out of raw materials, and lost {count} hours of work."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "{worker} ran out of {part}, and lost {count} hour of work."
+msgid_plural "{worker} ran out of {part}, and lost {count} hours of work."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid ""
+"{workers} ran out of raw materials, and lost {count} hour of work between"
+" them."
+msgid_plural ""
+"{workers} ran out of raw materials, and lost {count} hours of work "
+"between them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "{workers} ran out of {part}, and lost {count} hour of work between them."
+msgid_plural "{workers} ran out of {part}, and lost {count} hours of work between them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "{count} {product} missed the truck."
+msgid_plural "{count} {product} missed the truck."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_news.py
+#, python-brace-format
+msgid "The fine was {fine}."
+msgstr ""
+
+#: web/report_news.py
+msgid "What's missing is owed on the next truck."
+msgstr ""
+
+#: web/report_news.py
+msgid "There is no next truck."
+msgstr ""
+
+#: web/report_view.py
+msgid "Wages"
+msgstr ""
+
+#: web/report_view.py
+msgid "Changing over"
+msgstr ""
+
+#: web/report_view.py
+msgid "Repairs"
+msgstr ""
+
+#: web/report_view.py
+msgid "Raw material used"
+msgstr ""
+
+#: web/report_view.py
+msgid "Bought parts used"
+msgstr ""
+
+#: web/report_view.py
+msgid "Machine time"
+msgstr ""
+
+#: web/report_view.py
+msgid "Storing parts"
+msgstr ""
+
+#: web/report_view.py
+msgid "Storing products"
+msgstr ""
+
+#: web/report_view.py
+msgid "Fines for a short truck"
+msgstr ""
+
+#: web/report_view.py
+msgid "Quality checks"
+msgstr ""
+
+#: web/report_view.py
+msgid "Machine upkeep"
+msgstr ""
+
+#: web/report_view.py web/templates/look/teacher/week.html
+msgid "Training"
+msgstr ""
+
+#: web/report_view.py
+msgid "Hiring"
+msgstr ""
+
+#: web/report_view.py
+msgid "Layoffs and firing"
+msgstr ""
+
+#: web/report_view.py
+msgid "Storing raw material"
+msgstr ""
+
+#: web/report_view.py
+msgid "Placing orders"
+msgstr ""
+
+#: web/report_view.py
+msgid "Fixed cost"
+msgstr ""
+
+#: web/report_view.py web/templates/look/rulebook.html
+msgid "Raw material"
+msgstr ""
+
+#: web/report_view.py
+msgid "Raw material, rush"
+msgstr ""
+
+#: web/report_view.py
+msgid "Bought X'"
+msgstr ""
+
+#: web/report_view.py
+msgid "Bought Y'"
+msgstr ""
+
+#: web/report_view.py
+msgid "Bought Z'"
+msgstr ""
+
+#: web/report_view.py
+msgid "Parts department"
+msgstr ""
+
+#: web/report_view.py
+msgid "Assembly department"
+msgstr ""
+
+#: web/report_view.py
+msgid "First week done."
+msgstr ""
+
+#: web/report_view.py
+msgid "Nothing was finished."
+msgstr ""
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You made {count} finished product."
+msgid_plural "You made {count} finished products."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You expected {units}."
+msgstr ""
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You made {count} finished product and expected {expected}."
+msgid_plural "You made {count} finished products and expected {expected}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/report_view.py
+msgid "Every company starts from the same week 1."
+msgstr ""
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You finished {place}, at {efficiency}%."
+msgstr ""
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You are still {place}."
+msgstr ""
+
+#: web/report_view.py
+#, python-brace-format
+msgid "You moved from {before} to {now}."
+msgstr ""
+
+#: web/report_view.py
+msgid "Standard cost"
+msgstr ""
+
+#: web/report_view.py
+msgid "Actual cost"
+msgstr ""
+
+#: web/report_view.py web/templates/classic/standings.html
+#: web/templates/look/plant/standings.html web/templates/look/rulebook.html
+#: web/templates/look/teacher/results.html
+#: web/templates/look/teacher/standings.html
+msgid "Efficiency"
+msgstr ""
+
+#: web/report_view.py
+msgid "Variance per unit"
+msgstr ""
+
+#: web/report_view.py
+msgid "On-time delivery"
+msgstr ""
+
+#: web/report_view.py
+msgid "No truck"
+msgstr ""
+
+#: web/report_view.py
+msgid "By product"
+msgstr ""
+
+#: web/report_view.py
+msgid "Whole plant"
+msgstr ""
+
+#: web/report_view.py web/templates/look/plant/report.html
+msgid "Total"
+msgstr ""
+
+#: web/results_file.py
+#, python-brace-format
+msgid "Efficiency after week {week} (%)"
+msgstr ""
+
+#: web/results_file.py
+msgid "Name"
+msgstr ""
+
+#: web/results_file.py web/templates/classic/standings.html
+#: web/templates/look/plant/by_week.html
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/results.html
+#: web/templates/look/teacher/standings.html
+#: web/templates/look/teacher/students.html
+#: web/templates/look/teacher/week.html
+msgid "Company"
+msgstr ""
+
+#: web/results_file.py web/templates/classic/standings.html
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/results.html
+#: web/templates/look/teacher/standings.html
+msgid "Place"
+msgstr ""
+
+#: web/results_file.py
+msgid "Final efficiency (%)"
+msgstr ""
+
+#: web/results_file.py
+msgid "Total spent ($)"
+msgstr ""
+
+#: web/results_view.py
+msgid "no plan, repeated last week"
+msgstr ""
+
+#: web/results_view.py
+msgid "no plan, stood idle"
+msgstr ""
+
+#: web/results_view.py
+#, python-brace-format, python-format
+msgid "Every truck left at least {percent}% full"
+msgstr ""
+
+#: web/results_view.py
+#, python-brace-format, python-format
+msgid "{count} truck left less than {percent}% full"
+msgid_plural "{count} trucks left less than {percent}% full"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/results_view.py
+#, python-brace-format
+msgid "Week {week} ran by itself on {time}. Check it, then send it."
+msgstr ""
+
+#: web/results_view.py
+msgid ""
+"This is the last week. Check it, then send it. Every student gets their "
+"report and the final standings."
+msgstr ""
+
+#: web/results_view.py
+msgid "Only you can see this. Check it, then send every student their own report."
+msgstr ""
+
+#: web/routes/floor.py
+msgid "Say which week this plan is for."
+msgstr ""
+
+#: web/routes/floor.py
+msgid "Nothing was saved. Open this page again, then try once more."
+msgstr ""
+
+#: web/routes/front.py
+msgid "two trucks"
+msgstr ""
+
+#: web/routes/front.py
+msgid "three trucks"
+msgstr ""
+
+#: web/routes/front.py
+msgid "four trucks"
+msgstr ""
+
+#: web/routes/front.py
+msgid "five trucks"
+msgstr ""
+
+#: web/routes/front.py
+msgid "six trucks"
+msgstr ""
+
+#: web/routes/front.py
+msgid "Trains one worker at a time."
+msgstr ""
+
+#: web/routes/front.py
+msgid "Trains two workers at a time."
+msgstr ""
+
+#: web/routes/front.py
+#, python-brace-format
+msgid "{length} (usual)"
+msgstr ""
+
+#: web/routes/front.py
+msgid "a full course"
+msgstr ""
+
+#: web/routes/front.py
+#, python-brace-format
+msgid "{count} truck"
+msgid_plural "{count} trucks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/routes/front.py web/templates/look/rulebook.html
+#: web/templates/look/teacher/winners.html
+#, python-brace-format
+msgid "{count} week"
+msgid_plural "{count} weeks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/routes/front.py
+#, python-brace-format
+msgid "Runs a machine {count} hour a week at most."
+msgid_plural "Runs a machine {count} hours a week at most."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/routes/front.py
+msgid "Trains the whole crew at a time."
 msgstr ""
 
 #: web/routes/rules.py
@@ -86,6 +1483,261 @@ msgstr ""
 msgid "Each student sees only their own place"
 msgstr ""
 
+#: web/routes/rules.py
+msgid "Ask me"
+msgstr ""
+
+#: web/routes/rules.py web/templates/look/teacher/racks.html
+msgid "Repeat last week's plan"
+msgstr ""
+
+#: web/routes/rules.py web/templates/look/teacher/racks.html
+msgid "Leave the plant idle"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "When I press run"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "By itself at the due time"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Show forecasts, based on students' own estimates"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Hide forecasts, as in 1996"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Students work it out"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Worked out for them after each week"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Their choice"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Floor only"
+msgstr ""
+
+#: web/routes/rules.py
+msgid "Classic only"
+msgstr ""
+
+#: web/routes/week_one.py
+msgid "Practice plant"
+msgstr ""
+
+#: web/routes/week_one.py
+msgid "There's no such place."
+msgstr ""
+
+#: web/routes/week_one.py
+msgid "Practice"
+msgstr ""
+
+#: web/student_head.py web/student_hud.py
+msgid "Single player"
+msgstr ""
+
+#: web/student_head.py
+#, python-brace-format
+msgid "{player}, finished after {count} week"
+msgid_plural "{player}, finished after {count} weeks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/student_head.py web/templates/look/plant/layout.html
+msgid "Reports"
+msgstr ""
+
+#: web/student_head.py web/templates/classic/standings.html
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "Final standings"
+msgstr ""
+
+#: web/student_head.py web/student_hud.py web/templates/classic/plan.html
+#: web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Week {week} plan"
+msgstr ""
+
+#: web/student_head.py web/templates/classic/report.html
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Week {week} report"
+msgstr ""
+
+#: web/student_head.py web/templates/classic/standings.html
+#: web/templates/look/plant/layout.html web/templates/look/plant/standings.html
+#: web/templates/look/teacher/layout.html
+#: web/templates/look/teacher/standings.html
+msgid "Standings"
+msgstr ""
+
+#: web/student_head.py
+#, python-brace-format
+msgid "{player}, week {week} of {weeks}"
+msgstr ""
+
+#: web/student_head.py
+#, python-brace-format
+msgid "{player}, week {week} of {weeks}, the truck leaves this week"
+msgstr ""
+
+#: web/student_head.py
+#, python-brace-format
+msgid "{player}, week {week} of {weeks}, the truck leaves in {count} week"
+msgid_plural "{player}, week {week} of {weeks}, the truck leaves in {count} weeks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/student_hud.py
+#, python-brace-format
+msgid "{sent} of {companies} sent"
+msgstr ""
+
+#: web/student_hud.py
+msgid "Your plan is in"
+msgstr ""
+
+#: web/student_hud.py
+msgid "Plans locked"
+msgstr ""
+
+#: web/student_hud.py
+msgid "Being run"
+msgstr ""
+
+#: web/student_hud.py
+msgid "Not sent yet"
+msgstr ""
+
+#: web/student_hud.py
+msgid "Plans were due"
+msgstr ""
+
+#: web/student_hud.py
+msgid "Plans due"
+msgstr ""
+
+#: web/student_week.py
+#, python-brace-format
+msgid ""
+"You didn't send a plan for week {week}. Your teacher ran the week without"
+" one, and chose to repeat the week before: the same workers, jobs, hours,"
+" training and budgets, and no new orders."
+msgstr ""
+
+#: web/student_week.py
+#, python-brace-format
+msgid ""
+"You didn't send a plan for week {week}. Your teacher ran the week without"
+" one, and chose to leave your plant idle: nobody worked and nothing was "
+"ordered."
+msgstr ""
+
+#: web/student_week.py
+#, python-brace-format
+msgid ""
+"Plans were due {time}. A late plan still counts until your teacher runs "
+"the week."
+msgstr ""
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Week {week} is over."
+msgstr ""
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Week {week} is being run, so this plan can't be changed or sent now."
+msgstr ""
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Your week {week} plan has been sent from another window."
+msgstr ""
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Your teacher ran week {weeks} without a plan from you."
+msgid_plural "Your teacher ran weeks {weeks} without a plan from you."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/student_week.py
+#, python-brace-format
+msgid "Your teacher also ran week {weeks} without a plan from you."
+msgid_plural "Your teacher also ran weeks {weeks} without a plan from you."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Hasn't opened week {week}"
+msgstr ""
+
+#: web/week_view.py
+msgid "Opened, no plan started"
+msgstr ""
+
+#: web/week_view.py
+msgid "Plan started, not sent"
+msgstr ""
+
+#: web/week_view.py
+msgid "No company name yet"
+msgstr ""
+
+#: web/week_view.py
+msgid "Truck will leave far short"
+msgstr ""
+
+#: web/week_view.py
+msgctxt "heads-up"
+msgid "None"
+msgstr ""
+
+#: web/week_view.py
+msgid "No set due time"
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Plans were due {time}"
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Plans due {time}"
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid ""
+"Week {week} should have run by itself on {time}, but something went "
+"wrong. No company has moved on, and every plan is still here. Run it "
+"yourself to try again."
+msgstr ""
+
+#: web/week_view.py
+msgid "Everyone is in."
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Week {week} is open. No plans yet."
+msgstr ""
+
 #: web/week_view.py
 #, python-brace-format
 msgid "{student} isn't in yet."
@@ -98,8 +1750,227 @@ msgid_plural "{count} students aren't in yet."
 msgstr[0] ""
 msgstr[1] ""
 
+#: web/week_view.py
+msgid "Plans were missing at the due time, so the week waits for you."
+msgstr ""
+
+#: web/week_view.py
+msgid "Running now would skip a week of their decisions."
+msgstr ""
+
+#: web/week_view.py
+msgid "The due time has passed, so their plants will repeat last week's plan."
+msgstr ""
+
+#: web/week_view.py
+msgid "The due time has passed, so their plants will stand idle."
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Week {week} runs by itself {time}, or run it now."
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "Safe to run week {week}."
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "{student} hasn't sent a plan"
+msgstr ""
+
+#: web/week_view.py
+#, python-brace-format
+msgid "{count} student hasn't sent a plan"
+msgid_plural "{count} students haven't sent a plan"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/when.py
+#, python-brace-format
+msgid "{weekday}, {time}"
+msgstr ""
+
+#: web/when.py
+#, python-brace-format
+msgid "{weekday} {time}"
+msgstr ""
+
+#: web/when.py
+#, python-brace-format
+msgid "{weekday} at {time}"
+msgstr ""
+
+#: web/when.py
+#, python-brace-format
+msgid "{weekday}, {month} {day} at {time}"
+msgstr ""
+
+#: web/when.py
+msgid "Today"
+msgstr ""
+
+#: web/when.py
+msgid "Yesterday"
+msgstr ""
+
+#: web/when.py
+#, python-brace-format
+msgid "{month} {day}, {year}"
+msgstr ""
+
+#: web/when.py
+#, python-brace-format
+msgid "{time} UTC"
+msgstr ""
+
+#: web/wording.py
+msgctxt "place"
+msgid "1st"
+msgstr ""
+
+#: web/wording.py
+#, python-brace-format
+msgctxt "place"
+msgid "{number}st"
+msgstr ""
+
+#: web/wording.py
+#, python-brace-format
+msgctxt "place"
+msgid "{number}nd"
+msgstr ""
+
+#: web/wording.py
+#, python-brace-format
+msgctxt "place"
+msgid "{number}rd"
+msgstr ""
+
+#: web/wording.py
+#, python-brace-format
+msgctxt "place"
+msgid "{number}th"
+msgstr ""
+
+#: web/wording.py
+#, python-brace-format
+msgid "{items}, {next}"
+msgstr ""
+
+#: web/wording.py
+#, python-brace-format
+msgid "{first}. {next}"
+msgstr ""
+
+#: web/templates/classic/layout.html web/templates/look/plant/layout.html
+msgid "How the plant looks"
+msgstr ""
+
+#: web/templates/classic/layout.html web/templates/look/plant/layout.html
+msgid "Floor"
+msgstr ""
+
+#: web/templates/classic/layout.html web/templates/look/plant/layout.html
+msgid "Classic"
+msgstr ""
+
+#: web/templates/classic/layout.html web/templates/look/plant/layout.html
+#: web/templates/look/teacher/layout.html
+msgid "Pages"
+msgstr ""
+
+#: web/templates/classic/layout.html web/templates/look/plant/floor.html
+msgid "Rules of the game (opens in a new tab)"
+msgstr ""
+
+#: web/templates/classic/parts.html
+msgid "Your teacher can run the week now."
+msgstr ""
+
+#: web/templates/classic/parts.html
+#, python-brace-format
+msgid "{count} company is in. Your teacher can run the week now."
+msgid_plural "All {count} companies are in. Your teacher can run the week now."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/classic/parts.html
+#, python-brace-format
+msgid ""
+"{sent} of {count} company is in. Your teacher runs the week once everyone"
+" is ready."
+msgid_plural ""
+"{sent} of {count} companies are in. Your teacher runs the week once "
+"everyone is ready."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/classic/parts.html
+msgid "Keep this page's link."
+msgstr ""
+
+#: web/templates/classic/parts.html
+msgid ""
+"It's the only way back to your game, so bookmark it or save it somewhere "
+"safe."
+msgstr ""
+
+#: web/templates/classic/parts.html
+msgid "It opens your plant and nobody else's. If you lose it, ask your teacher."
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/report.html
+msgid "Machine"
+msgstr ""
+
+#: web/templates/classic/plan.html
+msgid "Operator"
+msgstr ""
+
+#: web/templates/classic/plan.html
+#, python-brace-format
+msgid "Work/{may_break}Train"
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/teacher/week.html
+msgid "Hours"
+msgstr ""
+
+#: web/templates/classic/plan.html
+msgctxt "a worker's week"
+msgid "Work"
+msgstr ""
+
+#: web/templates/classic/plan.html
+msgctxt "a worker's week"
+msgid "Train"
+msgstr ""
+
+#: web/templates/classic/plan.html
+#, python-brace-format
+msgid "{box}: {mistake}."
+msgstr ""
+
 #: web/templates/classic/plan.html web/templates/look/plant/floor.html
 msgid "See the newer plan"
+msgstr ""
+
+#: web/templates/classic/plan.html
+#, python-brace-format
+msgid "Your week {week} plan wasn't saved or sent."
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Week {week} wasn't run."
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Your week {week} plan wasn't sent."
 msgstr ""
 
 #: web/templates/classic/plan.html web/templates/look/plant/floor.html
@@ -109,9 +1980,244 @@ msgid_plural "{count} boxes need a change. Each is marked below."
 msgstr[0] ""
 msgstr[1] ""
 
+#: web/templates/classic/plan.html
+msgid ""
+"The factory view needs JavaScript, so this is the Classic page. "
+"Everything can be done here."
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+msgid "This is the plan you started."
+msgstr ""
+
+#: web/templates/classic/plan.html
+msgid "It wasn't sent."
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "You started a week {week} plan and didn't send it."
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+msgid "Start from that plan"
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "You didn't send a week {week} plan. Your teacher ran the week without it."
+msgstr ""
+
+#: web/templates/classic/plan.html
+#, python-brace-format
+msgid "{company}, decisions for week {week}"
+msgstr ""
+
+#: web/templates/classic/plan.html
+#, python-brace-format
+msgid "{mistake}."
+msgstr ""
+
+#: web/templates/classic/plan.html
+msgid "Part Department"
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/rulebook.html
+msgid "Part"
+msgstr ""
+
+#: web/templates/classic/plan.html
+msgid "Assembly Department"
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/report.html
+#: web/templates/look/rulebook.html
+msgid "Product"
+msgstr ""
+
+#: web/templates/classic/plan.html
+msgid "Save for later"
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Run week {week}"
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Send week {week} plan"
+msgstr ""
+
+#: web/templates/classic/plan.html web/templates/look/plant/floor.html
+#: web/templates/look/teacher/rules.html
+msgid "Saved."
+msgstr ""
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "No report"
+msgstr ""
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "There's no report for that week."
+msgstr ""
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "Back to your plant"
+msgstr ""
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "Look back at week"
+msgstr ""
+
+#: web/templates/classic/report.html web/templates/look/plant/report.html
+msgid "Pick a week"
+msgstr ""
+
+#: web/templates/classic/report.html
+msgid "Show"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/teacher/parts.html
+#, python-brace-format
+msgid "up {places}"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/teacher/parts.html
+#, python-brace-format
+msgid "down {places}"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+#, python-brace-format
+msgid "After week {week}"
+msgstr ""
+
 #: web/templates/classic/standings.html web/templates/look/plant/standings.html
 #, python-brace-format
 msgid "You are in place {place} of {companies}."
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "Since last week"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#, python-brace-format
+msgid "{company} (you)"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+#, python-brace-format
+msgid "Show all {count} company"
+msgid_plural "Show all {count} companies"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+msgid "Show only the top and the companies near you"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/plant/game.html web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "Efficiency by week"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "The shaded band runs from the lowest to the highest in the class."
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "Show these numbers in a table"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/plant/game.html web/templates/look/plant/report.html
+#: web/templates/look/plant/watch.html web/templates/look/teacher/parts.html
+#: web/templates/look/teacher/standings.html
+#, python-brace-format
+msgid "Week {week}"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "Middle of class"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "Lowest"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/by_week.html
+#: web/templates/look/teacher/standings.html
+msgid "Highest"
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/standings.html
+msgid ""
+"Efficiency is what your output should have cost, divided by what it did "
+"cost, since week 1."
+msgstr ""
+
+#: web/templates/classic/standings.html web/templates/look/plant/game.html
+msgid "Play again"
+msgstr ""
+
+#: web/templates/classic/status.html
+#, python-brace-format
+msgid "In, {time}"
+msgstr ""
+
+#: web/templates/classic/status.html web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "Week {week} is being run."
+msgstr ""
+
+#: web/templates/classic/status.html web/templates/look/plant/floor.html
+msgid "Plans are locked. Results arrive when your teacher sends them."
+msgstr ""
+
+#: web/templates/classic/status.html
+#, python-brace-format
+msgid "You didn't send a week {week} plan."
+msgstr ""
+
+#: web/templates/classic/status.html
+msgid ""
+"The week is being run without it. Results arrive when your teacher sends "
+"them."
+msgstr ""
+
+#: web/templates/classic/status.html
+#, python-brace-format
+msgid "Your week {week} plan is in."
+msgstr ""
+
+#: web/templates/classic/status.html
+msgid "Take it back and edit"
+msgstr ""
+
+#: web/templates/classic/status.html
+#, python-brace-format
+msgid "You haven't sent your week {week} plan yet."
+msgstr ""
+
+#: web/templates/classic/status.html
+msgid "Changes save as you go."
+msgstr ""
+
+#: web/templates/classic/status.html
+msgid "Nobody else can see this page except your teacher."
+msgstr ""
+
+#: web/templates/look/fields.html
+msgid "One name on each line, names only."
 msgstr ""
 
 #: web/templates/look/fields.html web/templates/look/languages.html
@@ -121,6 +2227,49 @@ msgstr ""
 
 #: web/templates/look/fields.html web/templates/look/teacher/rules.html
 msgid "Students start in this language, and each can pick their own."
+msgstr ""
+
+#: web/templates/look/fields.html
+msgid "How long"
+msgstr ""
+
+#: web/templates/look/front.html
+msgid "Run a factory"
+msgstr ""
+
+#: web/templates/look/front.html
+msgid ""
+"Plan the work week by week, and see how your company does against the "
+"others."
+msgstr ""
+
+#: web/templates/look/front.html
+msgid "Start a game"
+msgstr ""
+
+#: web/templates/look/front.html web/templates/look/new_class.html
+msgid "Start a class"
+msgstr ""
+
+#: web/templates/look/front.html
+msgid "For teachers. Every student runs their own plant."
+msgstr ""
+
+#: web/templates/look/front.html web/templates/look/new_solo.html
+#: web/templates/look/plant/week_1.html
+msgid "Play alone"
+msgstr ""
+
+#: web/templates/look/front.html
+msgid "No waiting, up to three computer rivals."
+msgstr ""
+
+#: web/templates/look/front.html
+msgid "Are you a student in a class? Use the link from your teacher."
+msgstr ""
+
+#: web/templates/look/front.html
+msgid "Read the rules"
 msgstr ""
 
 #: web/templates/look/languages.html
@@ -137,8 +2286,1465 @@ msgstr ""
 msgid "Welcome, {student}. You run your own plant in {game}."
 msgstr ""
 
+#: web/templates/look/name_company.html web/templates/look/new_solo.html
+msgid "Company name"
+msgstr ""
+
+#: web/templates/look/name_company.html
+msgid ""
+"You can't change it later. Until you pick one, your class sees your own "
+"name."
+msgstr ""
+
 #: web/templates/look/name_company.html
 msgid "Use this name"
+msgstr ""
+
+#: web/templates/look/new_class.html
+msgid ""
+"Every student gets their own plant and a private link to it. Everyone "
+"starts from the same finished week 1."
+msgstr ""
+
+#: web/templates/look/new_class.html
+msgid "Class name"
+msgstr ""
+
+#: web/templates/look/new_class.html web/templates/look/teacher/layout.html
+#: web/templates/look/teacher/students.html
+msgid "Students"
+msgstr ""
+
+#: web/templates/look/new_class.html
+msgid "Start the class"
+msgstr ""
+
+#: web/templates/look/new_solo.html
+msgid "New single-player game"
+msgstr ""
+
+#: web/templates/look/new_solo.html
+msgid ""
+"There's no teacher to wait for. Send your plan, and the week's results "
+"come straight back."
+msgstr ""
+
+#: web/templates/look/new_solo.html
+msgid "Play against"
+msgstr ""
+
+#: web/templates/look/new_solo.html
+msgid "Start the game"
+msgstr ""
+
+#: web/templates/look/no_such_link.html
+msgid "This link doesn't work"
+msgstr ""
+
+#: web/templates/look/no_such_link.html
+msgid "Check that you have all of it. If you do, ask your teacher for a new one."
+msgstr ""
+
+#: web/templates/look/no_such_link.html web/templates/look/server_problem.html
+#: web/templates/look/too_much.html
+msgid "Go to the front page"
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "You didn't send a week {week} plan. The week is being run without it."
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "Factory"
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "Details"
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "on hand"
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "this plan adds"
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+#, python-brace-format
+msgid "In {time}"
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "Take it back"
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "This is practice."
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "It stays in this browser tab, and closing the tab starts it over."
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "Kept in this browser tab."
+msgstr ""
+
+#: web/templates/look/plant/floor.html
+msgid "This is practice, so the file isn't kept."
+msgstr ""
+
+#: web/templates/look/plant/game.html web/templates/look/plant/layout.html
+msgid "How it went"
+msgstr ""
+
+#: web/templates/look/plant/game.html
+msgid "Your trucks"
+msgstr ""
+
+#: web/templates/look/plant/game.html
+#, python-brace-format
+msgid "{percent}%{hide} full{show}"
+msgstr ""
+
+#: web/templates/look/plant/game.html web/templates/look/teacher/standings.html
+msgid "Look back at any week"
+msgstr ""
+
+#: web/templates/look/plant/layout.html
+msgid "Plan"
+msgstr ""
+
+#: web/templates/look/plant/layout.html
+msgid "Report"
+msgstr ""
+
+#: web/templates/look/plant/offer.html
+msgid "Your plant is ready"
+msgstr ""
+
+#: web/templates/look/plant/offer.html
+#, python-brace-format
+msgid ""
+"Welcome to {company}. Every game starts after the same first week. Lou, "
+"the foreman, can show you around while the two of you set that week up. "
+"It takes about five minutes, and your game starts from the same place "
+"either way."
+msgstr ""
+
+#: web/templates/look/plant/offer.html
+msgid ""
+"Lou's tour needs JavaScript, and it's off in this browser. You can still "
+"go to week 2."
+msgstr ""
+
+#: web/templates/look/plant/offer.html
+msgid "Show me around"
+msgstr ""
+
+#: web/templates/look/plant/offer.html
+msgid "Go to week 2"
+msgstr ""
+
+#: web/templates/look/plant/report.html web/templates/look/rulebook.html
+msgid "Cost"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "{company}, week {week}"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Plan week {week}"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Watch week {week} again"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "How the week went"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Measure"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Since week 1"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Production"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Click a worker to open their file"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Worker"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Makes"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Sched. hours"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Hours worked"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgctxt "pieces"
+msgid "Good"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Rejects"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "You expected"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Stock"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "What"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Came in"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Made"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Used"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Shipped"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgctxt "in stock"
+msgid "Left"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "of {ordered}"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Costs"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Costs shown"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Costs for week {week}"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Costs since week 1"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+#, python-brace-format
+msgid "Next truck, week {week}"
+msgstr ""
+
+#: web/templates/look/plant/report.html web/templates/look/rulebook.html
+msgid "Order"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Estimated order"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Owed"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "In stock now"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "In stock"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "On order"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Arrives"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Amount"
+msgstr ""
+
+#: web/templates/look/plant/report.html
+msgid "Nothing is on its way."
+msgstr ""
+
+#: web/templates/look/plant/report.html web/templates/look/plant/watch.html
+msgid "What happened"
+msgstr ""
+
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "The further along the road, the better the efficiency"
+msgstr ""
+
+#: web/templates/look/plant/standings.html
+#: web/templates/look/teacher/standings.html
+msgid "Position on the road"
+msgstr ""
+
+#: web/templates/look/plant/standings.html
+#, python-brace-format
+msgid "{count} more company"
+msgid_plural "{count} more companies"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/plant/watch.html web/templates/look/plant/week_1.html
+msgid "Skip to week 2"
+msgstr ""
+
+#: web/templates/look/plant/watch.html
+#, python-brace-format
+msgid "Factory in week {week}"
+msgstr ""
+
+#: web/templates/look/plant/watch.html
+#, python-brace-format
+msgid "Week {week}, day by day"
+msgstr ""
+
+#: web/templates/look/plant/watch.html
+msgid "Skip to the report"
+msgstr ""
+
+#: web/templates/look/plant/week_1.html
+msgid "Back to the rules"
+msgstr ""
+
+#: web/templates/look/plant/week_1.html
+msgid "Start week 2"
+msgstr ""
+
+#: web/templates/look/plant/week_1.html
+#, python-brace-format
+msgid "{worker}'s pace"
+msgstr ""
+
+#: web/templates/look/plant/week_1.html
+msgid "Check"
+msgstr ""
+
+#: web/templates/look/plant/week_1.html
+msgid "Lou, the foreman"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Rules of the game"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "The week"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Parts and products"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Machines"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Workers"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Orders"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "The truck"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "What everything costs"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "A worker's pace"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"You run a factory that makes three products: X, Y and Z. These are its "
+"rules and its prices."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Play week 1 with a guide"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{link} (needs JavaScript)"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "On this page"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"You plan one week at a time: your budgets, your orders, and who works on "
+"which machine. Then the week is run and you get a report. Week 1 has been"
+" played for you, so your first plan is for week 2."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"{bold}In a class,{plain} you send your plan, and you can take it back "
+"until the week is run. Your teacher runs the week for everyone and sends "
+"the results back. If you don't send a plan, your plant either repeats the"
+" week before with no new orders or stands idle. Your teacher chooses "
+"which."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"{bold}Alone,{plain} the week runs when you press the button, and its "
+"report opens at once."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"The plan sheet only points out a box it can't use. Leaving a worker off "
+"the plan, or naming one who won't show up, gets no warning."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"The part department makes parts from raw material. The assembly "
+"department makes products from parts. The standard rate is how many a "
+"worker of standard pace makes in an hour."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Standard rate"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} unit"
+msgid_plural "{count} units"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{rate} an hour"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Made from"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format, python-format
+msgid ""
+"Assembly can use the parts in stock, the parts that arrive that week, and"
+" {percent}% of the good parts made that week."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Some of what each machine makes is rejected. Rejects use up material too."
+" A higher quality budget lowers the share that is rejected, up to a "
+"point."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"When raw material or a part runs short, every machine that needs it loses"
+" the same share of its hours."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "There is {count} machine for parts and {assembly} for assembly."
+msgid_plural "There are {count} machines for parts and {assembly} for assembly."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Each one gets a worker, something to make, and its hours for the week: "
+"{least} to {most}, or 0 to leave it off."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Set-up."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"A machine that changes to another product, or to another part, loses some"
+" of its hours first."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"The change takes {count} hour for X or X', {y} for Y or Y' and {z} for Z "
+"or Z'."
+msgid_plural ""
+"The change takes {count} hours for X or X', {y} for Y or Y' and {z} for Z"
+" or Z'."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+msgid "Breakdowns."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format, python-format
+msgid ""
+"A machine can break down. It then loses {percent}% of its scheduled hours"
+" that week, and the repair costs money. How the maintenance budget worked"
+" in the original isn't known."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Productive hours"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"{productive_hours} on the report are the hours a machine really ran: its "
+"scheduled hours, less set-up, breakdowns and time lost to missing "
+"material."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Workers go by number, and a number is the same person in every company. "
+"Workers 1 to {last} are with you from the start."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Hiring."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Put a number from {first} to {last} on a machine. That worker is hired "
+"and works that same week."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Training."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"A worker in training still works that week. Training raises their pace "
+"from the next week on, up to a point."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Time off."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"A worker who isn't on any machine, or whose machine has 0 hours, is off "
+"that week."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"After {count} week off in a row they leave for good and can't be hired "
+"again."
+msgid_plural ""
+"After {count} weeks off in a row they leave for good and can't be hired "
+"again."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+msgid "No-shows."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"A machine stands empty if its worker has left or doesn't exist. If a "
+"worker is on two machines, both stand empty and the worker is off that "
+"week."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Arrives after"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Raw material, regular"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Raw material, expedited"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Finished parts"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"An order is ready to use at the start of the week it arrives. A regular "
+"order for raw material placed in week 5 can be used in week {week}."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"The truck leaves every {count} week, at the end of weeks {first}, "
+"{second}, {third} and so on."
+msgid_plural ""
+"The truck leaves every {count} weeks, at the end of weeks {first}, "
+"{second}, {third} and so on."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"It takes what customers ordered, as far as you have it, and that includes"
+" products made that same week."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"What you can't deliver is late. You pay for each late product, and it's "
+"added to the next truck's order. A product that misses that truck too is "
+"paid for again."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Until the truck leaves, the report gives an estimate of the order. It's "
+"worked out again every week, and it usually gets closer as the truck gets"
+" nearer. The real order is on the report for the week the truck leaves. "
+"Every company in a game gets the same orders and the same estimates."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Cost of each"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Bought part (X', Y', Z'), when used"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Part in stock at the end of a week"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Product in stock at the end of a week"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Late product"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgctxt "what a cost is for"
+msgid "For"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Work, each hour"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "Work above {count} hour a week, each hour"
+msgid_plural "Work above {count} hours a week, each hour"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{price}, or {count} time as much"
+msgid_plural "{price}, or {count} times as much"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+msgid "A machine, each hour"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "Assembly machine {number}, each hour"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Set-up, each hour"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "A repair"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Raw material used, each unit"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Raw material in stock at the end of a week, each unit"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "An order for raw material, regular or expedited"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "An order for finished parts, each kind"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Hiring a worker"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "A week of training, each worker"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "A worker off for the week"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "A worker who leaves for good, instead of that week off"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Fixed costs, each week"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "Quality and maintenance"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid "What you budget"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Work and machines are paid by the scheduled hour, even when a machine "
+"loses some of those hours. Set-up comes on top."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Efficiency is what your output should have cost, divided by what it did "
+"cost."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Efficiency = standard cost of the good products you made ÷ everything you"
+" spent"
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"The standard cost is a fixed amount for each good product: {x} for X, {y}"
+" for Y and {z} for Z. It counts in the week the product is made."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"The report gives the figure for the week and the figure since week 1. The"
+" standings use the one since week 1: all the standard cost so far, "
+"divided by all the spending so far."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+msgid ""
+"Workers differ in pace. A worker's real pace isn't shown anywhere, "
+"because finding it out is part of the game. It can be worked out from a "
+"report."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Here is an example. The worker and the report are made up. Say the report"
+" shows worker 50 on part Y', with {hours}, a production of {made} and "
+"{rejects}."
+msgstr ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} productive hour"
+msgid_plural "{count} productive hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "{count} reject"
+msgid_plural "{count} rejects"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid ""
+"Production counts only the good parts, so add the rejects: {made} + "
+"{rejected} = {count} part."
+msgid_plural ""
+"Production counts only the good parts, so add the rejects: {made} + "
+"{rejected} = {count} parts."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format
+msgid "Divide by the productive hours: {total} ÷ {hours} = {count} part an hour."
+msgid_plural "Divide by the productive hours: {total} ÷ {hours} = {count} parts an hour."
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/rulebook.html
+#, python-brace-format, python-format
+msgid ""
+"Divide by the standard rate for Y': {rate} ÷ {standard} = {percent}% of "
+"standard pace."
+msgstr ""
+
+#: web/templates/look/server_problem.html
+msgid "Something went wrong"
+msgstr ""
+
+#: web/templates/look/server_problem.html
+msgid ""
+"The site couldn't do that. Go back and try again. If it keeps happening, "
+"tell whoever runs this site."
+msgstr ""
+
+#: web/templates/look/teacher/before_winners.html
+msgid "Show the winners?"
+msgstr ""
+
+#: web/templates/look/teacher/before_winners.html
+msgid ""
+"Your class rule is that students see only their own place. The next page "
+"shows everyone who can see this screen which companies came first, second"
+" and third, with their efficiency. It doesn't show students' names."
+msgstr ""
+
+#: web/templates/look/teacher/before_winners.html
+msgid "Show the winners"
+msgstr ""
+
+#: web/templates/look/teacher/before_winners.html
+msgid "Go back"
+msgstr ""
+
+#: web/templates/look/teacher/layout.html
+msgid "Teacher's page"
+msgstr ""
+
+#: web/templates/look/teacher/layout.html
+msgid "This week"
+msgstr ""
+
+#: web/templates/look/teacher/layout.html web/templates/look/teacher/rules.html
+msgid "Class rules"
+msgstr ""
+
+#: web/templates/look/teacher/parts.html
+msgid "Look back at a week"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgctxt "plans"
+msgid "In"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "Not in yet"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "The reminder is copied. Paste it in a message to everyone in this rack."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Remind {count}"
+msgid_plural "Remind all {count}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "See plan from {student}"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "See plan"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "Remind"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Remind {student}"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "The reminder for {student} is copied. Paste it in a message to them."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "Pick a card to see more about a student."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{company}, in {time}"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format, python-format
+msgid "Truck forecast {percent}% full."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{hours}, {in_training}."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{count} hour"
+msgid_plural "{count} hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{count} in training"
+msgid_plural "{count} in training"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/teacher/racks.html
+msgid "nobody in training"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{heads_up}."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "Copy a reminder"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "The list changed while you were deciding. Here is the new one."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "and {number} more"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "If you run week {week} now, what should {company} do?"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "If you run week {week} now, what should their plants do?"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Same jobs, hours and budgets as week {week}. No new orders."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "Leave the plants idle"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "Nobody works. Fixed costs and truck fines still count."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Wait for {student}"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+msgid "Wait for them"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "Run week {week} anyway"
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "{student} will see which one you picked in the week {week} report."
+msgstr ""
+
+#: web/templates/look/teacher/racks.html
+#, python-brace-format
+msgid "They will see which one you picked in the week {week} report."
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "Running week {week}"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Plans are locked"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Done"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Every company faces the same orders."
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "Week {week} results"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "Week {week} is ready to send"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Undo this run"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Send the last results"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Send results to students"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "Results of week {week}"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Truck"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Spent"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Worth raising in class"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+#, python-brace-format
+msgid "{student}, {company}"
+msgstr ""
+
+#: web/templates/look/teacher/results.html
+msgid "Everyone"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "Save"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "The game is over, so its rules can't be changed."
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "These change how the class plays. The simulation stays the same."
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "Who sees the standings"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "When plans are due"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "No set time"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "Every week"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "Day"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "Time"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "Time zone"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+#, python-brace-format
+msgid "Next: {time}."
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "You run each week when you're ready."
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "When a plan is missing at the due time"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "When the week runs"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "Planning help"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "How fast each worker is"
+msgstr ""
+
+#: web/templates/look/teacher/rules.html
+msgid "How students see the plant"
+msgstr ""
+
+#: web/templates/look/teacher/standings.html
+msgid ""
+"Every link still works. Students can look back at every week, but nothing"
+" can be changed."
+msgstr ""
+
+#: web/templates/look/teacher/standings.html
+msgid "Show the winners on the big screen"
+msgstr ""
+
+#: web/templates/look/teacher/standings.html
+msgid "Download results"
+msgstr ""
+
+#: web/templates/look/teacher/standings.html
+msgid "Start a new class"
+msgstr ""
+
+#: web/templates/look/teacher/standings.html
+msgid "Last truck"
+msgstr ""
+
+#: web/templates/look/teacher/standings.html
+#, python-brace-format, python-format
+msgid "{percent}% full"
+msgstr ""
+
+#: web/templates/look/teacher/standings.html
+msgid "Pick a company above to highlight it"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Save this page's link"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid ""
+"It's the only way back to this page, so bookmark it or keep it somewhere "
+"safe. If you lose it, whoever runs this site can look it up."
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "The link to this page is copied."
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Copy link"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid "{count} in the class"
+msgid_plural "{count} in the class"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/teacher/students.html
+msgid ""
+"Each student gets a private link to their own plant. Nobody else in the "
+"class can open it."
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Copy all links"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Every name and link"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Student"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Private link"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Last visit"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Change"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "No company name"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "They pick a name on first visit"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "This link is new. The old one has stopped working."
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Not yet"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid "The link for {student} is copied."
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid "Copy link for {student}"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid "Replace link for {student}"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Replace link"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Replace this link?"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+#, python-brace-format
+msgid ""
+"{student} gets a new link, and the old link stops working at once. "
+"Nothing else about their plant changes."
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Keep the old link"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Add students"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "You can add students until the class plays its first week together."
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "New students"
+msgstr ""
+
+#: web/templates/look/teacher/students.html
+msgid "Add to the class"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Week {week} is back with the class."
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Every student can see their own report, and week {week} is open."
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "See standings"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Run the week"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Run{new_line}week {week}"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Run it without any plans"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "{sent} of {count} in"
+msgid_plural "{sent} of {count} in"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/teacher/week.html
+msgid "Reminder"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Plans so far"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Weakest truck forecast first."
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Only you can see these"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Truck forecast"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Raw ordered"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Quality"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+msgid "Heads-up"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Show only the weakest {number}"
+msgstr ""
+
+#: web/templates/look/teacher/week.html
+#, python-brace-format
+msgid "Show {count} plan"
+msgid_plural "Show all {count} plans"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/teacher/winners.html
+msgid "Winners"
+msgstr ""
+
+#: web/templates/look/teacher/winners.html
+msgid "Full screen"
+msgstr ""
+
+#: web/templates/look/teacher/winners.html
+msgid "Leave"
+msgstr ""
+
+#: web/templates/look/teacher/winners.html
+#, python-brace-format
+msgid "{count} company"
+msgid_plural "{count} companies"
+msgstr[0] ""
+msgstr[1] ""
+
+#: web/templates/look/too_much.html
+msgid "That was too much"
+msgstr ""
+
+#: web/templates/look/too_much.html
+msgid ""
+"The site couldn't take what was sent, because it was too long. Nothing "
+"was changed. Go back and make it shorter."
 msgstr ""
 
 #: web/static/js/both-views.js

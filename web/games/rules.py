@@ -27,6 +27,7 @@ from web.games.models import (
 from web.games.problems import FieldProblem, GameOver
 from web.games.running import settle
 from web.games.saving import all_or_nothing, claim
+from web.saying import say
 
 JUST_AFTER = timedelta(microseconds=1)
 Rule = TypeVar("Rule", bound=StrEnum)
@@ -67,7 +68,8 @@ def choose_when_run(db: Session, game: Game, choice: str) -> None:
     with all_or_nothing(db):
         if not _change(db, game, is_possible, when_run=when_run):
             raise FieldProblem(
-                "when_run", "First set when plans are due. The week runs at that time."
+                "when_run",
+                say("First set when plans are due. The week runs at that time."),
             )
 
 
@@ -75,13 +77,13 @@ def choose_due_time(
     db: Session, game: Game, weekday: int, at: str, zone: str = USUAL_ZONE
 ) -> None:
     if not 0 <= weekday < DAYS_IN_A_WEEK:
-        raise FieldProblem("due", "Pick a day of the week.")
+        raise FieldProblem("due", say("Pick a day of the week."))
     if zone not in time_zones():
-        raise FieldProblem("due", "Pick a time zone from the list.")
+        raise FieldProblem("due", say("Pick a time zone from the list."))
     try:
         clock_time = read_clock_time(at)
     except ValueError:
-        raise FieldProblem("due", "Enter a time, such as 17:00.") from None
+        raise FieldProblem("due", say("Enter a time, such as 17:00.")) from None
     due_time = clock_time.strftime(CLOCK_TIME)
     settle(db, game)
     is_new = or_(
@@ -118,8 +120,10 @@ def remove_due_time(db: Session, game: Game) -> None:
         if not removed:
             raise FieldProblem(
                 "due",
-                "Weeks run by themselves at the due time. To remove it, first choose"
-                " to run them yourself.",
+                say(
+                    "Weeks run by themselves at the due time. To remove it, first"
+                    " choose to run them yourself."
+                ),
             )
 
 
@@ -145,4 +149,4 @@ def _read(rule: type[Rule], field: str, choice: str) -> Rule:
     try:
         return rule(choice)
     except ValueError:
-        raise FieldProblem(field, "Pick one of the choices.") from None
+        raise FieldProblem(field, say("Pick one of the choices.")) from None

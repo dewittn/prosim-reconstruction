@@ -6,6 +6,7 @@ from urllib.parse import quote
 
 from web.games.snapshot import Seat, Snapshot
 from web.games.standings import class_standings
+from web.saying import say
 
 STARTS_A_FORMULA = ("=", "+", "-", "@", "\t", "\r")
 UNSEEN_KINDS = {"Cc", "Cf", "Mc", "Me", "Mn", "Zl", "Zp", "Zs"}
@@ -16,11 +17,21 @@ NOT_IN_A_FILE_NAME = r'[\\/:*?"<>|\s]+'
 
 def results_file(snapshot: Snapshot) -> bytes:
     standings = class_standings(snapshot)
-    weeks = [f"Efficiency after week {week} (%)" for week in standings.chart.weeks]
+    weeks = [
+        say("Efficiency after week {week} (%)", week=week)
+        for week in standings.chart.weeks
+    ]
     written = io.StringIO(newline="")
     sheet = csv.writer(written, quoting=csv.QUOTE_NONNUMERIC)
     sheet.writerow(
-        ["Name", "Company", "Place", "Final efficiency (%)", "Total spent ($)", *weeks]
+        [
+            say("Name"),
+            say("Company"),
+            say("Place"),
+            say("Final efficiency (%)"),
+            say("Total spent ($)"),
+            *weeks,
+        ]
     )
     for row in standings.rows:
         seat = snapshot.seat(row.number)

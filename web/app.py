@@ -34,6 +34,8 @@ from web.routes import (
     week_one,
 )
 from web.saying import CALLS_FOR_TEMPLATES
+from web.when import weekdays
+from web.wording import capitalised, in_words, listed, one_after_another
 
 FOLDER = Path(__file__).parent
 
@@ -69,6 +71,9 @@ def create_app() -> FastAPI:
     templates.env.globals["rules"] = game_rules
     templates.env.globals["limits"] = game_rules.simulation
     templates.env.globals.update(CALLS_FOR_TEMPLATES)
+    for call in (capitalised, in_words, listed, one_after_another):
+        templates.env.globals[call.__name__] = call
+    templates.env.globals["weekdays"] = weekdays
     app.state.templates = templates
 
     for routes in (
