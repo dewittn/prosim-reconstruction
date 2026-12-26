@@ -1,5 +1,5 @@
 import { ask, pageFrom } from "./asking.js";
-import { isOtherLanguage } from "./language.js";
+import { isOtherLanguage, toSay } from "./language.js";
 import { merge } from "./merge.js";
 import { drawPictures } from "./pictures.js";
 import { reopen } from "./reopening.js";
@@ -9,8 +9,9 @@ const MILLISECONDS_BETWEEN_LOOKS = 4000;
 const LONGEST_LOOK = 8000;
 const LONGEST_PRESS = 30000;
 const LOOKS_BEFORE_SAYING = 3;
-const OUT_OF_REACH =
-  "The site can't be reached, so this page may be out of date. It will catch up by itself.";
+const OUT_OF_REACH = toSay(
+  "The site can't be reached, so this page may be out of date. It will catch up by itself.",
+);
 const PARTS = [".hud", ".s-head", "main"].filter((part) =>
   document.querySelector(part),
 );
@@ -86,7 +87,7 @@ function noteReached() {
 
 function noteLost() {
   looksLost += 1;
-  if (looksLost === LOOKS_BEFORE_SAYING) keepSaying(OUT_OF_REACH);
+  if (looksLost === LOOKS_BEFORE_SAYING) keepSaying(OUT_OF_REACH.said());
 }
 
 export function visit(address, options) {

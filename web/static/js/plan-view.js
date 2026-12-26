@@ -1,6 +1,9 @@
+import { say } from "./language.js";
+
 export const MACHINES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const PARTS_MACHINES = 4;
 const PRODUCTS_BY_CODE = { 1: "X", 2: "Y", 3: "Z" };
+export const RAW_MATERIALS = "raw materials";
 export const LEFT = "left for good";
 const HIRED = "on the payroll";
 
@@ -11,8 +14,8 @@ export const productOf = (code) => PRODUCTS_BY_CODE[code] ?? "";
 
 export function placeName(machine) {
   return makesParts(machine)
-    ? `parts machine ${machine}`
-    : `assembly machine ${machine - PARTS_MACHINES}`;
+    ? say("parts machine {number}", { number: machine })
+    : say("assembly machine {number}", { number: machine - PARTS_MACHINES });
 }
 
 export function whatItMakes(machine, product) {

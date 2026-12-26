@@ -1,4 +1,5 @@
 import { ask } from "./asking.js";
+import { say } from "./language.js";
 import {
   backKey,
   firstInSight,
@@ -8,10 +9,12 @@ import {
   key,
   listenToKeys,
   lou,
+  nextKey,
   ringAround,
   sayGoodbye,
   scrollTo,
   show,
+  showMeKey,
   speak,
   waysOut,
   wayToScroll,
@@ -129,10 +132,10 @@ function tellStep(name) {
       }
       ${after && html`<p data-key="after">${after}</p>`}`,
     html`${backKey(around().before)}
-    ${(seenAgain || STEPS_WITH_NEXT.includes(name)) && key("next", "Next", "go")}
-    ${name === "wrong" && key("try again", "Try again", "go")}
-    ${hasPlace && key("show me", "Show me")}
-    ${["sum", "wrong"].includes(name) && key("move on", "Move on")}`,
+    ${(seenAgain || STEPS_WITH_NEXT.includes(name)) && nextKey()}
+    ${name === "wrong" && key("try again", say("Try again"), "go")}
+    ${hasPlace && showMeKey()}
+    ${["sum", "wrong"].includes(name) && key("move on", say("Move on"))}`,
   );
 }
 
@@ -184,7 +187,8 @@ sum.addEventListener("submit", (event) => {
   event.preventDefault();
   const box = sum.elements.pace;
   const answer = readAnswer(box.value);
-  problem.textContent = answer === null ? "Type your answer as a number." : "";
+  problem.textContent =
+    answer === null ? say("Type your answer as a number.") : "";
   if (answer === null) {
     box.focus();
     return;

@@ -6,6 +6,7 @@ import {
   paintWorld,
   viewScene,
 } from "./floor-scene.js";
+import { say } from "./language.js";
 import {
   costBoard,
   drawLoads,
@@ -152,9 +153,15 @@ function matchBoxes(page) {
 function handWords({ hand }) {
   if (!hand) return html``;
   const { name } = floor.workers[hand.worker];
-  const why = hand.from ? " to trade places" : "";
-  return html`${name} is in your hand. Drop them on a machine${why}, or press
-  Escape.`;
+  const words = hand.from
+    ? say(
+        "{name} is in your hand. Drop them on a machine to trade places, or press Escape.",
+        { name },
+      )
+    : say("{name} is in your hand. Drop them on a machine, or press Escape.", {
+        name,
+      });
+  return html`${words}`;
 }
 
 export function draw() {

@@ -1,3 +1,4 @@
+import { say } from "./language.js";
 import { showPodium } from "./podium-room.js";
 
 const GROUND_ABOVE_THE_PLATES = 9;
@@ -23,8 +24,8 @@ function showPlates(places, isLast) {
 
 function nameTheKey() {
   wholeScreen.textContent = document.fullscreenElement
-    ? "Leave full screen"
-    : "Full screen";
+    ? say("Leave full screen")
+    : say("Full screen");
 }
 
 function showEveryPlate() {

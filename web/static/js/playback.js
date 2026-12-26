@@ -1,8 +1,16 @@
+import { say, sayCount, sayIn, toSay } from "./language.js";
+import { full, missing, onHand } from "./load-board.js";
 import { PRODUCTS } from "./pixels.js";
-import { makesParts } from "./plan-view.js";
-import { count, listed, plural } from "./wording.js";
+import { RAW_MATERIALS, makesParts } from "./plan-view.js";
+import { count, listed } from "./wording.js";
 
-export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+export const DAYS = [
+  { name: toSay("Monday"), short: toSay("Mon") },
+  { name: toSay("Tuesday"), short: toSay("Tue") },
+  { name: toSay("Wednesday"), short: toSay("Wed") },
+  { name: toSay("Thursday"), short: toSay("Thu") },
+  { name: toSay("Friday"), short: toSay("Fri") },
+];
 export const WEEK_LASTS = 9000;
 const TRUCK_IS_GONE_AFTER = 10600;
 const TRUCK_LEAVES_AT = 8700;
@@ -95,27 +103,54 @@ const about = (what, wanted) =>
   what.happened.filter((event) => event.what === wanted);
 
 function monday(played, names) {
-  if (isIdle(played)) return [{ text: "Every machine is off this week." }];
+  if (isIdle(played)) return [{ text: say("Every machine is off this week.") }];
   const changing = about(played, "changed over").map((event) => ({
     worker: event.worker,
-    text: `${names[event.worker]} spends ${plural(event.hours, "hour")} changing over to ${event.makes}.`,
+    text: sayCount(
+      "{name} spends {count} hour changing over to {product}.",
+      "{name} spends {count} hours changing over to {product}.",
+      event.hours,
+      { name: names[event.worker], product: event.makes },
+    ),
   }));
-  return [{ text: "Machines are starting up." }, ...changing];
+  return [{ text: say("Machines are starting up.") }, ...changing];
 }
 
 function tuesday(played) {
   if (madeOf(played.parts)) {
-    return [{ text: "Parts are coming down to the shelf." }];
+    return [{ text: say("Parts are coming down to the shelf.") }];
   }
-  return [{ text: "No parts are being made." }];
+  return [{ text: say("No parts are being made.") }];
 }
 
 function wednesday(played, names) {
   const broken = about(played, "broke down").map((event) => ({
     worker: event.worker,
-    text: `${names[event.worker]}'s machine has stopped. The repair takes ${plural(event.hours, "hour")}.`,
+    text: sayCount(
+      "{name}'s machine has stopped. The repair takes {count} hour.",
+      "{name}'s machine has stopped. The repair takes {count} hours.",
+      event.hours,
+      { name: names[event.worker] },
+    ),
   }));
-  return broken.length ? broken : [{ text: "Halfway through." }];
+  return broken.length ? broken : [{ text: say("Halfway through.") }];
+}
+
+function isOutOf(names, what) {
+  const values = { names: listed(names) };
+  return what === RAW_MATERIALS
+    ? sayCount(
+        "{names} is out of raw materials.",
+        "{names} are out of raw materials.",
+        names.length,
+        values,
+      )
+    : sayCount(
+        "{names} is out of {part}.",
+        "{names} are out of {part}.",
+        names.length,
+        { ...values, part: what },
+      );
 }
 
 function thursday(played, names) {
@@ -126,23 +161,30 @@ function thursday(played, names) {
   if (short.size) {
     return [...short].map(([material, events]) => ({
       worker: events[0].worker,
-      text: `${listed(events.map(({ worker }) => names[worker]))} ${events.length > 1 ? "are" : "is"} out of ${material}.`,
+      text: isOutOf(
+        events.map(({ worker }) => names[worker]),
+        material,
+      ),
     }));
   }
   const text = madeOf(played.products)
-    ? "Finished products are stacking up at the dock."
-    : "No products are being finished.";
+    ? say("Finished products are stacking up at the dock.")
+    : say("No products are being finished.");
   return [{ text }];
 }
 
+function howItLeaves({ loads, percent_full: percent }) {
+  if (Object.values(loads).every(({ shipped }) => !shipped)) {
+    return say("The truck leaves empty.");
+  }
+  return percent >= FULL
+    ? say("The truck is loaded and leaves full.")
+    : say("The truck is loaded and leaves {percent}% full.", { percent });
+}
+
 function friday({ truck }) {
-  if (!truck) return [{ text: "That's the week done." }];
-  const isEmpty = Object.values(truck.loads).every(({ shipped }) => !shipped);
-  const share = truck.percent_full >= FULL ? "" : `${truck.percent_full}% `;
-  const text = isEmpty
-    ? "The truck leaves empty."
-    : `The truck is loaded and leaves ${share}full.`;
-  return [{ icon: "truck", text }];
+  if (!truck) return [{ text: say("That's the week done.") }];
+  return [{ icon: "truck", text: howItLeaves(truck) }];
 }
 
 const TELLERS = [monday, tuesday, wednesday, thursday, friday];
@@ -160,13 +202,22 @@ export function placeOfInterest(played, day) {
 
 export function loadWord({ truck, ordered }, moment, product) {
   if (!truck || moment.day < FRIDAY) {
-    return { look: "", words: `${count(moment.products[product])} on hand` };
+    return { look: "", words: onHand(moment.products[product]) };
   }
   if (!moment.isLoaded) {
-    return { look: "", words: `${count(moment.onTruck[product])} loaded` };
+    const loaded = moment.onTruck[product];
+    const words = sayCount("{count} loaded", "{count} loaded", loaded, {
+      count: count(loaded),
+    });
+    return { look: "", words };
   }
   const { short } = truck.loads[product];
   return short > 0
-    ? { look: "bad", words: `${count(short)} short` }
-    : { look: "good", words: ordered[product] ? "full" : "none ordered" };
+    ? { look: "bad", words: missing(short) }
+    : {
+        look: "good",
+        words: ordered[product]
+          ? full()
+          : sayIn("load of the truck", "none ordered"),
+      };
 }
